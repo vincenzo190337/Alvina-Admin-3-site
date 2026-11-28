@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.theme-dark, .theme-dark *, .alvina-website-root.dark, .alvina-website-root.dark *));
+@custom-variant dark (&:where(.theme-dark:not(.alvina-website-root):not(.alvina-website-root *), .theme-dark *:not(.alvina-website-root):not(.alvina-website-root *), .alvina-website-root.dark, .alvina-website-root.dark *));
 
 :root {
   /* ===================================================================== */
@@ -435,18 +435,18 @@ body.theme-dark {
 }
 
 /* Main Admin layout surfaces */
-.alvina-admin-root main {
+.alvina-admin-root main:not(.alvina-website-root *):not(.alvina-website-root) {
   background-color: var(--admin-bg);
   color: var(--admin-text);
 }
 
-.alvina-admin-root aside:not(.alvina-drawer-panel) {
+.alvina-admin-root aside:not(.alvina-drawer-panel):not(.alvina-website-root *) {
   background-color: var(--admin-sidebar);
   border-color: var(--admin-border);
   color: var(--admin-text);
 }
 
-.alvina-admin-root header {
+.alvina-admin-root header:not(.alvina-website-root *) {
   background-color: var(--admin-header);
   border-color: var(--admin-border);
   color: var(--admin-text);
@@ -478,8 +478,8 @@ body.theme-dark {
   border-color: var(--admin-accent) !important;
 }
 
-.alvina-admin-root input::placeholder,
-.alvina-admin-root textarea::placeholder {
+.alvina-admin-root input:not(.alvina-website-root *)::placeholder,
+.alvina-admin-root textarea:not(.alvina-website-root *)::placeholder {
   color: var(--admin-text-muted);
 }
 
@@ -621,6 +621,7 @@ body.theme-dark .alvina-admin-root .bg-white:not(.alvina-website-root):not(.alvi
 
 /* Ensure Website Storefront uses uploaded ALVINA Dress & Skincare design system & stays isolated from Admin styles */
 .alvina-website-root {
+  color-scheme: light;
   --alvina-bg: #FAF8F4;
   --alvina-surface: #FFFFFF;
   --alvina-surface-alt: #F5F2EA;
@@ -639,6 +640,7 @@ body.theme-dark .alvina-admin-root .bg-white:not(.alvina-website-root):not(.alvi
 }
 
 .alvina-website-root.dark {
+  color-scheme: dark;
   --alvina-bg: #121211;
   --alvina-surface: #1A1918;
   --alvina-surface-alt: #22201E;

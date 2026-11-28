@@ -4583,7 +4583,7 @@ export const App: React.FC = () => {
 
   if (previewTarget || isPublicWebsiteOpen) {
     return (
-      <div className="alvina-website-root min-h-screen bg-[#FFFFFF]">
+      <div className="min-h-screen">
         <PublicStorefrontViewer
           products={scopedProducts}
           orders={scopedOrders}

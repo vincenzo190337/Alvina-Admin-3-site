@@ -1,4 +1,4 @@
-import React, { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BankMfsAccount,
   CustomerReview,
@@ -500,9 +500,27 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
       const roots = document.querySelectorAll('.alvina-website-root');
       roots.forEach((el) => {
         el.classList.toggle('dark', darkMode);
+        (el as HTMLElement).style.colorScheme = darkMode ? 'dark' : 'light';
       });
+      if (!document.querySelector('.alvina-admin-root')) {
+        document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
+        document.body.style.backgroundColor = darkMode ? '#121211' : '#FAF8F4';
+        document.body.style.color = darkMode ? '#F5F2EA' : '#171717';
+      }
     } catch {}
   }, [darkMode]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        if (!document.querySelector('.alvina-admin-root')) {
+          document.documentElement.style.colorScheme = '';
+          document.body.style.backgroundColor = '';
+          document.body.style.color = '';
+        }
+      } catch {}
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -866,8 +884,12 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
 
   const toggleDarkMode = useCallback(() => {
     hasManualThemeRef.current = true;
-    startTransition(() => {
-      setDarkMode((prev) => !prev);
+    setDarkMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(WEBSITE_THEME_STORAGE_KEY, next ? 'dark' : 'light');
+      } catch {}
+      return next;
     });
   }, []);
   const toggleBatterySaver = useCallback(() => {
