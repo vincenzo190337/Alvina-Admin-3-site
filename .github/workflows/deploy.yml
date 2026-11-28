@@ -1,4 +1,4 @@
-name: .github/workflows/deploy.yml
+name: Deploy to GitHub Pages
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
       - name: Build
         run: npm run build
       - name: Configure Pages
