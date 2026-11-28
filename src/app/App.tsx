@@ -1,0 +1,4392 @@
+/**
+ * ALVINA ERP - MASTER ROOT APPLICATION COMPONENT
+ * Coordinates Authentication, Storage, Supabase live sync, Sound effects, Modals,
+ * and renders AdminLayout with the central AppRouter.
+ */
+
+import React, { useState, useEffect } from 'react';
+import { AdminLayout } from '../layouts/AdminLayout';
+import { AppRouter } from './router';
+import { LoginView } from '../views/LoginView';
+import { ToastContainer } from '../components/Toast';
+import { WhatsAppTemplatesModal } from '../components/WhatsAppTemplatesModal';
+import { KeyboardShortcutsModal } from '../components/KeyboardShortcutsModal';
+import {
+  applyAppearanceToDocument,
+  DEFAULT_APPEARANCE_SETTINGS,
+  loadStoredAppearanceSettings,
+  saveStoredAppearanceSettings,
+} from '../utils/appearanceTheme';
+
+import {
+  Product,
+  Order,
+  Store as StoreType,
+  Merchant,
+  StaffMember,
+  CourierService as CourierServiceType,
+  CodSettlement,
+  SystemConfig,
+  ExpenseRecord,
+  ReconciliationRecord,
+  CrmCustomer,
+  PromoCode,
+  FlashSale,
+  GiftCard,
+  LoyaltyAccount,
+  AffiliatePartner,
+  MarketingCampaign,
+  SupportTicket,
+  Website,
+  LandingPage,
+  ApprovalRequest,
+  AuditLogEntry,
+  ApiWebhook,
+  DocumentFile,
+  StaffActivityNotification,
+  Language,
+  DynamicCategory,
+  ReferralCampaignConfig,
+  ReferralCustomerRecord,
+  ReferralOrderReward,
+  CustomerReview,
+  HomepageSectionConfig,
+  ExchangeRecord,
+  PreOrder,
+  ReturnRefund,
+  ProductVariant,
+  ProductBundle,
+  StockAuditRecord,
+  PriceChangeRecord,
+  Supplier,
+  PurchaseOrder,
+  Warehouse,
+  Brand,
+  PersonalDeliveryMan,
+  StockMovementRecord,
+  StockTransferRecord,
+  AttendanceEntry,
+  LeaveRequestRecord,
+  PayrollRecord,
+  ExternalApiToken,
+  ThemeSettings,
+  AdminThemeMode,
+  AppearanceSettings,
+  CashierSessionRecord,
+  CashDepositRecord,
+  TrackingPixel,
+  ReturnedInspectionRecord,
+  ExchangePolicyConfig,
+  ExchangePolicyAuditEntry,
+  CustomLandingTemplate,
+  ExchangeReceivingCheck,
+  BankMfsAccount,
+  CustomerNoteRecord,
+  CustomerGroupRecord,
+  DiscountReferenceRecord,
+  RegisteredWebCustomer,
+  GuestCartSession,
+  SizeGuideEntry,
+  PromotionalBannerItem,
+  NewsletterSubscriber,
+  ExternalConnectionConfig,
+  ApiRequestLogEntry,
+  ApiErrorLogEntry,
+  WebsiteCustomerFeedback,
+  WebsiteLead,
+  ShopLookConfig,
+  WebsiteCollection,
+  MembershipTier,
+  LoyaltyRuleConfig,
+  WebsiteOfferCampaign,
+  WebsiteDeliveryConfig,
+  WebsitePaymentConfig,
+  ProductDisplayConfig,
+  AffiliateConfig,
+  AffiliateCommissionRecord,
+  AffiliatePayoutRecord,
+  WebsiteCustomerMessage,
+  WebsiteNotificationLog,
+  WebsiteNotificationSettings,
+  SearchQueryLog,
+  CustomerSegmentRecord,
+  CustomerImportBatch,
+  CustomerRiskLogEntry,
+  CustomerRiskConfig,
+  CustomerStatusRuleConfig,
+  LandingRedirectRule,
+  LandingImportRecord,
+  LandingAnalyticsEvent,
+  MarketingAutomation,
+  MarketingAudience,
+  MarketingEmailCampaign,
+  MarketingForm,
+  MarketingChannelConnection,
+  MarketingCalendarReminder,
+  SavedMarketingReport,
+  FinanceAccountRecord,
+  FinanceJournalEntry,
+  FinanceTaxRule,
+  FinanceTaxRecord,
+  FinanceBudgetPlan,
+  HrJobVacancy,
+  HrCandidate,
+  HrOnboardingRecord,
+  HrTrainingProgram,
+  HrEmployeeDocument,
+  HrProfileUpdateRequest,
+  HrStaffNotice,
+  HrHolidayItem,
+  HrOffboardingRecord,
+  IntegrationSyncLog,
+} from '../types';
+
+import {
+  getStoredData,
+  setStoredData,
+  initializeStorage,
+  isDemoModeActive,
+  setDemoModeFlag,
+} from '../utils/storage';
+
+import {
+  INITIAL_CONFIG,
+  INITIAL_MERCHANTS,
+  INITIAL_WEBSITES,
+  INITIAL_LANDINGS,
+  INITIAL_PRODUCTS,
+  INITIAL_ORDERS,
+  INITIAL_COURIERS,
+  INITIAL_STAFF,
+  INITIAL_COD_SETTLEMENTS,
+  INITIAL_EXPENSES,
+  INITIAL_RECONCILIATION,
+  INITIAL_CRM_CUSTOMERS,
+  INITIAL_PROMO_CODES,
+  INITIAL_FLASH_SALES,
+  INITIAL_GIFT_CARDS,
+  INITIAL_LOYALTY,
+  INITIAL_AFFILIATES,
+  INITIAL_CAMPAIGNS,
+  INITIAL_TICKETS,
+  INITIAL_APPROVALS,
+  INITIAL_AUDIT_LOGS,
+  INITIAL_WEBHOOKS,
+  INITIAL_DOCUMENTS,
+  INITIAL_DYNAMIC_CATEGORIES,
+  INITIAL_REFERRAL_CONFIG,
+  INITIAL_REFERRAL_CUSTOMERS,
+  INITIAL_REFERRAL_REWARDS,
+  INITIAL_CUSTOMER_REVIEWS,
+  INITIAL_HOMEPAGE_SECTIONS,
+  INITIAL_EXCHANGES,
+  INITIAL_PREORDERS,
+  INITIAL_RETURNS,
+  INITIAL_VARIANTS,
+  INITIAL_BUNDLES,
+  INITIAL_STOCK_AUDITS,
+  INITIAL_PRICE_HISTORY,
+  INITIAL_SUPPLIERS,
+  INITIAL_PURCHASES,
+  INITIAL_WAREHOUSES,
+  INITIAL_BRANDS,
+  INITIAL_DELIVERY_MEN,
+  INITIAL_CUSTOM_ORDER_SOURCES,
+  INITIAL_THEME_SETTINGS,
+  INITIAL_STOCK_MOVEMENTS,
+  INITIAL_STOCK_TRANSFERS,
+  INITIAL_API_TOKENS,
+  INITIAL_PIXELS,
+  INITIAL_SHOP_LOOK_CONFIG,
+  INITIAL_WEBSITE_COLLECTIONS,
+  INITIAL_MEMBERSHIP_TIERS,
+  INITIAL_LOYALTY_RULES,
+  INITIAL_OFFER_CAMPAIGNS,
+  INITIAL_DELIVERY_CONFIG,
+  INITIAL_PAYMENT_CONFIG,
+  INITIAL_BANK_MFS_ACCOUNTS,
+  INITIAL_AFFILIATE_CONFIG,
+  INITIAL_PRODUCT_DISPLAY_CONFIG,
+  INITIAL_NOTIFICATION_SETTINGS,
+} from '../data/initialData';
+import { createFreshDemoDataset } from '../data/demoDataset';
+
+import {
+  fetchProducts,
+  saveProduct,
+  deleteProduct,
+} from '../lib/productsService';
+
+import {
+  getSupabaseConfig,
+  fetchOrdersFromSupabase,
+  fetchStoresFromSupabase,
+  subscribeToOrders,
+  subscribeToProducts,
+} from '../utils/supabaseClient';
+
+import { sounds } from '../utils/soundEffects';
+import { notificationService } from '../services/notifications/notificationsService';
+import { toastManager, ToastItem } from '../services/notifications/toastManager';
+import { getToastMessage } from '../services/notifications/toastMessages';
+import { auditService } from '../services/audit/auditService';
+import { permissionService, UserRole } from '../services/permissions/permissionsService';
+import { validateOrderTransition, normalizeOrderStatus } from '../services/workflow';
+import { subscribeWebsiteCms, saveWebsiteCmsState } from '../services/website/websiteCmsService';
+import { PublicStorefrontViewer } from '../components/storefront/PublicStorefrontViewer';
+import {
+  fetchServerState,
+  seedServerStateIfEmpty,
+  syncProductSaveToServer,
+  syncProductDeleteToServer,
+  syncOrderTransactionToServer,
+  syncOrderStatusToServer,
+  syncLandingSaveToServer,
+  syncLandingDeleteToServer,
+  syncLandingTemplateToServer,
+  syncLandingTemplateDeleteToServer,
+  recordLandingImportOnServer,
+  trackStorefrontLandingEvent,
+  syncWebsiteCmsToServer,
+  syncExchangeSaveToServer,
+  syncExchangeStatusToServer,
+  syncExchangeReceiveAcceptToServer,
+  syncExchangeInspectToServer,
+  syncExchangePolicyToServer,
+  syncErpCollectionsToServer,
+  syncOrderSoftDeleteToServer,
+  syncOrderRestoreToServer,
+  syncOrderPurgeToServer,
+  fetchExternalApiLogsFromServer,
+  loginAdminSession,
+  logoutAdminSession,
+  fetchCurrentSessionUser,
+  syncPosExchangeToServer,
+  syncCashierDepositApprovalToServer,
+  syncStockTransferToServer,
+  syncBatchStockAdjustToServer,
+  deleteNewsletterSubscriberOnServer,
+  verifyBankTransferOnServer,
+  processAffiliatePayoutOnServer,
+  importCustomersBatchOnServer,
+} from '../services/api/backendSyncService';
+
+export const App: React.FC = () => {
+  useEffect(() => {
+    initializeStorage();
+  }, []);
+
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('alvina_logged_in') === 'yes';
+    } catch {
+      return false;
+    }
+  });
+
+  const [showSplash, setShowSplash] = useState<boolean>(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 900);
+    return () => clearTimeout(timer);
+  }, []);
+
+  interface ActiveSessionUser {
+    id: string;
+    name: string;
+    account: string;
+    role: UserRole | string;
+    allowedPageIds?: string[];
+    grantedPermissions?: string[];
+  }
+
+  const [activeUser, setActiveUser] = useState<ActiveSessionUser>(() => {
+    try {
+      const savedUser = sessionStorage.getItem('alvina_active_user');
+      if (savedUser) return JSON.parse(savedUser);
+      const savedRole = (sessionStorage.getItem('alvina_active_role') as UserRole | null) || 'Super Admin';
+      return {
+        id: 'superadmin',
+        name: 'Super Admin',
+        account: 'admin',
+        role: savedRole,
+      };
+    } catch {
+      return { id: 'superadmin', name: 'Super Admin', account: 'admin', role: 'Super Admin' };
+    }
+  });
+
+  const activeRole = activeUser.role || 'Super Admin';
+
+  useEffect(() => {
+    sounds.setAccountScope(activeUser.account || activeRole);
+    try {
+      sessionStorage.setItem('alvina_active_role', String(activeRole));
+      sessionStorage.setItem('alvina_staff_granted_perms', JSON.stringify(activeUser.grantedPermissions || []));
+    } catch {}
+  }, [activeUser, activeRole]);
+
+  const [isPublicWebsiteOpen, setIsPublicWebsiteOpen] = useState<boolean>(() => {
+    try {
+      const p = window.location.pathname || '/';
+      return p.startsWith('/beauty-parlour') || p.startsWith('/store');
+    } catch {
+      return false;
+    }
+  });
+
+  // Preview mode URL route (#preview-landing/<slug> or #preview-page/<slug>)
+  const [previewTarget, setPreviewTarget] = useState<{ type: 'landing' | 'page'; slug: string } | null>(() => {
+    try {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#preview-landing/')) {
+        const slug = hash.replace('#preview-landing/', '').split('?')[0];
+        return { type: 'landing', slug };
+      }
+      if (hash.startsWith('#preview-page/')) {
+        const slug = hash.replace('#preview-page/', '').split('?')[0];
+        return { type: 'page', slug };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Routing State (Supports ?page=..., #page, and Browser Back/Forward)
+  const resolvePageFromUrl = (): string => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qPage = params.get('page');
+      if (qPage) return qPage;
+      const hash = window.location.hash.replace('#', '').split('?')[0];
+      if (hash && !hash.startsWith('preview-')) return hash;
+      return localStorage.getItem('alvina_current_page') || 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  };
+
+  const [currentPage, setCurrentPage] = useState<string>(resolvePageFromUrl);
+
+  const navigateToPage = (pageId: string) => {
+    setPreviewTarget(null);
+    setCurrentPage(pageId);
+    try {
+      localStorage.setItem('alvina_current_page', pageId);
+      const url = new URL(window.location.href);
+      url.searchParams.set('page', pageId);
+      url.hash = pageId;
+      window.history.pushState({ pageId }, '', url.toString());
+    } catch {
+      try {
+        window.location.hash = pageId;
+      } catch {}
+    }
+  };
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const pathname = window.location.pathname || '/';
+      if (pathname.startsWith('/beauty-parlour') || pathname.startsWith('/store')) {
+        setIsPublicWebsiteOpen(true);
+      }
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#preview-landing/')) {
+        setPreviewTarget({ type: 'landing', slug: hash.replace('#preview-landing/', '').split('?')[0] });
+        return;
+      }
+      if (hash.startsWith('#preview-page/')) {
+        setPreviewTarget({ type: 'page', slug: hash.replace('#preview-page/', '').split('?')[0] });
+        return;
+      }
+      setPreviewTarget(null);
+      const next = resolvePageFromUrl();
+      setCurrentPage((prev) => (prev !== next ? next : prev));
+    };
+
+    window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener('popstate', syncFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener('popstate', syncFromLocation);
+    };
+  }, []);
+
+  // Core preferences
+  const [lang, setLang] = useState<Language>(() => {
+    return (localStorage.getItem('alvina_lang') as Language) || 'en';
+  });
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+  const [toasts, setToasts] = useState<ToastItem[]>(() => toastManager.getSnapshot());
+
+  useEffect(() => {
+    const unsub = toastManager.subscribe(setToasts);
+    return () => {
+      unsub();
+    };
+  }, []);
+
+  // Domain states
+  const [config, setConfig] = useState<SystemConfig>(() => getStoredData('config', INITIAL_CONFIG));
+  const [merchants, setMerchants] = useState<Merchant[]>(() => getStoredData('merchants', INITIAL_MERCHANTS));
+  const [websites, setWebsites] = useState<Website[]>(() => getStoredData('websites', INITIAL_WEBSITES));
+  const [landings, setLandings] = useState<LandingPage[]>(() => getStoredData('landings', INITIAL_LANDINGS));
+  const [products, setProducts] = useState<Product[]>(() => getStoredData('products', INITIAL_PRODUCTS));
+  const [orders, setOrders] = useState<Order[]>(() => {
+    const raw = getStoredData<Order[]>('orders', INITIAL_ORDERS);
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const pruned = raw.filter((o) => !o.deletedAt || Date.parse(o.deletedAt) >= cutoff);
+    if (pruned.length !== raw.length) {
+      setStoredData('orders', pruned);
+    }
+    return pruned;
+  });
+  const [couriers, setCouriers] = useState<CourierServiceType[]>(() => getStoredData('couriers', INITIAL_COURIERS));
+  const [staff, setStaff] = useState<StaffMember[]>(() => getStoredData('staff', INITIAL_STAFF));
+  const [settlements, setSettlements] = useState<CodSettlement[]>(() => getStoredData('codSettlement', INITIAL_COD_SETTLEMENTS));
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>(() => getStoredData('expenses', INITIAL_EXPENSES));
+  const [reconciliations, setReconciliations] = useState<ReconciliationRecord[]>(() => getStoredData('reconciliation', INITIAL_RECONCILIATION));
+  const [customers, setCustomers] = useState<CrmCustomer[]>(() => getStoredData('crm', INITIAL_CRM_CUSTOMERS));
+  const [coupons, setCoupons] = useState<PromoCode[]>(() => getStoredData('coupons', INITIAL_PROMO_CODES));
+  const [flashSales, setFlashSales] = useState<FlashSale[]>(() => getStoredData('flashSales', INITIAL_FLASH_SALES));
+  const [giftCards, setGiftCards] = useState<GiftCard[]>(() => getStoredData('giftCards', INITIAL_GIFT_CARDS));
+  const [loyalty, setLoyalty] = useState<LoyaltyAccount[]>(() => getStoredData('loyalty', INITIAL_LOYALTY));
+  const [affiliates, setAffiliates] = useState<AffiliatePartner[]>(() => getStoredData('affiliates', INITIAL_AFFILIATES));
+  const [campaigns, setCampaigns] = useState<MarketingCampaign[]>(() => getStoredData('marketing', INITIAL_CAMPAIGNS));
+  const [tickets, setTickets] = useState<SupportTicket[]>(() => getStoredData('tickets', INITIAL_TICKETS));
+  const [approvals, setApprovals] = useState<ApprovalRequest[]>(() => getStoredData('approvals', INITIAL_APPROVALS));
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => getStoredData('auditLogs', INITIAL_AUDIT_LOGS));
+  const [webhooks, setWebhooks] = useState<ApiWebhook[]>(() => getStoredData('apiWebhooks', INITIAL_WEBHOOKS));
+  const [documents, setDocuments] = useState<DocumentFile[]>(() => getStoredData('documents', INITIAL_DOCUMENTS));
+  const [pixels, setPixels] = useState<TrackingPixel[]>(() => getStoredData('pixels', INITIAL_PIXELS));
+  const [staffNotifications, setStaffNotifications] = useState<StaffActivityNotification[]>([]);
+  const [websiteCustomerFeedback, setWebsiteCustomerFeedback] = useState<WebsiteCustomerFeedback[]>(() =>
+    getStoredData('websiteCustomerFeedback', [])
+  );
+  const [websiteLeads, setWebsiteLeads] = useState<WebsiteLead[]>(() => getStoredData('websiteLeads', []));
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(
+    () => notificationService.getNotifications().filter((n) => !n.isRead && !n.isArchived).length
+  );
+  const [demoMode, setDemoMode] = useState<boolean>(() => isDemoModeActive());
+  const prodSnapshotRef = React.useRef<Record<string, any> | null>(null);
+
+  const persistIfReal = <T,>(key: string, val: T) => {
+    if (!isDemoModeActive()) {
+      setStoredData(key, val);
+    }
+  };
+
+  useEffect(() => {
+    const unsub = notificationService.subscribe(() => {
+      const list = notificationService.getNotifications();
+      setUnreadNotificationsCount(list.filter((n) => !n.isRead && !n.isArchived).length);
+    });
+    return () => {
+      unsub();
+    };
+  }, []);
+
+  // Dynamic Categories, Referrals & Storefront CMS states
+  const [dynamicCategories, setDynamicCategories] = useState<DynamicCategory[]>(() =>
+    getStoredData('dynamicCategories', INITIAL_DYNAMIC_CATEGORIES)
+  );
+  const [referralConfig, setReferralConfig] = useState<ReferralCampaignConfig>(() =>
+    getStoredData('referralConfig', INITIAL_REFERRAL_CONFIG)
+  );
+  const [referrers, setReferrers] = useState<ReferralCustomerRecord[]>(() =>
+    getStoredData('referrers', INITIAL_REFERRAL_CUSTOMERS)
+  );
+  const [referralRewards, setReferralRewards] = useState<ReferralOrderReward[]>(() =>
+    getStoredData('referralRewards', INITIAL_REFERRAL_REWARDS)
+  );
+  const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() =>
+    getStoredData('customerReviews', INITIAL_CUSTOMER_REVIEWS)
+  );
+  const [homepageSections, setHomepageSections] = useState<HomepageSectionConfig[]>(() =>
+    getStoredData('homepageSections', INITIAL_HOMEPAGE_SECTIONS)
+  );
+
+  // Extended persisted domain states
+  const [exchanges, setExchanges] = useState<ExchangeRecord[]>(() => getStoredData('exchanges', INITIAL_EXCHANGES));
+  const [inspections, setInspections] = useState<ReturnedInspectionRecord[]>(() => getStoredData('exchangeInspections', []));
+  const [customLandingTemplates, setCustomLandingTemplates] = useState<CustomLandingTemplate[]>(() =>
+    getStoredData('customLandingTemplates', [])
+  );
+  const [landingRedirects, setLandingRedirects] = useState<LandingRedirectRule[]>(() =>
+    getStoredData('landingRedirects', [])
+  );
+  const [landingImportHistory, setLandingImportHistory] = useState<LandingImportRecord[]>(() =>
+    getStoredData('landingImportHistory', [])
+  );
+  const [landingAnalyticsEvents, setLandingAnalyticsEvents] = useState<LandingAnalyticsEvent[]>(() =>
+    getStoredData('landingAnalyticsEvents', [])
+  );
+  const [marketingAutomations, setMarketingAutomations] = useState<MarketingAutomation[]>(() =>
+    getStoredData('marketingAutomations', [])
+  );
+  const [marketingAudiences, setMarketingAudiences] = useState<MarketingAudience[]>(() =>
+    getStoredData('marketingAudiences', [])
+  );
+  const [marketingEmailCampaigns, setMarketingEmailCampaigns] = useState<MarketingEmailCampaign[]>(() =>
+    getStoredData('marketingEmailCampaigns', [])
+  );
+  const [marketingForms, setMarketingForms] = useState<MarketingForm[]>(() =>
+    getStoredData('marketingForms', [])
+  );
+  const [marketingChannels, setMarketingChannels] = useState<MarketingChannelConnection[]>(() =>
+    getStoredData('marketingChannels', [])
+  );
+  const [marketingCalendarReminders, setMarketingCalendarReminders] = useState<MarketingCalendarReminder[]>(() =>
+    getStoredData('marketingCalendarReminders', [])
+  );
+  const [savedMarketingReports, setSavedMarketingReports] = useState<SavedMarketingReport[]>(() =>
+    getStoredData('savedMarketingReports', [])
+  );
+  const [chartOfAccounts, setChartOfAccounts] = useState<FinanceAccountRecord[]>(() =>
+    getStoredData('chartOfAccounts', [])
+  );
+  const [journalEntries, setJournalEntries] = useState<FinanceJournalEntry[]>(() =>
+    getStoredData('journalEntries', [])
+  );
+  const [taxRules, setTaxRules] = useState<FinanceTaxRule[]>(() =>
+    getStoredData('taxRules', [])
+  );
+  const [taxRecords, setTaxRecords] = useState<FinanceTaxRecord[]>(() =>
+    getStoredData('taxRecords', [])
+  );
+  const [financeBudgets, setFinanceBudgets] = useState<FinanceBudgetPlan[]>(() =>
+    getStoredData('financeBudgets', [])
+  );
+  const [hrVacancies, setHrVacancies] = useState<HrJobVacancy[]>(() =>
+    getStoredData('hrVacancies', [])
+  );
+  const [hrCandidates, setHrCandidates] = useState<HrCandidate[]>(() =>
+    getStoredData('hrCandidates', [])
+  );
+  const [hrOnboardings, setHrOnboardings] = useState<HrOnboardingRecord[]>(() =>
+    getStoredData('hrOnboardings', [])
+  );
+  const [hrTrainings, setHrTrainings] = useState<HrTrainingProgram[]>(() =>
+    getStoredData('hrTrainings', [])
+  );
+  const [hrEmployeeDocuments, setHrEmployeeDocuments] = useState<HrEmployeeDocument[]>(() =>
+    getStoredData('hrEmployeeDocuments', [])
+  );
+  const [hrProfileRequests, setHrProfileRequests] = useState<HrProfileUpdateRequest[]>(() =>
+    getStoredData('hrProfileRequests', [])
+  );
+  const [hrNotices, setHrNotices] = useState<HrStaffNotice[]>(() =>
+    getStoredData('hrNotices', [])
+  );
+  const [hrHolidays, setHrHolidays] = useState<HrHolidayItem[]>(() =>
+    getStoredData('hrHolidays', [])
+  );
+  const [hrOffboardings, setHrOffboardings] = useState<HrOffboardingRecord[]>(() =>
+    getStoredData('hrOffboardings', [])
+  );
+  const [preorders, setPreorders] = useState<PreOrder[]>(() => getStoredData('preorders', INITIAL_PREORDERS));
+  const [returns, setReturns] = useState<ReturnRefund[]>(() => getStoredData('returns', INITIAL_RETURNS));
+  const [variants, setVariants] = useState<ProductVariant[]>(() => getStoredData('variants', INITIAL_VARIANTS));
+  const [bundles, setBundles] = useState<ProductBundle[]>(() => getStoredData('bundles', INITIAL_BUNDLES));
+  const [stockAudits, setStockAudits] = useState<StockAuditRecord[]>(() => getStoredData('stockAudit', INITIAL_STOCK_AUDITS));
+  const [priceHistory, setPriceHistory] = useState<PriceChangeRecord[]>(() => getStoredData('priceHistory', INITIAL_PRICE_HISTORY));
+  const [suppliers, setSuppliers] = useState<Supplier[]>(() => getStoredData('suppliers', INITIAL_SUPPLIERS));
+  const [purchases, setPurchases] = useState<PurchaseOrder[]>(() => getStoredData('purchases', INITIAL_PURCHASES));
+  const [warehouses, setWarehouses] = useState<Warehouse[]>(() => getStoredData('warehouses', INITIAL_WAREHOUSES));
+  const [brands, setBrands] = useState<Brand[]>(() => getStoredData('brands', INITIAL_BRANDS));
+  const [deliveryMen, setDeliveryMen] = useState<PersonalDeliveryMan[]>(() => getStoredData('deliveryMen', INITIAL_DELIVERY_MEN));
+  const [customOrderSources, setCustomOrderSources] = useState<string[]>(() =>
+    getStoredData('customOrderSources', INITIAL_CUSTOM_ORDER_SOURCES)
+  );
+  const [stockMovements, setStockMovements] = useState<StockMovementRecord[]>(() =>
+    getStoredData('stockMovements', INITIAL_STOCK_MOVEMENTS)
+  );
+  const [stockTransfers, setStockTransfers] = useState<StockTransferRecord[]>(() =>
+    getStoredData('stockTransfers', INITIAL_STOCK_TRANSFERS)
+  );
+  const [apiTokens, setApiTokens] = useState<ExternalApiToken[]>(() => getStoredData('apiTokens', INITIAL_API_TOKENS));
+  const [osPrefersDark, setOsPrefersDark] = useState<boolean>(() => {
+    try {
+      return (
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e: MediaQueryListEvent) => setOsPrefersDark(e.matches);
+    setOsPrefersDark(mq.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
+
+  const [adminThemeMode, setAdminThemeMode] = useState<AdminThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem('alvina_admin_theme_mode');
+      if (saved === 'system' || saved === 'white' || saved === 'dark') {
+        return saved;
+      }
+      localStorage.setItem('alvina_admin_theme_mode', 'system');
+      return 'system';
+    } catch {
+      return 'system';
+    }
+  });
+
+  const [appearanceSettings, setAppearanceSettings] = useState<AppearanceSettings>(() =>
+    loadStoredAppearanceSettings(
+      adminThemeMode === 'white' ? 'light' : adminThemeMode === 'dark' ? 'dark' : 'system'
+    )
+  );
+
+  const [themeSettings, setThemeSettings] = useState<ThemeSettings>(() => {
+    const stored = getStoredData<ThemeSettings>('themeSettings', INITIAL_THEME_SETTINGS);
+    try {
+      const migrated = localStorage.getItem('alvina_theme_v7_system_pink_migrated');
+      if (!migrated || stored.themeId === 'dark' || stored.adminThemeMode === 'dark') {
+        localStorage.setItem('alvina_theme_v7_system_pink_migrated', '1');
+        const resolvedId: AdminThemeMode =
+          stored.themeId === 'white' || stored.adminThemeMode === 'white' ? 'white' : 'system';
+        const updated: ThemeSettings = {
+          ...INITIAL_THEME_SETTINGS,
+          ...stored,
+          themeId: resolvedId,
+          adminThemeMode: resolvedId,
+          primaryAccent: '#EC4899',
+          isLight: true,
+          surfaceBg: '#FFFFFF',
+          sidebarBg: '#FFFFFF',
+          headerBg: '#FFFFFF',
+        };
+        setStoredData('themeSettings', updated);
+        return updated;
+      }
+    } catch {}
+    return stored;
+  });
+  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceEntry[]>(() =>
+    getStoredData('attendanceRecords', [])
+  );
+  const [leaveRequests, setLeaveRequests] = useState<LeaveRequestRecord[]>(() =>
+    getStoredData('leaveRequests', [])
+  );
+  const [payrollRecords, setPayrollRecords] = useState<PayrollRecord[]>(() =>
+    getStoredData('payrollRecords', [])
+  );
+  const [cashierSessions, setCashierSessions] = useState<CashierSessionRecord[]>(() =>
+    getStoredData('cashierSessions', [
+      {
+        id: 'SES-001',
+        cashierRole: 'Showroom Cashier #1',
+        staffName: 'Showroom POS Cashier',
+        staffType: 'Cashier',
+        shiftLabel: 'Morning',
+        openedAt: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
+        openingCash: 5000,
+        cashDeposits: [],
+        adjustments: [],
+        status: 'Open',
+        soldOrderIds: [],
+      },
+    ])
+  );
+  const [bankMfsAccounts, setBankMfsAccounts] = useState<BankMfsAccount[]>(() =>
+    getStoredData('bankMfsAccounts', INITIAL_BANK_MFS_ACCOUNTS)
+  );
+  const [customerNotes, setCustomerNotes] = useState<CustomerNoteRecord[]>(() => getStoredData('customerNotes', []));
+  const [customerGroups, setCustomerGroups] = useState<CustomerGroupRecord[]>(() =>
+    getStoredData('customerGroups', [
+      { id: 'GRP-VIP', name: 'VIP Repeat Buyers', description: '5+ completed orders', discountPercent: 5, memberPhones: [], createdAt: new Date().toISOString() },
+    ])
+  );
+  const [customerSegments, setCustomerSegments] = useState<CustomerSegmentRecord[]>(() =>
+    getStoredData('customerSegments', [])
+  );
+  const [customerImports, setCustomerImports] = useState<CustomerImportBatch[]>(() =>
+    getStoredData('customerImports', [])
+  );
+  const [customerRiskLogs, setCustomerRiskLogs] = useState<CustomerRiskLogEntry[]>(() =>
+    getStoredData('customerRiskLogs', [])
+  );
+  const [customerRiskConfig, setCustomerRiskConfig] = useState<CustomerRiskConfig>(() =>
+    getStoredData('customerRiskConfig', {
+      minOrdersForAutoFlag: 3,
+      highRiskReturnRatePercent: 50,
+      mediumRiskReturnRatePercent: 30,
+      criticalRiskReturnRatePercent: 75,
+      flagMultipleFailedDeliveriesCount: 2,
+      flagDuplicatePhoneDiffNamesCount: 3,
+      flagHighCodCancellationThreshold: 2,
+      autoAdvanceFeeOnHighRisk: true,
+    })
+  );
+  const [customerStatusRules, setCustomerStatusRules] = useState<CustomerStatusRuleConfig>(() =>
+    getStoredData('customerStatusRules', {
+      newWithinDays: 30,
+      returningMinOrders: 2,
+      vipMinSpent: 15000,
+      vipMinOrders: 5,
+      inactiveAfterDays: 90,
+      autoUpgradeVip: true,
+    })
+  );
+  const [discountReferences, setDiscountReferences] = useState<DiscountReferenceRecord[]>(() =>
+    getStoredData('discountReferences', [])
+  );
+  const [registeredCustomers, setRegisteredCustomers] = useState<RegisteredWebCustomer[]>(() =>
+    getStoredData('registeredCustomers', [])
+  );
+  const [guestCartSessions, setGuestCartSessions] = useState<GuestCartSession[]>(() =>
+    getStoredData('guestCartSessions', [])
+  );
+  const [sizeGuides, setSizeGuides] = useState<SizeGuideEntry[]>(() =>
+    getStoredData('sizeGuides', [
+      {
+        id: 'SG-DEFAULT-1',
+        title: 'Standard Women Ethnic & Three Piece Size Chart',
+        category: 'Three Piece',
+        unit: 'inches',
+        showOnWebsite: true,
+        internalNotes: 'Standard ALVINA boutique pattern tolerance +/- 0.5 inch.',
+        rows: [
+          { size: '36', chest: '36', waist: '32', hip: '38', length: '42', note: 'Small' },
+          { size: '38', chest: '38', waist: '34', hip: '40', length: '43', note: 'Medium' },
+          { size: '40', chest: '40', waist: '36', hip: '42', length: '44', note: 'Large' },
+          { size: '42', chest: '42', waist: '38', hip: '44', length: '44', note: 'XL' },
+          { size: '44', chest: '44', waist: '40', hip: '46', length: '45', note: '2XL' },
+          { size: '46', chest: '46', waist: '42', hip: '48', length: '45', note: '3XL' },
+        ],
+        updatedAt: new Date().toISOString(),
+      },
+    ])
+  );
+  const [promotionalBanners, setPromotionalBanners] = useState<PromotionalBannerItem[]>(() =>
+    getStoredData('promotionalBanners', [])
+  );
+  const [newsletterSubscribers, setNewsletterSubscribers] = useState<NewsletterSubscriber[]>(() =>
+    getStoredData('newsletterSubscribers', [])
+  );
+  const [externalConnections, setExternalConnections] = useState<ExternalConnectionConfig[]>(() =>
+    getStoredData('externalConnections', [])
+  );
+  const [apiRequestLogs, setApiRequestLogs] = useState<ApiRequestLogEntry[]>(() => getStoredData('apiRequestLogs', []));
+  const [apiErrorLogs, setApiErrorLogs] = useState<ApiErrorLogEntry[]>(() => getStoredData('apiErrorLogs', []));
+  const [integrationSyncLogs, setIntegrationSyncLogs] = useState<IntegrationSyncLog[]>(() =>
+    getStoredData('integrationSyncLogs', [])
+  );
+
+  // Website Management Extended Storefront State
+  const [shopLookConfig, setShopLookConfig] = useState<ShopLookConfig>(() =>
+    getStoredData('shopLookConfig', INITIAL_SHOP_LOOK_CONFIG)
+  );
+  const [websiteCollections, setWebsiteCollections] = useState<WebsiteCollection[]>(() =>
+    getStoredData('websiteCollections', INITIAL_WEBSITE_COLLECTIONS)
+  );
+  const [membershipTiers, setMembershipTiers] = useState<MembershipTier[]>(() =>
+    getStoredData('membershipTiers', INITIAL_MEMBERSHIP_TIERS)
+  );
+  const [loyaltyRules, setLoyaltyRules] = useState<LoyaltyRuleConfig>(() =>
+    getStoredData('loyaltyRules', INITIAL_LOYALTY_RULES)
+  );
+  const [offerCampaigns, setOfferCampaigns] = useState<WebsiteOfferCampaign[]>(() =>
+    getStoredData('offerCampaigns', INITIAL_OFFER_CAMPAIGNS)
+  );
+  const [deliveryConfig, setDeliveryConfig] = useState<WebsiteDeliveryConfig>(() =>
+    getStoredData('deliveryConfig', INITIAL_DELIVERY_CONFIG)
+  );
+  const [paymentConfig, setPaymentConfig] = useState<WebsitePaymentConfig>(() =>
+    getStoredData('paymentConfig', INITIAL_PAYMENT_CONFIG)
+  );
+  const [productDisplayConfig, setProductDisplayConfig] = useState<ProductDisplayConfig>(() =>
+    getStoredData('productDisplayConfig', INITIAL_PRODUCT_DISPLAY_CONFIG)
+  );
+  const [affiliateConfig, setAffiliateConfig] = useState<AffiliateConfig>(() =>
+    getStoredData('affiliateConfig', INITIAL_AFFILIATE_CONFIG)
+  );
+  const [affiliateCommissions, setAffiliateCommissions] = useState<AffiliateCommissionRecord[]>(() =>
+    getStoredData('affiliateCommissions', [])
+  );
+  const [affiliatePayouts, setAffiliatePayouts] = useState<AffiliatePayoutRecord[]>(() =>
+    getStoredData('affiliatePayouts', [])
+  );
+  const [websiteCustomerMessages, setWebsiteCustomerMessages] = useState<WebsiteCustomerMessage[]>(() =>
+    getStoredData('websiteCustomerMessages', [])
+  );
+  const [websiteNotificationLogs, setWebsiteNotificationLogs] = useState<WebsiteNotificationLog[]>(() =>
+    getStoredData('websiteNotificationLogs', [])
+  );
+  const [websiteNotificationSettings, setWebsiteNotificationSettings] = useState<WebsiteNotificationSettings>(() =>
+    getStoredData('websiteNotificationSettings', INITIAL_NOTIFICATION_SETTINGS)
+  );
+  const [searchQueryLogs, setSearchQueryLogs] = useState<SearchQueryLog[]>(() =>
+    getStoredData('searchQueryLogs', [])
+  );
+
+  // Sync full Appearance Settings (mode, preset, accent, bg, text size, density, corners, font, accessibility)
+  useEffect(() => {
+    const resolvedDark = applyAppearanceToDocument(appearanceSettings, osPrefersDark);
+    setIsDarkMode(resolvedDark);
+  }, [appearanceSettings, osPrefersDark]);
+
+  // Multi-store
+  const [stores, setStores] = useState<StoreType[]>(() =>
+    getStoredData('stores', [
+      {
+        id: 'store-main',
+        name: 'ALVINA Central Showroom',
+        code: 'ALV-DHK-01',
+        type: 'Showroom',
+        phone: '01956591199',
+        address: 'Mohammadpur, Adabor, Dhaka-1207',
+        currency: '৳',
+        isDefault: true,
+      },
+      {
+        id: 'store-dhanmondi',
+        name: 'ALVINA Dhanmondi Outlet',
+        code: 'ALV-DHM-02',
+        type: 'Showroom',
+        phone: '01844000111',
+        address: 'Dhanmondi 27, Dhaka',
+        currency: '৳',
+        isDefault: false,
+      },
+      {
+        id: 'store-online',
+        name: 'ALVINA E-commerce Warehouse',
+        code: 'ALV-ECOM-03',
+        type: 'Online Boutique',
+        phone: '01956591199',
+        address: 'Mirpur DOHS, Dhaka',
+        currency: '৳',
+        isDefault: false,
+      },
+    ])
+  );
+  const [currentStoreId, setCurrentStoreId] = useState<string>(() => {
+    try {
+      return localStorage.getItem('alvina_current_store_id') || 'store-main';
+    } catch {
+      return 'store-main';
+    }
+  });
+
+  const handleSwitchStore = (storeId: string) => {
+    setCurrentStoreId(storeId);
+    try {
+      localStorage.setItem('alvina_current_store_id', storeId);
+    } catch {}
+    const targetStore = stores.find((s) => s.id === storeId);
+    if (targetStore) {
+      addToast('info', getToastMessage('store_switched', lang, { name: targetStore.name }));
+    }
+  };
+
+  // Modals & Editing
+  const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
+  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+
+  // Centralized Stacked Toast Helper (auto-dismisses independently in 2000ms)
+  const addToast = (type: 'success' | 'error' | 'info' | 'warning', message: string) => {
+    toastManager.show(type, message);
+  };
+
+  const removeToast = (id: string) => {
+    toastManager.dismiss(id);
+  };
+
+  const applyDemoDataset = () => {
+    const demo = createFreshDemoDataset();
+    setProducts(demo.products);
+    setOrders(demo.orders);
+    setCustomers(demo.customers);
+    setRegisteredCustomers(demo.registeredCustomers);
+    setGuestCartSessions(demo.guestCartSessions);
+    setLandings(demo.landings);
+    setExchanges(demo.exchanges);
+    setInspections(demo.inspections);
+    setPreorders(demo.preorders);
+    setCashierSessions(demo.cashierSessions);
+    setReturns(demo.returns);
+    setVariants(demo.variants);
+    setBundles(demo.bundles);
+    setStockAudits(demo.stockAudits);
+    setStockMovements(demo.stockMovements);
+    setStockTransfers(demo.stockTransfers);
+    setWarehouses(demo.warehouses);
+    setSuppliers(demo.suppliers);
+    setPurchases(demo.purchases);
+    setSettlements(demo.codSettlements);
+    setExpenses(demo.expenses);
+    setReconciliations(demo.reconciliation);
+    setBankMfsAccounts(demo.bankMfsAccounts);
+    setCoupons(demo.promoCodes);
+    setFlashSales(demo.flashSales);
+    setGiftCards(demo.giftCards);
+    setLoyalty(demo.loyaltyAccounts);
+    setAffiliates(demo.affiliates);
+    setCampaigns(demo.campaigns);
+    setTickets(demo.tickets);
+    setPixels(demo.pixels);
+    setApprovals(demo.approvals);
+    setAuditLogs(demo.auditLogs);
+    setWebhooks(demo.webhooks);
+    setStaff(demo.staff);
+    setAttendanceRecords(demo.attendanceRecords);
+    setLeaveRequests(demo.leaveRequests);
+    setCustomerNotes(demo.customerNotes);
+    setCustomerGroups(demo.customerGroups);
+    setDiscountReferences(demo.discountReferences);
+    setSizeGuides(demo.sizeGuides);
+    setPromotionalBanners(demo.promotionalBanners);
+    setLandingRedirects([]);
+    setLandingImportHistory([]);
+    setLandingAnalyticsEvents([]);
+    setMarketingAutomations([]);
+    setMarketingAudiences([]);
+    setMarketingEmailCampaigns([]);
+    setMarketingForms([]);
+    setMarketingChannels([]);
+    setMarketingCalendarReminders([]);
+    setSavedMarketingReports([]);
+    setChartOfAccounts([]);
+    setJournalEntries([]);
+    setTaxRules([]);
+    setTaxRecords([]);
+    setFinanceBudgets([]);
+    setHrVacancies([]);
+    setHrCandidates([]);
+    setHrOnboardings([]);
+    setHrTrainings([]);
+    setHrEmployeeDocuments([]);
+    setHrProfileRequests([]);
+    setHrNotices([]);
+    setHrHolidays([]);
+    setHrOffboardings([]);
+    setIntegrationSyncLogs([]);
+  };
+
+  const applyServerSnapshot = (serverData: NonNullable<Awaited<ReturnType<typeof fetchServerState>>>) => {
+    if (Array.isArray(serverData.products) && serverData.products.length > 0) {
+      setProducts(serverData.products);
+      setStoredData('products', serverData.products);
+    }
+    if (Array.isArray(serverData.orders) && serverData.orders.length > 0) {
+      setOrders(serverData.orders);
+      setStoredData('orders', serverData.orders);
+    }
+    if (Array.isArray(serverData.customers) && serverData.customers.length > 0) {
+      setCustomers(serverData.customers);
+      setStoredData('crm', serverData.customers);
+    }
+    if (Array.isArray(serverData.staff) && serverData.staff.length > 0) {
+      setStaff(serverData.staff);
+      setStoredData('staff', serverData.staff);
+    }
+    if (serverData.rolePermissionsOverrides) {
+      permissionService.hydrateOverridesFromServer(serverData.rolePermissionsOverrides);
+    }
+    if (Array.isArray(serverData.adminNotifications) && serverData.adminNotifications.length > 0) {
+      notificationService.saveNotifications(serverData.adminNotifications);
+    }
+    if (Array.isArray(serverData.websiteCustomerFeedback)) {
+      setWebsiteCustomerFeedback(serverData.websiteCustomerFeedback);
+      setStoredData('websiteCustomerFeedback', serverData.websiteCustomerFeedback);
+    }
+    if (Array.isArray(serverData.websiteLeads)) {
+      setWebsiteLeads(serverData.websiteLeads);
+      setStoredData('websiteLeads', serverData.websiteLeads);
+    }
+    if (Array.isArray(serverData.expenses)) {
+      setExpenses(serverData.expenses);
+      setStoredData('expenses', serverData.expenses);
+    }
+    if (Array.isArray(serverData.returns)) {
+      setReturns(serverData.returns);
+      setStoredData('returns', serverData.returns);
+    }
+    if (Array.isArray(serverData.couriers) && serverData.couriers.length > 0) {
+      setCouriers(serverData.couriers);
+      setStoredData('couriers', serverData.couriers);
+    }
+    if (Array.isArray(serverData.landings) && serverData.landings.length > 0) {
+      setLandings(serverData.landings);
+      setStoredData('landings', serverData.landings);
+    }
+    if (Array.isArray(serverData.customLandingTemplates)) {
+      setCustomLandingTemplates(serverData.customLandingTemplates);
+      setStoredData('customLandingTemplates', serverData.customLandingTemplates);
+    }
+    if (Array.isArray(serverData.exchanges) && serverData.exchanges.length > 0) {
+      setExchanges(serverData.exchanges);
+      setStoredData('exchanges', serverData.exchanges);
+    }
+    if (Array.isArray(serverData.inspections)) {
+      setInspections(serverData.inspections);
+      setStoredData('exchangeInspections', serverData.inspections);
+    }
+    if (serverData.exchangePolicy || Array.isArray(serverData.exchangePolicyAudits)) {
+      setConfig((prev) => {
+        const nextCfg: SystemConfig = {
+          ...prev,
+          exchangePolicy: serverData.exchangePolicy || prev.exchangePolicy,
+          exchangePolicyAudits: serverData.exchangePolicyAudits || prev.exchangePolicyAudits,
+        };
+        setStoredData('config', nextCfg);
+        return nextCfg;
+      });
+    }
+    if (Array.isArray(serverData.bankMfsAccounts) && serverData.bankMfsAccounts.length > 0) {
+      setBankMfsAccounts(serverData.bankMfsAccounts);
+      setStoredData('bankMfsAccounts', serverData.bankMfsAccounts);
+    }
+    if (Array.isArray(serverData.customerNotes)) {
+      setCustomerNotes(serverData.customerNotes);
+      setStoredData('customerNotes', serverData.customerNotes);
+    }
+    if (Array.isArray(serverData.customerGroups) && serverData.customerGroups.length > 0) {
+      setCustomerGroups(serverData.customerGroups);
+      setStoredData('customerGroups', serverData.customerGroups);
+    }
+    if (Array.isArray(serverData.discountReferences)) {
+      setDiscountReferences(serverData.discountReferences);
+      setStoredData('discountReferences', serverData.discountReferences);
+    }
+    if (Array.isArray(serverData.registeredCustomers)) {
+      setRegisteredCustomers(serverData.registeredCustomers);
+      setStoredData('registeredCustomers', serverData.registeredCustomers);
+    }
+    if (Array.isArray(serverData.guestCartSessions)) {
+      setGuestCartSessions(serverData.guestCartSessions);
+      setStoredData('guestCartSessions', serverData.guestCartSessions);
+    }
+    if (Array.isArray(serverData.sizeGuides) && serverData.sizeGuides.length > 0) {
+      setSizeGuides(serverData.sizeGuides);
+      setStoredData('sizeGuides', serverData.sizeGuides);
+    }
+    if (Array.isArray(serverData.promotionalBanners)) {
+      setPromotionalBanners(serverData.promotionalBanners);
+      setStoredData('promotionalBanners', serverData.promotionalBanners);
+    }
+    if (Array.isArray(serverData.newsletterSubscribers)) {
+      setNewsletterSubscribers(serverData.newsletterSubscribers);
+      setStoredData('newsletterSubscribers', serverData.newsletterSubscribers);
+    }
+    if (Array.isArray(serverData.externalConnections)) {
+      setExternalConnections(serverData.externalConnections);
+      setStoredData('externalConnections', serverData.externalConnections);
+    }
+    if (Array.isArray(serverData.apiRequestLogs)) {
+      setApiRequestLogs(serverData.apiRequestLogs);
+    }
+    if (Array.isArray(serverData.apiErrorLogs)) {
+      setApiErrorLogs(serverData.apiErrorLogs);
+    }
+    if (Array.isArray(serverData.integrationSyncLogs)) {
+      setIntegrationSyncLogs(serverData.integrationSyncLogs);
+      setStoredData('integrationSyncLogs', serverData.integrationSyncLogs);
+    }
+    if (Array.isArray(serverData.webhooks) && serverData.webhooks.length > 0) {
+      setWebhooks(serverData.webhooks);
+      setStoredData('apiWebhooks', serverData.webhooks);
+    }
+    if (Array.isArray(serverData.apiTokens) && serverData.apiTokens.length > 0) {
+      setApiTokens(serverData.apiTokens);
+      setStoredData('apiTokens', serverData.apiTokens);
+    }
+    if (Array.isArray(serverData.stores) && serverData.stores.length > 0) {
+      setStores(serverData.stores);
+      setStoredData('stores', serverData.stores);
+    }
+    if (Array.isArray(serverData.cashierSessions) && serverData.cashierSessions.length > 0) {
+      setCashierSessions(serverData.cashierSessions);
+      setStoredData('cashierSessions', serverData.cashierSessions);
+    }
+    if (Array.isArray(serverData.stockMovements)) {
+      setStockMovements(serverData.stockMovements);
+      setStoredData('stockMovements', serverData.stockMovements);
+    }
+    if (Array.isArray(serverData.stockTransfers)) {
+      setStockTransfers(serverData.stockTransfers);
+      setStoredData('stockTransfers', serverData.stockTransfers);
+    }
+    if (serverData.websiteCms) {
+      saveWebsiteCmsState(serverData.websiteCms);
+    }
+    if (Array.isArray(serverData.coupons) && serverData.coupons.length > 0) {
+      setCoupons(serverData.coupons);
+      setStoredData('coupons', serverData.coupons);
+    }
+    if (Array.isArray(serverData.flashSales) && serverData.flashSales.length > 0) {
+      setFlashSales(serverData.flashSales);
+      setStoredData('flashSales', serverData.flashSales);
+    }
+    if (Array.isArray(serverData.giftCards) && serverData.giftCards.length > 0) {
+      setGiftCards(serverData.giftCards);
+      setStoredData('giftCards', serverData.giftCards);
+    }
+    if (Array.isArray(serverData.loyalty) && serverData.loyalty.length > 0) {
+      setLoyalty(serverData.loyalty);
+      setStoredData('loyalty', serverData.loyalty);
+    }
+    if (Array.isArray(serverData.affiliates) && serverData.affiliates.length > 0) {
+      setAffiliates(serverData.affiliates);
+      setStoredData('affiliates', serverData.affiliates);
+    }
+    if (Array.isArray(serverData.customerReviews) && serverData.customerReviews.length > 0) {
+      setCustomerReviews(serverData.customerReviews);
+      setStoredData('customerReviews', serverData.customerReviews);
+    }
+    if (Array.isArray(serverData.homepageSections) && serverData.homepageSections.length > 0) {
+      setHomepageSections(serverData.homepageSections);
+      setStoredData('homepageSections', serverData.homepageSections);
+    }
+    if (serverData.referralConfig) {
+      setReferralConfig(serverData.referralConfig);
+      setStoredData('referralConfig', serverData.referralConfig);
+    }
+    if (Array.isArray(serverData.referrers) && serverData.referrers.length > 0) {
+      setReferrers(serverData.referrers);
+      setStoredData('referrers', serverData.referrers);
+    }
+    if (Array.isArray(serverData.referralRewards) && serverData.referralRewards.length > 0) {
+      setReferralRewards(serverData.referralRewards);
+      setStoredData('referralRewards', serverData.referralRewards);
+    }
+    if (serverData.shopLookConfig) {
+      setShopLookConfig(serverData.shopLookConfig);
+      setStoredData('shopLookConfig', serverData.shopLookConfig);
+    }
+    if (Array.isArray(serverData.websiteCollections) && serverData.websiteCollections.length > 0) {
+      setWebsiteCollections(serverData.websiteCollections);
+      setStoredData('websiteCollections', serverData.websiteCollections);
+    }
+    if (Array.isArray(serverData.membershipTiers) && serverData.membershipTiers.length > 0) {
+      setMembershipTiers(serverData.membershipTiers);
+      setStoredData('membershipTiers', serverData.membershipTiers);
+    }
+    if (serverData.loyaltyRules) {
+      setLoyaltyRules(serverData.loyaltyRules);
+      setStoredData('loyaltyRules', serverData.loyaltyRules);
+    }
+    if (Array.isArray(serverData.offerCampaigns) && serverData.offerCampaigns.length > 0) {
+      setOfferCampaigns(serverData.offerCampaigns);
+      setStoredData('offerCampaigns', serverData.offerCampaigns);
+    }
+    if (serverData.deliveryConfig) {
+      setDeliveryConfig(serverData.deliveryConfig);
+      setStoredData('deliveryConfig', serverData.deliveryConfig);
+    }
+    if (serverData.paymentConfig) {
+      setPaymentConfig(serverData.paymentConfig);
+      setStoredData('paymentConfig', serverData.paymentConfig);
+    }
+    if (serverData.productDisplayConfig) {
+      setProductDisplayConfig(serverData.productDisplayConfig);
+      setStoredData('productDisplayConfig', serverData.productDisplayConfig);
+    }
+    if (serverData.affiliateConfig) {
+      setAffiliateConfig(serverData.affiliateConfig);
+      setStoredData('affiliateConfig', serverData.affiliateConfig);
+    }
+    if (Array.isArray(serverData.affiliateCommissions)) {
+      setAffiliateCommissions(serverData.affiliateCommissions);
+      setStoredData('affiliateCommissions', serverData.affiliateCommissions);
+    }
+    if (Array.isArray(serverData.affiliatePayouts)) {
+      setAffiliatePayouts(serverData.affiliatePayouts);
+      setStoredData('affiliatePayouts', serverData.affiliatePayouts);
+    }
+    if (Array.isArray(serverData.websiteCustomerMessages)) {
+      setWebsiteCustomerMessages(serverData.websiteCustomerMessages);
+      setStoredData('websiteCustomerMessages', serverData.websiteCustomerMessages);
+    }
+    if (Array.isArray(serverData.websiteNotificationLogs)) {
+      setWebsiteNotificationLogs(serverData.websiteNotificationLogs);
+      setStoredData('websiteNotificationLogs', serverData.websiteNotificationLogs);
+    }
+    if (serverData.websiteNotificationSettings) {
+      setWebsiteNotificationSettings(serverData.websiteNotificationSettings);
+      setStoredData('websiteNotificationSettings', serverData.websiteNotificationSettings);
+    }
+    if (Array.isArray(serverData.searchQueryLogs)) {
+      setSearchQueryLogs(serverData.searchQueryLogs);
+      setStoredData('searchQueryLogs', serverData.searchQueryLogs);
+    }
+    if (Array.isArray(serverData.customerSegments)) {
+      setCustomerSegments(serverData.customerSegments);
+      setStoredData('customerSegments', serverData.customerSegments);
+    }
+    if (Array.isArray(serverData.customerImports)) {
+      setCustomerImports(serverData.customerImports);
+      setStoredData('customerImports', serverData.customerImports);
+    }
+    if (Array.isArray(serverData.customerRiskLogs)) {
+      setCustomerRiskLogs(serverData.customerRiskLogs);
+      setStoredData('customerRiskLogs', serverData.customerRiskLogs);
+    }
+    if (serverData.customerRiskConfig) {
+      setCustomerRiskConfig(serverData.customerRiskConfig);
+      setStoredData('customerRiskConfig', serverData.customerRiskConfig);
+    }
+    if (serverData.customerStatusRules) {
+      setCustomerStatusRules(serverData.customerStatusRules);
+      setStoredData('customerStatusRules', serverData.customerStatusRules);
+    }
+    if (Array.isArray(serverData.landingRedirects)) {
+      setLandingRedirects(serverData.landingRedirects);
+      setStoredData('landingRedirects', serverData.landingRedirects);
+    }
+    if (Array.isArray(serverData.landingImportHistory)) {
+      setLandingImportHistory(serverData.landingImportHistory);
+      setStoredData('landingImportHistory', serverData.landingImportHistory);
+    }
+    if (Array.isArray(serverData.landingAnalyticsEvents)) {
+      setLandingAnalyticsEvents(serverData.landingAnalyticsEvents);
+      setStoredData('landingAnalyticsEvents', serverData.landingAnalyticsEvents);
+    }
+    if (Array.isArray(serverData.campaigns)) {
+      setCampaigns(serverData.campaigns);
+      setStoredData('marketing', serverData.campaigns);
+    }
+    if (Array.isArray(serverData.marketingAutomations)) {
+      setMarketingAutomations(serverData.marketingAutomations);
+      setStoredData('marketingAutomations', serverData.marketingAutomations);
+    }
+    if (Array.isArray(serverData.marketingAudiences)) {
+      setMarketingAudiences(serverData.marketingAudiences);
+      setStoredData('marketingAudiences', serverData.marketingAudiences);
+    }
+    if (Array.isArray(serverData.marketingEmailCampaigns)) {
+      setMarketingEmailCampaigns(serverData.marketingEmailCampaigns);
+      setStoredData('marketingEmailCampaigns', serverData.marketingEmailCampaigns);
+    }
+    if (Array.isArray(serverData.marketingForms)) {
+      setMarketingForms(serverData.marketingForms);
+      setStoredData('marketingForms', serverData.marketingForms);
+    }
+    if (Array.isArray(serverData.marketingChannels)) {
+      setMarketingChannels(serverData.marketingChannels);
+      setStoredData('marketingChannels', serverData.marketingChannels);
+    }
+    if (Array.isArray(serverData.marketingCalendarReminders)) {
+      setMarketingCalendarReminders(serverData.marketingCalendarReminders);
+      setStoredData('marketingCalendarReminders', serverData.marketingCalendarReminders);
+    }
+    if (Array.isArray(serverData.savedMarketingReports)) {
+      setSavedMarketingReports(serverData.savedMarketingReports);
+      setStoredData('savedMarketingReports', serverData.savedMarketingReports);
+    }
+    if (Array.isArray(serverData.chartOfAccounts)) {
+      setChartOfAccounts(serverData.chartOfAccounts);
+      setStoredData('chartOfAccounts', serverData.chartOfAccounts);
+    }
+    if (Array.isArray(serverData.journalEntries)) {
+      setJournalEntries(serverData.journalEntries);
+      setStoredData('journalEntries', serverData.journalEntries);
+    }
+    if (Array.isArray(serverData.taxRules)) {
+      setTaxRules(serverData.taxRules);
+      setStoredData('taxRules', serverData.taxRules);
+    }
+    if (Array.isArray(serverData.taxRecords)) {
+      setTaxRecords(serverData.taxRecords);
+      setStoredData('taxRecords', serverData.taxRecords);
+    }
+    if (Array.isArray(serverData.financeBudgets)) {
+      setFinanceBudgets(serverData.financeBudgets);
+      setStoredData('financeBudgets', serverData.financeBudgets);
+    }
+    if (Array.isArray(serverData.payrollRecords)) {
+      setPayrollRecords(serverData.payrollRecords);
+      setStoredData('payrollRecords', serverData.payrollRecords);
+    }
+    if (Array.isArray(serverData.hrVacancies)) {
+      setHrVacancies(serverData.hrVacancies);
+      setStoredData('hrVacancies', serverData.hrVacancies);
+    }
+    if (Array.isArray(serverData.hrCandidates)) {
+      setHrCandidates(serverData.hrCandidates);
+      setStoredData('hrCandidates', serverData.hrCandidates);
+    }
+    if (Array.isArray(serverData.hrOnboardings)) {
+      setHrOnboardings(serverData.hrOnboardings);
+      setStoredData('hrOnboardings', serverData.hrOnboardings);
+    }
+    if (Array.isArray(serverData.hrTrainings)) {
+      setHrTrainings(serverData.hrTrainings);
+      setStoredData('hrTrainings', serverData.hrTrainings);
+    }
+    if (Array.isArray(serverData.hrEmployeeDocuments)) {
+      setHrEmployeeDocuments(serverData.hrEmployeeDocuments);
+      setStoredData('hrEmployeeDocuments', serverData.hrEmployeeDocuments);
+    }
+    if (Array.isArray(serverData.hrProfileRequests)) {
+      setHrProfileRequests(serverData.hrProfileRequests);
+      setStoredData('hrProfileRequests', serverData.hrProfileRequests);
+    }
+    if (Array.isArray(serverData.hrNotices)) {
+      setHrNotices(serverData.hrNotices);
+      setStoredData('hrNotices', serverData.hrNotices);
+    }
+    if (Array.isArray(serverData.hrHolidays)) {
+      setHrHolidays(serverData.hrHolidays);
+      setStoredData('hrHolidays', serverData.hrHolidays);
+    }
+    if (Array.isArray(serverData.hrOffboardings)) {
+      setHrOffboardings(serverData.hrOffboardings);
+      setStoredData('hrOffboardings', serverData.hrOffboardings);
+    }
+  };
+
+  const captureProdSnapshot = () => {
+    prodSnapshotRef.current = {
+      products,
+      orders,
+      customers,
+      registeredCustomers,
+      guestCartSessions,
+      landings,
+      exchanges,
+      inspections,
+      preorders,
+      cashierSessions,
+      returns,
+      variants,
+      bundles,
+      stockAudits,
+      stockMovements,
+      stockTransfers,
+      warehouses,
+      suppliers,
+      purchases,
+      settlements,
+      expenses,
+      reconciliations,
+      bankMfsAccounts,
+      coupons,
+      flashSales,
+      giftCards,
+      loyalty,
+      affiliates,
+      campaigns,
+      tickets,
+      pixels,
+      approvals,
+      auditLogs,
+      webhooks,
+      staff,
+      attendanceRecords,
+      leaveRequests,
+      customerNotes,
+      customerGroups,
+      discountReferences,
+      sizeGuides,
+      promotionalBanners,
+      landingRedirects,
+      landingImportHistory,
+      landingAnalyticsEvents,
+      marketingAutomations,
+      marketingAudiences,
+      marketingEmailCampaigns,
+      marketingForms,
+      marketingChannels,
+      marketingCalendarReminders,
+      savedMarketingReports,
+      chartOfAccounts,
+      journalEntries,
+      taxRules,
+      taxRecords,
+      financeBudgets,
+      payrollRecords,
+      hrVacancies,
+      hrCandidates,
+      hrOnboardings,
+      hrTrainings,
+      hrEmployeeDocuments,
+      hrProfileRequests,
+      hrNotices,
+      hrHolidays,
+      hrOffboardings,
+      integrationSyncLogs,
+    };
+  };
+
+  const handleToggleDemoMode = (enable?: boolean) => {
+    const next = typeof enable === 'boolean' ? enable : !demoMode;
+    if (next === demoMode) return;
+    if (next) {
+      captureProdSnapshot();
+      setDemoModeFlag(true);
+      setDemoMode(true);
+      applyDemoDataset();
+      addToast('warning', lang === 'bn' ? 'ডেমো মোড চালু হয়েছে (প্রোডাকশন ডাটা সুরক্ষিত)।' : 'Demo Mode enabled — isolated sample dataset active.');
+    } else {
+      setDemoModeFlag(false);
+      setDemoMode(false);
+      const snap = prodSnapshotRef.current;
+      if (snap) {
+        setProducts(snap.products || getStoredData('products', INITIAL_PRODUCTS));
+        setOrders(snap.orders || getStoredData('orders', INITIAL_ORDERS));
+        setCustomers(snap.customers || getStoredData('crm', INITIAL_CRM_CUSTOMERS));
+        setRegisteredCustomers(snap.registeredCustomers || getStoredData('registeredCustomers', []));
+        setGuestCartSessions(snap.guestCartSessions || getStoredData('guestCartSessions', []));
+        setLandings(snap.landings || getStoredData('landings', INITIAL_LANDINGS));
+        setExchanges(snap.exchanges || getStoredData('exchanges', INITIAL_EXCHANGES));
+        setInspections(snap.inspections || getStoredData('exchangeInspections', []));
+        setPreorders(snap.preorders || getStoredData('preorders', INITIAL_PREORDERS));
+        setCashierSessions(snap.cashierSessions || getStoredData('cashierSessions', []));
+        setReturns(snap.returns || getStoredData('returns', INITIAL_RETURNS));
+        setVariants(snap.variants || getStoredData('variants', INITIAL_VARIANTS));
+        setBundles(snap.bundles || getStoredData('bundles', INITIAL_BUNDLES));
+        setStockAudits(snap.stockAudits || getStoredData('stockAudit', INITIAL_STOCK_AUDITS));
+        setStockMovements(snap.stockMovements || getStoredData('stockMovements', INITIAL_STOCK_MOVEMENTS));
+        setStockTransfers(snap.stockTransfers || getStoredData('stockTransfers', INITIAL_STOCK_TRANSFERS));
+        setWarehouses(snap.warehouses || getStoredData('warehouses', INITIAL_WAREHOUSES));
+        setSuppliers(snap.suppliers || getStoredData('suppliers', INITIAL_SUPPLIERS));
+        setPurchases(snap.purchases || getStoredData('purchases', INITIAL_PURCHASES));
+        setSettlements(snap.settlements || getStoredData('codSettlement', INITIAL_COD_SETTLEMENTS));
+        setExpenses(snap.expenses || getStoredData('expenses', INITIAL_EXPENSES));
+        setReconciliations(snap.reconciliations || getStoredData('reconciliation', INITIAL_RECONCILIATION));
+        setBankMfsAccounts(snap.bankMfsAccounts || getStoredData('bankMfsAccounts', []));
+        setCoupons(snap.coupons || getStoredData('coupons', INITIAL_PROMO_CODES));
+        setFlashSales(snap.flashSales || getStoredData('flashSales', INITIAL_FLASH_SALES));
+        setGiftCards(snap.giftCards || getStoredData('giftCards', INITIAL_GIFT_CARDS));
+        setLoyalty(snap.loyalty || getStoredData('loyalty', INITIAL_LOYALTY));
+        setAffiliates(snap.affiliates || getStoredData('affiliates', INITIAL_AFFILIATES));
+        setCampaigns(snap.campaigns || getStoredData('marketing', INITIAL_CAMPAIGNS));
+        setTickets(snap.tickets || getStoredData('tickets', INITIAL_TICKETS));
+        setPixels(snap.pixels || getStoredData('pixels', INITIAL_PIXELS));
+        setApprovals(snap.approvals || getStoredData('approvals', INITIAL_APPROVALS));
+        setAuditLogs(snap.auditLogs || getStoredData('auditLogs', INITIAL_AUDIT_LOGS));
+        setWebhooks(snap.webhooks || getStoredData('apiWebhooks', INITIAL_WEBHOOKS));
+        setStaff(snap.staff || getStoredData('staff', INITIAL_STAFF));
+        setAttendanceRecords(snap.attendanceRecords || getStoredData('attendanceRecords', []));
+        setLeaveRequests(snap.leaveRequests || getStoredData('leaveRequests', []));
+        setCustomerNotes(snap.customerNotes || getStoredData('customerNotes', []));
+        setCustomerGroups(snap.customerGroups || getStoredData('customerGroups', []));
+        setDiscountReferences(snap.discountReferences || getStoredData('discountReferences', []));
+        setSizeGuides(snap.sizeGuides || getStoredData('sizeGuides', []));
+        setPromotionalBanners(snap.promotionalBanners || getStoredData('promotionalBanners', []));
+        setLandingRedirects(snap.landingRedirects || getStoredData('landingRedirects', []));
+        setLandingImportHistory(snap.landingImportHistory || getStoredData('landingImportHistory', []));
+        setLandingAnalyticsEvents(snap.landingAnalyticsEvents || getStoredData('landingAnalyticsEvents', []));
+        setMarketingAutomations(snap.marketingAutomations || getStoredData('marketingAutomations', []));
+        setMarketingAudiences(snap.marketingAudiences || getStoredData('marketingAudiences', []));
+        setMarketingEmailCampaigns(snap.marketingEmailCampaigns || getStoredData('marketingEmailCampaigns', []));
+        setMarketingForms(snap.marketingForms || getStoredData('marketingForms', []));
+        setMarketingChannels(snap.marketingChannels || getStoredData('marketingChannels', []));
+        setMarketingCalendarReminders(snap.marketingCalendarReminders || getStoredData('marketingCalendarReminders', []));
+        setSavedMarketingReports(snap.savedMarketingReports || getStoredData('savedMarketingReports', []));
+        setChartOfAccounts(snap.chartOfAccounts || getStoredData('chartOfAccounts', []));
+        setJournalEntries(snap.journalEntries || getStoredData('journalEntries', []));
+        setTaxRules(snap.taxRules || getStoredData('taxRules', []));
+        setTaxRecords(snap.taxRecords || getStoredData('taxRecords', []));
+        setFinanceBudgets(snap.financeBudgets || getStoredData('financeBudgets', []));
+        setPayrollRecords(snap.payrollRecords || getStoredData('payrollRecords', []));
+        setHrVacancies(snap.hrVacancies || getStoredData('hrVacancies', []));
+        setHrCandidates(snap.hrCandidates || getStoredData('hrCandidates', []));
+        setHrOnboardings(snap.hrOnboardings || getStoredData('hrOnboardings', []));
+        setHrTrainings(snap.hrTrainings || getStoredData('hrTrainings', []));
+        setHrEmployeeDocuments(snap.hrEmployeeDocuments || getStoredData('hrEmployeeDocuments', []));
+        setHrProfileRequests(snap.hrProfileRequests || getStoredData('hrProfileRequests', []));
+        setHrNotices(snap.hrNotices || getStoredData('hrNotices', []));
+        setHrHolidays(snap.hrHolidays || getStoredData('hrHolidays', []));
+        setHrOffboardings(snap.hrOffboardings || getStoredData('hrOffboardings', []));
+        setIntegrationSyncLogs(snap.integrationSyncLogs || getStoredData('integrationSyncLogs', []));
+      }
+      fetchServerState().then((serverData) => {
+        if (serverData && !isDemoModeActive()) {
+          applyServerSnapshot(serverData);
+        }
+      });
+      addToast('success', lang === 'bn' ? 'প্রোডাকশন মোডে ফিরে আসা হয়েছে।' : 'Returned to live Production data.');
+    }
+  };
+
+  const handleResetDemoData = () => {
+    if (!demoMode) return;
+    applyDemoDataset();
+    addToast('info', lang === 'bn' ? 'ডেমো ডাটা রিসেট হয়েছে।' : 'Fresh Demo sample data reloaded.');
+  };
+
+  // Express Persistent Server DB Hydration, Cookie Auth & Website CMS Sync
+  useEffect(() => {
+    let mounted = true;
+    const bootstrapServer = async () => {
+      const [sessionUser, serverData] = await Promise.all([
+        fetchCurrentSessionUser(),
+        fetchServerState(),
+      ]);
+      if (!mounted) return;
+      if (sessionUser) {
+        const mappedUser: ActiveSessionUser = {
+          id: String(sessionUser.id),
+          name: sessionUser.name,
+          account: sessionUser.email,
+          role: sessionUser.role,
+          allowedPageIds: sessionUser.allowedPageIds,
+          grantedPermissions: sessionUser.grantedPermissions,
+        };
+        sessionStorage.setItem('alvina_logged_in', 'yes');
+        sessionStorage.setItem('alvina_active_user', JSON.stringify(mappedUser));
+        setActiveUser(mappedUser);
+        setIsLoggedIn(true);
+      }
+      if (isDemoModeActive()) {
+        if (serverData) {
+          prodSnapshotRef.current = { ...serverData };
+        }
+        applyDemoDataset();
+        return;
+      }
+      if (serverData && Array.isArray(serverData.products) && serverData.products.length > 0) {
+        applyServerSnapshot(serverData);
+      } else {
+        await seedServerStateIfEmpty({
+          products,
+          orders,
+          customers,
+          landings,
+          exchanges,
+          coupons,
+          flashSales,
+          giftCards,
+          loyalty,
+          affiliates,
+          customerReviews,
+          homepageSections,
+          referralConfig,
+          referrers,
+          referralRewards,
+          shopLookConfig,
+          websiteCollections,
+          membershipTiers,
+          loyaltyRules,
+          offerCampaigns,
+          deliveryConfig,
+          paymentConfig,
+          productDisplayConfig,
+          affiliateConfig,
+          bankMfsAccounts,
+          websiteNotificationSettings,
+        });
+      }
+    };
+    bootstrapServer();
+
+    const unsubCms = subscribeWebsiteCms((nextCms) => {
+      if (!isDemoModeActive()) {
+        syncWebsiteCmsToServer(nextCms, config.user, activeRole);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      unsubCms();
+    };
+  }, []);
+
+  // Keyboard shortcut listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === '/') {
+        e.preventDefault();
+        setIsShortcutsOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Supabase Live Synchronization
+  useEffect(() => {
+    const cfg = getSupabaseConfig();
+    if (!cfg.isConfigured || isDemoModeActive()) return;
+
+    let isMounted = true;
+
+    const loadLiveDb = async () => {
+      if (isDemoModeActive()) return;
+      try {
+        const [prodRes, liveOrders, liveStores] = await Promise.all([
+          fetchProducts(),
+          fetchOrdersFromSupabase(),
+          fetchStoresFromSupabase(),
+        ]);
+
+        if (!isMounted || isDemoModeActive()) return;
+
+        if (prodRes.success && prodRes.data) {
+          setProducts(prodRes.data);
+          persistIfReal('products', prodRes.data);
+        }
+        if (liveOrders && liveOrders.length > 0) {
+          setOrders(liveOrders);
+          persistIfReal('orders', liveOrders);
+        }
+        if (liveStores && liveStores.length > 0) {
+          setStores(liveStores);
+        }
+      } catch (err: any) {
+        console.warn('Supabase initial fetch notice:', err?.message || err);
+      }
+    };
+
+    loadLiveDb();
+
+    // Subscribe to realtime orders
+    const unsubOrders = subscribeToOrders((order, eventType) => {
+      if (!isMounted || isDemoModeActive()) return;
+      if (eventType === 'INSERT') {
+        const currentLang: Language = localStorage.getItem('alvina_lang') === 'bn' ? 'bn' : 'en';
+        addToast('success', getToastMessage('storefront_order_placed', currentLang, { id: order.id }));
+        notificationService.addNotification({
+          title: currentLang === 'bn' ? `নতুন অর্ডার #${order.id}` : `New Order #${order.id}`,
+          message:
+            currentLang === 'bn'
+              ? `${order.customer} ৳${order.total} টাকার অর্ডার প্লেস করেছেন।`
+              : `${order.customer} placed an order for ৳${order.total}.`,
+          module: 'orders',
+          severity: 'success',
+        });
+        setOrders((prev) => {
+          if (prev.some((o) => o.id === order.id)) return prev;
+          const next = [order, ...prev];
+          persistIfReal('orders', next);
+          return next;
+        });
+      } else if (eventType === 'UPDATE') {
+        setOrders((prev) => {
+          const next = prev.map((o) => (o.id === order.id ? order : o));
+          persistIfReal('orders', next);
+          return next;
+        });
+      }
+    });
+
+    // Subscribe to realtime products
+    const unsubProducts = subscribeToProducts((prod, eventType) => {
+      if (!isMounted || isDemoModeActive()) return;
+      if (eventType === 'INSERT' || eventType === 'UPDATE') {
+        setProducts((prev) => {
+          const exists = prev.some((p) => p.id === prod.id);
+          const next = exists ? prev.map((p) => (p.id === prod.id ? prod : p)) : [prod, ...prev];
+          persistIfReal('products', next);
+          return next;
+        });
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubOrders();
+      unsubProducts();
+    };
+  }, [demoMode]);
+
+  // Product Handlers (RBAC + Multi-target Server Sync + Store Stamping + Low-stock Alert)
+  const handleSaveProduct = async (product: Product): Promise<{ success: boolean; error?: string }> => {
+    const existingIds = new Set(products.map((p) => p.id));
+    const isEdit = existingIds.has(product.id);
+    const hasGranularProductPerm = permissionService.hasPermission(activeRole, 'products.manage', activeUser.grantedPermissions);
+    const requiredAction = isEdit ? 'edit' : 'create';
+
+    if (!hasGranularProductPerm && !permissionService.canPerformAction(activeRole, requiredAction)) {
+      const msg = getToastMessage('product_perm_denied', lang, { role: activeRole });
+      addToast('error', msg);
+      return { success: false, error: msg };
+    }
+
+    const stampedProduct: Product = {
+      ...product,
+      storeId: product.storeId || currentStoreId,
+    };
+
+    let next: Product[];
+    if (isEdit) {
+      next = products.map((p) => (p.id === stampedProduct.id ? stampedProduct : p));
+      addToast('success', getToastMessage('product_updated', lang, { name: stampedProduct.name }));
+    } else {
+      next = [stampedProduct, ...products];
+      addToast('success', getToastMessage('product_created', lang, { name: stampedProduct.name }));
+    }
+    setProducts(next);
+    persistIfReal('products', next);
+
+    if (stampedProduct.stock <= 5) {
+      addToast('warning', getToastMessage('low_stock_warning', lang, { name: stampedProduct.name, stock: stampedProduct.stock }));
+      notificationService.addNotification({
+        title: `Low Stock Warning: ${stampedProduct.name}`,
+        message: `Current stock is ${stampedProduct.stock} units (Code: ${stampedProduct.sku}).`,
+        module: 'stock',
+        severity: stampedProduct.stock === 0 ? 'critical' : 'warning',
+      });
+    }
+
+    auditService.logEvent({
+      entityType: 'product',
+      entityId: String(stampedProduct.id),
+      action: isEdit ? 'UPDATE' : 'CREATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `${stampedProduct.name} (Code: ${stampedProduct.sku}) Price: ৳${stampedProduct.price}, Stock: ${stampedProduct.stock}`,
+    });
+
+    // Sync to Express Server DB
+    syncProductSaveToServer(stampedProduct, activeUser.name, activeRole).then((res) => {
+      if (res.ok && res.product && !isDemoModeActive()) {
+        setProducts((prev) => {
+          const synced = prev.map((p) => (p.id === stampedProduct.id ? res.product! : p));
+          persistIfReal('products', synced);
+          return synced;
+        });
+      }
+    });
+
+    // Sync to Supabase in background if configured
+    const cfg = getSupabaseConfig();
+    if (cfg.isConfigured && !isDemoModeActive()) {
+      try {
+        await saveProduct(stampedProduct, currentStoreId, existingIds);
+      } catch (err: any) {
+        console.warn('Supabase product background save notice:', err?.message || err);
+      }
+    }
+
+    return { success: true };
+  };
+
+  const handleDeleteProduct = async (id: number): Promise<{ success: boolean; error?: string }> => {
+    if (!permissionService.canPerformAction(activeRole, 'delete')) {
+      const msg = getToastMessage('product_perm_denied', lang, { role: activeRole });
+      addToast('error', msg);
+      return { success: false, error: msg };
+    }
+
+    const target = products.find((p) => p.id === id);
+    const next = products.filter((p) => p.id !== id);
+    setProducts(next);
+    persistIfReal('products', next);
+    addToast('info', getToastMessage('product_deleted', lang));
+
+    auditService.logEvent({
+      entityType: 'product',
+      entityId: String(id),
+      action: 'DELETE',
+      changedBy: { userId: config.user, userName: config.user, role: activeRole },
+      details: target ? `${target.name} deleted` : `Product #${id} deleted`,
+    });
+
+    syncProductDeleteToServer(id, config.user, activeRole);
+
+    const cfg = getSupabaseConfig();
+    if (cfg.isConfigured && !isDemoModeActive()) {
+      try {
+        await deleteProduct(id);
+      } catch (err: any) {
+        console.warn('Supabase product delete notice:', err?.message || err);
+      }
+    }
+
+    return { success: true };
+  };
+
+  // Order Handlers (Atomic Transaction: Store Stamp + Sequential ID + Stock Deduction + Delivered Lock + Server Sync)
+  const handleSaveOrder = (rawSaved: Order) => {
+    const exists = orders.some((o) => o.id === rawSaved.id);
+    const existingOrder = exists ? orders.find((o) => o.id === rawSaved.id) : null;
+    if (
+      existingOrder?.status === 'Delivered' &&
+      !permissionService.hasPermission(activeRole, 'orders.edit_delivered', activeUser.grantedPermissions)
+    ) {
+      addToast('error', getToastMessage('order_delivered_locked', lang));
+      return;
+    }
+    if (
+      !permissionService.canPerformAction(activeRole, exists ? 'edit' : 'create') &&
+      !permissionService.hasPermission(activeRole, 'orders.approve', activeUser.grantedPermissions)
+    ) {
+      addToast('error', getToastMessage('order_perm_denied', lang, { role: activeRole }));
+      return;
+    }
+
+    const saved: Order = {
+      ...rawSaved,
+      storeId: rawSaved.storeId || currentStoreId,
+      enteredBy: rawSaved.enteredBy || activeUser.name,
+    };
+
+    let nextOrders: Order[];
+    if (exists) {
+      nextOrders = orders.map((o) => (o.id === saved.id ? saved : o));
+      addToast('success', getToastMessage('order_updated', lang, { id: saved.orderNumber || saved.id }));
+    } else {
+      nextOrders = [saved, ...orders];
+      addToast('success', getToastMessage('order_created', lang, { id: saved.orderNumber || saved.id }));
+
+      // Deduct inventory stock atomically for new orders
+      const nextProducts = products.map((p) => {
+        const orderedQty = (saved.items || [])
+          .filter((it) => Number(it.productId) === Number(p.id))
+          .reduce((sum, it) => sum + Number(it.qty || 1), 0);
+        if (orderedQty > 0) {
+          const updatedStock = Math.max(0, Number(p.stock) - orderedQty);
+          return { ...p, stock: updatedStock };
+        }
+        return p;
+      });
+      setProducts(nextProducts);
+      persistIfReal('products', nextProducts);
+
+      // Upsert CRM customer atomically
+      const existingCust = customers.find((c) => c.phone === saved.phone);
+      const nextCustomers: CrmCustomer[] = existingCust
+        ? customers.map((c) =>
+            c.phone === saved.phone
+              ? {
+                  ...c,
+                  name: saved.customer || c.name,
+                  address: saved.address || c.address,
+                  totalOrders: (c.totalOrders || 0) + 1,
+                  totalSpent: (c.totalSpent || 0) + Number(saved.total || 0),
+                }
+              : c
+          )
+        : [
+            {
+              id: Date.now(),
+              name: saved.customer,
+              phone: saved.phone,
+              email: saved.email || '',
+              address: saved.address,
+              totalOrders: 1,
+              deliveredCount: saved.status === 'Delivered' ? 1 : 0,
+              cancelledCount: 0,
+              totalSpent: Number(saved.total || 0),
+              fraudRiskScore: 'Safe',
+              tags: [saved.source || 'Order'],
+              isBlacklisted: false,
+            },
+            ...customers,
+          ];
+      setCustomers(nextCustomers);
+      persistIfReal('crm', nextCustomers);
+
+      notificationService.addNotification({
+        title: lang === 'bn' ? `নতুন অর্ডার #${saved.orderNumber || saved.id}` : `New Order #${saved.orderNumber || saved.id}`,
+        message: `${saved.customer} (${saved.source}) — ৳${saved.total}`,
+        module: 'orders',
+        severity: 'success',
+      });
+    }
+    setOrders(nextOrders);
+    persistIfReal('orders', nextOrders);
+
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: String(saved.id),
+      action: exists ? 'UPDATE' : 'CREATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `${saved.customer} (৳${saved.total}) Status: ${saved.status}`,
+    });
+
+    // Persistent backend multi-record transaction
+    syncOrderTransactionToServer(saved, activeUser.name, activeRole).then((res) => {
+      if (isDemoModeActive()) return;
+      if (res.ok && res.order) {
+        setOrders((prev) => {
+          const updated = prev.map((o) => (o.id === saved.id ? res.order! : o));
+          persistIfReal('orders', updated);
+          return updated;
+        });
+      }
+      if (res.ok && res.updatedProducts) {
+        setProducts(res.updatedProducts);
+        persistIfReal('products', res.updatedProducts);
+      }
+      if (res.ok && res.registeredCustomers) {
+        setRegisteredCustomers(res.registeredCustomers);
+        persistIfReal('registeredCustomers', res.registeredCustomers);
+      }
+      if (res.ok && res.affiliateCommissions) {
+        setAffiliateCommissions(res.affiliateCommissions);
+        persistIfReal('affiliateCommissions', res.affiliateCommissions);
+      }
+      if (res.ok && res.coupons) {
+        setCoupons(res.coupons);
+        persistIfReal('coupons', res.coupons);
+      }
+    });
+  };
+
+  const handleUpdateOrderStatus = (orderId: number, nextStatus: string, reason?: string) => {
+    const existing = orders.find((o) => o.id === orderId);
+    if (!existing) return;
+
+    const validation = validateOrderTransition(
+      existing.status,
+      nextStatus,
+      activeRole,
+      activeUser.grantedPermissions || [],
+      reason
+    );
+    if (!validation.valid) {
+      addToast('error', validation.message);
+      return;
+    }
+
+    const canonicalFrom = normalizeOrderStatus(existing.status);
+    const canonicalTo = normalizeOrderStatus(nextStatus);
+    const savedStatus = nextStatus as Order['status'];
+    const nowIso = new Date().toISOString();
+    const historyEntry = {
+      id: `HIST-${Date.now()}`,
+      fromStatus: existing.status,
+      toStatus: savedStatus,
+      changedBy: activeUser.name,
+      changedByRole: activeRole,
+      reason: reason?.trim() || undefined,
+      timestamp: nowIso,
+    };
+    const updatedOrder: Order = {
+      ...existing,
+      status: savedStatus,
+      previousStatus: existing.status,
+      updatedAt: nowIso,
+      statusHistory: [...(existing.statusHistory || []), historyEntry],
+    };
+    const nextOrders = orders.map((o) => (o.id === orderId ? updatedOrder : o));
+    setOrders(nextOrders);
+    persistIfReal('orders', nextOrders);
+
+    const restoringStatuses = ['Cancelled', 'Returned'];
+    const wasRestoring = restoringStatuses.includes(canonicalTo) && !restoringStatuses.includes(canonicalFrom);
+    if (wasRestoring) {
+      const nextProducts = products.map((p) => {
+        const restoreQty = (existing.items || [])
+          .filter((it) => Number(it.productId) === Number(p.id))
+          .reduce((sum, it) => sum + Number(it.qty || 1), 0);
+        return restoreQty > 0 ? { ...p, stock: Number(p.stock) + restoreQty } : p;
+      });
+      setProducts(nextProducts);
+      persistIfReal('products', nextProducts);
+    }
+
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: String(orderId),
+      action: 'STATUS_CHANGE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Status: ${existing.status} → ${savedStatus}${reason ? ` | Reason: ${reason}` : ''}`,
+    });
+
+    notificationService.addNotification({
+      title: lang === 'bn' ? `অর্ডার #${orderId} স্ট্যাটাস আপডেট` : `Order #${orderId} Status Updated`,
+      message: `${existing.status} → ${savedStatus}`,
+      module: 'orders',
+      severity: restoringStatuses.includes(canonicalTo) || canonicalTo === 'Lost' ? 'warning' : 'info',
+    });
+
+    addToast('success', getToastMessage('order_status_updated', lang, { id: orderId, status: savedStatus }));
+
+    syncOrderStatusToServer(orderId, savedStatus, activeUser.name, activeRole, reason).then((res) => {
+      if (isDemoModeActive()) return;
+      if (res.ok && res.updatedProducts) {
+        setProducts(res.updatedProducts);
+        persistIfReal('products', res.updatedProducts);
+      }
+      if (res.ok && res.affiliateCommissions) {
+        setAffiliateCommissions(res.affiliateCommissions);
+        persistIfReal('affiliateCommissions', res.affiliateCommissions);
+      }
+    });
+  };
+
+  const handleDeleteOrder = (id: number) => {
+    const target = orders.find((o) => o.id === id);
+    if (
+      target?.status === 'Delivered' &&
+      !permissionService.hasPermission(activeRole, 'orders.edit_delivered', activeUser.grantedPermissions)
+    ) {
+      addToast('error', getToastMessage('order_delivered_locked', lang));
+      return;
+    }
+    if (
+      !permissionService.canPerformAction(activeRole, 'delete') &&
+      !permissionService.hasPermission(activeRole, 'orders.delete', activeUser.grantedPermissions)
+    ) {
+      addToast('error', getToastMessage('order_perm_denied', lang, { role: activeRole }));
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const next = orders.map((o) => (o.id === id ? { ...o, deletedAt: nowIso, deletedBy: activeUser.name } : o));
+    setOrders(next);
+    persistIfReal('orders', next);
+    syncOrderSoftDeleteToServer(id, activeUser.name, activeRole);
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: String(id),
+      action: 'DELETE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Order #${id} moved to Deleted Orders`,
+    });
+    addToast('info', getToastMessage('order_deleted_trash', lang, { id }));
+  };
+
+  const handleRestoreOrder = (id: number) => {
+    if (
+      !permissionService.canPerformAction(activeRole, 'edit') &&
+      !permissionService.hasPermission(activeRole, 'orders.restore', activeUser.grantedPermissions)
+    ) {
+      addToast('error', getToastMessage('order_perm_denied', lang, { role: activeRole }));
+      return;
+    }
+    const next = orders.map((o) => {
+      if (o.id !== id) return o;
+      const copy = { ...o };
+      delete copy.deletedAt;
+      delete copy.deletedBy;
+      return copy;
+    });
+    setOrders(next);
+    persistIfReal('orders', next);
+    syncOrderRestoreToServer(id, activeUser.name, activeRole);
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: String(id),
+      action: 'UPDATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Order #${id} restored from Deleted Orders`,
+    });
+    addToast('success', getToastMessage('order_restored', lang, { id }));
+  };
+
+  const handlePermanentDeleteOrder = async (id: number) => {
+    const canPermDelete =
+      activeRole === 'Super Admin' ||
+      permissionService.hasPermission(activeRole, 'orders.permanent_delete', activeUser.grantedPermissions);
+    if (!canPermDelete) {
+      addToast('error', getToastMessage('order_delivered_locked', lang));
+      return;
+    }
+    const res = await syncOrderPurgeToServer(id, activeUser.name, activeRole);
+    if (!res.ok && res.error) {
+      addToast('error', res.error);
+      return;
+    }
+    const next = orders.filter((o) => o.id !== id);
+    setOrders(next);
+    persistIfReal('orders', next);
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: String(id),
+      action: 'DELETE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Order #${id} permanently purged`,
+    });
+    addToast('info', getToastMessage('order_purged', lang, { id }));
+  };
+
+  // Staff Handlers
+  const handleSaveStaff = (member: StaffMember) => {
+    const exists = staff.some((s) => s.id === member.id);
+    const next = exists ? staff.map((s) => (s.id === member.id ? member : s)) : [member, ...staff];
+    setStaff(next);
+    persistIfReal('staff', next);
+    syncErpCollectionsToServer({ staff: next }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('staff_saved', lang, { name: member.name }));
+  };
+
+  const handleDeleteStaff = (id: number) => {
+    const target = staff.find((s) => s.id === id);
+    if (target?.role === 'Super Admin') {
+      addToast('error', getToastMessage('staff_superadmin_locked', lang));
+      return;
+    }
+    const next = staff.filter((s) => s.id !== id);
+    setStaff(next);
+    persistIfReal('staff', next);
+    syncErpCollectionsToServer({ staff: next }, activeUser.name, activeRole);
+    addToast('info', getToastMessage('staff_deleted', lang));
+  };
+
+  // Extended Two-Way Exchange, Receiving Lock & Inspection Handlers
+  const handleSaveExchange = async (ex: ExchangeRecord, replacementOrder?: Order | null) => {
+    const exists = exchanges.some((e) => e.id === ex.id);
+    const optimistic = exists ? exchanges.map((e) => (e.id === ex.id ? ex : e)) : [ex, ...exchanges];
+    setExchanges(optimistic);
+    persistIfReal('exchanges', optimistic);
+
+    const res = await syncExchangeSaveToServer(ex, replacementOrder || null, activeUser.name, activeRole);
+    if (!res.ok) {
+      addToast('error', res.error || getToastMessage('exchange_save_failed', lang));
+      return;
+    }
+    if (!isDemoModeActive()) {
+      if (res.exchange) {
+        const synced = exchanges.some((e) => e.id === res.exchange!.id)
+          ? exchanges.map((e) => (e.id === res.exchange!.id ? res.exchange! : e))
+          : [res.exchange, ...exchanges];
+        setExchanges(synced);
+        persistIfReal('exchanges', synced);
+      }
+      if (res.orders) {
+        setOrders(res.orders);
+        persistIfReal('orders', res.orders);
+      }
+      if (res.products) {
+        setProducts(res.products);
+        persistIfReal('products', res.products);
+      }
+      if (res.inspections) {
+        setInspections(res.inspections);
+        persistIfReal('exchangeInspections', res.inspections);
+      }
+    }
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: String(ex.orderId),
+      action: exists ? 'UPDATE' : 'CREATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Two-Way Exchange ${ex.exchangeNumber || `#${ex.id}`} (${ex.twoWayStatus || ex.status})`,
+    });
+  };
+
+  const handleUpdateExchangeStatus = async (exchangeId: number, twoWayStatus: string): Promise<{ ok: boolean; error?: string }> => {
+    if (isDemoModeActive()) {
+      const next = exchanges.map((e) => (e.id === exchangeId ? { ...e, twoWayStatus: twoWayStatus as any } : e));
+      setExchanges(next);
+      addToast('success', getToastMessage('exchange_status_updated', lang, { status: twoWayStatus }));
+      return { ok: true };
+    }
+    const res = await syncExchangeStatusToServer(exchangeId, twoWayStatus, activeUser.name, activeRole);
+    if (!res.ok) {
+      addToast('error', res.error || getToastMessage('exchange_status_locked', lang));
+      return { ok: false, error: res.error };
+    }
+    if (res.exchange) {
+      const next = exchanges.map((e) => (e.id === res.exchange!.id ? res.exchange! : e));
+      setExchanges(next);
+      persistIfReal('exchanges', next);
+    }
+    addToast('success', getToastMessage('exchange_status_updated', lang, { status: twoWayStatus }));
+    return { ok: true };
+  };
+
+  const handleReceiveAcceptExchange = async (exchangeId: number, receivingCheck: ExchangeReceivingCheck): Promise<{ ok: boolean; error?: string }> => {
+    if (isDemoModeActive()) {
+      const next = exchanges.map((e) =>
+        e.id === exchangeId ? { ...e, receivingCheck, twoWayStatus: 'Received Accepted' as const } : e
+      );
+      setExchanges(next);
+      addToast('success', 'Original product verified in Demo Mode.');
+      return { ok: true };
+    }
+    const res = await syncExchangeReceiveAcceptToServer(exchangeId, receivingCheck, activeUser.name, activeRole);
+    if (!res.ok) {
+      addToast('error', res.error || getToastMessage('exchange_receive_failed', lang));
+      return { ok: false, error: res.error };
+    }
+    if (res.exchange) {
+      const next = exchanges.map((e) => (e.id === res.exchange!.id ? res.exchange! : e));
+      setExchanges(next);
+      persistIfReal('exchanges', next);
+    }
+    if (res.orders) {
+      setOrders(res.orders);
+      persistIfReal('orders', res.orders);
+    }
+    addToast(
+      'success',
+      lang === 'bn'
+        ? 'রিটার্নকৃত মূল পণ্য গ্রহণ ও যাচাই সম্পন্ন — ডেলিভারি লক আনলক হয়েছে।'
+        : 'Original product accepted & verified — delivery status lock unlocked.'
+    );
+    return { ok: true };
+  };
+
+  const handleInspectReturnedProduct = async (payload: {
+    inspectionId: string;
+    condition: ReturnedInspectionRecord['condition'];
+    approveStockReentry: boolean;
+    productId?: number | null;
+    note?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (isDemoModeActive()) {
+      const nextInsp = inspections.map((ins) =>
+        ins.id === payload.inspectionId
+          ? { ...ins, condition: payload.condition, approveStockReentry: payload.approveStockReentry, inspectionStatus: 'Completed' as const }
+          : ins
+      );
+      setInspections(nextInsp);
+      addToast('success', 'Demo inspection recorded.');
+      return { ok: true };
+    }
+    const res = await syncExchangeInspectToServer(payload, activeUser.name, activeRole);
+    if (!res.ok) {
+      addToast('error', res.error || getToastMessage('exchange_inspection_failed', lang));
+      return { ok: false, error: res.error };
+    }
+    if (res.inspection) {
+      const nextInsp = inspections.map((ins) => (ins.id === res.inspection!.id ? res.inspection! : ins));
+      setInspections(nextInsp);
+      persistIfReal('exchangeInspections', nextInsp);
+    }
+    if (res.products) {
+      setProducts(res.products);
+      persistIfReal('products', res.products);
+    }
+    if (res.exchanges) {
+      setExchanges(res.exchanges);
+      persistIfReal('exchanges', res.exchanges);
+    }
+    addToast(
+      'success',
+      payload.approveStockReentry && payload.condition === 'Good / Resellable'
+        ? (lang === 'bn' ? 'ইনস্পেকশন সম্পন্ন ও সেলযোগ্য স্টকে যুক্ত হয়েছে।' : 'Inspection passed & stock re-entered into Available Inventory.')
+        : (lang === 'bn' ? `ইনস্পেকশন সম্পন্ন (${payload.condition}) — মূল স্টকে যোগ করা হয়নি।` : `Inspection logged as "${payload.condition}" (kept out of sellable stock).`)
+    );
+    return { ok: true };
+  };
+
+  const handleSaveExchangePolicy = async (policy: ExchangePolicyConfig): Promise<{ ok: boolean; error?: string }> => {
+    const res = await syncExchangePolicyToServer(policy, activeUser.name, activeRole);
+    if (!res.ok) {
+      addToast('error', res.error || getToastMessage('exchange_policy_failed', lang));
+      return { ok: false, error: res.error };
+    }
+    const nextCfg: SystemConfig = {
+      ...config,
+      exchangePolicy: res.exchangePolicy || policy,
+      exchangePolicyAudits: res.exchangePolicyAudits || config.exchangePolicyAudits,
+    };
+    setConfig(nextCfg);
+    persistIfReal('config', nextCfg);
+    addToast('success', getToastMessage('exchange_policy_saved', lang));
+    return { ok: true };
+  };
+
+  const handleSaveLandingTemplate = async (template: CustomLandingTemplate) => {
+    const next = customLandingTemplates.some((t) => t.id === template.id)
+      ? customLandingTemplates.map((t) => (t.id === template.id ? template : t))
+      : [template, ...customLandingTemplates];
+    setCustomLandingTemplates(next);
+    persistIfReal('customLandingTemplates', next);
+    await syncLandingTemplateToServer(template, config.user, activeRole);
+    addToast('success', getToastMessage('template_saved', lang, { name: template.name }));
+  };
+
+  const handleDeleteLandingTemplate = async (templateId: string) => {
+    const next = customLandingTemplates.filter((t) => t.id !== templateId);
+    setCustomLandingTemplates(next);
+    persistIfReal('customLandingTemplates', next);
+    await syncLandingTemplateDeleteToServer(templateId);
+    addToast('info', lang === 'bn' ? 'কাস্টম টেমপ্লেট মুছে ফেলা হয়েছে (বিদ্যমান পেজ অপরিবর্তিত রয়েছে)।' : 'Template deleted (existing landing pages remain intact).');
+  };
+  const handleSavePreOrder = (po: PreOrder) => {
+    const exists = preorders.some((p) => p.id === po.id);
+    const next = exists ? preorders.map((p) => (p.id === po.id ? po : p)) : [po, ...preorders];
+    setPreorders(next);
+    persistIfReal('preorders', next);
+  };
+  const handleDeletePreOrder = (id: number) => {
+    const next = preorders.filter((p) => p.id !== id);
+    setPreorders(next);
+    persistIfReal('preorders', next);
+    addToast('info', lang === 'bn' ? 'প্রি-অর্ডার মুছে ফেলা হয়েছে।' : 'Pre-order deleted.');
+  };
+  const handleSaveReturn = (ret: ReturnRefund) => {
+    const exists = returns.some((r) => r.id === ret.id);
+    const next = exists ? returns.map((r) => (r.id === ret.id ? ret : r)) : [ret, ...returns];
+    setReturns(next);
+    persistIfReal('returns', next);
+    syncErpCollectionsToServer({ returns: next }, activeUser.name, activeRole);
+  };
+  const handleDeleteReturn = (id: number) => {
+    const next = returns.filter((r) => r.id !== id);
+    setReturns(next);
+    persistIfReal('returns', next);
+    syncErpCollectionsToServer({ returns: next }, activeUser.name, activeRole);
+    addToast('info', getToastMessage('return_removed', lang));
+  };
+  const handleSaveBrands = (next: Brand[]) => {
+    setBrands(next);
+    persistIfReal('brands', next);
+  };
+  const handleSaveDeliveryMen = (next: PersonalDeliveryMan[]) => {
+    setDeliveryMen(next);
+    persistIfReal('deliveryMen', next);
+  };
+  const handleAddOrderSource = (src: string) => {
+    const trimmed = src.trim();
+    if (!trimmed || customOrderSources.includes(trimmed)) return;
+    const next = [...customOrderSources, trimmed];
+    setCustomOrderSources(next);
+    persistIfReal('customOrderSources', next);
+  };
+  const handleRemoveOrderSource = (src: string) => {
+    const next = customOrderSources.filter((s) => s !== src);
+    setCustomOrderSources(next);
+    persistIfReal('customOrderSources', next);
+  };
+  const handleSavePriceHistory = (rec: PriceChangeRecord) => {
+    const next = [rec, ...priceHistory];
+    setPriceHistory(next);
+    persistIfReal('priceHistory', next);
+  };
+  const handleSaveCampaign = (cmp: MarketingCampaign) => {
+    const exists = campaigns.some((c) => c.id === cmp.id);
+    const next = exists ? campaigns.map((c) => (c.id === cmp.id ? cmp : c)) : [cmp, ...campaigns];
+    setCampaigns(next);
+    persistIfReal('marketing', next);
+    syncErpCollectionsToServer({ campaigns: next }, activeUser.name || config.user, activeRole);
+    addToast('success', getToastMessage('campaign_saved', lang, { name: cmp.name }));
+  };
+  const handleSaveFlashSale = (fs: FlashSale) => {
+    const exists = flashSales.some((f) => f.id === fs.id);
+    const next = exists ? flashSales.map((f) => (f.id === fs.id ? fs : f)) : [fs, ...flashSales];
+    setFlashSales(next);
+    persistIfReal('flashSales', next);
+    addToast('success', lang === 'bn' ? 'ফ্ল্যাশ সেল সংরক্ষিত হয়েছে' : `Flash sale "${fs.title}" saved.`);
+  };
+  const handleDeleteFlashSale = (id: number) => {
+    const next = flashSales.filter((f) => f.id !== id);
+    setFlashSales(next);
+    persistIfReal('flashSales', next);
+  };
+  const handleSaveGiftCard = (gc: GiftCard) => {
+    const exists = giftCards.some((g) => g.id === gc.id);
+    const next = exists ? giftCards.map((g) => (g.id === gc.id ? gc : g)) : [gc, ...giftCards];
+    setGiftCards(next);
+    persistIfReal('giftCards', next);
+    addToast('success', lang === 'bn' ? 'গিফট কার্ড সংরক্ষিত হয়েছে' : `Gift card ${gc.code} saved.`);
+  };
+  const handleSaveLoyalty = (ly: LoyaltyAccount) => {
+    const exists = loyalty.some((l) => l.id === ly.id || l.customerPhone === ly.customerPhone);
+    const next = exists
+      ? loyalty.map((l) => (l.id === ly.id || l.customerPhone === ly.customerPhone ? ly : l))
+      : [ly, ...loyalty];
+    setLoyalty(next);
+    persistIfReal('loyalty', next);
+    addToast('success', lang === 'bn' ? 'লয়ালটি পয়েন্ট আপডেট হয়েছে' : `Loyalty updated for ${ly.customerName}.`);
+  };
+  const handleSaveAffiliate = (af: AffiliatePartner) => {
+    const exists = affiliates.some((a) => a.id === af.id);
+    const next = exists ? affiliates.map((a) => (a.id === af.id ? af : a)) : [af, ...affiliates];
+    setAffiliates(next);
+    persistIfReal('affiliates', next);
+    addToast('success', lang === 'bn' ? 'অ্যাফিলিয়েট তথ্য সংরক্ষিত হয়েছে' : `Affiliate ${af.name} saved.`);
+  };
+  const handleSavePixel = (tp: TrackingPixel) => {
+    const exists = pixels.some((p) => p.id === tp.id);
+    const next = exists ? pixels.map((p) => (p.id === tp.id ? tp : p)) : [tp, ...pixels];
+    setPixels(next);
+    persistIfReal('pixels', next);
+    addToast('success', getToastMessage('pixel_saved', lang, { platform: tp.platform }));
+  };
+  const handleDeletePixel = (id: number) => {
+    const next = pixels.filter((p) => p.id !== id);
+    setPixels(next);
+    persistIfReal('pixels', next);
+    addToast('info', getToastMessage('pixel_removed', lang));
+  };
+  const handleDeleteNewsletterSubscriber = async (id: string) => {
+    const next = newsletterSubscribers.filter((s) => s.id !== id);
+    setNewsletterSubscribers(next);
+    persistIfReal('newsletterSubscribers', next);
+    await deleteNewsletterSubscriberOnServer(id);
+    addToast('info', lang === 'bn' ? 'সাবস্ক্রাইবার তালিকা থেকে সরানো হয়েছে।' : 'Newsletter subscriber removed.');
+  };
+  const handleSaveWebsiteCustomerFeedback = (fb: WebsiteCustomerFeedback) => {
+    const exists = websiteCustomerFeedback.some((item) => item.id === fb.id);
+    const next = exists
+      ? websiteCustomerFeedback.map((item) => (item.id === fb.id ? fb : item))
+      : [fb, ...websiteCustomerFeedback];
+    setWebsiteCustomerFeedback(next);
+    persistIfReal('websiteCustomerFeedback', next);
+    syncErpCollectionsToServer({ websiteCustomerFeedback: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'কাস্টমার ফিডব্যাক আপডেট হয়েছে।' : 'Customer feedback updated.');
+  };
+  const handleSaveWebsiteLead = (lead: WebsiteLead) => {
+    const exists = websiteLeads.some((item) => item.id === lead.id);
+    const next = exists
+      ? websiteLeads.map((item) => (item.id === lead.id ? lead : item))
+      : [lead, ...websiteLeads];
+    setWebsiteLeads(next);
+    persistIfReal('websiteLeads', next);
+    syncErpCollectionsToServer({ websiteLeads: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'ওয়েবসাইট লিড আপডেট হয়েছে।' : 'Website lead updated.');
+  };
+  const handleApproveCashierDeposit = async (
+    sessionId: string,
+    depositId: string,
+    decision: 'Approved' | 'Rejected'
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const canApprove =
+      activeRole === 'Super Admin' ||
+      permissionService.hasPermission(activeRole, 'cashier.approve_deposit', activeUser.grantedPermissions);
+    if (!canApprove) {
+      const err = 'Permission denied: Deposit approval required.';
+      addToast('error', err);
+      return { ok: false, error: err };
+    }
+    if (isDemoModeActive()) {
+      const next = cashierSessions.map((ses) => {
+        if (ses.id !== sessionId) return ses;
+        return {
+          ...ses,
+          cashDeposits: (ses.cashDeposits || []).map((dep: CashDepositRecord) =>
+            dep.id === depositId
+              ? { ...dep, status: decision, approvedBy: activeUser.name, approvalTime: new Date().toISOString() }
+              : dep
+          ),
+        };
+      });
+      setCashierSessions(next);
+      addToast('success', `Deposit ${decision.toLowerCase()} (Demo).`);
+      return { ok: true };
+    }
+    const res = await syncCashierDepositApprovalToServer(sessionId, depositId, decision);
+    if (!res.ok) {
+      addToast('error', res.error || 'Failed to update deposit approval.');
+      return { ok: false, error: res.error };
+    }
+    if (res.session) {
+      const next = cashierSessions.map((ses) => (ses.id === res.session!.id ? res.session! : ses));
+      setCashierSessions(next);
+      persistIfReal('cashierSessions', next);
+    }
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: sessionId,
+      action: 'UPDATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Cashier deposit ${depositId} marked as ${decision}`,
+    });
+    addToast('success', `Cashier deposit ${decision.toLowerCase()}.`);
+    return { ok: true };
+  };
+  const handlePosExchange = async (payload: {
+    originalOrderId: string;
+    customer: string;
+    phone: string;
+    originalItems: any[];
+    replacementItems: any[];
+    reason?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    const oldTotal = (payload.originalItems || []).reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
+    const newTotal = (payload.replacementItems || []).reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
+    if (newTotal < oldTotal) {
+      const err = `POS exchange blocked: Replacement total (৳${newTotal}) must be equal to or higher than returned total (৳${oldTotal}).`;
+      addToast('error', err);
+      return { ok: false, error: err };
+    }
+    if (isDemoModeActive()) {
+      const demoEx: ExchangeRecord = {
+        id: Date.now(),
+        exchangeNumber: `POS-EX-${Date.now().toString().slice(-4)}`,
+        orderId: payload.originalOrderId,
+        originalOrderId: payload.originalOrderId,
+        customer: payload.customer,
+        phone: payload.phone,
+        oldDress: (payload.originalItems || []).map((i) => i.name).join(', '),
+        newDress: (payload.replacementItems || []).map((i) => i.name).join(', '),
+        charge: Math.max(0, newTotal - oldTotal),
+        priceDifference: Math.max(0, newTotal - oldTotal),
+        status: 'Completed',
+        twoWayStatus: 'Exchange Completed',
+        note: payload.reason || 'POS Showroom Exchange',
+        createdAt: new Date().toISOString(),
+        originalTotal: oldTotal,
+        replacementTotal: newTotal,
+        originalItems: payload.originalItems,
+        replacementItems: payload.replacementItems,
+      };
+      setExchanges([demoEx, ...exchanges]);
+      addToast('success', 'POS exchange recorded (Demo).');
+      return { ok: true };
+    }
+    const res = await syncPosExchangeToServer(payload);
+    if (!res.ok) {
+      addToast('error', res.error || 'Failed to save POS exchange.');
+      return { ok: false, error: res.error };
+    }
+    if (res.exchange) {
+      const nextEx = [res.exchange, ...exchanges];
+      setExchanges(nextEx);
+      persistIfReal('exchanges', nextEx);
+    }
+    if (res.products) {
+      setProducts(res.products);
+      persistIfReal('products', res.products);
+    }
+    if (res.stockMovements) {
+      setStockMovements(res.stockMovements);
+      persistIfReal('stockMovements', res.stockMovements);
+    }
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: payload.originalOrderId,
+      action: 'CREATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `POS exchange on #${payload.originalOrderId} (৳${oldTotal} → ৳${newTotal})`,
+    });
+    addToast('success', 'Showroom POS exchange completed cleanly.');
+    return { ok: true };
+  };
+  const handleTransferStock = async (payload: {
+    fromLocation: string;
+    toLocation: string;
+    items: { productId: number; productName: string; sku: string; qty: number }[];
+    note?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (!payload.fromLocation || !payload.toLocation || payload.fromLocation === payload.toLocation) {
+      const err = 'Source and destination locations must be different.';
+      addToast('error', err);
+      return { ok: false, error: err };
+    }
+    if (isDemoModeActive()) {
+      const transfer: StockTransferRecord = {
+        id: `TRF-${Date.now()}`,
+        date: new Date().toISOString().slice(0, 10),
+        transferMode: 'Warehouse Transfer',
+        fromLocation: payload.fromLocation,
+        toLocation: payload.toLocation,
+        items: payload.items,
+        status: 'Completed',
+        note: payload.note,
+        createdBy: activeUser.name,
+      };
+      setStockTransfers([transfer, ...stockTransfers]);
+      addToast('success', 'Stock transfer completed (Demo).');
+      return { ok: true };
+    }
+    const res = await syncStockTransferToServer(payload);
+    if (!res.ok) {
+      addToast('error', res.error || 'Stock transfer failed.');
+      return { ok: false, error: res.error };
+    }
+    if (res.transfer) {
+      const nextTransfers = [res.transfer, ...stockTransfers];
+      setStockTransfers(nextTransfers);
+      persistIfReal('stockTransfers', nextTransfers);
+    }
+    if (res.products) {
+      setProducts(res.products);
+      persistIfReal('products', res.products);
+    }
+    if (res.stockMovements) {
+      setStockMovements(res.stockMovements);
+      persistIfReal('stockMovements', res.stockMovements);
+    }
+    addToast('success', `Transferred ${payload.items.length} product(s) from ${payload.fromLocation} to ${payload.toLocation}.`);
+    return { ok: true };
+  };
+  const handleBatchStockAdjust = async (
+    entries: { productId: number; adjustType: 'Add' | 'Deduct' | 'Set Exact'; qty: number; location: string; reason: string; note?: string }[]
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!entries.length) {
+      return { ok: false, error: 'Select at least one product.' };
+    }
+    if (isDemoModeActive()) {
+      const nextProducts = products.map((p) => {
+        const match = entries.find((e) => Number(e.productId) === Number(p.id));
+        if (!match) return p;
+        let nextStock = Number(p.stock || 0);
+        if (match.adjustType === 'Add') nextStock += Number(match.qty || 0);
+        else if (match.adjustType === 'Deduct') nextStock = Math.max(0, nextStock - Number(match.qty || 0));
+        else nextStock = Math.max(0, Number(match.qty || 0));
+        return { ...p, stock: nextStock };
+      });
+      setProducts(nextProducts);
+      addToast('success', `Adjusted ${entries.length} product(s) in Demo Mode.`);
+      return { ok: true };
+    }
+    const res = await syncBatchStockAdjustToServer(entries);
+    if (!res.ok) {
+      addToast('error', res.error || 'Batch stock adjustment failed.');
+      return { ok: false, error: res.error };
+    }
+    if (res.products) {
+      setProducts(res.products);
+      persistIfReal('products', res.products);
+    }
+    if (res.stockMovements) {
+      setStockMovements(res.stockMovements);
+      persistIfReal('stockMovements', res.stockMovements);
+    }
+    auditService.logEvent({
+      entityType: 'product',
+      entityId: String(entries.map((e) => e.productId).join(',')),
+      action: 'UPDATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Batch stock adjustment on ${entries.length} SKU(s)`,
+    });
+    addToast('success', `Adjusted stock for ${entries.length} product(s).`);
+    return { ok: true };
+  };
+  const handleUpdateDocument = (doc: DocumentFile) => {
+    const exists = documents.some((d) => d.id === doc.id);
+    const next = exists ? documents.map((d) => (d.id === doc.id ? doc : d)) : [doc, ...documents];
+    setDocuments(next);
+    persistIfReal('documents', next);
+    addToast('success', getToastMessage('document_saved', lang, { title: doc.title }));
+  };
+  const handleAddStockMovement = (mv: StockMovementRecord) => {
+    const next = [mv, ...stockMovements];
+    setStockMovements(next);
+    persistIfReal('stockMovements', next);
+    syncErpCollectionsToServer({ stockMovements: next }, activeUser.name, activeRole);
+  };
+  const handleSaveStockTransfers = (next: StockTransferRecord[]) => {
+    setStockTransfers(next);
+    persistIfReal('stockTransfers', next);
+    syncErpCollectionsToServer({ stockTransfers: next }, activeUser.name, activeRole);
+  };
+  const handleSaveWarehouses = (next: Warehouse[]) => {
+    setWarehouses(next);
+    persistIfReal('warehouses', next);
+  };
+  const handleSaveSuppliers = (next: Supplier[]) => {
+    setSuppliers(next);
+    persistIfReal('suppliers', next);
+  };
+  const handleSavePurchases = (next: PurchaseOrder[]) => {
+    setPurchases(next);
+    persistIfReal('purchases', next);
+  };
+  const handleSaveVariants = (next: ProductVariant[]) => {
+    setVariants(next);
+    persistIfReal('variants', next);
+  };
+  const handleSaveBundles = (next: ProductBundle[]) => {
+    setBundles(next);
+    persistIfReal('bundles', next);
+  };
+  const handleSaveStockAudits = (next: StockAuditRecord[]) => {
+    setStockAudits(next);
+    persistIfReal('stockAudit', next);
+  };
+  const handleSaveApiTokens = (next: ExternalApiToken[]) => {
+    setApiTokens(next);
+    persistIfReal('apiTokens', next);
+    syncErpCollectionsToServer({ apiTokens: next }, activeUser.name, activeRole);
+  };
+  const handleUpdateAppearance = (next: AppearanceSettings) => {
+    setAppearanceSettings(next);
+    saveStoredAppearanceSettings(next);
+    const mappedMode: AdminThemeMode =
+      next.mode === 'light' ? 'white' : next.mode === 'dark' ? 'dark' : 'system';
+    setAdminThemeMode(mappedMode);
+    try {
+      localStorage.setItem('alvina_admin_theme_mode', mappedMode);
+    } catch {}
+  };
+  const handleResetAppearance = () => {
+    setAppearanceSettings(DEFAULT_APPEARANCE_SETTINGS);
+    saveStoredAppearanceSettings(DEFAULT_APPEARANCE_SETTINGS);
+    setAdminThemeMode('system');
+    try {
+      localStorage.setItem('alvina_admin_theme_mode', 'system');
+    } catch {}
+    addToast('info', lang === 'bn' ? 'ডিফল্ট অ্যাপিয়ারেন্স রিসেট হয়েছে।' : 'Appearance reset to defaults');
+  };
+  const handleChangeAdminThemeMode = (mode: AdminThemeMode) => {
+    const resolvedMode: AdminThemeMode =
+      mode === 'white' ? 'white' : mode === 'dark' ? 'dark' : 'system';
+    setAdminThemeMode(resolvedMode);
+    try {
+      localStorage.setItem('alvina_admin_theme_mode', resolvedMode);
+    } catch {}
+    const nextAppearance: AppearanceSettings = {
+      ...appearanceSettings,
+      mode: resolvedMode === 'white' ? 'light' : resolvedMode === 'dark' ? 'dark' : 'system',
+    };
+    setAppearanceSettings(nextAppearance);
+    saveStoredAppearanceSettings(nextAppearance);
+    const resolvedDark = resolvedMode === 'dark' ? true : resolvedMode === 'system' ? osPrefersDark : false;
+    const nextTheme: ThemeSettings = {
+      ...themeSettings,
+      themeId: resolvedMode,
+      adminThemeMode: resolvedMode,
+      primaryAccent: resolvedDark ? '#F472B6' : '#EC4899',
+      isLight: !resolvedDark,
+      surfaceBg: resolvedDark ? '#1E293B' : '#FFFFFF',
+      sidebarBg: resolvedDark ? '#162032' : '#FFFFFF',
+      headerBg: resolvedDark ? '#162032' : '#FFFFFF',
+    };
+    setThemeSettings(nextTheme);
+    setStoredData('themeSettings', nextTheme);
+    addToast('success', getToastMessage('theme_updated', lang));
+  };
+  const handleSaveThemeSettings = (next: ThemeSettings) => {
+    const resolvedMode: AdminThemeMode =
+      next.adminThemeMode === 'white' || next.themeId === 'white'
+        ? 'white'
+        : next.adminThemeMode === 'dark' || next.themeId === 'dark'
+          ? 'dark'
+          : 'system';
+    const resolvedDark = resolvedMode === 'dark' ? true : resolvedMode === 'system' ? osPrefersDark : false;
+    setAdminThemeMode(resolvedMode);
+    try {
+      localStorage.setItem('alvina_admin_theme_mode', resolvedMode);
+    } catch {}
+    const nextAppearance: AppearanceSettings = {
+      ...appearanceSettings,
+      mode: resolvedMode === 'white' ? 'light' : resolvedMode === 'dark' ? 'dark' : 'system',
+    };
+    setAppearanceSettings(nextAppearance);
+    saveStoredAppearanceSettings(nextAppearance);
+    const syncedNext: ThemeSettings = {
+      ...next,
+      themeId: resolvedMode,
+      adminThemeMode: resolvedMode,
+      primaryAccent: resolvedDark ? '#F472B6' : '#EC4899',
+      isLight: !resolvedDark,
+      surfaceBg: resolvedDark ? '#1E293B' : '#FFFFFF',
+      sidebarBg: resolvedDark ? '#162032' : '#FFFFFF',
+      headerBg: resolvedDark ? '#162032' : '#FFFFFF',
+    };
+    setThemeSettings(syncedNext);
+    setStoredData('themeSettings', syncedNext);
+    addToast('success', getToastMessage('theme_updated', lang));
+  };
+  const handleSaveStores = (next: StoreType[]) => {
+    setStores(next);
+    persistIfReal('stores', next);
+    syncErpCollectionsToServer({ stores: next }, activeUser.name, activeRole);
+  };
+  const handleSaveAttendance = (next: AttendanceEntry[]) => {
+    setAttendanceRecords(next);
+    persistIfReal('attendanceRecords', next);
+    syncErpCollectionsToServer({ attendanceRecords: next }, activeUser.name, activeRole);
+  };
+  const handleSaveLeaves = (next: LeaveRequestRecord[]) => {
+    setLeaveRequests(next);
+    persistIfReal('leaveRequests', next);
+    syncErpCollectionsToServer({ leaveRequests: next }, activeUser.name, activeRole);
+  };
+  const handleSavePayroll = (next: PayrollRecord[]) => {
+    setPayrollRecords(next);
+    persistIfReal('payrollRecords', next);
+    syncErpCollectionsToServer({ payrollRecords: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCashierSessions = (next: CashierSessionRecord[]) => {
+    setCashierSessions(next);
+    persistIfReal('cashierSessions', next);
+    syncErpCollectionsToServer({ cashierSessions: next }, activeUser.name, activeRole);
+  };
+  const handleSaveBankMfsAccounts = (next: BankMfsAccount[]) => {
+    setBankMfsAccounts(next);
+    persistIfReal('bankMfsAccounts', next);
+    syncErpCollectionsToServer({ bankMfsAccounts: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCustomerNotes = (next: CustomerNoteRecord[]) => {
+    setCustomerNotes(next);
+    persistIfReal('customerNotes', next);
+    syncErpCollectionsToServer({ customerNotes: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCustomerGroups = (next: CustomerGroupRecord[]) => {
+    setCustomerGroups(next);
+    persistIfReal('customerGroups', next);
+    syncErpCollectionsToServer({ customerGroups: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCustomerSegments = (next: CustomerSegmentRecord[]) => {
+    setCustomerSegments(next);
+    persistIfReal('customerSegments', next);
+    syncErpCollectionsToServer({ customerSegments: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCustomerImports = (next: CustomerImportBatch[]) => {
+    setCustomerImports(next);
+    persistIfReal('customerImports', next);
+    syncErpCollectionsToServer({ customerImports: next }, activeUser.name, activeRole);
+  };
+  const handleImportCustomersBatch = async (payload: {
+    fileName: string;
+    fileType: 'csv' | 'xlsx';
+    conflictMode: 'create_only' | 'skip_duplicates' | 'update_existing';
+    rows: any[];
+  }): Promise<{ ok: boolean; batch?: CustomerImportBatch; customers?: CrmCustomer[]; error?: string }> => {
+    if (isDemoModeActive()) {
+      const nowIso = new Date().toISOString();
+      const norm = (v?: string) => {
+        const d = String(v || '').replace(/\D/g, '');
+        return d.startsWith('8801') ? '0' + d.slice(3, 13) : d.slice(-11);
+      };
+      const nextMap = new Map<string, CrmCustomer>();
+      customers.forEach((c) => nextMap.set(norm(c.phone) || String(c.id), c));
+      let created = 0;
+      let updated = 0;
+      let skipped = 0;
+      const errors: { rowIndex: number; phone?: string; reason: string }[] = [];
+      const batchId = `IMP-${Date.now()}`;
+      (payload.rows || []).forEach((r, idx) => {
+        const ph = norm(r.phone);
+        const nm = String(r.name || '').trim();
+        if (!ph || ph.length < 10 || !nm) {
+          errors.push({ rowIndex: idx + 1, phone: r.phone, reason: 'Invalid name or phone' });
+          return;
+        }
+        const existing = nextMap.get(ph);
+        if (existing) {
+          if (payload.conflictMode === 'update_existing') {
+            nextMap.set(ph, {
+              ...existing,
+              name: nm || existing.name,
+              email: r.email || existing.email,
+              address: r.address || existing.address,
+              district: r.district || existing.district,
+              area: r.area || existing.area,
+              externalOrdersCount: Number(r.externalOrdersCount ?? existing.externalOrdersCount ?? 0),
+              externalTotalSpent: Number(r.externalTotalSpent ?? existing.externalTotalSpent ?? 0),
+              externalLastOrderDate: r.externalLastOrderDate || existing.externalLastOrderDate,
+              externalNotes: r.notes || existing.externalNotes,
+              importBatchId: batchId,
+            });
+            updated++;
+          } else {
+            skipped++;
+          }
+        } else {
+          nextMap.set(ph, {
+            id: Date.now() + idx,
+            customerCode: `CUS-${String(1000 + nextMap.size + 1)}`,
+            name: nm,
+            phone: ph,
+            email: r.email || undefined,
+            address: r.address || 'Dhaka, Bangladesh',
+            district: r.district || undefined,
+            area: r.area || undefined,
+            totalOrders: 0,
+            deliveredCount: 0,
+            cancelledCount: 0,
+            totalSpent: 0,
+            fraudRiskScore: 'Safe',
+            isBlacklisted: false,
+            status: 'Active',
+            source: 'Imported',
+            notes: r.notes || '',
+            tags: ['Imported'],
+            externalOrdersCount: Number(r.externalOrdersCount || 0),
+            externalTotalSpent: Number(r.externalTotalSpent || 0),
+            externalLastOrderDate: r.externalLastOrderDate || undefined,
+            externalNotes: r.notes || undefined,
+            importBatchId: batchId,
+            registeredAt: nowIso,
+          });
+          created++;
+        }
+      });
+      const nextCusts = Array.from(nextMap.values());
+      const batch: CustomerImportBatch = {
+        id: batchId,
+        fileName: payload.fileName,
+        fileType: payload.fileType,
+        importedBy: activeUser.name,
+        importedAt: nowIso,
+        totalRows: (payload.rows || []).length,
+        createdCount: created,
+        updatedCount: updated,
+        skippedCount: skipped,
+        failedCount: errors.length,
+        conflictMode: payload.conflictMode,
+        status: errors.length > 0 && created === 0 && updated === 0 ? 'Failed' : errors.length > 0 ? 'Completed with Errors' : 'Completed',
+        errors,
+      };
+      setCustomers(nextCusts);
+      setCustomerImports([batch, ...customerImports]);
+      return { ok: true, batch, customers: nextCusts };
+    }
+    const res = await importCustomersBatchOnServer(payload);
+    if (res.ok && res.customers) {
+      setCustomers(res.customers);
+      persistIfReal('crm', res.customers);
+    }
+    if (res.ok && res.batch) {
+      const nextBatches = [res.batch, ...customerImports];
+      setCustomerImports(nextBatches);
+      persistIfReal('customerImports', nextBatches);
+    }
+    if (res.ok) {
+      auditService.logEvent({
+        entityType: 'customer',
+        entityId: res.batch?.id || 'IMPORT',
+        action: 'CREATE',
+        changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+        details: `Customer import (${payload.fileName}): +${res.batch?.createdCount || 0} created, ${res.batch?.updatedCount || 0} updated`,
+      });
+    }
+    return res;
+  };
+  const handleSaveCustomerRiskLogs = (next: CustomerRiskLogEntry[]) => {
+    setCustomerRiskLogs(next);
+    persistIfReal('customerRiskLogs', next);
+    syncErpCollectionsToServer({ customerRiskLogs: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCustomerRiskConfig = (next: CustomerRiskConfig) => {
+    setCustomerRiskConfig(next);
+    persistIfReal('customerRiskConfig', next);
+    syncErpCollectionsToServer({ customerRiskConfig: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCustomerStatusRules = (next: CustomerStatusRuleConfig) => {
+    setCustomerStatusRules(next);
+    persistIfReal('customerStatusRules', next);
+    syncErpCollectionsToServer({ customerStatusRules: next }, activeUser.name, activeRole);
+  };
+  const handleSaveDiscountReferences = (next: DiscountReferenceRecord[]) => {
+    setDiscountReferences(next);
+    persistIfReal('discountReferences', next);
+    syncErpCollectionsToServer({ discountReferences: next }, activeUser.name, activeRole);
+  };
+  const handleSaveCustomers = (next: CrmCustomer[]) => {
+    setCustomers(next);
+    persistIfReal('crm', next);
+    syncErpCollectionsToServer({ customers: next }, activeUser.name, activeRole);
+  };
+  const handleSaveSizeGuides = (next: SizeGuideEntry[]) => {
+    setSizeGuides(next);
+    persistIfReal('sizeGuides', next);
+    syncErpCollectionsToServer({ sizeGuides: next }, activeUser.name, activeRole);
+  };
+  const handleSavePromotionalBanners = (next: PromotionalBannerItem[]) => {
+    setPromotionalBanners(next);
+    persistIfReal('promotionalBanners', next);
+    syncErpCollectionsToServer({ promotionalBanners: next }, activeUser.name, activeRole);
+  };
+  const handleCustomerRegistered = (customer: RegisteredWebCustomer) => {
+    setRegisteredCustomers((prev) => {
+      const next = [customer, ...prev.filter((c) => c.id !== customer.id)];
+      persistIfReal('registeredCustomers', next);
+      return next;
+    });
+  };
+  const handleCartSessionUpdated = (session: GuestCartSession) => {
+    setGuestCartSessions((prev) => {
+      const next = [session, ...prev.filter((s) => s.sessionId !== session.sessionId)].slice(0, 200);
+      persistIfReal('guestCartSessions', next);
+      return next;
+    });
+  };
+  const handleNewsletterSubscribed = (subscriber: NewsletterSubscriber) => {
+    setNewsletterSubscribers((prev) => {
+      const next = [subscriber, ...prev.filter((s) => s.email.toLowerCase() !== subscriber.email.toLowerCase())];
+      persistIfReal('newsletterSubscribers', next);
+      return next;
+    });
+  };
+  const handleSaveExternalConnections = (next: ExternalConnectionConfig[]) => {
+    setExternalConnections(next);
+    persistIfReal('externalConnections', next);
+    syncErpCollectionsToServer({ externalConnections: next }, activeUser.name, activeRole);
+  };
+  const handleSaveIntegrationSyncLogs = (next: IntegrationSyncLog[]) => {
+    setIntegrationSyncLogs(next);
+    persistIfReal('integrationSyncLogs', next);
+    syncErpCollectionsToServer({ integrationSyncLogs: next }, activeUser.name, activeRole);
+  };
+  const handleSaveWebhooks = (next: ApiWebhook[]) => {
+    setWebhooks(next);
+    persistIfReal('apiWebhooks', next);
+    syncErpCollectionsToServer({ webhooks: next }, activeUser.name, activeRole);
+  };
+  const handleSaveProductsBatch = (next: Product[]) => {
+    setProducts(next);
+    persistIfReal('products', next);
+    syncErpCollectionsToServer({ products: next }, activeUser.name, activeRole);
+  };
+  const handleRefreshApiLogs = async () => {
+    const res = await fetchExternalApiLogsFromServer();
+    if (res) {
+      setApiRequestLogs(res.requestLogs);
+      setApiErrorLogs(res.errorLogs);
+    }
+  };
+
+  // Website Management Extended Mutators
+  const handleSaveShopLookConfig = (next: ShopLookConfig) => {
+    setShopLookConfig(next);
+    persistIfReal('shopLookConfig', next);
+    syncErpCollectionsToServer({ shopLookConfig: next }, activeUser.name, activeRole);
+    addToast('success', 'Shop the Look configuration saved.');
+  };
+  const handleSaveWebsiteCollections = (next: WebsiteCollection[]) => {
+    setWebsiteCollections(next);
+    persistIfReal('websiteCollections', next);
+    syncErpCollectionsToServer({ websiteCollections: next }, activeUser.name, activeRole);
+    addToast('success', 'Website collections updated.');
+  };
+  const handleSaveMembershipTiers = (next: MembershipTier[]) => {
+    setMembershipTiers(next);
+    persistIfReal('membershipTiers', next);
+    syncErpCollectionsToServer({ membershipTiers: next }, activeUser.name, activeRole);
+    addToast('success', 'Membership tiers updated.');
+  };
+  const handleSaveLoyaltyRules = (next: LoyaltyRuleConfig) => {
+    setLoyaltyRules(next);
+    persistIfReal('loyaltyRules', next);
+    syncErpCollectionsToServer({ loyaltyRules: next }, activeUser.name, activeRole);
+    addToast('success', 'Loyalty points rules updated.');
+  };
+  const handleSaveOfferCampaigns = (next: WebsiteOfferCampaign[]) => {
+    setOfferCampaigns(next);
+    persistIfReal('offerCampaigns', next);
+    syncErpCollectionsToServer({ offerCampaigns: next }, activeUser.name, activeRole);
+    addToast('success', 'Website offer campaigns updated.');
+  };
+  const handleSaveDeliveryConfig = (next: WebsiteDeliveryConfig) => {
+    setDeliveryConfig(next);
+    persistIfReal('deliveryConfig', next);
+    syncErpCollectionsToServer({ deliveryConfig: next }, activeUser.name, activeRole);
+    addToast('success', 'Delivery charges & area rules updated.');
+  };
+  const handleSavePaymentConfig = (next: WebsitePaymentConfig) => {
+    setPaymentConfig(next);
+    persistIfReal('paymentConfig', next);
+    syncErpCollectionsToServer({ paymentConfig: next }, activeUser.name, activeRole);
+    addToast('success', 'Website payment configuration saved.');
+  };
+  const handleSaveProductDisplayConfig = (next: ProductDisplayConfig) => {
+    setProductDisplayConfig(next);
+    persistIfReal('productDisplayConfig', next);
+    syncErpCollectionsToServer({ productDisplayConfig: next }, activeUser.name, activeRole);
+    addToast('success', 'Storefront product display rules updated.');
+  };
+  const handleSaveAffiliateConfig = (next: AffiliateConfig) => {
+    setAffiliateConfig(next);
+    persistIfReal('affiliateConfig', next);
+    syncErpCollectionsToServer({ affiliateConfig: next }, activeUser.name, activeRole);
+    addToast('success', 'Affiliate & Share-and-Earn settings saved.');
+  };
+  const handleSaveRegisteredCustomers = (next: RegisteredWebCustomer[]) => {
+    setRegisteredCustomers(next);
+    persistIfReal('registeredCustomers', next);
+    syncErpCollectionsToServer({ registeredCustomers: next }, activeUser.name, activeRole);
+  };
+  const handleSaveWebsiteCustomerMessages = (next: WebsiteCustomerMessage[]) => {
+    setWebsiteCustomerMessages(next);
+    persistIfReal('websiteCustomerMessages', next);
+    syncErpCollectionsToServer({ websiteCustomerMessages: next }, activeUser.name, activeRole);
+  };
+  const handleSaveWebsiteNotificationSettings = (next: WebsiteNotificationSettings) => {
+    setWebsiteNotificationSettings(next);
+    persistIfReal('websiteNotificationSettings', next);
+    syncErpCollectionsToServer({ websiteNotificationSettings: next }, activeUser.name, activeRole);
+    addToast('success', 'Website notification channels & triggers saved.');
+  };
+  const handleVerifyBankTransfer = async (
+    orderId: number,
+    decision: 'Verified' | 'Rejected' | 'Refunded' | 'Awaiting Verification',
+    note?: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const res = await verifyBankTransferOnServer({ orderId, decision, note });
+    if (!res.ok) {
+      addToast('error', res.error || 'Failed to update Bank Transfer status.');
+      return { ok: false, error: res.error };
+    }
+    if (res.order) {
+      const next = orders.map((o) => (Number(o.id) === Number(orderId) ? res.order! : o));
+      setOrders(next);
+      persistIfReal('orders', next);
+    }
+    addToast('success', `Bank Transfer marked ${decision}.`);
+    return { ok: true };
+  };
+  const handleProcessAffiliatePayout = async (payload: {
+    action: 'approve' | 'payout';
+    commissionIds?: string[];
+    affiliatePhone?: string;
+    affiliateName?: string;
+    method?: 'bKash' | 'Nagad' | 'Bank Transfer' | 'Store Credit';
+    referenceId?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    const res = await processAffiliatePayoutOnServer(payload);
+    if (!res.ok) {
+      addToast('error', res.error || 'Affiliate payout operation failed.');
+      return { ok: false, error: res.error };
+    }
+    if (res.affiliateCommissions) {
+      setAffiliateCommissions(res.affiliateCommissions);
+      persistIfReal('affiliateCommissions', res.affiliateCommissions);
+    }
+    if (res.affiliatePayouts) {
+      setAffiliatePayouts(res.affiliatePayouts);
+      persistIfReal('affiliatePayouts', res.affiliatePayouts);
+    }
+    addToast('success', payload.action === 'approve' ? 'Commissions approved.' : 'Affiliate payout completed.');
+    return { ok: true };
+  };
+
+  // Courier Handlers
+  const handleSaveCourier = (c: CourierServiceType) => {
+    const exists = couriers.some((item) => item.id === c.id);
+    const next = exists ? couriers.map((item) => (item.id === c.id ? c : item)) : [...couriers, c];
+    setCouriers(next);
+    persistIfReal('couriers', next);
+    syncErpCollectionsToServer({ couriers: next }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('courier_saved', lang, { name: c.name }));
+  };
+
+  const handleDeleteCourier = (id: number) => {
+    const next = couriers.filter((c) => c.id !== id);
+    setCouriers(next);
+    persistIfReal('couriers', next);
+    syncErpCollectionsToServer({ couriers: next }, activeUser.name, activeRole);
+    addToast('info', getToastMessage('courier_deleted', lang));
+  };
+
+  // COD Settlement Handlers
+  const handleSaveSettlement = (st: CodSettlement) => {
+    const exists = settlements.some((s) => s.id === st.id);
+    const next = exists ? settlements.map((s) => (s.id === st.id ? st : s)) : [st, ...settlements];
+    setSettlements(next);
+    persistIfReal('codSettlement', next);
+    addToast('success', getToastMessage('settlement_saved', lang));
+  };
+
+  // Expenses & Reconciliation Handlers
+  const handleSaveExpense = (exp: ExpenseRecord) => {
+    const exists = expenses.some((e) => e.id === exp.id);
+    const next = exists ? expenses.map((e) => (e.id === exp.id ? exp : e)) : [exp, ...expenses];
+    setExpenses(next);
+    persistIfReal('expenses', next);
+    syncErpCollectionsToServer({ expenses: next }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('expense_added', lang, { amount: exp.amount }));
+  };
+
+  const handleSaveReconciliation = (rec: ReconciliationRecord) => {
+    const exists = reconciliations.some((r) => r.id === rec.id);
+    const next = exists ? reconciliations.map((r) => (r.id === rec.id ? rec : r)) : [rec, ...reconciliations];
+    setReconciliations(next);
+    persistIfReal('reconciliation', next);
+    addToast('success', getToastMessage('reconciliation_updated', lang));
+  };
+
+  // Website & Landing Handlers
+  const handleSaveWebsite = (w: Website) => {
+    const exists = websites.some((item) => item.id === w.id);
+    const next = exists ? websites.map((item) => (item.id === w.id ? w : item)) : [...websites, w];
+    setWebsites(next);
+    persistIfReal('websites', next);
+    addToast('success', getToastMessage('website_saved', lang, { name: w.name }));
+  };
+
+  const handleDeleteWebsite = (id: number) => {
+    const next = websites.filter((w) => w.id !== id);
+    setWebsites(next);
+    persistIfReal('websites', next);
+    addToast('info', getToastMessage('website_removed', lang));
+  };
+
+  const handleSaveLanding = async (l: LandingPage) => {
+    const isPublishing = l.status === 'Published' || l.status === 'Active' || l.status === 'Scheduled';
+    if (
+      isPublishing &&
+      !permissionService.hasPermission(activeRole, 'publish_landing_pages', activeUser.grantedPermissions) &&
+      !permissionService.hasPermission(activeRole, 'landing_pages.publish', activeUser.grantedPermissions)
+    ) {
+      addToast('error', getToastMessage('landing_publish_denied', lang, { role: activeRole }));
+      return;
+    }
+
+    const rawSlug =
+      String(l.slug || l.name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-|-$/g, '') || `landing-${l.id}`;
+    const conflict = landings.find(
+      (item) => item.id !== l.id && String(item.slug || '').toLowerCase() === rawSlug
+    );
+    const uniqueSlug = conflict ? `${rawSlug}-${String(l.id).slice(-4)}` : rawSlug;
+
+    const prevRecord = landings.find((item) => item.id === l.id);
+    const nowDate = new Date().toISOString().slice(0, 10);
+    const auditEntry = {
+      id: `lp-aud-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      user: activeUser.name || config.user,
+      role: activeRole,
+      action: prevRecord ? `Updated (${l.status})` : `Created (${l.status})`,
+      details: `${l.name} (/${uniqueSlug})`,
+    };
+
+    const enrichedLanding: LandingPage = {
+      ...l,
+      slug: uniqueSlug,
+      createdAt: prevRecord?.createdAt || l.createdAt || nowDate,
+      createdBy: prevRecord?.createdBy || l.createdBy || activeUser.name || activeRole,
+      updatedBy: activeUser.name || activeRole,
+      updatedAt: nowDate,
+      lastPublishedAt:
+        l.status === 'Published' || l.status === 'Active'
+          ? l.lastPublishedAt || new Date().toISOString()
+          : l.lastPublishedAt,
+      auditTrail: [auditEntry, ...(l.auditTrail || prevRecord?.auditTrail || [])].slice(0, 40),
+    };
+
+    // Auto-create 301 redirect if a published page changes its slug
+    if (
+      prevRecord &&
+      prevRecord.slug &&
+      prevRecord.slug !== uniqueSlug &&
+      (prevRecord.status === 'Published' || prevRecord.status === 'Active')
+    ) {
+      const fromSlug = prevRecord.slug.toLowerCase();
+      const newRule: LandingRedirectRule = {
+        id: `redir-${Date.now()}`,
+        fromSlug,
+        toSlug: uniqueSlug,
+        targetPageId: enrichedLanding.id,
+        statusCode: 301,
+        isActive: true,
+        hits: 0,
+        createdBy: activeUser.name || activeRole,
+        createdAt: new Date().toISOString(),
+      };
+      const nextRedirects = landingRedirects.some((r) => r.fromSlug.toLowerCase() === fromSlug)
+        ? landingRedirects.map((r) => (r.fromSlug.toLowerCase() === fromSlug ? { ...r, toSlug: uniqueSlug, targetPageId: enrichedLanding.id, isActive: true } : r))
+        : [newRule, ...landingRedirects];
+      setLandingRedirects(nextRedirects);
+      persistIfReal('landingRedirects', nextRedirects);
+    }
+
+    const exists = Boolean(prevRecord);
+    const next = exists ? landings.map((item) => (item.id === l.id ? enrichedLanding : item)) : [enrichedLanding, ...landings];
+    setLandings(next);
+    persistIfReal('landings', next);
+    const res = await syncLandingSaveToServer(enrichedLanding, activeUser.name || config.user, activeRole);
+    if (res.landingRedirects && !isDemoModeActive()) {
+      setLandingRedirects(res.landingRedirects);
+      persistIfReal('landingRedirects', res.landingRedirects);
+    }
+    addToast(
+      'success',
+      l.status === 'Published' || l.status === 'Active'
+        ? getToastMessage('landing_published', lang, { name: enrichedLanding.name })
+        : getToastMessage('landing_saved', lang, { name: enrichedLanding.name, status: enrichedLanding.status })
+    );
+  };
+
+  const handleDeleteLanding = async (id: number) => {
+    if (
+      !permissionService.canPerformAction(activeRole, 'delete') &&
+      !permissionService.hasPermission(activeRole, 'landing_pages.delete', activeUser.grantedPermissions)
+    ) {
+      addToast('error', getToastMessage('landing_delete_denied', lang, { role: activeRole }));
+      return;
+    }
+    const next = landings.filter((l) => l.id !== id);
+    const nextRedirects = landingRedirects.filter((r) => r.targetPageId !== id);
+    setLandings(next);
+    setLandingRedirects(nextRedirects);
+    persistIfReal('landings', next);
+    persistIfReal('landingRedirects', nextRedirects);
+    await syncLandingDeleteToServer(id, activeUser.name || config.user, activeRole);
+    addToast('info', getToastMessage('landing_deleted', lang));
+  };
+
+  const handleSaveLandingRedirects = (next: LandingRedirectRule[]) => {
+    setLandingRedirects(next);
+    persistIfReal('landingRedirects', next);
+    syncErpCollectionsToServer({ landingRedirects: next }, activeUser.name || config.user, activeRole);
+    addToast('success', lang === 'bn' ? 'ইউআরএল রিডাইরেক্ট নিয়ম সংরক্ষিত হয়েছে।' : 'URL redirect rules updated.');
+  };
+
+  const handleSaveMarketingAutomations = (next: MarketingAutomation[]) => {
+    setMarketingAutomations(next);
+    persistIfReal('marketingAutomations', next);
+    syncErpCollectionsToServer({ marketingAutomations: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveMarketingAudiences = (next: MarketingAudience[]) => {
+    setMarketingAudiences(next);
+    persistIfReal('marketingAudiences', next);
+    syncErpCollectionsToServer({ marketingAudiences: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveMarketingEmailCampaigns = (next: MarketingEmailCampaign[]) => {
+    setMarketingEmailCampaigns(next);
+    persistIfReal('marketingEmailCampaigns', next);
+    syncErpCollectionsToServer({ marketingEmailCampaigns: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveMarketingForms = (next: MarketingForm[]) => {
+    setMarketingForms(next);
+    persistIfReal('marketingForms', next);
+    syncErpCollectionsToServer({ marketingForms: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveMarketingChannels = (next: MarketingChannelConnection[]) => {
+    setMarketingChannels(next);
+    persistIfReal('marketingChannels', next);
+    syncErpCollectionsToServer({ marketingChannels: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveMarketingCalendarReminders = (next: MarketingCalendarReminder[]) => {
+    setMarketingCalendarReminders(next);
+    persistIfReal('marketingCalendarReminders', next);
+    syncErpCollectionsToServer({ marketingCalendarReminders: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveSavedMarketingReports = (next: SavedMarketingReport[]) => {
+    setSavedMarketingReports(next);
+    persistIfReal('savedMarketingReports', next);
+    syncErpCollectionsToServer({ savedMarketingReports: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveChartOfAccounts = (next: FinanceAccountRecord[]) => {
+    setChartOfAccounts(next);
+    persistIfReal('chartOfAccounts', next);
+    syncErpCollectionsToServer({ chartOfAccounts: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveJournalEntries = (next: FinanceJournalEntry[]) => {
+    setJournalEntries(next);
+    persistIfReal('journalEntries', next);
+    syncErpCollectionsToServer({ journalEntries: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveTaxRules = (next: FinanceTaxRule[]) => {
+    setTaxRules(next);
+    persistIfReal('taxRules', next);
+    syncErpCollectionsToServer({ taxRules: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveTaxRecords = (next: FinanceTaxRecord[]) => {
+    setTaxRecords(next);
+    persistIfReal('taxRecords', next);
+    syncErpCollectionsToServer({ taxRecords: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveFinanceBudgets = (next: FinanceBudgetPlan[]) => {
+    setFinanceBudgets(next);
+    persistIfReal('financeBudgets', next);
+    syncErpCollectionsToServer({ financeBudgets: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSaveHrVacancies = (next: HrJobVacancy[]) => {
+    setHrVacancies(next);
+    persistIfReal('hrVacancies', next);
+    syncErpCollectionsToServer({ hrVacancies: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrCandidates = (next: HrCandidate[]) => {
+    setHrCandidates(next);
+    persistIfReal('hrCandidates', next);
+    syncErpCollectionsToServer({ hrCandidates: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrOnboardings = (next: HrOnboardingRecord[]) => {
+    setHrOnboardings(next);
+    persistIfReal('hrOnboardings', next);
+    syncErpCollectionsToServer({ hrOnboardings: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrTrainings = (next: HrTrainingProgram[]) => {
+    setHrTrainings(next);
+    persistIfReal('hrTrainings', next);
+    syncErpCollectionsToServer({ hrTrainings: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrEmployeeDocuments = (next: HrEmployeeDocument[]) => {
+    setHrEmployeeDocuments(next);
+    persistIfReal('hrEmployeeDocuments', next);
+    syncErpCollectionsToServer({ hrEmployeeDocuments: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrProfileRequests = (next: HrProfileUpdateRequest[]) => {
+    setHrProfileRequests(next);
+    persistIfReal('hrProfileRequests', next);
+    syncErpCollectionsToServer({ hrProfileRequests: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrNotices = (next: HrStaffNotice[]) => {
+    setHrNotices(next);
+    persistIfReal('hrNotices', next);
+    syncErpCollectionsToServer({ hrNotices: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrHolidays = (next: HrHolidayItem[]) => {
+    setHrHolidays(next);
+    persistIfReal('hrHolidays', next);
+    syncErpCollectionsToServer({ hrHolidays: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrOffboardings = (next: HrOffboardingRecord[]) => {
+    setHrOffboardings(next);
+    persistIfReal('hrOffboardings', next);
+    syncErpCollectionsToServer({ hrOffboardings: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleRecordLandingImport = async (record: LandingImportRecord, page?: LandingPage) => {
+    const nextHistory = [record, ...landingImportHistory].slice(0, 200);
+    setLandingImportHistory(nextHistory);
+    persistIfReal('landingImportHistory', nextHistory);
+    if (page) {
+      const safeDraft: LandingPage = { ...page, status: 'Draft' };
+      const nextLandings = landings.some((l) => l.id === safeDraft.id)
+        ? landings.map((l) => (l.id === safeDraft.id ? safeDraft : l))
+        : [safeDraft, ...landings];
+      setLandings(nextLandings);
+      persistIfReal('landings', nextLandings);
+      await recordLandingImportOnServer(record, safeDraft);
+    } else {
+      await recordLandingImportOnServer(record);
+    }
+  };
+
+  const handleTrackLandingEvent = (ev: Omit<LandingAnalyticsEvent, 'id' | 'timestamp'>) => {
+    const newEvent: LandingAnalyticsEvent = {
+      ...ev,
+      id: `lpe-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toISOString(),
+    };
+    setLandingAnalyticsEvents((prev) => {
+      if (
+        newEvent.eventType === 'purchase' &&
+        (newEvent.orderId || newEvent.orderNumber) &&
+        prev.some(
+          (e) =>
+            e.eventType === 'purchase' &&
+            e.landingPageId === newEvent.landingPageId &&
+            ((newEvent.orderId && e.orderId === newEvent.orderId) ||
+              (newEvent.orderNumber && e.orderNumber === newEvent.orderNumber))
+        )
+      ) {
+        return prev;
+      }
+      const next = [newEvent, ...prev].slice(0, 5000);
+      persistIfReal('landingAnalyticsEvents', next);
+      return next;
+    });
+    void trackStorefrontLandingEvent(newEvent);
+  };
+
+  // Automatic Scheduled Publication & Expiry transition evaluator
+  useEffect(() => {
+    const evaluateSchedules = () => {
+      const now = Date.now();
+      let changed = false;
+      const updated = landings.map((lp) => {
+        if (lp.status === 'Scheduled' && lp.scheduledAt) {
+          const t = new Date(lp.scheduledAt).getTime();
+          if (!isNaN(t) && t <= now) {
+            changed = true;
+            return {
+              ...lp,
+              status: 'Published' as const,
+              lastPublishedAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString().slice(0, 10),
+              auditTrail: [
+                {
+                  id: `lp-sched-${Date.now()}`,
+                  timestamp: new Date().toISOString(),
+                  user: 'Scheduler',
+                  action: 'Auto-Published',
+                  details: `Scheduled start reached (${lp.scheduledAt})`,
+                },
+                ...(lp.auditTrail || []),
+              ].slice(0, 40),
+            };
+          }
+        }
+        if ((lp.status === 'Published' || lp.status === 'Active') && lp.expiryAt) {
+          const exp = new Date(lp.expiryAt).getTime();
+          if (!isNaN(exp) && exp <= now) {
+            changed = true;
+            return {
+              ...lp,
+              status: 'Unpublished' as const,
+              updatedAt: new Date().toISOString().slice(0, 10),
+              auditTrail: [
+                {
+                  id: `lp-exp-${Date.now()}`,
+                  timestamp: new Date().toISOString(),
+                  user: 'Scheduler',
+                  action: 'Auto-Expired',
+                  details: `Expiry date reached (${lp.expiryAt})`,
+                },
+                ...(lp.auditTrail || []),
+              ].slice(0, 40),
+            };
+          }
+        }
+        return lp;
+      });
+      if (changed) {
+        setLandings(updated);
+        persistIfReal('landings', updated);
+      }
+    };
+    evaluateSchedules();
+    const timer = window.setInterval(evaluateSchedules, 60000);
+    return () => window.clearInterval(timer);
+  }, [landings]);
+
+  // Merchant Outlets Handlers
+  const handleSaveMerchant = (m: Merchant) => {
+    const exists = merchants.some((item) => item.id === m.id);
+    const next = exists ? merchants.map((item) => (item.id === m.id ? m : item)) : [...merchants, m];
+    setMerchants(next);
+    persistIfReal('merchants', next);
+    addToast('success', getToastMessage('merchant_saved', lang, { name: m.name }));
+  };
+
+  const handleDeleteMerchant = (id: number) => {
+    const next = merchants.filter((m) => m.id !== id);
+    setMerchants(next);
+    persistIfReal('merchants', next);
+    addToast('info', getToastMessage('merchant_deleted', lang));
+  };
+
+  // Dynamic Categories Handlers
+  const handleSaveCategory = (cat: DynamicCategory) => {
+    const exists = dynamicCategories.some((c) => c.id === cat.id);
+    const next = exists
+      ? dynamicCategories.map((c) => (c.id === cat.id ? cat : c))
+      : [...dynamicCategories, cat];
+    setDynamicCategories(next);
+    persistIfReal('dynamicCategories', next);
+    addToast('success', getToastMessage('category_saved', lang, { name: cat.name }));
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    const next = dynamicCategories.filter((c) => c.id !== id);
+    setDynamicCategories(next);
+    persistIfReal('dynamicCategories', next);
+    addToast('info', getToastMessage('category_deleted', lang));
+  };
+
+  // Referral System Handlers
+  const handleSaveReferralConfig = (cfg: ReferralCampaignConfig) => {
+    setReferralConfig(cfg);
+    persistIfReal('referralConfig', cfg);
+    syncErpCollectionsToServer({ referralConfig: cfg }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('referral_policy_saved', lang));
+  };
+
+  const handleCreateReferrer = (rec: ReferralCustomerRecord) => {
+    const next = [rec, ...referrers];
+    setReferrers(next);
+    persistIfReal('referrers', next);
+    syncErpCollectionsToServer({ referrers: next }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('referral_link_created', lang));
+  };
+
+  const handleApproveReward = (id: string) => {
+    const targetReward = referralRewards.find((rw) => rw.id === id);
+    if (!targetReward) return;
+
+    const monthlyCap = Math.min(20, Number(referralConfig.usageLimitPerCustomer || 5));
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const monthlyUsed = referralRewards.filter(
+      (rw) =>
+        rw.referralCode === targetReward.referralCode &&
+        (rw.status === 'Approved' || rw.status === 'Rewarded' || rw.status === 'Completed') &&
+        (rw.createdAt || '').slice(0, 7) === currentMonth
+    ).length;
+    if (monthlyUsed >= monthlyCap) {
+      addToast('error', getToastMessage('referral_limit_reached', lang));
+      return;
+    }
+
+    const linkedOrder = orders.find((o) => o.id === targetReward.orderId);
+    if (referralConfig.rewardAfterDelivery && linkedOrder && linkedOrder.status !== 'Delivered') {
+      addToast('error', getToastMessage('referral_delivery_required', lang));
+      return;
+    }
+
+    const next = referralRewards.map((rw) =>
+      rw.id === id ? { ...rw, status: 'Approved' as const } : rw
+    );
+    setReferralRewards(next);
+    persistIfReal('referralRewards', next);
+
+    // Update referrer balance and persist
+    const nextReferrers = referrers.map((r) =>
+      r.referralCode === targetReward.referralCode
+        ? {
+            ...r,
+            availableDiscount: r.availableDiscount + targetReward.discountAmount,
+            totalDiscountEarned: r.totalDiscountEarned + targetReward.discountAmount,
+            successfulReferrals: r.successfulReferrals + 1,
+            pendingReferrals: Math.max(0, r.pendingReferrals - 1),
+          }
+        : r
+    );
+    setReferrers(nextReferrers);
+    persistIfReal('referrers', nextReferrers);
+    syncErpCollectionsToServer({ referralRewards: next, referrers: nextReferrers }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('referral_approved', lang));
+  };
+
+  const handleRejectReward = (id: string, reason: string) => {
+    const next = referralRewards.map((rw) =>
+      rw.id === id ? { ...rw, status: 'Rejected' as const, rejectionReason: reason } : rw
+    );
+    setReferralRewards(next);
+    persistIfReal('referralRewards', next);
+    syncErpCollectionsToServer({ referralRewards: next }, activeUser.name, activeRole);
+    addToast('info', getToastMessage('referral_rejected', lang));
+  };
+
+  const handleAdjustDiscount = (referrerId: string, amount: number) => {
+    const next = referrers.map((r) =>
+      r.id === referrerId ? { ...r, availableDiscount: amount } : r
+    );
+    setReferrers(next);
+    persistIfReal('referrers', next);
+    syncErpCollectionsToServer({ referrers: next }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('referral_balance_updated', lang));
+  };
+
+  // Homepage CMS & Reviews Handlers
+  const handleSaveHomepageSections = (sections: HomepageSectionConfig[]) => {
+    setHomepageSections(sections);
+    persistIfReal('homepageSections', sections);
+    addToast('success', getToastMessage('homepage_sections_saved', lang));
+  };
+
+  const handleApproveReview = (id: string) => {
+    const next = customerReviews.map((rev) =>
+      rev.id === id ? { ...rev, status: 'Approved' as const } : rev
+    );
+    setCustomerReviews(next);
+    persistIfReal('customerReviews', next);
+    syncErpCollectionsToServer({ customerReviews: next }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('review_approved', lang));
+  };
+
+  const handleRejectReview = (id: string) => {
+    const next = customerReviews.map((rev) =>
+      rev.id === id ? { ...rev, status: 'Rejected' as const } : rev
+    );
+    setCustomerReviews(next);
+    persistIfReal('customerReviews', next);
+    syncErpCollectionsToServer({ customerReviews: next }, activeUser.name, activeRole);
+    addToast('info', getToastMessage('review_rejected', lang));
+  };
+
+  const handleReplyReview = (id: string, reply: string) => {
+    const next = customerReviews.map((rev) =>
+      rev.id === id ? { ...rev, reply } : rev
+    );
+    setCustomerReviews(next);
+    persistIfReal('customerReviews', next);
+    syncErpCollectionsToServer({ customerReviews: next }, activeUser.name, activeRole);
+    addToast('success', getToastMessage('review_replied', lang));
+  };
+
+  // Backup & JSON export
+  const handleBackupJSON = () => {
+    const data = {
+      config,
+      products,
+      orders,
+      merchants,
+      websites,
+      landings,
+      couriers,
+      staff,
+      settlements,
+      expenses,
+      reconciliations,
+      customers,
+      coupons,
+      timestamp: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `alvina_erp_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addToast('success', getToastMessage('backup_downloaded', lang));
+  };
+
+  const handleRestoreJSON = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target?.result as string);
+        if (parsed.products) setProducts(parsed.products);
+        if (parsed.orders) setOrders(parsed.orders);
+        if (parsed.config) setConfig(parsed.config);
+        addToast('success', getToastMessage('backup_restored', lang));
+      } catch {
+        addToast('error', getToastMessage('backup_invalid', lang));
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleExportCSV = () => {
+    const rows = [
+      ['Order ID', 'Customer', 'Phone', 'Total', 'Status', 'Courier', 'Date'],
+      ...orders.map((o) => [
+        o.id,
+        `"${o.customer}"`,
+        o.phone,
+        o.total,
+        o.status,
+        o.courierService || 'Steadfast',
+        o.date,
+      ]),
+    ];
+    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map((e) => e.join(',')).join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `alvina_orders_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    addToast('success', getToastMessage('csv_exported', lang));
+  };
+
+  const handleClearAllData = () => {
+    setIsClearConfirmOpen(true);
+  };
+
+  // Auth Logout
+  const handleLogout = () => {
+    logoutAdminSession();
+    sessionStorage.removeItem('alvina_logged_in');
+    sessionStorage.removeItem('alvina_active_user');
+    sessionStorage.removeItem('alvina_staff_granted_perms');
+    setIsLoggedIn(false);
+    setIsPublicWebsiteOpen(false);
+  };
+
+  // Multi-store isolation helper (§21): legacy records without storeId belong to default/first store
+  const defaultStoreId = stores[0]?.id || 'store-main';
+  const matchesStore = (storeId?: string) => (!storeId ? currentStoreId === defaultStoreId : storeId === currentStoreId);
+
+  const scopedProducts = products.filter((p) => matchesStore(p.storeId));
+  const scopedCategories = dynamicCategories.filter((c) => matchesStore(c.storeId));
+  const scopedOrders = orders.filter((o) => matchesStore(o.storeId));
+  const scopedExchanges = exchanges.filter((e) => matchesStore(e.storeId));
+  const scopedPreorders = preorders.filter((p) => matchesStore(p.storeId));
+  const scopedExpenses = expenses.filter((e) => matchesStore(e.storeId));
+  const scopedCashierSessions = cashierSessions.filter((s) => matchesStore(s.storeId));
+
+  if (showSplash) {
+    return (
+      <div className="alvina-admin-root fixed inset-0 z-50 bg-[var(--admin-bg)] flex flex-col items-center justify-center text-[var(--admin-text)]">
+        <div className="w-16 h-16 rounded-2xl bg-[#0F2342] border border-[#173461] flex items-center justify-center text-2xl font-black text-white keep-white">
+          A
+        </div>
+        <h2 className="text-xl font-extrabold tracking-widest mt-4 text-[var(--admin-text)] uppercase">
+          ALVINA
+        </h2>
+        <p className="text-xs text-[#2563EB] font-semibold mt-1">
+          {lang === 'bn' ? 'লোড হচ্ছে...' : 'Loading...'}
+        </p>
+      </div>
+    );
+  }
+
+  if (previewTarget || isPublicWebsiteOpen) {
+    return (
+      <div className="alvina-website-root min-h-screen bg-[#FFFFFF]">
+        <PublicStorefrontViewer
+          products={scopedProducts}
+          orders={scopedOrders}
+          landings={landings}
+          landingRedirects={landingRedirects}
+          coupons={coupons}
+          reviews={customerReviews}
+          dynamicCategories={scopedCategories}
+          promotionalBanners={promotionalBanners}
+          sizeGuides={sizeGuides}
+          homepageSections={homepageSections}
+          shopLookConfig={shopLookConfig}
+          websiteCollections={websiteCollections}
+          membershipTiers={membershipTiers}
+          loyaltyRules={loyaltyRules}
+          offerCampaigns={offerCampaigns}
+          deliveryConfig={deliveryConfig}
+          paymentConfig={paymentConfig}
+          productDisplayConfig={productDisplayConfig}
+          bankMfsAccounts={bankMfsAccounts}
+          affiliateConfig={affiliateConfig}
+          affiliateCommissions={affiliateCommissions}
+          websiteCustomerMessages={websiteCustomerMessages}
+          websiteNotificationLogs={websiteNotificationLogs}
+          searchQueryLogs={searchQueryLogs}
+          storeId={currentStoreId}
+          initialRoute={previewTarget ? (previewTarget.type === 'landing' ? 'landing' : 'page') : 'homepage'}
+          initialSlug={previewTarget?.slug}
+          initialSection={
+            typeof window !== 'undefined' && window.location.pathname.startsWith('/beauty-parlour')
+              ? 'beauty_parlour'
+              : 'store'
+          }
+          initialBeautyPath={
+            typeof window !== 'undefined' && window.location.pathname.startsWith('/beauty-parlour')
+              ? window.location.pathname
+              : undefined
+          }
+          allowDraftPreview={Boolean(previewTarget)}
+          lang={lang}
+          onNotify={addToast}
+          onSaveOrder={handleSaveOrder}
+          onCustomerRegistered={handleCustomerRegistered}
+          onCustomerUpdated={(cust) => {
+            const next = registeredCustomers.some((c) => c.id === cust.id)
+              ? registeredCustomers.map((c) => (c.id === cust.id ? cust : c))
+              : [cust, ...registeredCustomers];
+            setRegisteredCustomers(next);
+            persistIfReal('registeredCustomers', next);
+          }}
+          onReviewSubmitted={(rev) => {
+            const next = [rev, ...customerReviews];
+            setCustomerReviews(next);
+            persistIfReal('customerReviews', next);
+          }}
+          onSupportMessageSubmitted={(thread) => {
+            const exists = websiteCustomerMessages.some((m) => m.id === thread.id);
+            const next = exists
+              ? websiteCustomerMessages.map((m) => (m.id === thread.id ? thread : m))
+              : [thread, ...websiteCustomerMessages];
+            setWebsiteCustomerMessages(next);
+            persistIfReal('websiteCustomerMessages', next);
+          }}
+          onCartSessionUpdated={handleCartSessionUpdated}
+          onNewsletterSubscribed={handleNewsletterSubscribed}
+          onSaveWebsiteLead={handleSaveWebsiteLead}
+          onTrackLandingEvent={handleTrackLandingEvent}
+          onClose={() => {
+            if (isPublicWebsiteOpen) {
+              setIsPublicWebsiteOpen(false);
+              if (
+                typeof window !== 'undefined' &&
+                (window.location.pathname.startsWith('/beauty-parlour') ||
+                  window.location.pathname.startsWith('/store'))
+              ) {
+                window.history.pushState({}, '', '/');
+              }
+            } else if (previewTarget) {
+              navigateToPage(previewTarget.type === 'landing' ? 'all_landing_pages' : 'website_overview');
+            }
+          }}
+        />
+        <ToastContainer toasts={toasts} onDismiss={removeToast} />
+      </div>
+    );
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <LoginView
+        lang={lang}
+        onLogin={async (userInput, pass) => {
+          const clean = userInput.trim();
+          const serverRes = await loginAdminSession(clean, pass);
+          if (serverRes.ok && serverRes.user) {
+            const mapped: ActiveSessionUser = {
+              id: String(serverRes.user.id),
+              name: serverRes.user.name,
+              account: serverRes.user.email || clean,
+              role: serverRes.user.role,
+              allowedPageIds: serverRes.user.allowedPageIds,
+              grantedPermissions: serverRes.user.grantedPermissions,
+            };
+            sessionStorage.setItem('alvina_logged_in', 'yes');
+            sessionStorage.setItem('alvina_active_user', JSON.stringify(mapped));
+            setActiveUser(mapped);
+            setIsLoggedIn(true);
+            return true;
+          }
+          if (serverRes.error !== 'Network unavailable') {
+            return false;
+          }
+          // Offline fallback only when backend server is unreachable
+          if (clean === config.user && pass === config.password) {
+            const adminUser: ActiveSessionUser = {
+              id: 'superadmin',
+              name: config.user || 'Super Admin',
+              account: config.user || 'admin',
+              role: 'Super Admin',
+            };
+            sessionStorage.setItem('alvina_logged_in', 'yes');
+            sessionStorage.setItem('alvina_active_user', JSON.stringify(adminUser));
+            setActiveUser(adminUser);
+            setIsLoggedIn(true);
+            return true;
+          }
+          const matchedStaff = staff.find(
+            (s) =>
+              s.status === 'Active' &&
+              s.password &&
+              s.password === pass &&
+              (s.email?.toLowerCase() === clean.toLowerCase() ||
+                s.name.toLowerCase() === clean.toLowerCase() ||
+                s.phone === clean)
+          );
+          if (matchedStaff) {
+            const staffUser: ActiveSessionUser = {
+              id: String(matchedStaff.id),
+              name: matchedStaff.name,
+              account: matchedStaff.email || matchedStaff.phone || matchedStaff.name,
+              role: matchedStaff.role,
+              allowedPageIds: matchedStaff.allowedPageIds,
+              grantedPermissions: matchedStaff.grantedPermissions,
+            };
+            sessionStorage.setItem('alvina_logged_in', 'yes');
+            sessionStorage.setItem('alvina_active_user', JSON.stringify(staffUser));
+            setActiveUser(staffUser);
+            setIsLoggedIn(true);
+            return true;
+          }
+          return false;
+        }}
+      />
+    );
+  }
+
+  const pendingOrdersCount = scopedOrders.filter((o) => !o.deletedAt && o.status === 'Pending').length;
+  const pendingApprovalsCount = approvals.filter((a) => a.status === 'Pending').length;
+  const activeRoleAllowedPages = activeUser.allowedPageIds && activeUser.allowedPageIds.length > 0
+    ? activeUser.allowedPageIds
+    : permissionService.getRolePageOverridesFor(activeRole);
+
+  return (
+    <AdminLayout
+      currentPage={currentPage}
+      onNavigate={navigateToPage}
+      lang={lang}
+      onToggleLanguage={() => {
+        const next = lang === 'bn' ? 'en' : 'bn';
+        setLang(next);
+        localStorage.setItem('alvina_lang', next);
+      }}
+      isDarkMode={isDarkMode}
+      onToggleDarkMode={() => {
+        handleChangeAdminThemeMode(adminThemeMode === 'system' ? 'white' : 'system');
+      }}
+      adminThemeMode={adminThemeMode}
+      onChangeAdminThemeMode={handleChangeAdminThemeMode}
+      userName={activeUser.name}
+      userEmail={activeUser.account}
+      userRole={activeRole}
+      onLogout={handleLogout}
+      stores={stores}
+      currentStoreId={currentStoreId}
+      onSwitchStore={handleSwitchStore}
+      onOpenWhatsApp={() => setIsWhatsAppModalOpen(true)}
+      onOpenPublicWebsite={() => setIsPublicWebsiteOpen(true)}
+      products={scopedProducts}
+      orders={scopedOrders}
+      customers={customers}
+      staff={staff}
+      pendingOrdersCount={pendingOrdersCount}
+      pendingApprovalsCount={pendingApprovalsCount}
+      unreadNotificationsCount={unreadNotificationsCount}
+      staffAllowedPages={activeRoleAllowedPages.length > 0 ? activeRoleAllowedPages : undefined}
+      staffGrantedPermissions={activeUser.grantedPermissions}
+      brandName="ALVINA"
+      demoMode={demoMode}
+      onToggleDemoMode={handleToggleDemoMode}
+      onResetDemoData={handleResetDemoData}
+      appearance={appearanceSettings}
+      onChangeAppearance={handleUpdateAppearance}
+      onResetAppearance={handleResetAppearance}
+    >
+      <AppRouter
+        currentPage={currentPage}
+        onNavigate={navigateToPage}
+        lang={lang}
+        userName={activeUser.name}
+        userEmail={activeUser.account}
+        userRole={activeRole}
+        staffAllowedPages={activeRoleAllowedPages.length > 0 ? activeRoleAllowedPages : undefined}
+        staffGrantedPermissions={activeUser.grantedPermissions}
+        currentStoreId={currentStoreId}
+        products={scopedProducts}
+        orders={scopedOrders}
+        stores={stores}
+        merchants={merchants}
+        staff={staff}
+        couriers={couriers}
+        settlements={settlements}
+        expenses={scopedExpenses}
+        reconciliations={reconciliations}
+        config={config}
+        customers={customers}
+        coupons={coupons}
+        flashSales={flashSales}
+        giftCards={giftCards}
+        loyalty={loyalty}
+        affiliates={affiliates}
+        campaigns={campaigns}
+        tickets={tickets}
+        websites={websites}
+        landings={landings}
+        approvals={approvals}
+        auditLogs={auditLogs}
+        webhooks={webhooks}
+        documents={documents}
+        pixels={pixels}
+        staffNotifications={staffNotifications}
+        websiteCustomerFeedback={websiteCustomerFeedback}
+        websiteLeads={websiteLeads}
+        dynamicCategories={scopedCategories}
+        referralConfig={referralConfig}
+        referrers={referrers}
+        referralRewards={referralRewards}
+        customerReviews={customerReviews}
+        homepageSections={homepageSections}
+        exchanges={scopedExchanges}
+        inspections={inspections}
+        customLandingTemplates={customLandingTemplates}
+        preorders={scopedPreorders}
+        returns={returns}
+        variants={variants}
+        bundles={bundles}
+        stockAudits={stockAudits}
+        priceHistory={priceHistory}
+        suppliers={suppliers}
+        purchases={purchases}
+        warehouses={warehouses}
+        brands={brands}
+        deliveryMen={deliveryMen}
+        customOrderSources={customOrderSources}
+        stockMovements={stockMovements}
+        stockTransfers={stockTransfers}
+        apiTokens={apiTokens}
+        themeSettings={themeSettings}
+        adminThemeMode={adminThemeMode}
+        onChangeAdminThemeMode={handleChangeAdminThemeMode}
+        onChangeLanguage={(next) => {
+          setLang(next);
+          try {
+            localStorage.setItem('alvina_lang', next);
+          } catch {}
+        }}
+        onForceLogout={handleLogout}
+        attendanceRecords={attendanceRecords}
+        leaveRequests={leaveRequests}
+        payrollRecords={payrollRecords}
+        cashierSessions={scopedCashierSessions}
+        bankMfsAccounts={bankMfsAccounts}
+        customerNotes={customerNotes}
+        customerGroups={customerGroups}
+        customerSegments={customerSegments}
+        customerImports={customerImports}
+        customerRiskLogs={customerRiskLogs}
+        customerRiskConfig={customerRiskConfig}
+        customerStatusRules={customerStatusRules}
+        discountReferences={discountReferences}
+        registeredCustomers={registeredCustomers}
+        guestCartSessions={guestCartSessions}
+        sizeGuides={sizeGuides}
+        promotionalBanners={promotionalBanners}
+        newsletterSubscribers={newsletterSubscribers}
+        externalConnections={externalConnections}
+        apiRequestLogs={apiRequestLogs}
+        apiErrorLogs={apiErrorLogs}
+        integrationSyncLogs={integrationSyncLogs}
+        onSaveIntegrationSyncLogs={handleSaveIntegrationSyncLogs}
+        onSaveWebhooks={handleSaveWebhooks}
+        onSaveExchange={handleSaveExchange}
+        onUpdateExchangeStatus={handleUpdateExchangeStatus}
+        onReceiveAcceptExchange={handleReceiveAcceptExchange}
+        onInspectReturnedProduct={handleInspectReturnedProduct}
+        onSaveExchangePolicy={handleSaveExchangePolicy}
+        onSaveLandingTemplate={handleSaveLandingTemplate}
+        onDeleteLandingTemplate={handleDeleteLandingTemplate}
+        landingRedirects={landingRedirects}
+        landingImportHistory={landingImportHistory}
+        landingAnalyticsEvents={landingAnalyticsEvents}
+        onSaveLandingRedirects={handleSaveLandingRedirects}
+        onRecordLandingImport={handleRecordLandingImport}
+        onTrackLandingEvent={handleTrackLandingEvent}
+        marketingAutomations={marketingAutomations}
+        marketingAudiences={marketingAudiences}
+        marketingEmailCampaigns={marketingEmailCampaigns}
+        marketingForms={marketingForms}
+        marketingChannels={marketingChannels}
+        marketingCalendarReminders={marketingCalendarReminders}
+        savedMarketingReports={savedMarketingReports}
+        chartOfAccounts={chartOfAccounts}
+        journalEntries={journalEntries}
+        taxRules={taxRules}
+        taxRecords={taxRecords}
+        financeBudgets={financeBudgets}
+        hrVacancies={hrVacancies}
+        hrCandidates={hrCandidates}
+        hrOnboardings={hrOnboardings}
+        hrTrainings={hrTrainings}
+        hrEmployeeDocuments={hrEmployeeDocuments}
+        hrProfileRequests={hrProfileRequests}
+        hrNotices={hrNotices}
+        hrHolidays={hrHolidays}
+        hrOffboardings={hrOffboardings}
+        onSaveMarketingAutomations={handleSaveMarketingAutomations}
+        onSaveMarketingAudiences={handleSaveMarketingAudiences}
+        onSaveMarketingEmailCampaigns={handleSaveMarketingEmailCampaigns}
+        onSaveMarketingForms={handleSaveMarketingForms}
+        onSaveMarketingChannels={handleSaveMarketingChannels}
+        onSaveMarketingCalendarReminders={handleSaveMarketingCalendarReminders}
+        onSaveSavedMarketingReports={handleSaveSavedMarketingReports}
+        onSaveChartOfAccounts={handleSaveChartOfAccounts}
+        onSaveJournalEntries={handleSaveJournalEntries}
+        onSaveTaxRules={handleSaveTaxRules}
+        onSaveTaxRecords={handleSaveTaxRecords}
+        onSaveFinanceBudgets={handleSaveFinanceBudgets}
+        onSaveHrVacancies={handleSaveHrVacancies}
+        onSaveHrCandidates={handleSaveHrCandidates}
+        onSaveHrOnboardings={handleSaveHrOnboardings}
+        onSaveHrTrainings={handleSaveHrTrainings}
+        onSaveHrEmployeeDocuments={handleSaveHrEmployeeDocuments}
+        onSaveHrProfileRequests={handleSaveHrProfileRequests}
+        onSaveHrNotices={handleSaveHrNotices}
+        onSaveHrHolidays={handleSaveHrHolidays}
+        onSaveHrOffboardings={handleSaveHrOffboardings}
+        onSavePreOrder={handleSavePreOrder}
+        onDeletePreOrder={handleDeletePreOrder}
+        onSaveReturn={handleSaveReturn}
+        onDeleteReturn={handleDeleteReturn}
+        onSaveBrands={handleSaveBrands}
+        onSaveDeliveryMen={handleSaveDeliveryMen}
+        onAddOrderSource={handleAddOrderSource}
+        onRemoveOrderSource={handleRemoveOrderSource}
+        onAddStockMovement={handleAddStockMovement}
+        onSaveStockTransfers={handleSaveStockTransfers}
+        onSaveWarehouses={handleSaveWarehouses}
+        onSaveSuppliers={handleSaveSuppliers}
+        onSavePurchases={handleSavePurchases}
+        onSaveVariants={handleSaveVariants}
+        onSaveBundles={handleSaveBundles}
+        onSaveStockAudits={handleSaveStockAudits}
+        onSavePriceHistory={handleSavePriceHistory}
+        onSaveApiTokens={handleSaveApiTokens}
+        onSaveThemeSettings={handleSaveThemeSettings}
+        onSaveStores={handleSaveStores}
+        onSaveAttendance={handleSaveAttendance}
+        onSaveLeaves={handleSaveLeaves}
+        onSavePayroll={handleSavePayroll}
+        onSaveCashierSessions={handleSaveCashierSessions}
+        onSaveBankMfsAccounts={handleSaveBankMfsAccounts}
+        onSaveCustomerNotes={handleSaveCustomerNotes}
+        onSaveCustomerGroups={handleSaveCustomerGroups}
+        onSaveCustomerSegments={handleSaveCustomerSegments}
+        onSaveCustomerImports={handleSaveCustomerImports}
+        onImportCustomersBatch={handleImportCustomersBatch}
+        onSaveCustomerRiskLogs={handleSaveCustomerRiskLogs}
+        onSaveCustomerRiskConfig={handleSaveCustomerRiskConfig}
+        onSaveCustomerStatusRules={handleSaveCustomerStatusRules}
+        onSaveDiscountReferences={handleSaveDiscountReferences}
+        onSaveCustomers={handleSaveCustomers}
+        onSaveSizeGuides={handleSaveSizeGuides}
+        onSavePromotionalBanners={handleSavePromotionalBanners}
+        onCustomerRegistered={handleCustomerRegistered}
+        onCartSessionUpdated={handleCartSessionUpdated}
+        onNewsletterSubscribed={handleNewsletterSubscribed}
+        onSaveExternalConnections={handleSaveExternalConnections}
+        onSaveProductsBatch={handleSaveProductsBatch}
+        onRefreshApiLogs={handleRefreshApiLogs}
+        onSaveCategory={handleSaveCategory}
+        onDeleteCategory={handleDeleteCategory}
+        onSaveReferralConfig={handleSaveReferralConfig}
+        onCreateReferrer={handleCreateReferrer}
+        onApproveReward={handleApproveReward}
+        onRejectReward={handleRejectReward}
+        onAdjustDiscount={handleAdjustDiscount}
+        onSaveHomepageSections={handleSaveHomepageSections}
+        onApproveReview={handleApproveReview}
+        onRejectReview={handleRejectReview}
+        onReplyReview={handleReplyReview}
+        onSaveProduct={handleSaveProduct}
+        onDeleteProduct={handleDeleteProduct}
+        onSaveOrder={handleSaveOrder}
+        onUpdateOrderStatus={handleUpdateOrderStatus}
+        onDeleteOrder={handleDeleteOrder}
+        onRestoreOrder={handleRestoreOrder}
+        onPermanentDeleteOrder={handlePermanentDeleteOrder}
+        onSaveStaff={handleSaveStaff}
+        onDeleteStaff={handleDeleteStaff}
+        onSaveCourier={handleSaveCourier}
+        onDeleteCourier={handleDeleteCourier}
+        onSaveSettlement={handleSaveSettlement}
+        onSaveExpense={handleSaveExpense}
+        onSaveReconciliation={handleSaveReconciliation}
+        onSaveConfig={(next) => {
+          setConfig(next);
+          persistIfReal('config', next);
+          addToast('success', getToastMessage('config_saved', lang));
+        }}
+        onSaveWebsite={handleSaveWebsite}
+        onDeleteWebsite={handleDeleteWebsite}
+        onSaveLanding={handleSaveLanding}
+        onDeleteLanding={handleDeleteLanding}
+        onSaveMerchant={handleSaveMerchant}
+        onDeleteMerchant={handleDeleteMerchant}
+        onSaveCoupon={(c) => {
+          const exists = coupons.some((item) => item.id === c.id);
+          const next = exists ? coupons.map((item) => (item.id === c.id ? c : item)) : [c, ...coupons];
+          setCoupons(next);
+          persistIfReal('coupons', next);
+          addToast('success', getToastMessage('coupon_saved', lang));
+        }}
+        onSaveCampaign={handleSaveCampaign}
+        onSaveFlashSale={handleSaveFlashSale}
+        onUpdateFlashSale={handleSaveFlashSale}
+        onDeleteFlashSale={handleDeleteFlashSale}
+        onSaveGiftCard={handleSaveGiftCard}
+        onUpdateGiftCard={handleSaveGiftCard}
+        onSaveLoyalty={handleSaveLoyalty}
+        onSaveAffiliate={handleSaveAffiliate}
+        onSavePixel={handleSavePixel}
+        onDeletePixel={handleDeletePixel}
+        onDeleteNewsletterSubscriber={handleDeleteNewsletterSubscriber}
+        onSaveWebsiteCustomerFeedback={handleSaveWebsiteCustomerFeedback}
+        onSaveWebsiteLead={handleSaveWebsiteLead}
+        onApproveCashierDeposit={handleApproveCashierDeposit}
+        onPosExchange={handlePosExchange}
+        onTransferStock={handleTransferStock}
+        onBatchStockAdjust={handleBatchStockAdjust}
+        demoMode={demoMode}
+        onToggleDemoMode={handleToggleDemoMode}
+        onResetDemoData={handleResetDemoData}
+        onToggleBlacklist={(cid) => {
+          const target = customers.find((c) => c.id === cid);
+          const next = customers.map((c) => (c.id === cid ? { ...c, isBlacklisted: !c.isBlacklisted } : c));
+          setCustomers(next);
+          persistIfReal('crm', next);
+          addToast('success', getToastMessage('customer_updated', lang, { name: target?.name || '' }));
+        }}
+        onUpdateApproval={(id, status) => {
+          const next = approvals.map((a) => (a.id === id ? { ...a, status, actionedBy: config.user } : a));
+          setApprovals(next);
+          persistIfReal('approvals', next);
+          addToast('success', getToastMessage('approval_updated', lang, { id, status }));
+        }}
+        onDeleteDocument={(id) => {
+          const next = documents.filter((d) => d.id !== id);
+          setDocuments(next);
+          persistIfReal('documents', next);
+        }}
+        onUpdateDocument={handleUpdateDocument}
+        onUpdateCredentials={(user, pass) => {
+          const next = { ...config, user, password: pass };
+          setConfig(next);
+          persistIfReal('config', next);
+          addToast('success', getToastMessage('credentials_updated', lang));
+          return true;
+        }}
+        onExportCSV={handleExportCSV}
+        onClearAllData={handleClearAllData}
+        onBackupJSON={handleBackupJSON}
+        onRestoreJSON={handleRestoreJSON}
+        onClearNotifications={() => setStaffNotifications([])}
+        orderToEdit={orderToEdit}
+        onCancelOrderEdit={() => setOrderToEdit(null)}
+        onNotify={addToast}
+        shopLookConfig={shopLookConfig}
+        websiteCollections={websiteCollections}
+        membershipTiers={membershipTiers}
+        loyaltyRules={loyaltyRules}
+        offerCampaigns={offerCampaigns}
+        deliveryConfig={deliveryConfig}
+        paymentConfig={paymentConfig}
+        productDisplayConfig={productDisplayConfig}
+        affiliateConfig={affiliateConfig}
+        affiliateCommissions={affiliateCommissions}
+        affiliatePayouts={affiliatePayouts}
+        websiteCustomerMessages={websiteCustomerMessages}
+        websiteNotificationLogs={websiteNotificationLogs}
+        websiteNotificationSettings={websiteNotificationSettings}
+        searchQueryLogs={searchQueryLogs}
+        onSaveShopLookConfig={handleSaveShopLookConfig}
+        onSaveWebsiteCollections={handleSaveWebsiteCollections}
+        onSaveMembershipTiers={handleSaveMembershipTiers}
+        onSaveLoyaltyRules={handleSaveLoyaltyRules}
+        onSaveOfferCampaigns={handleSaveOfferCampaigns}
+        onSaveDeliveryConfig={handleSaveDeliveryConfig}
+        onSavePaymentConfig={handleSavePaymentConfig}
+        onSaveProductDisplayConfig={handleSaveProductDisplayConfig}
+        onSaveAffiliateConfig={handleSaveAffiliateConfig}
+        onSaveRegisteredCustomers={handleSaveRegisteredCustomers}
+        onSaveWebsiteCustomerMessages={handleSaveWebsiteCustomerMessages}
+        onSaveWebsiteNotificationSettings={handleSaveWebsiteNotificationSettings}
+        onVerifyBankTransfer={handleVerifyBankTransfer}
+        onProcessAffiliatePayout={handleProcessAffiliatePayout}
+        onSaveReviewsBatch={(next) => {
+          setCustomerReviews(next);
+          persistIfReal('customerReviews', next);
+          syncErpCollectionsToServer({ customerReviews: next }, activeUser.name, activeRole);
+        }}
+        onSaveCouponsBatch={(next) => {
+          setCoupons(next);
+          persistIfReal('coupons', next);
+          syncErpCollectionsToServer({ coupons: next }, activeUser.name, activeRole);
+        }}
+      />
+
+      {/* Global Toast Notifications */}
+      <ToastContainer toasts={toasts} onDismiss={removeToast} />
+
+      {/* Clear Data In-App Confirmation Modal */}
+      {isClearConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          onClick={() => setIsClearConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4 shadow-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-bold text-[var(--admin-text)]">
+              {lang === 'bn' ? 'লোকাল ডাটা রিসেট নিশ্চিত করুন' : 'Confirm Local Data Reset'}
+            </h3>
+            <p className="text-xs text-[var(--admin-text-muted)]">
+              {lang === 'bn'
+                ? 'সতর্কতা: আপনি কি নিশ্চিত যে সমস্ত লোকাল ডাটা মুছে দিয়ে ডিফল্ট অবস্থায় ফিরিয়ে নিতে চান?'
+                : 'Warning: Are you sure you want to clear local data and restore initial defaults?'}
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsClearConfirmOpen(false)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--admin-surface)] text-[var(--admin-text)] border border-[var(--admin-border)] cursor-pointer"
+              >
+                {lang === 'bn' ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.clear();
+                  window.location.reload();
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white keep-white cursor-pointer"
+              >
+                {lang === 'bn' ? 'রিসেট করুন' : 'Reset Data'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp Modal */}
+      {isWhatsAppModalOpen && (
+        <WhatsAppTemplatesModal
+          isOpen={isWhatsAppModalOpen}
+          onClose={() => setIsWhatsAppModalOpen(false)}
+          order={orders[0] || null}
+          config={config}
+        />
+      )}
+
+      {/* Keyboard Shortcuts Modal */}
+      {isShortcutsOpen && (
+        <KeyboardShortcutsModal
+          isOpen={isShortcutsOpen}
+          onClose={() => setIsShortcutsOpen(false)}
+        />
+      )}
+    </AdminLayout>
+  );
+};

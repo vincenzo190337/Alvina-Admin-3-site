@@ -1,0 +1,1086 @@
+# ALVINA — Admin Dashboard Complete UI/UX Redesign Master Prompt
+## Six-Colour Design System + White/System/Cream Themes + Smooth Navigation Animation + Colour Flow Interaction + Stacked Toast Notifications
+
+# ROLE
+
+Act as a Senior Laravel Developer, UI/UX Designer, Frontend Engineer and Software Architect.
+
+I have an existing ALVINA Laravel E-Commerce Website and Admin Dashboard.
+
+Your task is to upgrade the existing Admin Dashboard's visual design, colour system, theme selector, navigation interactions, interactive colour feedback and notification system.
+
+I have provided a reference image containing my preferred colour palette and visual direction.
+
+Use the attached reference image as the exact colour reference.
+
+This is an existing production business application.
+
+Do not rebuild the application from scratch.
+
+Do not remove, replace or break existing business functionality.
+
+---
+
+# PHASE 1 — EXISTING PROJECT AUDIT
+
+Before making any changes, inspect the actual project.
+
+Audit:
+
+- Laravel architecture.
+- Blade layouts and components.
+- Livewire components.
+- Alpine.js implementation.
+- Tailwind CSS configuration.
+- Existing CSS variables and design tokens.
+- Admin Dashboard layouts.
+- Sidebar and navigation components.
+- Header components.
+- All Main Menu and Submenu layouts.
+- All nested page layouts.
+- Existing theme implementation.
+- Existing dark/light mode styles.
+- Existing notification components.
+- Existing JavaScript interactions.
+- Existing Bangla and English translation files.
+- Existing routes and permissions.
+
+Identify why dark backgrounds may remain inside nested pages when the Dashboard theme changes.
+
+Find all hardcoded background colours, dark-mode classes, component-specific backgrounds and CSS overrides that could prevent consistent theme application.
+
+Create a clear implementation plan.
+
+Do not start by changing unrelated business logic.
+
+---
+
+# SECTION 1 — EXACT SIX-COLOUR DESIGN PALETTE
+
+IMPORTANT:
+
+Replace the previously proposed Warm Orange, Vibrant Lavender and Neutral Grey palette with the six colours below.
+
+These six colours from my uploaded reference image are the new official ALVINA Admin Dashboard palette.
+
+Do not use the previous Orange palette as the primary design system.
+
+## 1.1 Exact Colour Values
+
+| Colour Name | Exact Hex | Role |
+|---|---|---|
+| Dark Drama | #5A3A38 | Deep contrast, dark text and selected dark accents |
+| Purple Anemone | #8B67F2 | Primary brand accent, buttons, active navigation and highlights |
+| Mithril Silver | #BCB9C1 | Borders, dividers and neutral UI |
+| Pale Grey | #FEFDFE | White Theme background and clean surfaces |
+| Italian Fitch | #D1C8E7 | Soft purple surfaces and secondary highlights |
+| Diamond Cut | #EBE9F1 | Light page backgrounds, sidebar and supporting surfaces |
+
+Use these exact hex values.
+
+Do not replace them with approximate colours.
+
+## 1.2 Colour Usage Rules
+
+### Dark Drama — #5A3A38
+
+Use for:
+
+- Strong contrast elements.
+- Dark text where suitable.
+- Important dark accents.
+- Selected dark visual details.
+- Contrast against light surfaces.
+
+Do not use it as the default page background in White or Cream Theme.
+
+### Purple Anemone — #8B67F2
+
+This is the primary interactive accent.
+
+Use for:
+
+- Primary action buttons.
+- Active Main Menu and Submenu.
+- Selected navigation states.
+- Important highlights.
+- Primary interactive elements.
+- Active tabs and selected controls.
+- Relevant icons and accent indicators.
+
+### Mithril Silver — #BCB9C1
+
+Use for:
+
+- Borders.
+- Dividers.
+- Neutral icons.
+- Table separators.
+- Supporting UI details.
+- Secondary controls.
+
+### Pale Grey — #FEFDFE
+
+Use for:
+
+- White Theme page backgrounds.
+- Clean cards and panels.
+- Modal surfaces.
+- Form surfaces.
+- White-theme content areas.
+
+### Italian Fitch — #D1C8E7
+
+Use for:
+
+- Soft purple highlights.
+- Secondary backgrounds.
+- Selected secondary surfaces.
+- Subtle interactive backgrounds.
+- Supporting visual accents.
+
+### Diamond Cut — #EBE9F1
+
+Use for:
+
+- Light sidebar surfaces.
+- Soft page backgrounds.
+- Secondary cards.
+- Table headers where appropriate.
+- Supporting panels.
+- Neutral background areas.
+
+## 1.3 Design Balance
+
+Do not use all six colours equally.
+
+Maintain a clean, balanced visual hierarchy.
+
+Purple Anemone should be the main interactive accent.
+
+Pale Grey and Diamond Cut should provide clean, light surfaces.
+
+Dark Drama should provide contrast without making White and Cream themes look dark.
+
+Italian Fitch and Mithril Silver should provide subtle secondary visual details.
+
+Use readable text and sufficient colour contrast.
+
+---
+
+# SECTION 2 — SIMPLE, CLEAN AND PROFESSIONAL DESIGN
+
+The Admin Dashboard must have:
+
+- Simple visual design.
+- Clean layout.
+- Flat UI appearance.
+- Lightweight interface.
+- Professional spacing.
+- Consistent typography.
+- Clear visual hierarchy.
+- Easy navigation.
+- Consistent component styling.
+
+STRICTLY AVOID:
+
+- Neon effects.
+- Glowing buttons.
+- Glowing borders.
+- Excessive shadows.
+- Heavy gradients.
+- Glassmorphism.
+- Excessive decorative effects.
+- Unnecessary animations.
+- Overly colourful backgrounds.
+- Excessive visual clutter.
+
+Use subtle borders, clean surfaces and consistent spacing.
+
+Apply the same design language to:
+
+- Sidebar.
+- Header.
+- Dashboard cards.
+- Statistics cards.
+- Tables.
+- Forms.
+- Search boxes.
+- Filters.
+- Dropdowns.
+- Modals.
+- Buttons.
+- Tabs.
+- Pagination.
+- Status badges.
+- Empty states.
+- Loading states.
+- Error states.
+
+---
+
+# SECTION 3 — HEADER THEME SWITCHER
+
+Add a Theme Switcher in the existing Admin Dashboard header.
+
+Its exact position must be immediately beside the existing WhatsApp/Chat button.
+
+Use a clean Palette or Theme icon.
+
+Clicking the icon should open a small theme selection menu.
+
+There must be exactly THREE theme options:
+
+1. White Theme.
+2. System Theme.
+3. Cream Theme.
+
+Do not add additional theme options.
+
+## 3.1 White Theme
+
+White Theme must use:
+
+- Pale Grey #FEFDFE as the main light surface.
+- White or Pale Grey cards.
+- Diamond Cut #EBE9F1 for supporting surfaces.
+- Purple Anemone #8B67F2 for primary interactive elements.
+- Italian Fitch #D1C8E7 for soft highlights.
+- Mithril Silver #BCB9C1 for borders.
+- Dark Drama #5A3A38 for readable text and selected contrast.
+
+The entire Admin interface must look clean, bright and light.
+
+## 3.2 System Theme
+
+System Theme must follow the user's operating system or device appearance preference.
+
+If the device is in Light Mode:
+
+- Use the complete light design system.
+
+If the device is in Dark Mode:
+
+- Use a properly designed dark version of the six-colour design system.
+- Use suitable dark surfaces and readable text.
+- Preserve Purple Anemone as the primary accent.
+- Preserve sufficient contrast.
+
+When the operating system preference changes, update the Admin appearance automatically.
+
+## 3.3 Cream Theme
+
+Cream Theme must use a warm, soft, elegant and comfortable appearance.
+
+Use:
+
+- Warm cream/off-white page backgrounds.
+- Soft cream cards and panels.
+- Suitable warm neutral borders.
+- Purple Anemone for primary actions.
+- Italian Fitch for secondary highlights.
+- Dark Drama for readable text.
+- Mithril Silver for neutral details.
+
+Cream Theme must remain visibly different from White Theme.
+
+Do not make Cream Theme unnecessarily dark or saturated.
+
+## 3.4 Theme Switcher Behaviour
+
+- Place the selector beside the WhatsApp/Chat button.
+- Display all three theme names clearly.
+- Show which theme is currently selected.
+- Apply the selected theme immediately.
+- Save the user's selected theme preference.
+- Restore the preference when the Dashboard is reopened.
+- Avoid flashing the wrong theme during page loading.
+- Keep the theme selection consistent across all Admin modules.
+
+---
+
+# SECTION 4 — CRITICAL: APPLY THEMES TO EVERY PAGE
+
+This is one of my most important requirements.
+
+Do not apply themes only to the Dashboard homepage or main layout.
+
+The selected theme must apply to EVERY page inside EVERY Main Menu and Submenu.
+
+For example:
+
+- Overview pages.
+- Website pages.
+- Orders pages.
+- Exchanges pages.
+- Showroom Sales pages.
+- Products pages.
+- Inventory pages.
+- Courier & Delivery pages.
+- Customers & CRM pages.
+- Landing Pages.
+- Marketing pages.
+- Payments & Finance pages.
+- Staff & HR pages.
+- Reports & Analytics pages.
+- Notifications page.
+- API & Integrations pages.
+- Settings pages.
+
+Also apply the theme to:
+
+- Nested pages.
+- Detail pages.
+- Create/Edit pages.
+- Tables.
+- Forms.
+- Cards.
+- Modals.
+- Drawers.
+- Dropdowns.
+- Popovers.
+- Filters.
+- Pagination.
+- Empty states.
+- Loading states.
+- Confirmation dialogs.
+- All reusable components.
+
+## 4.1 Fix Existing Dark Background Problems
+
+I have noticed that some pages opened through Main Menu and Submenu continue showing dark backgrounds even when I select White or Cream Theme.
+
+This must be fixed completely.
+
+When White Theme is selected:
+
+- No unintended dark page backgrounds.
+- No leftover dark cards.
+- No dark content panels.
+- No dark nested page sections.
+- No hardcoded dark surfaces.
+- No dark modal backgrounds unless explicitly required for a specific status or contrast element.
+
+When Cream Theme is selected:
+
+- Every page must use the Cream design system.
+- Nested pages must not retain unwanted dark surfaces.
+- Cards and panels must follow Cream Theme.
+- Forms, tables and modals must also follow Cream Theme.
+
+When System Theme is selected:
+
+- All pages must correctly follow the device's Light/Dark preference.
+
+Do not merely change the outer layout background.
+
+Fix the actual root cause of inconsistent theme rendering.
+
+## 4.2 Technical Implementation
+
+Use a centralized theme architecture.
+
+Depending on the existing project, use:
+
+- CSS variables.
+- Theme attributes on the root Admin layout.
+- Reusable Blade components.
+- Tailwind theme utilities.
+- Livewire-compatible theme handling.
+- Alpine.js where appropriate.
+
+Avoid hardcoded colours inside individual pages.
+
+Use semantic design tokens for:
+
+- Page background.
+- Card background.
+- Sidebar background.
+- Header background.
+- Text.
+- Muted text.
+- Border.
+- Primary action.
+- Secondary action.
+- Active navigation.
+- Hover state.
+- Pressed state.
+- Modal surface.
+- Input surface.
+
+Every shared component must consume the central theme tokens.
+
+Do not allow individual pages to override the selected theme accidentally.
+
+---
+
+# SECTION 5 — MAIN MENU AND SUBMENU ANIMATION
+
+IMPORTANT:
+
+The Main Menu and Submenu navigation items must have a specific rightward-only animation.
+
+The previous two-direction Shake Animation is rejected.
+
+Do not use a left-right alternating shake.
+
+## 5.1 Main Menu Interaction
+
+When a user clicks or taps a Main Menu item:
+
+1. Apply Purple Anemone #8B67F2 as the active navigation colour.
+2. Move the selected item slightly toward the RIGHT side.
+3. Use one brief, smooth, subtle rightward slide.
+4. Keep the movement lightweight.
+5. Do not use a bounce effect.
+6. Do not shake left and right.
+7. Do not make the movement continuous.
+8. Keep the selected menu visually active after navigation.
+
+The animation should be clearly noticeable but not distracting.
+
+## 5.2 Submenu Interaction
+
+Apply the same effect to Submenu navigation items.
+
+When a user clicks or taps a Submenu:
+
+1. Apply the active Purple Anemone colour.
+2. Perform one brief rightward-only slide.
+3. Smoothly settle into its normal position.
+4. Keep the selected Submenu highlighted while its page is active.
+
+## 5.3 Animation Direction
+
+The direction must always be RIGHT.
+
+Do not use:
+
+- Left-right shake.
+- Repeated oscillation.
+- Continuous movement.
+- Bounce.
+- Large movement distances.
+- Unnecessary scaling.
+
+The desired result is a single, very slight and smooth movement toward the right.
+
+## 5.4 Navigation State
+
+- Preserve the selected Main Menu after navigation.
+- Preserve the selected Submenu after navigation.
+- Correctly highlight the active page.
+- Remove the previous Submenu active state when another Submenu is selected.
+- Ensure all routes continue working.
+- Animation must not delay or block navigation.
+
+## 5.5 Reduced Motion
+
+Respect the device's reduced-motion preference.
+
+When reduced motion is enabled:
+
+- Disable the rightward slide.
+- Keep the active colour feedback.
+- Maintain normal navigation functionality.
+
+---
+
+# SECTION 6 — CLICK COLOUR FLOW FOR ALL INTERACTIVE AREAS
+
+I want a smooth colour-flow effect whenever the user interacts with a clickable element.
+
+The interaction must be visually noticeable.
+
+It should feel smooth, polished and responsive.
+
+## 6.1 Colour Flow Behaviour
+
+When a user clicks, taps or presses an interactive element:
+
+- Its colour should transition smoothly.
+- The selected or pressed colour should be visually noticeable.
+- The effect should follow the element's original colour family.
+- The element should smoothly return to its normal state after release when appropriate.
+- Persistent selected controls should retain their active colour.
+
+For Purple Anemone elements:
+
+- Normal: #8B67F2.
+- Pressed: a suitable deeper purple derived from the same palette.
+- Active: maintain the selected Purple Anemone state.
+
+For Italian Fitch elements:
+
+- Use a slightly stronger or deeper purple-tinted pressed state.
+
+For neutral elements:
+
+- Use an appropriate neutral pressed-state transition.
+
+For Dark Drama elements:
+
+- Maintain a suitable contrast-preserving interaction state.
+
+Do not apply the old Orange colour system.
+
+## 6.2 Apply Colour Flow To
+
+- Buttons.
+- Icon buttons.
+- Tabs.
+- Filters.
+- Dropdowns.
+- Select controls.
+- Table action buttons.
+- Cards that are clickable.
+- Modal action controls.
+- Search controls.
+- Interactive list items.
+- Other clickable or tappable elements.
+
+Use the appropriate colour feedback for each element.
+
+## 6.3 Strict Animation Scope
+
+The rightward Slide Animation applies ONLY to:
+
+- Main Menu.
+- Submenu.
+
+All other page functions must receive colour-flow/pressed-colour feedback only.
+
+Do NOT add Shake or Slide Animation to:
+
+- Buttons.
+- Forms.
+- Tabs.
+- Filters.
+- Dropdowns.
+- Tables.
+- Cards.
+- Modal buttons.
+- Search fields.
+- Other page functions.
+
+No page function should receive the navigation Shake/Slide effect.
+
+Do not introduce unnecessary movement.
+
+---
+
+# SECTION 7 — STACKED TOAST NOTIFICATION SYSTEM
+
+Implement a reusable global Stacked Toast Notification System.
+
+The visual reference is the notification screenshot previously provided.
+
+I want separate notification cards that appear near the bottom of the screen.
+
+Do not use ordinary browser alerts.
+
+Do not use text-only notifications.
+
+## 7.1 Position
+
+Desktop:
+
+- Bottom-right.
+- Above the screen's bottom edge.
+
+Mobile:
+
+- Near the bottom of the screen.
+- Properly aligned within the available width.
+- No horizontal overflow.
+
+Use an appropriate z-index.
+
+The notification container must not block the entire screen.
+
+## 7.2 Stacked Behaviour
+
+When multiple notifications arrive:
+
+- Display separate notification cards.
+- Stack them vertically.
+- Maintain consistent spacing.
+- Avoid overlapping.
+- Give each notification an independent lifecycle.
+- Keep the stack within the visible screen area.
+- Handle overflow gracefully.
+
+## 7.3 Notification Card Design
+
+Each notification must contain:
+
+1. Status icon.
+2. Short message.
+3. Close (X) button.
+4. Type-specific background.
+5. Type-specific border.
+6. Readable text.
+
+Use:
+
+- Solid tinted backgrounds.
+- Rounded corners.
+- Clear status icons.
+- Subtle borders.
+- Clean typography.
+- No excessive glow.
+- No heavy shadows.
+
+Keep the notification design compatible with all three Admin themes.
+
+---
+
+# SECTION 8 — FOUR NOTIFICATION TYPES
+
+## 8.1 SUCCESS
+
+Use a clear green success treatment.
+
+Examples:
+
+- Product saved successfully.
+- Product updated successfully.
+- Order created successfully.
+- Settings updated successfully.
+- Customer added successfully.
+
+## 8.2 ERROR
+
+Use a clear red/dark-red error treatment.
+
+Examples:
+
+- Please provide a token name.
+- Product could not be saved.
+- Something went wrong.
+- Invalid phone number.
+- Permission denied.
+- Payment failed.
+
+## 8.3 INFO
+
+Use Purple Anemone or a suitable purple-tinted treatment.
+
+Examples:
+
+- Token marked Active.
+- Token marked Revoked.
+- Product status changed.
+- Order status updated.
+- Synchronization started.
+
+## 8.4 WARNING
+
+Use a clear warm warning treatment with sufficient contrast.
+
+Examples:
+
+- Stock quantity is low.
+- Product is almost out of stock.
+- Unsaved changes detected.
+- Exchange limit is approaching.
+- Courier integration requires attention.
+
+Use icons and messages as well as colours.
+
+Do not rely on colour alone to communicate notification types.
+
+---
+
+# SECTION 9 — EXACT TWO-SECOND AUTO DISMISS
+
+Every Toast Notification must automatically disappear after exactly 2000 milliseconds from becoming visible.
+
+Mandatory rules:
+
+1. Start the timer when the notification becomes visible.
+2. Automatically remove it after 2000 milliseconds.
+3. The Close (X) button must dismiss it immediately.
+4. Every notification must have an independent timer.
+5. Removing one notification must not remove another.
+6. New notifications must not reset existing notification timers.
+7. Clean up timers when notifications are dismissed or components are destroyed.
+8. Prevent memory leaks.
+9. Prevent duplicate timers.
+
+The default duration must be exactly 2000 milliseconds.
+
+Do not use a longer default duration.
+
+---
+
+# SECTION 10 — NOTIFICATION TRIGGERS
+
+## Website Events
+
+- Add to Cart.
+- Remove from Cart.
+- Add to Wishlist.
+- Remove from Wishlist.
+- Customer Registration.
+- Customer Login.
+- Profile Update.
+- Address Update.
+- Order Submission.
+- Checkout Validation.
+- Payment Result.
+- Review Submission.
+- Feedback Submission.
+- Newsletter Subscription.
+- Contact Form Submission.
+
+## Admin Events
+
+- Product Created.
+- Product Updated.
+- Product Deleted.
+- Category Created.
+- Category Updated.
+- Category Deleted.
+- Stock Updated.
+- Inventory Adjusted.
+- Order Created.
+- Order Updated.
+- Order Status Changed.
+- Exchange Created.
+- Exchange Accepted.
+- Exchange Receiving Confirmed.
+- Courier Updated.
+- Payment Recorded.
+- Refund Processed.
+- Customer Updated.
+- Staff Created.
+- Permissions Updated.
+- API Token Generated.
+- API Token Activated.
+- API Token Revoked.
+- Settings Updated.
+- Data Import Completed.
+- Data Export Completed.
+
+Only show notifications after the actual operation succeeds or fails.
+
+Never display a Success notification before the server confirms the operation.
+
+Do not show fake success messages.
+
+---
+
+# SECTION 11 — DUPLICATE NOTIFICATION PREVENTION
+
+Prevent:
+
+- Duplicate notifications from one operation.
+- Duplicate Livewire event handling.
+- Duplicate JavaScript event listeners.
+- Repeated success notifications from one response.
+- Unnecessary repeated validation notifications.
+
+Use unique event identifiers or appropriate deduplication logic.
+
+Do not suppress legitimate notifications from separate user actions.
+
+---
+
+# SECTION 12 — BANGLA AND ENGLISH LANGUAGE SYSTEM
+
+The Admin Dashboard must support exactly TWO interface languages:
+
+1. Bangla.
+2. English.
+
+Do not add a third language.
+
+Do not display both languages together for the same UI text.
+
+All notification messages must follow the currently selected Admin language.
+
+Examples:
+
+English: Product saved successfully.
+
+Bangla: পণ্য সফলভাবে সংরক্ষণ করা হয়েছে।
+
+English: Please provide a token name.
+
+Bangla: অনুগ্রহ করে টোকেনের নাম লিখুন।
+
+Requirements:
+
+- Centralized translation keys.
+- Complete translation coverage.
+- Menu and Submenu translations.
+- Button translations.
+- Form and validation translations.
+- Table and filter translations.
+- Notification translations.
+- New feature translations.
+- Persist the selected language.
+
+Customer-generated names, notes, addresses and reviews must not be automatically translated.
+
+---
+
+# SECTION 13 — TOAST NOTIFICATION VS NOTIFICATIONS CENTER
+
+Keep these two systems separate.
+
+## Temporary Toast Notification
+
+- Appears near the bottom.
+- Stacks vertically.
+- Has a Close button.
+- Disappears after two seconds.
+- Provides immediate action feedback.
+
+## Persistent Notifications Center
+
+The existing standalone Notifications Main Menu must remain.
+
+It stores meaningful business activity history, including:
+
+- Orders.
+- Products.
+- Categories.
+- Inventory.
+- Exchanges.
+- Payments.
+- Refunds.
+- Courier events.
+- Customer activity.
+- Marketing events.
+- Staff/Admin activity.
+- System and integration errors.
+
+Do not replace the Notifications Center with temporary Toast Notifications.
+
+Do not delete existing notification history.
+
+---
+
+# SECTION 14 — WEBSITE THEME MUST REMAIN UNCHANGED
+
+The Admin colour palette and Theme Switcher must not alter the public ALVINA Website design.
+
+Preserve the existing Website palette:
+
+- Pastel Pink.
+- White.
+- Charcoal / Black.
+- Dusty Rose.
+- Beige.
+
+The Admin must have its own theme configuration.
+
+The Website must retain its separate brand styling.
+
+Changing White/System/Cream in the Admin must not change the public Website theme.
+
+---
+
+# SECTION 15 — ZERO-REGRESSION REQUIREMENTS
+
+Preserve:
+
+- Existing 15 Main Menu structure.
+- Existing Submenu structure.
+- Existing routes and URLs.
+- Existing backend logic.
+- Existing database.
+- Existing permissions.
+- Existing Website features.
+- Existing Admin features.
+- Product Management.
+- Order Management.
+- Exchange Workflow.
+- Inventory.
+- Customer 360.
+- Payments.
+- Courier Integrations.
+- API Integrations.
+- Existing Notifications Center.
+
+Changing the theme must not break page functionality.
+
+Changing the navigation style must not change routes or permissions.
+
+Adding animations must not block click or touch actions.
+
+Do not delete or overwrite existing business data.
+
+Do not create duplicate modules.
+
+Do not replace working components with static mockups.
+
+Do not introduce unnecessary database changes.
+
+---
+
+# SECTION 16 — RESPONSIVENESS AND ACCESSIBILITY
+
+Verify:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Android mobile.
+- iPhone.
+
+Ensure:
+
+- Theme Switcher works on small screens.
+- Sidebar and Submenu remain usable.
+- Notifications fit the screen.
+- Text remains readable.
+- Buttons remain accessible.
+- Colour contrast is sufficient.
+- Keyboard navigation works.
+- Focus states are visible.
+- Screen-reader labels exist where appropriate.
+- Reduced-motion preferences are respected.
+
+---
+
+# SECTION 17 — TESTING REQUIREMENTS
+
+## Colour Tests
+
+- All six exact hex colours are implemented.
+- Purple Anemone is the main interactive accent.
+- Previous Orange palette is no longer the primary palette.
+- No unintended neon or glow effects remain.
+- Colour contrast is readable.
+
+## Theme Tests
+
+- White Theme works across every Admin page.
+- Cream Theme works across every Admin page.
+- System Theme follows device Light/Dark preference.
+- Theme preference persists.
+- Nested pages update correctly.
+- Modals and dropdowns update correctly.
+- No unwanted dark backgrounds remain in White Theme.
+- No unwanted dark backgrounds remain in Cream Theme.
+- Website Pink theme remains unchanged.
+
+## Navigation Animation Tests
+
+- Main Menu moves slightly to the right.
+- Submenu moves slightly to the right.
+- Movement is smooth and happens once.
+- No left-right Shake exists.
+- No bounce exists.
+- Active navigation colour is correct.
+- Navigation routes still work.
+
+## Page Function Interaction Tests
+
+- Buttons show colour-flow feedback.
+- Tabs show correct active colours.
+- Filters work.
+- Dropdowns work.
+- Forms work.
+- Table actions work.
+- No Shake or Slide animation appears on page functions.
+
+## Toast Notification Tests
+
+- Success.
+- Error.
+- Info.
+- Warning.
+- Exactly 2000 ms auto-dismiss.
+- Close button.
+- Multiple stacked notifications.
+- Independent timers.
+- Duplicate prevention.
+- Mobile layout.
+- Desktop layout.
+- Bangla messages.
+- English messages.
+- Actual success/failure handling.
+
+Do not claim a test passed unless it was actually executed.
+
+---
+
+# SECTION 18 — FINAL DELIVERY REPORT
+
+After implementation, provide:
+
+1. Files inspected.
+2. Files modified.
+3. Exact six-colour tokens implemented.
+4. Theme Switcher location.
+5. White Theme verification.
+6. System Theme verification.
+7. Cream Theme verification.
+8. Nested page theme verification.
+9. Dark background issue resolution.
+10. Main Menu animation details.
+11. Submenu animation details.
+12. Confirmation that animation is rightward-only.
+13. Confirmation that page functions receive colour feedback only.
+14. Confirmation that no other elements receive Shake/Slide animation.
+15. Toast Notification component location.
+16. Notification event integrations.
+17. Two-second timer verification.
+18. Bangla translation coverage.
+19. English translation coverage.
+20. Website theme preservation verification.
+21. Desktop and Mobile testing results.
+22. Known limitations.
+23. Remaining issues.
+
+Use these statuses:
+
+- PASS
+- FAIL
+- NOT TESTED
+- BLOCKED
+
+Never report an untested feature as working.
+
+---
+
+# FINAL IMPLEMENTATION INSTRUCTION
+
+Upgrade the existing ALVINA Admin Dashboard using the exact six-colour reference palette:
+
+- #5A3A38 — Dark Drama
+- #8B67F2 — Purple Anemone
+- #BCB9C1 — Mithril Silver
+- #FEFDFE — Pale Grey
+- #D1C8E7 — Italian Fitch
+- #EBE9F1 — Diamond Cut
+
+Implement exactly three Admin themes:
+
+- White.
+- System.
+- Cream.
+
+Ensure the selected theme applies to every page, including all nested Main Menu and Submenu pages, with no unwanted dark backgrounds in White or Cream Theme.
+
+Implement:
+
+- A Theme Switcher beside the WhatsApp/Chat button.
+- One smooth, subtle rightward-only slide on Main Menu and Submenu clicks.
+- Purple active navigation colour.
+- Smooth colour-flow feedback for all other interactive elements.
+- No Shake/Slide animation on page functions.
+- Screenshot-style Stacked Toast Notifications.
+- Success, Error, Info and Warning types.
+- Exactly 2000 ms default auto-dismiss.
+- Bangla and English interface support.
+
+Preserve the public Website's existing brand theme and all existing business functionality.
+
+Use reusable, maintainable and production-quality Laravel components.
+
+Do not deliver a static visual mockup instead of working functionality.

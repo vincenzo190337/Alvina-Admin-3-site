@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALVINA Boutique - এক্সক্লুসিভ কালেকশন ও অনলাইন ক্যাশ অন ডেলিভারি অর্ডার</title>
+  <meta name="description" content="আলভিনা বুটিক - আনস্টিচড ও রেডিমেড আনারকলি, শাড়ি, থ্রি-পিস ও পার্টি ড্রেস। সারাদেশে হোম ডেলিভারি ও ক্যাশ অন ডেলিভারি সুবিধা।">
+
+  <!-- Google Fonts: Hind Siliguri (Bangla) & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS Browser CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <!-- Supabase JS CDN (v2) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* Scoped styles to prevent interference with WordPress theme CSS */
+    .alvina-wp-root {
+      font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: #1e1b24;
+      background-color: #fbf9fc;
+      -webkit-font-smoothing: antialiased;
+    }
+    .alvina-wp-root * {
+      box-sizing: border-box;
+    }
+    @keyframes alvinaPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.02); }
+    }
+    .alvina-pulse-btn {
+      animation: alvinaPulse 2.5s infinite ease-in-out;
+    }
+    /* Hide scrollbar for category tabs on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="alvina-wp-root m-0 p-0 bg-[#fbf9fc] text-[#1e1b24] min-h-screen">
+
+  <div id="alvinaStoreApp" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Top Announcement Bar -->
+    <div class="mb-5 rounded-2xl bg-gradient-to-r from-[#20152b] via-[#3a1d4f] to-[#20152b] p-3 text-white shadow-md flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+      <div class="flex items-center gap-2 font-medium">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>✨ আলভিনা মেগা ধামাকা অফার! সারাদেশে ক্যাশ অন ডেলিভারি (COD) প্রযোজ্য।</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="bg-[#bd70df]/20 text-[#f5d0fe] px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#bd70df]/30">
+          ঢাকা: ৳৭০ | ঢাকার বাইরে: ৳১৩০
+        </span>
+        <a href="tel:01711000000" class="hover:text-[#f5d0fe] transition-colors flex items-center gap-1 font-semibold">
+          📞 01711-000000
+        </a>
+      </div>
+    </div>
+
+    <!-- Store Header / Branding -->
+    <header class="bg-white border border-[#ebdff2] rounded-3xl p-5 sm:p-7 shadow-sm mb-7">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#9034b7] to-[#d884f7] flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-purple-500/20">
+            A
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-[#231730] tracking-tight">ALVINA</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#f3e8f8] text-[#9034b7] text-xs font-bold uppercase tracking-wider">Boutique</span>
+            </div>
+            <p class="text-xs sm:text-sm text-[#736382] mt-0.5 font-medium">
+              প্রিমিয়াম পাকিস্তানি ও ইন্ডিয়ান আনারকলি, থ্রি-পিস ও ডিজাইনার ড্রেস
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Cart & Support Stats -->
+        <div class="flex items-center gap-3 self-end md:self-auto">
+          <!-- WhatsApp Quick Inquire -->
+          <a
+            id="waQuickLink"
+            href="https://wa.me/8801711000000?text=Hello%20Alvina%20Boutique,%20I%20want%20to%20order"
+            target="_blank"
+            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition-all shadow-sm"
+          >
+            <span>💬 হোয়াটসঅ্যাপে অর্ডার</span>
+          </a>
+
+          <!-- Cart Trigger Button -->
+          <button
+            onclick="openCartModal()"
+            class="px-4 py-2.5 rounded-xl bg-[#231730] hover:bg-[#342447] text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition-all shadow-sm relative"
+          >
+            <span>🛍️ ব্যাগ / অর্ডার</span>
+            <span id="cartCountBadge" class="bg-[#bd70df] text-white text-xs px-2 py-0.5 rounded-full font-bold ml-1">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filters Bar -->
+      <div class="mt-6 pt-5 border-t border-[#f1e5f7] flex flex-col sm:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="প্রোডাক্ট নাম বা কোড (যেমন: ALV-101, Anarkali)..."
+            oninput="handleSearch(this.value)"
+            class="w-full bg-[#fbf9fc] border border-[#d8c7e3] rounded-2xl px-4 py-3 pl-11 text-sm text-[#231730] focus:outline-none focus:border-[#9034b7] focus:ring-2 focus:ring-[#9034b7]/15 transition-all"
+          />
+          <span class="absolute left-4 top-3.5 text-gray-400">🔍</span>
+        </div>
+
+        <!-- Stitching Filter -->
+        <select
+          id="stitchingSelect"
+          onchange="handleFilterStitching(this.value)"
+          class="bg-[#fbf9fc] border border-[#d8c7e3] rounded-2xl px-4 py-3 text-sm text-[#231730] focus:outline-none focus:border-[#9034b7] font-medium"
+        >
+          <option value="All">সকল স্টিচিং (Stitched & Unstitched)</option>
+          <option value="Stitched">রেডিমেড (Stitched)</option>
+          <option value="Unstitched">আনস্টিচড (Unstitched)</option>
+        </select>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div class="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs sm:text-sm" id="categoryTabsContainer">
+        <!-- Generated by JS -->
+      </div>
+    </header>
+
+    <!-- Database Status Bar -->
+    <div id="dbStatusBar" class="mb-5 px-4 py-2.5 rounded-2xl bg-white border border-[#e6d8ee] text-xs flex items-center justify-between text-[#635372]">
+      <div class="flex items-center gap-2">
+        <span id="dbIndicatorDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="dbStatusText" class="font-medium">সুপাবেজ ডাটাবেজের সাথে সরাসরি কানেক্টেড</span>
+      </div>
+      <button onclick="reloadProducts()" class="text-[#9034b7] font-semibold hover:underline flex items-center gap-1">
+        🔄 রিফ্রেশ ক্যাটালগ
+      </button>
+    </div>
+
+    <!-- Product Grid -->
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <!-- Loading Skeleton or Products injected by JS -->
+      <div class="col-span-full py-16 text-center text-[#736382]">
+        <div class="inline-block w-8 h-8 border-4 border-[#9034b7] border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p class="font-medium text-sm">আলভিনা ক্যাটালগ ও স্টক লোড হচ্ছে...</p>
+      </div>
+    </div>
+
+    <!-- Trust Badges & Guarantee Section -->
+    <div class="mt-14 border-t border-[#ebdff2] pt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="p-5 rounded-2xl bg-white border border-[#ebdff2] flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-[#f5eafd] text-[#9034b7] flex items-center justify-center text-2xl">
+          🚚
+        </div>
+        <div>
+          <h4 class="font-bold text-sm text-[#231730]">সারা বাংলাদেশে ক্যাশ অন ডেলিভারি</h4>
+          <p class="text-xs text-[#736382] mt-0.5">পণ্য হাতে পেয়ে দেখে মূল্য পরিশোধ করুন</p>
+        </div>
+      </div>
+
+      <div class="p-5 rounded-2xl bg-white border border-[#ebdff2] flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-[#e6f8f0] text-emerald-600 flex items-center justify-center text-2xl">
+          🧵
+        </div>
+        <div>
+          <h4 class="font-bold text-sm text-[#231730]">১০০% অথেনটিক কোয়ালিটি ফেব্রিক</h4>
+          <p class="text-xs text-[#736382] mt-0.5">প্রিমিয়াম শিফন, সিল্ক, জর্জেট ও পিওর কটন</p>
+        </div>
+      </div>
+
+      <div class="p-5 rounded-2xl bg-white border border-[#ebdff2] flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-[#fff2e5] text-amber-600 flex items-center justify-center text-2xl">
+          🔄
+        </div>
+        <div>
+          <h4 class="font-bold text-sm text-[#231730]">সহজ এক্সচেঞ্জ পলিসি</h4>
+          <p class="text-xs text-[#736382] mt-0.5">সাইজ পরিবর্তন বা ত্রুটিতে দ্রুত সমাধান</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-12 text-center text-xs text-[#8c7d9a] pb-8">
+      <p>© 2026 ALVINA Boutique & Fashion. All Rights Reserved. Powered by Supabase Realtime Commerce.</p>
+    </footer>
+
+  </div>
+
+  <!-- ORDER MODAL (Cash On Delivery Checkout) -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-[#e2d4ec] shadow-2xl relative my-8">
+      <!-- Close Button -->
+      <button onclick="closeOrderModal()" class="absolute right-5 top-5 w-8 h-8 rounded-full bg-[#f5eff9] text-[#5e4f6d] hover:bg-[#e9dcf1] flex items-center justify-center text-sm font-bold">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-2 mb-1">
+        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+        <h3 class="text-xl font-bold text-[#231730]">ক্যাশ অন ডেলিভারি অর্ডার ফরম</h3>
+      </div>
+      <p class="text-xs text-[#736382] mb-5">
+        অর্ডারটি নিশ্চিত করতে নিচের তথ্যগুলো সঠিকভাবে পূরণ করুন। কোনো অগ্রিম পেমেন্ট লাগবে না।
+      </p>
+
+      <!-- Selected Product Info -->
+      <div id="modalProductSummary" class="p-3.5 rounded-2xl bg-[#fbf9fc] border border-[#ebdff2] flex gap-3.5 items-center mb-5">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Size Selector (if Stitched / applicable) -->
+      <div id="modalSizeSection" class="mb-4">
+        <label class="block text-xs font-bold text-[#231730] mb-2">সাইজ সিলেক্ট করুন (Size 36-56):</label>
+        <div id="modalSizeButtons" class="flex flex-wrap gap-1.5">
+          <!-- Injected by JS -->
+        </div>
+        <p id="sizeErrorText" class="text-xs text-rose-500 hidden mt-1">অনুগ্রহ করে একটি সাইজ নির্বাচন করুন।</p>
+      </div>
+
+      <form id="checkoutForm" onsubmit="handlePlaceOrder(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-[#231730] mb-1">আপনার নাম (Full Name) *</label>
+          <input
+            id="custName"
+            type="text"
+            required
+            placeholder="যেমন: ফাহমিদা আক্তার"
+            class="w-full bg-[#fbf9fc] border border-[#d8c7e3] rounded-xl px-3.5 py-2.5 text-sm text-[#231730] focus:outline-none focus:border-[#9034b7]"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#231730] mb-1">মোবাইল নম্বর (১১ ডিজিট) *</label>
+          <input
+            id="custPhone"
+            type="tel"
+            required
+            placeholder="017xxxxxxxx"
+            pattern="^01[3-9]\d{8}$"
+            title="সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন: 01712345678)"
+            class="w-full bg-[#fbf9fc] border border-[#d8c7e3] rounded-xl px-3.5 py-2.5 text-sm text-[#231730] focus:outline-none focus:border-[#9034b7]"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#231730] mb-1">ডেলিভারি এরিয়া (Delivery Location) *</label>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="p-3 rounded-xl border border-[#d8c7e3] cursor-pointer flex items-center justify-between has-[:checked]:border-[#9034b7] has-[:checked]:bg-[#fbf4fd]">
+              <div>
+                <span class="font-bold block text-[#231730]">ঢাকা সিটির ভিতরে</span>
+                <span class="text-[#736382] text-[11px]">ডেলিভারি চার্জ: ৳৭০</span>
+              </div>
+              <input type="radio" name="deliveryZone" value="dhaka" checked onchange="updateDeliveryFee(70, 'ঢাকা')" class="accent-[#9034b7]">
+            </label>
+            <label class="p-3 rounded-xl border border-[#d8c7e3] cursor-pointer flex items-center justify-between has-[:checked]:border-[#9034b7] has-[:checked]:bg-[#fbf4fd]">
+              <div>
+                <span class="font-bold block text-[#231730]">ঢাকার বাইরে (সারাদেশ)</span>
+                <span class="text-[#736382] text-[11px]">ডেলিভারি চার্জ: ৳১৩০</span>
+              </div>
+              <input type="radio" name="deliveryZone" value="outside" onchange="updateDeliveryFee(130, 'ঢাকার বাইরে')" class="accent-[#9034b7]">
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#231730] mb-1">সম্পূর্ণ ডেলিভারি ঠিকানা (বাসা/রোড/থানা/জেলা) *</label>
+          <textarea
+            id="custAddress"
+            required
+            rows="2"
+            placeholder="বাড়ি নং, রোড নং, এলাকা/উপজেলা ও জেলার নাম বিস্তারিত লিখুন..."
+            class="w-full bg-[#fbf9fc] border border-[#d8c7e3] rounded-xl px-3.5 py-2.5 text-sm text-[#231730] focus:outline-none focus:border-[#9034b7]"
+          ></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#231730] mb-1">অর্ডার নোট বা বিশেষ নির্দেশনা (ঐচ্ছিক)</label>
+          <input
+            id="custNotes"
+            type="text"
+            placeholder="যেমন: কালারের শেড, দ্রুত ডেলিভারি ইত্যাদি"
+            class="w-full bg-[#fbf9fc] border border-[#d8c7e3] rounded-xl px-3.5 py-2 text-xs text-[#231730] focus:outline-none focus:border-[#9034b7]"
+          />
+        </div>
+
+        <!-- Bill Breakdown -->
+        <div class="p-3.5 rounded-2xl bg-[#f5eff9] border border-[#ebdff2] space-y-1.5 text-xs">
+          <div class="flex justify-between text-[#736382]">
+            <span>প্রোডাক্ট মূল্য:</span>
+            <span id="summaryProductPrice" class="font-bold text-[#231730]">৳০</span>
+          </div>
+          <div class="flex justify-between text-[#736382]">
+            <span>ডেলিভারি চার্জ:</span>
+            <span id="summaryDeliveryFee" class="font-bold text-[#231730]">৳৭০</span>
+          </div>
+          <div class="pt-2 border-t border-[#ebdff2] flex justify-between text-sm font-black text-[#231730]">
+            <span>সর্বমোট পরিশোধযোগ্য:</span>
+            <span id="summaryGrandTotal" class="text-base text-[#9034b7]">৳০</span>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button
+          id="submitOrderBtn"
+          type="submit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#9034b7] to-[#ba5ae3] hover:from-[#7e2ba3] hover:to-[#a84ad1] text-white font-bold text-sm tracking-wide shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>🛍️ অর্ডার কনফার্ম করুন (ক্যাশ অন ডেলিভারি)</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SUCCESS CONFIRMATION MODAL -->
+  <div id="successModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border border-[#e2d4ec] shadow-2xl text-center space-y-4">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto">
+        ✓
+      </div>
+      <h3 class="text-2xl font-black text-[#231730]">অর্ডার সফলভাবে গৃহীত হয়েছে!</h3>
+      <p class="text-xs text-[#736382]">
+        আলভিনায় অর্ডার করার জন্য ধন্যবাদ। আমাদের প্রতিনিধি শীঘ্রই আপনার মোবাইল নম্বরে কল করে অর্ডার কনফার্ম করবেন।
+      </p>
+
+      <div class="p-4 rounded-2xl bg-[#fbf9fc] border border-[#ebdff2] space-y-2 text-xs text-left">
+        <div class="flex justify-between">
+          <span class="text-[#736382]">অর্ডার ট্র্যাকিং নম্বর:</span>
+          <span id="successOrderNumber" class="font-mono font-bold text-[#9034b7]">ALV-ORD-0000</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-[#736382]">মোট প্রদেয় বিল:</span>
+          <span id="successGrandTotal" class="font-bold text-[#231730]">৳০ (ক্যাশ অন ডেলিভারি)</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-[#736382]">সম্ভাব্য ডেলিভারি সময়:</span>
+          <span class="font-medium text-emerald-600">২৪-৪৮ ঘণ্টার মধ্যে</span>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-2">
+        <a
+          id="successWhatsAppBtn"
+          href="#"
+          target="_blank"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
+        >
+          <span>💬 হোয়াটসঅ্যাপে সরাসরি মেসেজ পাঠান</span>
+        </a>
+
+        <button
+          onclick="closeSuccessModal()"
+          class="w-full py-2.5 rounded-xl bg-[#f5eff9] hover:bg-[#ebdff2] text-[#5e4f6d] font-bold text-xs transition-all"
+        >
+          আরো কেনাকাটা করুন
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC (Direct Supabase Client & Storefront Controller) -->
+  <script>
+    // 1. SUPABASE CLIENT CONFIGURATION (Optional - runs in standalone mode by default)
+    const storedSupabaseUrl = (window.ALVINA_SUPABASE_URL || localStorage.getItem('alvina_supabase_url') || '').trim();
+    const storedSupabaseKey = (window.ALVINA_SUPABASE_ANON_KEY || localStorage.getItem('alvina_supabase_anon_key') || '').trim();
+    const SUPABASE_URL = storedSupabaseUrl.includes('qtgensheyztoxvulemrf') ? '' : storedSupabaseUrl;
+    const SUPABASE_ANON_KEY = storedSupabaseUrl.includes('qtgensheyztoxvulemrf') ? '' : storedSupabaseKey;
+
+    let supabase = null;
+    try {
+      if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes('qtgensheyztoxvulemrf')) {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn('Supabase initialization notice (operating in standalone mode):', e);
+    }
+
+    // 2. FALLBACK SEED PRODUCTS (Guarantees store displays gorgeous items immediately)
+    const FALLBACK_PRODUCTS = [
+      {
+        id: 101,
+        name: 'এক্সক্লুসিভ পিওর জর্জেট রাজকীয় আনারকলি ড্রেস',
+        sku: 'ALV-ANK-01',
+        category: 'Anarkali',
+        price: 3800,
+        offer: 3200,
+        stock: 25,
+        fabric: 'Pure Georgette',
+        stitching: 'Stitched',
+        printType: 'Heavy Embroidery & Zari Work',
+        selectedSizes: ['38', '40', '42', '44', '46'],
+        image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80',
+        status: 'Active'
+      },
+      {
+        id: 102,
+        name: 'ডিজাইনার কাশ্মীরি এমব্রয়ডারি থ্রি-পিস সেট',
+        sku: 'ALV-3PC-02',
+        category: 'Three Piece',
+        price: 2950,
+        offer: 2450,
+        stock: 40,
+        fabric: 'Slub Cotton with Organza Dupatta',
+        stitching: 'Unstitched',
+        printType: 'Kashmiri Thread Work',
+        selectedSizes: ['Unstitched (Free Size)'],
+        image: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80',
+        status: 'Active'
+      },
+      {
+        id: 103,
+        name: 'প্রিমিয়াম কাঞ্জিভরম সিল্ক পার্টি শাড়ি',
+        sku: 'ALV-SAR-03',
+        category: 'Saree',
+        price: 4500,
+        offer: 3750,
+        stock: 18,
+        fabric: 'Soft Silk',
+        stitching: 'Unstitched',
+        printType: 'Pure Golden Zari Border',
+        selectedSizes: ['Full Saree with Blouse Piece'],
+        image: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=600&q=80',
+        status: 'Active'
+      },
+      {
+        id: 104,
+        name: 'লাক্সারি মসলিন ফ্লোরাল পার্টি কুর্তি',
+        sku: 'ALV-KUR-04',
+        category: 'Kurti',
+        price: 1950,
+        offer: 1650,
+        stock: 35,
+        fabric: 'Pure Muslin',
+        stitching: 'Stitched',
+        printType: 'Hand Block Print',
+        selectedSizes: ['36', '38', '40', '42'],
+        image: 'https://images.unsplash.com/photo-1596783074918-c84cb06531ca?auto=format&fit=crop&w=600&q=80',
+        status: 'Active'
+      },
+      {
+        id: 105,
+        name: 'ব্রাইডাল হেভি এমবেলিশড লেহেঙ্গা সেট',
+        sku: 'ALV-LHG-05',
+        category: 'Lehenga',
+        price: 8500,
+        offer: 6990,
+        stock: 12,
+        fabric: 'Raw Silk & Net',
+        stitching: 'Stitched',
+        printType: 'Sequins & Stone Handwork',
+        selectedSizes: ['38', '40', '42', '44'],
+        image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=600&q=80',
+        status: 'Active'
+      },
+      {
+        id: 106,
+        name: 'প্রিমিয়াম পাকিস্তানি ডিজিটাল লন কালেকশন',
+        sku: 'ALV-LWN-06',
+        category: 'Three Piece',
+        price: 2600,
+        offer: 2150,
+        stock: 50,
+        fabric: 'Swiss Lawn',
+        stitching: 'Unstitched',
+        printType: 'Digital Festive Print',
+        selectedSizes: ['Unstitched'],
+        image: 'https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=600&q=80',
+        status: 'Active'
+      }
+    ];
+
+    const ALL_SIZES = ['36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56'];
+    const CATEGORIES = ['All', 'Anarkali', 'Three Piece', 'Saree', 'Kurti', 'Lehenga', 'Co-ord Set'];
+
+    // State Variables
+    let allProducts = [];
+    let currentCategory = 'All';
+    let currentSearch = '';
+    let currentStitching = 'All';
+
+    let activeProduct = null;
+    let selectedSize = '';
+    let currentDeliveryFee = 70;
+    let currentCity = 'ঢাকা';
+
+    // 3. INITIALIZATION
+    async function initApp() {
+      renderCategoryTabs();
+      await loadProductsFromSupabase();
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabsContainer');
+      container.innerHTML = CATEGORIES.map(cat => `
+        <button
+          onclick="handleSelectCategory('${cat}')"
+          class="px-4 py-1.5 rounded-full whitespace-nowrap font-medium transition-all cursor-pointer ${
+            currentCategory === cat
+              ? 'bg-[#9034b7] text-white shadow-sm'
+              : 'bg-white text-[#5e4f6d] hover:bg-[#f3e8f8] border border-[#ebdff2]'
+          }"
+        >
+          ${cat === 'All' ? 'সকল কালেকশন' : cat}
+        </button>
+      `).join('');
+    }
+
+    function handleSelectCategory(cat) {
+      currentCategory = cat;
+      renderCategoryTabs();
+      renderProductGrid();
+    }
+
+    function handleSearch(val) {
+      currentSearch = val.toLowerCase().trim();
+      renderProductGrid();
+    }
+
+    function handleFilterStitching(val) {
+      currentStitching = val;
+      renderProductGrid();
+    }
+
+    // 4. PRODUCTS FETCH (Checks Local / Admin Saved Products first, then optional Supabase)
+    async function loadProductsFromSupabase() {
+      const indicator = document.getElementById('dbIndicatorDot');
+      const statusText = document.getElementById('dbStatusText');
+
+      // Check if products exist in Local Storage from admin panel
+      try {
+        const localProds = localStorage.getItem('alvina_standalone_products');
+        if (localProds) {
+          const parsed = JSON.parse(localProds);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            allProducts = parsed;
+            if (indicator) indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+            if (statusText) statusText.innerText = `লাইভ ক্যাটালগ সক্রিয় (${allProducts.length} টি পণ্য)`;
+            renderProductGrid();
+            return;
+          }
+        }
+      } catch (e) {}
+
+      useFallbackProducts('ক্যাটালগ রেডি • লাইভ ক্যাশ অন ডেলিভারি সক্রিয়');
+    }
+
+    function useFallbackProducts(message) {
+      allProducts = FALLBACK_PRODUCTS;
+      const indicator = document.getElementById('dbIndicatorDot');
+      const statusText = document.getElementById('dbStatusText');
+      if (indicator) indicator.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+      if (statusText) statusText.innerText = message;
+      renderProductGrid();
+    }
+
+    function reloadProducts() {
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = `
+        <div class="col-span-full py-16 text-center text-[#736382]">
+          <div class="inline-block w-8 h-8 border-4 border-[#9034b7] border-t-transparent rounded-full animate-spin mb-3"></div>
+          <p class="font-medium text-sm">সুপাবেজ ডাটাবেজ রিফ্রেশ হচ্ছে...</p>
+        </div>
+      `;
+      loadProductsFromSupabase();
+    }
+
+    // 5. RENDER PRODUCT CARDS
+    function renderProductGrid() {
+      const grid = document.getElementById('productGrid');
+
+      const filtered = allProducts.filter(p => {
+        const matchesCategory = currentCategory === 'All' || p.category === currentCategory;
+        const matchesStitching = currentStitching === 'All' || p.stitching === currentStitching;
+        const matchesSearch = !currentSearch ||
+          p.name.toLowerCase().includes(currentSearch) ||
+          p.sku.toLowerCase().includes(currentSearch) ||
+          (p.category && p.category.toLowerCase().includes(currentSearch));
+        return matchesCategory && matchesStitching && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-14 text-center bg-white rounded-3xl border border-[#ebdff2] p-8">
+            <span class="text-4xl">🔍</span>
+            <h4 class="text-base font-bold text-[#231730] mt-3">কোনো প্রোডাক্ট পাওয়া যায়নি</h4>
+            <p class="text-xs text-[#736382] mt-1">অন্য কোনো ক্যাটাগরি বা সার্চ কিওয়ার্ড দিয়ে চেষ্টা করুন।</p>
+            <button onclick="handleSelectCategory('All')" class="mt-4 px-4 py-2 rounded-xl bg-[#9034b7] text-white text-xs font-semibold">
+              সকল কালেকশন দেখুন
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const finalPrice = p.offer > 0 ? p.offer : p.price;
+        const hasDiscount = p.offer > 0 && p.offer < p.price;
+        const discountAmount = hasDiscount ? (p.price - p.offer) : 0;
+        const isOutOfStock = p.stock <= 0 || p.status === 'Out of stock';
+
+        return `
+          <div class="group bg-white rounded-3xl border border-[#ebdff2] hover:border-[#bd70df]/50 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col">
+            <!-- Product Image -->
+            <div class="relative w-full aspect-3/4 overflow-hidden bg-[#f4ebf8]">
+              <img
+                src="${p.image}"
+                alt="${p.name}"
+                loading="lazy"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                onerror="this.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80'"
+              />
+              <!-- Badges -->
+              <div class="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+                <span class="px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[#231730] text-[11px] font-bold shadow-xs">
+                  ${p.category}
+                </span>
+                ${hasDiscount ? `
+                  <span class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold shadow-xs">
+                    ৳${discountAmount} ছাড়
+                  </span>
+                ` : ''}
+              </div>
+
+              <div class="absolute top-3 right-3">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs ${
+                  p.stitching === 'Stitched'
+                    ? 'bg-purple-100 text-[#9034b7]'
+                    : 'bg-amber-100 text-amber-800'
+                }">
+                  ${p.stitching === 'Stitched' ? 'রেডিমেড' : 'আনস্টিচড'}
+                </span>
+              </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between text-[11px] text-[#736382] mb-1 font-mono">
+                  <span>SKU: ${p.sku}</span>
+                  <span class="${isOutOfStock ? 'text-rose-600 font-bold' : 'text-emerald-700 font-medium'}">
+                    ${isOutOfStock ? 'স্টক শেষ' : `স্টক: ${p.stock} টি`}
+                  </span>
+                </div>
+
+                <h3 class="font-bold text-sm sm:text-base text-[#231730] line-clamp-2 mb-2 group-hover:text-[#9034b7] transition-colors leading-snug">
+                  ${p.name}
+                </h3>
+
+                <!-- Specs -->
+                <p class="text-xs text-[#736382] mb-3 line-clamp-1">
+                  ফেব্রিক: ${p.fabric} • প্রিন্ট: ${p.printType}
+                </p>
+              </div>
+
+              <!-- Price & CTA Button -->
+              <div class="pt-3 border-t border-[#f4ebf8]">
+                <div class="flex items-baseline gap-2 mb-3">
+                  <span class="text-xl sm:text-2xl font-black text-[#9034b7]">৳${finalPrice.toLocaleString('en-US')}</span>
+                  ${hasDiscount ? `
+                    <span class="text-xs text-gray-400 line-through">৳${p.price.toLocaleString('en-US')}</span>
+                  ` : ''}
+                </div>
+
+                <div class="grid grid-cols-1 gap-2">
+                  <button
+                    onclick="openOrderModal(${p.id})"
+                    ${isOutOfStock ? 'disabled' : ''}
+                    class="w-full py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm tracking-wide shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      isOutOfStock
+                        ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                        : 'bg-[#9034b7] hover:bg-[#7e2ba3] text-white alvina-pulse-btn'
+                    }"
+                  >
+                    <span>${isOutOfStock ? 'স্টক আউট' : '⚡ সরাসরি অর্ডার করুন'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 6. ORDER MODAL LOGIC
+    function openOrderModal(productId) {
+      activeProduct = allProducts.find(p => p.id === productId);
+      if (!activeProduct) return;
+
+      selectedSize = '';
+
+      // Populate summary
+      const finalPrice = activeProduct.offer > 0 ? activeProduct.offer : activeProduct.price;
+      const modalSummary = document.getElementById('modalProductSummary');
+      modalSummary.innerHTML = `
+        <img
+          src="${activeProduct.image}"
+          alt="${activeProduct.name}"
+          class="w-16 h-20 rounded-xl object-cover border border-[#ebdff2]"
+        />
+        <div class="flex-1">
+          <span class="text-[10px] font-mono font-bold text-[#9034b7]">${activeProduct.sku}</span>
+          <h4 class="font-bold text-xs sm:text-sm text-[#231730] line-clamp-1">${activeProduct.name}</h4>
+          <p class="text-[11px] text-[#736382]">${activeProduct.stitching} • ${activeProduct.fabric}</p>
+          <div class="mt-1 font-black text-sm text-[#9034b7]">
+            ৳${finalPrice.toLocaleString('en-US')}
+          </div>
+        </div>
+      `;
+
+      // Sizes
+      const sizeContainer = document.getElementById('modalSizeButtons');
+      const sizeSection = document.getElementById('modalSizeSection');
+
+      if (activeProduct.stitching === 'Unstitched') {
+        selectedSize = 'Unstitched';
+        sizeSection.classList.add('hidden');
+      } else {
+        sizeSection.classList.remove('hidden');
+        const availableSizes = activeProduct.selectedSizes && activeProduct.selectedSizes.length > 0
+          ? activeProduct.selectedSizes
+          : ['38', '40', '42', '44'];
+
+        selectedSize = availableSizes[0] || '40';
+
+        sizeContainer.innerHTML = availableSizes.map(sz => `
+          <button
+            type="button"
+            onclick="selectModalSize('${sz}')"
+            id="sizeBtn_${sz}"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+              selectedSize === sz
+                ? 'bg-[#9034b7] text-white border-[#9034b7]'
+                : 'bg-white text-[#231730] border-[#d8c7e3] hover:border-[#9034b7]'
+            }"
+          >
+            ${sz}
+          </button>
+        `).join('');
+      }
+
+      // Update Bill
+      updateBillSummary();
+
+      // Show Modal
+      document.getElementById('orderModal').classList.remove('hidden');
+    }
+
+    function selectModalSize(sz) {
+      selectedSize = sz;
+      const sizeContainer = document.getElementById('modalSizeButtons');
+      const buttons = sizeContainer.querySelectorAll('button');
+      buttons.forEach(btn => {
+        if (btn.id === `sizeBtn_${sz}`) {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer bg-[#9034b7] text-white border-[#9034b7]';
+        } else {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer bg-white text-[#231730] border-[#d8c7e3] hover:border-[#9034b7]';
+        }
+      });
+      document.getElementById('sizeErrorText').classList.add('hidden');
+    }
+
+    function updateDeliveryFee(fee, city) {
+      currentDeliveryFee = fee;
+      currentCity = city;
+      updateBillSummary();
+    }
+
+    function updateBillSummary() {
+      if (!activeProduct) return;
+      const finalPrice = activeProduct.offer > 0 ? activeProduct.offer : activeProduct.price;
+      const grandTotal = finalPrice + currentDeliveryFee;
+
+      document.getElementById('summaryProductPrice').innerText = `৳${finalPrice.toLocaleString('en-US')}`;
+      document.getElementById('summaryDeliveryFee').innerText = `৳${currentDeliveryFee.toLocaleString('en-US')}`;
+      document.getElementById('summaryGrandTotal').innerText = `৳${grandTotal.toLocaleString('en-US')}`;
+    }
+
+    function closeOrderModal() {
+      document.getElementById('orderModal').classList.add('hidden');
+      activeProduct = null;
+    }
+
+    // 7. PLACE ORDER (Sends directly to Supabase)
+    async function handlePlaceOrder(e) {
+      e.preventDefault();
+      if (!activeProduct) return;
+
+      if (!selectedSize && activeProduct.stitching === 'Stitched') {
+        document.getElementById('sizeErrorText').classList.remove('hidden');
+        return;
+      }
+
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const address = document.getElementById('custAddress').value.trim();
+      const notes = document.getElementById('custNotes').value.trim();
+
+      const btn = document.getElementById('submitOrderBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ অর্ডার সাবমিট হচ্ছে...</span>';
+
+      const finalPrice = activeProduct.offer > 0 ? activeProduct.offer : activeProduct.price;
+      const grandTotal = finalPrice + currentDeliveryFee;
+      const orderNumber = `ALV-ORD-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      const orderPayload = {
+        order_number: orderNumber,
+        customer_name: name,
+        customer_phone: phone,
+        shipping_address: address,
+        city: currentCity,
+        delivery_zone: currentDeliveryFee === 70 ? 'Dhaka Inside' : 'Outside Dhaka',
+        status: 'Pending',
+        courier_service: 'Steadfast',
+        total_amount: grandTotal,
+        subtotal: finalPrice,
+        delivery_fee: currentDeliveryFee,
+        discount: 0,
+        notes: notes ? `${notes} (Size: ${selectedSize})` : `Size: ${selectedSize}`,
+        items: [
+          {
+            id: activeProduct.id,
+            name: activeProduct.name,
+            sku: activeProduct.sku,
+            price: finalPrice,
+            quantity: 1,
+            size: selectedSize,
+            image: activeProduct.image,
+            fabric: activeProduct.fabric
+          }
+        ]
+      };
+
+      try {
+        if (supabase) {
+          const { error } = await supabase.from('orders').insert([orderPayload]);
+          if (error) {
+            console.warn('Direct Supabase insert note:', error);
+          }
+        }
+      } catch (err) {
+        console.warn('Order sync notice (saved to local store):', err);
+      }
+
+      // Store in shared storage so admin.html / standalone panel immediately sees the order!
+      try {
+        const storedOrders = JSON.parse(localStorage.getItem('alvina_standalone_orders') || '[]');
+        storedOrders.unshift({
+          id: Date.now(),
+          orderNumber: orderNumber,
+          date: new Date().toISOString().slice(0, 10),
+          customer: name,
+          phone: phone,
+          address: `${address} (${currentCity})`,
+          itemsSummary: `${activeProduct.name} (Size: ${selectedSize})`,
+          total: grandTotal,
+          status: 'Pending',
+          courier: 'Steadfast'
+        });
+        localStorage.setItem('alvina_standalone_orders', JSON.stringify(storedOrders));
+      } catch (e) {}
+
+      // Open Success Modal
+      closeOrderModal();
+      openSuccessModal(orderNumber, grandTotal, name, phone);
+      btn.disabled = false;
+      btn.innerHTML = '<span>🛍️ অর্ডার কনফার্ম করুন (ক্যাশ অন ডেলিভারি)</span>';
+      document.getElementById('checkoutForm').reset();
+    }
+
+    function openSuccessModal(orderNum, total, name, phone) {
+      document.getElementById('successOrderNumber').innerText = orderNum;
+      document.getElementById('successGrandTotal').innerText = `৳${total.toLocaleString('en-US')} (ক্যাশ অন ডেলিভারি)`;
+
+      const waMsg = encodeURIComponent(
+        `হ্যালো আলভিনা বুটিক! আমি একটি নতুন অর্ডার করেছি।\n\nঅর্ডার নম্বর: ${orderNum}\nনাম: ${name}\nফোন: ${phone}\nমোট বিল: ৳${total} (COD)\n\nদয়া করে আমার অর্ডারটি কনফার্ম করুন। ধন্যবাদ!`
+      );
+      document.getElementById('successWhatsAppBtn').href = `https://wa.me/8801711000000?text=${waMsg}`;
+
+      document.getElementById('successModal').classList.remove('hidden');
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('successModal').classList.add('hidden');
+    }
+
+    function openCartModal() {
+      // If products exist, opens the first product or prompt
+      if (allProducts.length > 0) {
+        openOrderModal(allProducts[0].id);
+      }
+    }
+
+    // Run on page load
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

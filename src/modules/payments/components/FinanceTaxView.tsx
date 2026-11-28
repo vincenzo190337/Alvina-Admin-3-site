@@ -1,0 +1,638 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ExpenseRecord,
+  FinanceTaxRecord,
+  FinanceTaxRule,
+  Order,
+  PurchaseOrder,
+  SystemConfig,
+} from '../../../types';
+import {
+  ReceiptText,
+  Plus,
+  Edit3,
+  Trash2,
+  Download,
+  CheckCircle2,
+  Calculator,
+  X,
+} from 'lucide-react';
+
+interface FinanceTaxViewProps {
+  config: SystemConfig;
+  onSaveConfig?: (cfg: SystemConfig) => void;
+  taxRules: FinanceTaxRule[];
+  onSaveTaxRules: (next: FinanceTaxRule[]) => void;
+  taxRecords: FinanceTaxRecord[];
+  onSaveTaxRecords: (next: FinanceTaxRecord[]) => void;
+  orders: Order[];
+  expenses: ExpenseRecord[];
+  purchases?: PurchaseOrder[];
+  onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
+  lang?: 'en' | 'bn';
+}
+
+export const FinanceTaxView: React.FC<FinanceTaxViewProps> = ({
+  config,
+  onSaveConfig,
+  taxRules,
+  onSaveTaxRules,
+  taxRecords,
+  onSaveTaxRecords,
+  orders,
+  expenses,
+  purchases = [],
+  onNotify,
+  lang = 'en',
+}) => {
+  const isBn = lang === 'bn';
+  const [defaultTaxRateInput, setDefaultTaxRateInput] = useState<string>(String(config.taxRate ?? 0));
+  const [selectedPeriod, setSelectedPeriod] = useState<string>(() => new Date().toISOString().slice(0, 7));
+
+  // Rule modal
+  const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [ruleName, setRuleName] = useState('');
+  const [taxCode, setTaxCode] = useState('');
+  const [ratePercent, setRatePercent] = useState('0');
+  const [appliesTo, setAppliesTo] = useState<FinanceTaxRule['appliesTo']>('All Sales');
+  const [mode, setMode] = useState<FinanceTaxRule['mode']>('Exclusive');
+  const [registrationBin, setRegistrationBin] = useState('');
+  const [ruleStatus, setRuleStatus] = useState<'Active' | 'Inactive'>('Active');
+
+  // Tax Period Calculation Modal/Inputs
+  const [selectedRuleId, setSelectedRuleId] = useState<string>('');
+  const [inputTaxCredit, setInputTaxCredit] = useState<string>('0');
+  const [challanRef, setChallanRef] = useState<string>('');
+
+  const periodMetrics = useMemo(() => {
+    const periodOrders = orders.filter((o) => {
+      if (o.deletedAt) return false;
+      if (o.status === 'Cancelled' || o.status === 'Delivery Cancel' || o.status === 'Return' || o.status === 'Returned') return false;
+      return !selectedPeriod || (o.date || '').startsWith(selectedPeriod);
+    });
+    const deliveredOrders = periodOrders.filter((o) => o.status === 'Delivered');
+    const taxableSales = deliveredOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const activeSales = periodOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const periodExpenses = expenses
+      .filter((e) => !selectedPeriod || (e.date || '').startsWith(selectedPeriod))
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+    const periodPurchases = purchases
+      .filter((p) => !selectedPeriod || (p.date || '').startsWith(selectedPeriod))
+      .reduce((s, p) => s + Number(p.totalCost || 0), 0);
+
+    return { taxableSales, activeSales, periodExpenses, periodPurchases, orderCount: deliveredOrders.length };
+  }, [orders, expenses, purchases, selectedPeriod]);
+
+  const effectiveRule = useMemo(() => {
+    if (selectedRuleId) return taxRules.find((r) => r.id === selectedRuleId);
+    return taxRules.find((r) => r.status === 'Active');
+  }, [taxRules, selectedRuleId]);
+
+  const effectiveRate = effectiveRule ? effectiveRule.ratePercent : Number(config.taxRate || 0);
+  const estimatedTaxCollected = useMemo(() => {
+    if (effectiveRule?.mode === 'Inclusive') {
+      return Math.round((periodMetrics.taxableSales * effectiveRate) / (100 + effectiveRate));
+    }
+    return Math.round((periodMetrics.taxableSales * effectiveRate) / 100);
+  }, [periodMetrics.taxableSales, effectiveRate, effectiveRule?.mode]);
+
+  const handleSaveDefaultRate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const rate = Math.max(0, Math.min(100, Number(defaultTaxRateInput) || 0));
+    onSaveConfig?.({ ...config, taxRate: rate });
+    onNotify?.('success', isBn ? `ডিফল্ট অর্ডার ট্যাক্স হার ${rate}% আপডেট হয়েছে।` : `Default order tax rate updated to ${rate}% (synced with Settings).`);
+  };
+
+  const openAddRule = () => {
+    setEditingRuleId(null);
+    setRuleName('');
+    setTaxCode('');
+    setRatePercent(String(config.taxRate ?? 0));
+    setAppliesTo('All Sales');
+    setMode('Exclusive');
+    setRegistrationBin('');
+    setRuleStatus('Active');
+    setIsRuleModalOpen(true);
+  };
+
+  const openEditRule = (rule: FinanceTaxRule) => {
+    setEditingRuleId(rule.id);
+    setRuleName(rule.name);
+    setTaxCode(rule.taxCode);
+    setRatePercent(String(rule.ratePercent));
+    setAppliesTo(rule.appliesTo);
+    setMode(rule.mode);
+    setRegistrationBin(rule.registrationBin || '');
+    setRuleStatus(rule.status);
+    setIsRuleModalOpen(true);
+  };
+
+  const handleSaveRule = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ruleName.trim() || !taxCode.trim()) return;
+    const now = new Date().toISOString();
+    const existing = editingRuleId ? taxRules.find((r) => r.id === editingRuleId) : undefined;
+    const record: FinanceTaxRule = {
+      id: editingRuleId || `tax-rule-${Date.now()}`,
+      name: ruleName.trim(),
+      taxCode: taxCode.trim().toUpperCase(),
+      ratePercent: Math.max(0, Math.min(100, Number(ratePercent) || 0)),
+      appliesTo,
+      mode,
+      registrationBin: registrationBin.trim() || undefined,
+      status: ruleStatus,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+
+    const next = editingRuleId
+      ? taxRules.map((r) => (r.id === editingRuleId ? record : r))
+      : [record, ...taxRules];
+    onSaveTaxRules(next);
+    setIsRuleModalOpen(false);
+    onNotify?.('success', isBn ? 'ট্যাক্স নিয়ম সংরক্ষিত হয়েছে।' : `Tax rule ${record.name} saved.`);
+  };
+
+  const handleGeneratePeriodRecord = () => {
+    const credit = Math.max(0, Number(inputTaxCredit) || 0);
+    const netPayable = Math.max(0, estimatedTaxCollected - credit);
+    const rec: FinanceTaxRecord = {
+      id: `tax-rec-${selectedPeriod}-${Date.now()}`,
+      period: selectedPeriod,
+      ruleId: effectiveRule?.id,
+      ruleName: effectiveRule?.name || `Default Order Tax (${effectiveRate}%)`,
+      ratePercent: effectiveRate,
+      taxableSales: periodMetrics.taxableSales,
+      taxCollected: estimatedTaxCollected,
+      inputTaxCredit: credit,
+      netPayable,
+      challanRef: challanRef.trim() || undefined,
+      status: 'Calculated',
+      updatedAt: new Date().toISOString(),
+    };
+    onSaveTaxRecords([rec, ...taxRecords]);
+    setChallanRef('');
+    onNotify?.('success', isBn ? `${selectedPeriod} মেয়াদের ট্যাক্স স্টেটমেন্ট রেকর্ড তৈরি হয়েছে।` : `Tax period summary recorded for ${selectedPeriod}.`);
+  };
+
+  const handleUpdateRecordStatus = (id: string, status: FinanceTaxRecord['status']) => {
+    const now = new Date().toISOString();
+    onSaveTaxRecords(
+      taxRecords.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              status,
+              filedAt: status === 'Filed' || status === 'Paid' ? r.filedAt || now.slice(0, 10) : r.filedAt,
+              updatedAt: now,
+            }
+          : r
+      )
+    );
+    onNotify?.('success', isBn ? `ট্যাক্স রেকর্ড ${status} হিসেবে আপডেট হয়েছে।` : `Tax record marked ${status}.`);
+  };
+
+  const handleExportCsv = () => {
+    const header = ['Period', 'Rule', 'Rate %', 'Taxable Sales', 'Tax Collected', 'Input Credit', 'Net Payable', 'Challan Ref', 'Status'];
+    const rows = taxRecords.map((r) => [
+      r.period,
+      `"${r.ruleName.replace(/"/g, '""')}"`,
+      r.ratePercent,
+      r.taxableSales,
+      r.taxCollected,
+      r.inputTaxCredit,
+      r.netPayable,
+      r.challanRef || '',
+      r.status,
+    ]);
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `alvina-tax-records-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-[var(--admin-surface-alt)] p-5 rounded-2xl border border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 className="text-xl font-bold text-[var(--admin-text)] flex items-center gap-2">
+            <ReceiptText className="w-5 h-5 text-[#60A5FA]" />
+            <span>{isBn ? 'ট্যাক্স ও ভ্যাট ম্যানেজমেন্ট' : 'Tax & VAT Management'}</span>
+          </h3>
+          <p className="text-xs text-[var(--admin-text-muted)] mt-1">
+            {isBn
+              ? 'সিস্টেম ট্যাক্স হার, কাস্টম ভ্যাট নিয়ম এবং মাসিক ট্যাক্স দায় হিসাব ও চালান ট্র্যাকিং'
+              : 'Manage storefront/POS tax rate (synced with Settings), custom VAT/Tax rules, and periodic tax liability filings'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs font-semibold cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{isBn ? 'CSV এক্সপোর্ট' : 'Export CSV'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={openAddRule}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white keep-white text-xs font-bold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{isBn ? 'নতুন ট্যাক্স নিয়ম' : 'Add Tax Rule'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Synced Default Tax Rate + Live Period Estimator */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <form
+          onSubmit={handleSaveDefaultRate}
+          className="bg-[var(--admin-surface-alt)] p-5 rounded-2xl border border-[var(--admin-border)] space-y-3 text-xs"
+        >
+          <div className="font-bold text-sm text-[var(--admin-text)]">
+            {isBn ? 'গ্লোবাল অর্ডার ট্যাক্স / ভ্যাট হার (সেটিংস সিঙ্কড)' : 'Default Order Tax / VAT Rate (Synced with System Settings)'}
+          </div>
+          <p className="text-[var(--admin-text-muted)]">
+            {isBn
+              ? 'এই মানটি সরাসরি অর্ডার কনফিগারেশনের taxRate ফিল্ডের সাথে সংযুক্ত থাকে।'
+              : 'Updates config.taxRate directly across Orders, POS, and Settings without duplicating tax settings.'}
+          </p>
+          <div className="flex items-center gap-3">
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step="0.1"
+              value={defaultTaxRateInput}
+              onChange={(e) => setDefaultTaxRateInput(e.target.value)}
+              className="w-32 px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono font-bold"
+            />
+            <span className="text-[var(--admin-text-muted)] font-bold">%</span>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white keep-white font-bold cursor-pointer"
+            >
+              {isBn ? 'হার সেভ করুন' : 'Update Rate'}
+            </button>
+          </div>
+        </form>
+
+        <div className="bg-[var(--admin-surface-alt)] p-5 rounded-2xl border border-[var(--admin-border)] space-y-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="font-bold text-sm text-[var(--admin-text)] flex items-center gap-1.5">
+              <Calculator className="w-4 h-4 text-emerald-400" />
+              <span>{isBn ? 'মাসিক ট্যাক্স দায় হিসাব (লাইভ অর্ডার)' : 'Tax Period Estimator (From Delivered Orders)'}</span>
+            </div>
+            <input
+              type="month"
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div className="p-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+              <div className="text-[10px] text-[var(--admin-text-muted)]">{isBn ? 'ডেলিভার্ড সেলস' : 'Taxable Sales'}</div>
+              <div className="font-mono font-bold text-[var(--admin-text)] mt-0.5 tabular-nums">
+                ৳{periodMetrics.taxableSales.toLocaleString()}
+              </div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+              <div className="text-[10px] text-[var(--admin-text-muted)]">{isBn ? `আনুমানিক ভ্যাট (${effectiveRate}%)` : `Est. Tax (${effectiveRate}%)`}</div>
+              <div className="font-mono font-bold text-amber-400 mt-0.5 tabular-nums">
+                ৳{estimatedTaxCollected.toLocaleString()}
+              </div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+              <div className="text-[10px] text-[var(--admin-text-muted)]">{isBn ? 'ডেলিভার্ড অর্ডার' : 'Delivered Orders'}</div>
+              <div className="font-mono font-bold text-emerald-400 mt-0.5 tabular-nums">
+                {periodMetrics.orderCount}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
+            <select
+              value={selectedRuleId}
+              onChange={(e) => setSelectedRuleId(e.target.value)}
+              className="px-2.5 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]"
+            >
+              <option value="">{isBn ? `ডিফল্ট (${config.taxRate ?? 0}%)` : `Default Rate (${config.taxRate ?? 0}%)`}</option>
+              {taxRules
+                .filter((r) => r.status === 'Active')
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} ({r.ratePercent}%)
+                  </option>
+                ))}
+            </select>
+            <input
+              type="number"
+              min={0}
+              value={inputTaxCredit}
+              onChange={(e) => setInputTaxCredit(e.target.value)}
+              placeholder={isBn ? 'ইনপুট ট্যাক্স ক্রেডিট (৳)' : 'Input Tax Credit (৳)'}
+              className="px-2.5 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono"
+            />
+            <input
+              value={challanRef}
+              onChange={(e) => setChallanRef(e.target.value)}
+              placeholder={isBn ? 'চালান রেফারেন্স' : 'Challan Ref (Optional)'}
+              className="px-2.5 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono"
+            />
+            <button
+              type="button"
+              onClick={handleGeneratePeriodRecord}
+              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white keep-white font-bold cursor-pointer"
+            >
+              {isBn ? 'হিসাব রেকর্ড করুন' : 'Record Filing'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Configured Tax Rules */}
+      <div className="bg-[var(--admin-surface-alt)] rounded-2xl border border-[var(--admin-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--admin-border)] font-bold text-sm text-[var(--admin-text)]">
+          {isBn ? 'কনফিগারকৃত ট্যাক্স ও ভ্যাট নিয়মাবলী' : 'Configured Tax Rules'}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs text-[var(--admin-soft-text)]">
+            <thead className="bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)] border-b border-[var(--admin-border)] uppercase text-[10px] tracking-wider font-bold">
+              <tr>
+                <th className="p-3.5">{isBn ? 'কোড' : 'Code'}</th>
+                <th className="p-3.5">{isBn ? 'নিয়মের নাম' : 'Rule Name'}</th>
+                <th className="p-3.5">{isBn ? 'প্রযোজ্য খাত' : 'Applies To'}</th>
+                <th className="p-3.5">{isBn ? 'ধরন' : 'Mode'}</th>
+                <th className="p-3.5 text-right">{isBn ? 'হার (%)' : 'Rate %'}</th>
+                <th className="p-3.5">{isBn ? 'BIN / রেজিস্ট্রেশন' : 'BIN / Reg Ref'}</th>
+                <th className="p-3.5">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                <th className="p-3.5 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--admin-border)]">
+              {taxRules.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="p-8 text-center text-[var(--admin-text-muted)]">
+                    {isBn ? 'কোনো কাস্টম ট্যাক্স নিয়ম যোগ করা হয়নি।' : 'No custom tax rules defined yet. Click "Add Tax Rule" to add VAT/Tax schedules.'}
+                  </td>
+                </tr>
+              ) : (
+                taxRules.map((rule) => (
+                  <tr key={rule.id} className="hover:bg-[var(--admin-soft-bg)]">
+                    <td className="p-3.5 font-mono font-bold text-[var(--admin-text)]">{rule.taxCode}</td>
+                    <td className="p-3.5 font-bold text-[var(--admin-text)]">{rule.name}</td>
+                    <td className="p-3.5">{rule.appliesTo}</td>
+                    <td className="p-3.5">{rule.mode}</td>
+                    <td className="p-3.5 text-right font-mono font-bold tabular-nums">{rule.ratePercent}%</td>
+                    <td className="p-3.5 font-mono text-[11px]">{rule.registrationBin || '—'}</td>
+                    <td className="p-3.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                          rule.status === 'Active' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-500/20 text-[var(--admin-text-muted)]'
+                        }`}
+                      >
+                        {rule.status}
+                      </span>
+                    </td>
+                    <td className="p-3.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditRule(rule)}
+                          className="p-1.5 rounded-lg bg-[var(--admin-surface)] hover:text-[#60A5FA] cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSaveTaxRules(taxRules.filter((r) => r.id !== rule.id))}
+                          className="p-1.5 rounded-lg bg-[var(--admin-surface)] text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Tax Period Records */}
+      <div className="bg-[var(--admin-surface-alt)] rounded-2xl border border-[var(--admin-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--admin-border)] font-bold text-sm text-[var(--admin-text)]">
+          {isBn ? 'ট্যাক্স ফাইলিং ও পরিশোধের ইতিহাস' : 'Tax Liability & Filing Ledger'}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs text-[var(--admin-soft-text)]">
+            <thead className="bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)] border-b border-[var(--admin-border)] uppercase text-[10px] tracking-wider font-bold">
+              <tr>
+                <th className="p-3.5">{isBn ? 'সময়কাল' : 'Period'}</th>
+                <th className="p-3.5">{isBn ? 'ট্যাক্স নিয়ম' : 'Rule'}</th>
+                <th className="p-3.5 text-right">{isBn ? 'সেলস' : 'Taxable Sales'}</th>
+                <th className="p-3.5 text-right">{isBn ? 'সংগৃহীত ভ্যাট' : 'Tax Collected'}</th>
+                <th className="p-3.5 text-right">{isBn ? 'ক্রেডিট' : 'Input Credit'}</th>
+                <th className="p-3.5 text-right">{isBn ? 'নিট প্রদেয়' : 'Net Payable'}</th>
+                <th className="p-3.5">{isBn ? 'চালান' : 'Challan'}</th>
+                <th className="p-3.5">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                <th className="p-3.5 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--admin-border)]">
+              {taxRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="p-8 text-center text-[var(--admin-text-muted)]">
+                    {isBn ? 'এখনো কোনো ট্যাক্স পিরিয়ড রেকর্ড করা হয়নি।' : 'No tax filings recorded yet. Use "Record Filing" above for any month.'}
+                  </td>
+                </tr>
+              ) : (
+                taxRecords.map((rec) => (
+                  <tr key={rec.id} className="hover:bg-[var(--admin-soft-bg)]">
+                    <td className="p-3.5 font-mono font-bold text-[var(--admin-text)]">{rec.period}</td>
+                    <td className="p-3.5">{rec.ruleName} ({rec.ratePercent}%)</td>
+                    <td className="p-3.5 text-right font-mono tabular-nums">৳{rec.taxableSales.toLocaleString()}</td>
+                    <td className="p-3.5 text-right font-mono tabular-nums">৳{rec.taxCollected.toLocaleString()}</td>
+                    <td className="p-3.5 text-right font-mono tabular-nums">৳{rec.inputTaxCredit.toLocaleString()}</td>
+                    <td className="p-3.5 text-right font-mono font-bold text-amber-400 tabular-nums">৳{rec.netPayable.toLocaleString()}</td>
+                    <td className="p-3.5 font-mono text-[11px]">{rec.challanRef || '—'}</td>
+                    <td className="p-3.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                          rec.status === 'Paid'
+                            ? 'bg-emerald-500/15 text-emerald-400'
+                            : rec.status === 'Filed'
+                            ? 'bg-sky-500/15 text-sky-400'
+                            : 'bg-amber-500/15 text-amber-400'
+                        }`}
+                      >
+                        {rec.status}
+                      </span>
+                    </td>
+                    <td className="p-3.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        {rec.status === 'Calculated' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateRecordStatus(rec.id, 'Filed')}
+                            className="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-semibold cursor-pointer"
+                          >
+                            {isBn ? 'ফাইলড' : 'Mark Filed'}
+                          </button>
+                        )}
+                        {rec.status !== 'Paid' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateRecordStatus(rec.id, 'Paid')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-semibold cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>{isBn ? 'পেইড' : 'Mark Paid'}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onSaveTaxRecords(taxRecords.filter((x) => x.id !== rec.id))}
+                          className="p-1.5 rounded-lg bg-[var(--admin-surface)] text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Tax Rule Modal */}
+      {isRuleModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4 text-xs">
+            <div className="flex items-center justify-between">
+              <h4 className="text-base font-bold text-[var(--admin-text)]">
+                {editingRuleId ? (isBn ? 'ট্যাক্স নিয়ম এডিট' : 'Edit Tax Rule') : (isBn ? 'নতুন ট্যাক্স নিয়ম' : 'Add Tax Rule')}
+              </h4>
+              <button type="button" onClick={() => setIsRuleModalOpen(false)} className="p-1 rounded-lg hover:bg-[var(--admin-soft-bg)] cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveRule} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">{isBn ? 'ট্যাক্স কোড *' : 'Tax Code *'}</label>
+                  <input
+                    required
+                    value={taxCode}
+                    onChange={(e) => setTaxCode(e.target.value)}
+                    placeholder="e.g. VAT-7.5"
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">{isBn ? 'হার (%) *' : 'Rate (%) *'}</label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    value={ratePercent}
+                    onChange={(e) => setRatePercent(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">{isBn ? 'নিয়মের নাম *' : 'Rule Name *'}</label>
+                <input
+                  required
+                  value={ruleName}
+                  onChange={(e) => setRuleName(e.target.value)}
+                  placeholder="e.g. Apparel Retail VAT"
+                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">{isBn ? 'প্রযোজ্য' : 'Applies To'}</label>
+                  <select
+                    value={appliesTo}
+                    onChange={(e) => setAppliesTo(e.target.value as FinanceTaxRule['appliesTo'])}
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  >
+                    <option value="All Sales">All Sales</option>
+                    <option value="Website Orders">Website Orders</option>
+                    <option value="Showroom POS">Showroom POS</option>
+                    <option value="Expenses">Expenses</option>
+                    <option value="Purchases">Purchases</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">{isBn ? 'মোড' : 'Calculation Mode'}</label>
+                  <select
+                    value={mode}
+                    onChange={(e) => setMode(e.target.value as FinanceTaxRule['mode'])}
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  >
+                    <option value="Exclusive">Exclusive (Add on top)</option>
+                    <option value="Inclusive">Inclusive (Included in price)</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">{isBn ? 'BIN নম্বর' : 'BIN / VAT Reg No.'}</label>
+                  <input
+                    value={registrationBin}
+                    onChange={(e) => setRegistrationBin(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">{isBn ? 'স্ট্যাটাস' : 'Status'}</label>
+                  <select
+                    value={ruleStatus}
+                    onChange={(e) => setRuleStatus(e.target.value as 'Active' | 'Inactive')}
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsRuleModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer"
+                >
+                  {isBn ? 'বাতিল' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white keep-white font-bold cursor-pointer"
+                >
+                  {editingRuleId ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'সেভ করুন' : 'Save Rule')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

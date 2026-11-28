@@ -1,0 +1,340 @@
+{
+  "products": [
+    {
+      "id": 401,
+      "name": "Luxury Organza Embroidered Three Piece",
+      "category": "Three Piece",
+      "sku": "ALV-ORG-001",
+      "description": "প্রিমিয়াম কোয়ালিটি অর্গানজা ফেব্রিক, সূক্ষ্ম জরি সুতা ও সিকোয়েন্স কাজ করা ওড়না এবং আরামদায়ক কটন ইনারসহ সালোয়ার কামিজ সেট।",
+      "price": 3650,
+      "offer": 3250,
+      "costPrice": 2100,
+      "stock": 24,
+      "image": "/src/assets/images/fashion_organza_dress_1791729125639.jpg",
+      "status": "Active",
+      "updatedAt": "2026-11-15T18:42:14.461Z"
+    },
+    {
+      "id": 402,
+      "name": "Handblock Printed Premium Cotton Kurti",
+      "category": "Kurti",
+      "sku": "ALV-KRT-104",
+      "description": "১০০% খাঁটি সুতি ফেব্রিক, ট্রেন্ডি হ্যান্ডব্লক প্রিন্ট ও গলার হ্যান্ড এমব্রয়ডারি ডিজাইন। প্রতিদিনের ব্যবহারে অত্যন্ত আরামদায়ক।",
+      "price": 1650,
+      "offer": 1450,
+      "costPrice": 850,
+      "stock": 50,
+      "image": "/src/assets/images/fashion_cotton_kurti_1791729138136.jpg",
+      "status": "Active",
+      "updatedAt": "2026-11-15T18:41:41.648Z"
+    },
+    {
+      "id": 403,
+      "name": "Emerald Festive Silk Co-ord Set",
+      "category": "Co-ord Set",
+      "sku": "ALV-CRD-209",
+      "description": "এক্সক্লুসিভ র সিল্ক টু-পিস কো-অর্ড সেট। আধুনিক ভি-নেক কাট ও কনট্রাস্ট সাইড প্যানেলিং। পার্টি ও ফ্যামিলি গেট-টুগেদারের জন্য সেরা।",
+      "price": 2850,
+      "offer": 2550,
+      "costPrice": 1550,
+      "stock": 18,
+      "image": "/src/assets/images/fashion_silk_coord_1791729152610.jpg",
+      "status": "Active"
+    },
+    {
+      "id": 404,
+      "name": "Royal Flared Anarkali Festive Gown",
+      "category": "Anarkali",
+      "sku": "ALV-ANR-310",
+      "description": "রয়েল ফ্লেয়ার্ড ভেলভেট ও জর্জেট আনাকলি গাউন। ভারী জরি ও মিরর ওয়ার্ক নেকলাইন এবং চারদিকে ঝালর লেস যুক্ত দুপাট্টা।",
+      "price": 5200,
+      "offer": 4800,
+      "costPrice": 3100,
+      "stock": 12,
+      "image": "/src/assets/images/fashion_anarkali_gown_1791729166627.jpg",
+      "status": "Active"
+    }
+  ],
+  "orders": [
+    {
+      "id": 98412,
+      "date": "2026-11-02T12:22:20.272Z",
+      "customer": "Tanjina Akter",
+      "phone": "01711987654",
+      "email": "tanjina@gmail.com",
+      "address": "House 14, Road 7, Dhanmondi, Dhaka",
+      "shippingNote": "বিকেলে ডেলিভারি দিলে ভালো হয়, বাসায় দারোয়ান থাকবে।",
+      "deliveryMethod": "Courier",
+      "paymentMethod": "Cash on Delivery",
+      "source": "Facebook",
+      "area": "dhaka",
+      "dressSize": "M",
+      "items": [
+        {
+          "productId": 401,
+          "name": "Luxury Organza Embroidered Three Piece",
+          "price": 3250,
+          "costPrice": 2100,
+          "qty": 1,
+          "size": "M"
+        }
+      ],
+      "subtotal": 3250,
+      "charge": 80,
+      "discount": 100,
+      "advance": 0,
+      "total": 3230,
+      "due": 3230,
+      "status": "Processing",
+      "courierService": "Steadfast Courier",
+      "profit": 1050,
+      "note": "Facebook Inbox Order - Size M Confirmed on phone"
+    },
+    {
+      "id": 98411,
+      "date": "2026-11-02T06:22:20.272Z",
+      "customer": "Sadia Islam Mim",
+      "phone": "01844123987",
+      "email": "sadia.mim@outlook.com",
+      "address": "Flat 4B, Green Road, Farmgate, Dhaka",
+      "shippingNote": "দয়া করে সিকিউর প্যাকেট করে পাঠাবেন।",
+      "deliveryMethod": "Home Delivery",
+      "paymentMethod": "bKash",
+      "source": "Website",
+      "area": "dhaka",
+      "dressSize": "L",
+      "items": [
+        {
+          "productId": 402,
+          "name": "Handblock Printed Premium Cotton Kurti",
+          "price": 1450,
+          "costPrice": 850,
+          "qty": 2,
+          "size": "L"
+        }
+      ],
+      "subtotal": 2900,
+      "charge": 80,
+      "discount": 180,
+      "advance": 500,
+      "total": 2800,
+      "due": 2300,
+      "status": "Shipped",
+      "courierService": "Pathao Courier",
+      "profit": 1020,
+      "note": "bKash TrxID: 9X8A76BQ advance 500 received"
+    },
+    {
+      "id": 98410,
+      "date": "2026-11-01T16:22:20.273Z",
+      "customer": "Nusrat Jahan Chowdhury",
+      "phone": "01912554433",
+      "email": "nusrat.ctg@yahoo.com",
+      "address": "GEC Circle, Nasirabad, Chattogram",
+      "shippingNote": "চট্টগ্রাম জিইসি এরিয়া",
+      "deliveryMethod": "Courier",
+      "paymentMethod": "Cash on Delivery",
+      "source": "Instagram",
+      "area": "outside",
+      "dressSize": "XL",
+      "items": [
+        {
+          "productId": 403,
+          "name": "Emerald Festive Silk Co-ord Set",
+          "price": 2550,
+          "costPrice": 1550,
+          "qty": 1,
+          "size": "XL"
+        }
+      ],
+      "subtotal": 2550,
+      "charge": 150,
+      "discount": 0,
+      "advance": 200,
+      "total": 2700,
+      "due": 2500,
+      "status": "Delivered",
+      "courierService": "Steadfast Courier",
+      "profit": 1000,
+      "note": "Customer confirmed parcel received with satisfaction"
+    },
+    {
+      "id": 98409,
+      "date": "2026-11-01T08:22:20.273Z",
+      "customer": "Farhana Rahman Shumi",
+      "phone": "01678990011",
+      "address": "Zindabazar, Sylhet City",
+      "deliveryMethod": "Courier",
+      "paymentMethod": "Cash on Delivery",
+      "source": "WhatsApp",
+      "area": "outside",
+      "dressSize": "Free Size",
+      "items": [
+        {
+          "productId": 404,
+          "name": "Royal Flared Anarkali Festive Gown",
+          "price": 4800,
+          "costPrice": 3100,
+          "qty": 1,
+          "size": "Free Size"
+        }
+      ],
+      "subtotal": 4800,
+      "charge": 150,
+      "discount": 250,
+      "advance": 1000,
+      "total": 4700,
+      "due": 3700,
+      "status": "On Hold",
+      "courierService": "RedX Logistics",
+      "profit": 1450,
+      "note": "Advance bKash 1000 received for outside Dhaka delivery",
+      "updatedAt": "2026-11-15T18:19:00.053Z"
+    },
+    {
+      "id": 98408,
+      "date": "2026-10-31T14:22:20.273Z",
+      "customer": "Sumaiya Kabir",
+      "phone": "01723445566",
+      "address": "Sector 7, Uttara, Dhaka",
+      "deliveryMethod": "Home Delivery",
+      "paymentMethod": "Cash on Delivery",
+      "source": "Phone",
+      "area": "dhaka",
+      "dressSize": "M",
+      "items": [
+        {
+          "productId": 401,
+          "name": "Luxury Organza Embroidered Three Piece",
+          "price": 3250,
+          "costPrice": 2100,
+          "qty": 1,
+          "size": "M"
+        }
+      ],
+      "subtotal": 3250,
+      "charge": 80,
+      "discount": 0,
+      "advance": 0,
+      "total": 3330,
+      "due": 3330,
+      "status": "Delivered",
+      "courierService": "Pathao Courier",
+      "profit": 1150,
+      "note": "COD collected successfully"
+    }
+  ],
+  "customers": [
+    {
+      "id": 2001,
+      "name": "Tanjina Akter",
+      "phone": "01711987654",
+      "email": "tanjina@gmail.com",
+      "address": "Dhanmondi, Dhaka",
+      "totalOrders": 6,
+      "deliveredCount": 6,
+      "cancelledCount": 0,
+      "totalSpent": 18900,
+      "fraudRiskScore": "Safe",
+      "tags": [
+        "VIP Regular",
+        "Three-Piece Fan",
+        "Quick Payment"
+      ],
+      "isBlacklisted": false,
+      "notes": "Very trustworthy customer, never returns parcel."
+    },
+    {
+      "id": 2002,
+      "name": "Nusrat Jahan Chowdhury",
+      "phone": "01912554433",
+      "email": "nusrat.ctg@yahoo.com",
+      "address": "Chattogram",
+      "totalOrders": 4,
+      "deliveredCount": 4,
+      "cancelledCount": 0,
+      "totalSpent": 11200,
+      "fraudRiskScore": "Safe",
+      "tags": [
+        "Chittagong Buyer",
+        "Silk Co-ords"
+      ],
+      "isBlacklisted": false
+    },
+    {
+      "id": 2003,
+      "name": "Rana Ahmed (Reported)",
+      "phone": "01988001122",
+      "address": "Mirpur 10, Dhaka",
+      "totalOrders": 3,
+      "deliveredCount": 0,
+      "cancelledCount": 3,
+      "totalSpent": 0,
+      "fraudRiskScore": "High Risk / Fraud",
+      "tags": [
+        "Fake Orders",
+        "Unreachable Rider"
+      ],
+      "isBlacklisted": true,
+      "notes": "Phone switched off on rider arrival twice. Blacklisted."
+    }
+  ],
+  "landings": [
+    {
+      "id": 301,
+      "name": "Eid Exclusive Three Piece Collection",
+      "slug": "eid-three-piece-collection",
+      "merchantId": 101,
+      "offer": "Flat 15% Off + Free Delivery Inside Dhaka",
+      "status": "Published"
+    },
+    {
+      "id": 302,
+      "name": "Summer Cotton Kurti & Co-ord Fest",
+      "slug": "summer-kurti-coord-fest",
+      "merchantId": 102,
+      "offer": "Buy 2 Get 200৳ Voucher",
+      "status": "Published"
+    },
+    {
+      "id": 303,
+      "name": "Wedding Royal Anarkali Edition",
+      "slug": "wedding-anarkali-edition",
+      "merchantId": 101,
+      "offer": "Pre-order 10% Advance Booking",
+      "status": "Draft"
+    }
+  ],
+  "websiteCms": null,
+  "versions": [],
+  "auditLogs": [
+    {
+      "id": "srv-audit-1794768134461",
+      "entityType": "product",
+      "entityId": "401",
+      "action": "UPDATE",
+      "userName": "admin",
+      "details": "Luxury Organza Embroidered Three Piece (৳3650, Stock: 24)",
+      "timestamp": "2026-11-15T18:42:14.461Z"
+    },
+    {
+      "id": "srv-audit-1794768101648",
+      "entityType": "product",
+      "entityId": "402",
+      "action": "UPDATE",
+      "userName": "admin",
+      "details": "Handblock Printed Premium Cotton Kurti (৳1650, Stock: 50)",
+      "timestamp": "2026-11-15T18:41:41.648Z"
+    },
+    {
+      "id": "srv-audit-1794766740053",
+      "entityType": "order",
+      "entityId": "98409",
+      "action": "STATUS_CHANGE",
+      "userName": "admin",
+      "details": "Confirmed -> On Hold",
+      "timestamp": "2026-11-15T18:19:00.053Z"
+    }
+  ],
+  "updatedAt": "2026-11-15T18:42:14.461Z"
+}

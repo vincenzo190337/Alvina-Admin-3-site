@@ -1,0 +1,1242 @@
+# MASTER PROMPT — ALVINA LARAVEL ERP
+## Landing Pages Management Module
+### 6 Submenus | Production-Ready Implementation
+
+## 1. ROLE
+
+Act as a Senior Laravel Developer, E-commerce Landing Page Architect, UI/UX Designer, and Conversion Optimization Specialist.
+
+Build a complete, production-ready Landing Pages Management Module for ALVINA, a premium women's fashion e-commerce business in Bangladesh.
+
+The module must be integrated into the existing ALVINA Laravel ERP and public Website.
+
+Every page, button, editor, form, analytics report, and integration must work with real database data.
+
+Do not build a demo-only interface.
+
+---
+
+## 2. PROJECT ARCHITECTURE
+
+Follow the existing ALVINA architecture:
+
+- Backend: Laravel
+- Frontend: Laravel Blade
+- Dynamic UI: Livewire
+- JavaScript: Alpine.js
+- CSS: Tailwind CSS
+- Database: MySQL / MariaDB
+- Admin URL: `/admin`
+- Public Website: Existing ALVINA Website
+- Customer Account: `/account`
+- Checkout: `/checkout`
+
+### Architecture Rules
+
+1. Use one Laravel monolithic application.
+2. Website and Admin must share the same primary database.
+3. Do not create a separate React or Next.js application.
+4. Do not use Supabase as the primary database.
+5. Inspect the existing project before implementing.
+6. Reuse existing Products, Categories, Customers, Orders, Media, SEO, and Marketing modules.
+7. Do not create duplicate systems.
+8. Preserve all existing working features and records.
+9. Follow existing coding conventions and design components.
+10. All functionality must work with real database records.
+
+---
+
+# 3. EXACT SIDEBAR STRUCTURE
+
+Main Menu: Landing Pages
+
+Keep exactly these six submenu names and their order:
+
+1. All Pages
+2. Create Page
+3. Import
+4. Templates
+5. Page Builder
+6. Analytics
+
+### Sidebar Requirements
+
+- Use meaningful Lucide icons.
+- Keep labels short and clear.
+- Every submenu must open its correct dedicated page.
+- Maintain proper active states.
+- Follow the existing ALVINA sidebar design.
+- Support White Theme and Dark Theme.
+- Use the existing sidebar animation rules.
+- Use correct Laravel named routes.
+- Do not add unnecessary submenu items.
+- Do not create duplicate navigation entries.
+
+---
+
+# 4. PAGE 1 — ALL PAGES
+
+Full Page Title: All Landing Pages
+
+### Purpose
+
+Provide centralized management for every Landing Page created in ALVINA.
+
+### A. Summary Cards
+
+- Total Pages
+- Published Pages
+- Draft Pages
+- Scheduled Pages
+- Unpublished Pages
+- Archived Pages
+
+### B. Landing Page Table
+
+Display:
+
+- Page ID
+- Page Name
+- Page Title
+- Page Thumbnail
+- Page URL / Slug
+- Template Name
+- Created By
+- Created Date
+- Last Updated
+- Published Date
+- Page Status
+- Actions
+
+### C. Page Status
+
+Support:
+
+- Draft
+- Published
+- Scheduled
+- Unpublished
+- Archived
+
+### D. Search & Filters
+
+- Search by Page Name
+- Search by Page ID
+- Search by URL
+- Filter by Status
+- Filter by Template
+- Filter by Created Date
+- Filter by Published Date
+- Filter by Staff Member
+
+### E. Page Actions
+
+- View Page
+- Preview Page
+- Edit Page
+- Duplicate Page
+- Publish
+- Unpublish
+- Schedule Publication
+- Archive Page
+- Restore Page
+- Delete Page
+
+### F. Bulk Actions
+
+- Bulk Publish
+- Bulk Unpublish
+- Bulk Archive
+- Bulk Delete (permission controlled)
+
+### G. Page Details
+
+Each Landing Page must have:
+
+- Unique Page ID
+- Page Name
+- Page Title
+- Unique URL Slug
+- Page Description
+- Template Reference
+- Page Content
+- Desktop Layout
+- Mobile Layout
+- SEO Information
+- Publication Status
+- Created By
+- Updated By
+- Publication History
+
+### Important Rules
+
+- Never create duplicate URL slugs.
+- Preserve existing published URLs when editing.
+- Use redirects when a published URL changes.
+- Archived pages must not be publicly accessible unless explicitly configured.
+- Deleting a page must not delete its linked products or shared media files.
+- Keep an audit history of important page changes.
+
+---
+
+# 5. PAGE 2 — CREATE PAGE
+
+Full Page Title: Create Landing Page
+
+### Purpose
+
+Allow Admin and authorized staff to create new Landing Pages.
+
+### A. Basic Information
+
+- Page Name
+- Page Title
+- Page Description
+- URL Slug
+- Select Template
+- Blank Page Option
+- Featured Image
+- Page Language
+- Page Author
+
+### B. Page Creation Options
+
+Allow users to start from:
+
+1. Blank Page
+2. Existing Template
+3. Duplicate Existing Page
+4. Saved Custom Template
+
+### C. Page Layout
+
+- Desktop Layout
+- Tablet Layout
+- Mobile Layout
+- Responsive Sections
+- Page Width
+- Background
+- Section Spacing
+- Content Alignment
+
+### D. Product Integration
+
+Allow users to select existing ALVINA products.
+
+- Select Product
+- Select Multiple Products
+- Select Category
+- Select Product Collection
+- Featured Products
+- Best Sellers
+- New Arrivals
+- Product Carousel
+- Product Grid
+
+Product information must come from the central Products & Inventory module.
+
+Display the actual product:
+
+- Name
+- Image
+- Price
+- Discounted Price
+- Available Sizes
+- Variants
+- Stock Availability
+
+Do not create duplicate product records.
+
+### E. Landing Page Sections
+
+Allow Admin to add and configure:
+
+- Hero Section
+- Product Showcase
+- Product Grid
+- Product Carousel
+- Category Section
+- Promotional Banner
+- Shop the Look
+- Customer Reviews
+- Testimonials
+- Countdown Timer
+- Call to Action
+- Newsletter Section
+- Image Gallery
+- Video Section
+- Text Content
+- FAQ Section
+- Custom Content
+- Footer Section
+
+### F. Page Saving
+
+- Save as Draft
+- Preview
+- Publish
+- Schedule Publication
+- Save as Template
+
+### G. Publication Settings
+
+- Publication Date
+- Expiry Date (optional)
+- Scheduled Start
+- Scheduled End
+- Page Visibility
+- Search Engine Visibility
+
+### Important Rules
+
+- All page sections must use reusable components.
+- Every selected product must link to its real product detail page.
+- Check product availability before publishing.
+- Support Bangla and English content.
+- Never display both language versions simultaneously unless explicitly designed.
+- Do not allow unauthorized users to publish pages.
+
+---
+
+# 6. PAGE 3 — IMPORT
+
+Full Page Title: Landing Page Import
+
+### Purpose
+
+Allow Admin to import authorized Landing Page designs and content.
+
+### A. Supported Import Formats
+
+- HTML
+- ZIP
+- Supported Landing Page Template Files
+- Existing ALVINA Landing Page
+- Supported JSON Page Structure
+
+Only support formats that can be securely validated and safely converted into the ALVINA page structure.
+
+### B. Import Workflow
+
+Step 1: Select Import Source.
+
+Step 2: Upload File or Select Existing Page.
+
+Step 3: Validate File.
+
+Step 4: Scan HTML, CSS, JavaScript, and Assets.
+
+Step 5: Preview Imported Page.
+
+Step 6: Map Assets and Links.
+
+Step 7: Check Duplicate Content and URL.
+
+Step 8: Review Import Errors.
+
+Step 9: Save as Draft.
+
+Step 10: Publish after authorized review.
+
+### C. Import Features
+
+- Upload HTML
+- Upload ZIP
+- Import Existing Page
+- Import Supported Template
+- Preview Imported Content
+- Asset Preview
+- Image Mapping
+- URL Mapping
+- Internal Link Validation
+- External Link Validation
+- Duplicate Page Detection
+- Import Error Report
+- Import History
+
+### D. Import History
+
+Display:
+
+- Import ID
+- File Name
+- Import Type
+- Imported By
+- Import Date
+- Total Assets
+- Successful Assets
+- Failed Assets
+- Import Status
+- Error Details
+
+### E. Security Requirements
+
+- Validate MIME type and file extension.
+- Restrict file size.
+- Scan uploaded files.
+- Prevent ZIP path traversal.
+- Sanitize imported HTML.
+- Block malicious JavaScript.
+- Prevent unsafe external scripts.
+- Do not allow imported files to overwrite system files.
+- Do not expose server paths.
+- Keep imported content unpublished until reviewed.
+
+### Important Rules
+
+Never execute imported scripts directly inside the Admin Dashboard.
+
+Imported pages must be converted into safe, supported ALVINA page components wherever possible.
+
+External Website scraping or importing must only be performed where the user has appropriate authorization.
+
+---
+
+# 7. PAGE 4 — TEMPLATES
+
+Full Page Title: Landing Page Templates
+
+### Purpose
+
+Provide reusable Landing Page designs for faster page creation.
+
+### A. Template Categories
+
+- All Templates
+- Fashion Templates
+- Product Landing Templates
+- Collection Templates
+- Campaign Templates
+- Promotional Templates
+- Seasonal Templates
+- Blank Templates
+- Custom Templates
+
+### B. Template Information
+
+- Template ID
+- Template Name
+- Template Thumbnail
+- Template Category
+- Description
+- Desktop Preview
+- Mobile Preview
+- Created By
+- Created Date
+- Last Updated
+- Template Status
+
+### C. Template Actions
+
+- Preview
+- Use Template
+- Create Page from Template
+- Edit Template
+- Duplicate Template
+- Save as New Template
+- Archive
+- Delete
+
+### D. Custom Templates
+
+Allow authorized Admin users to save their own Landing Page designs as reusable templates.
+
+### E. Template Components
+
+Templates may contain:
+
+- Hero Section
+- Product Grid
+- Product Carousel
+- Promotional Banner
+- Category Section
+- Customer Reviews
+- Testimonials
+- Countdown Timer
+- CTA Section
+- Newsletter Section
+- Footer
+
+### F. Template Management Rules
+
+- Templates must not contain duplicate product records.
+- Products must be linked dynamically.
+- Template changes must not automatically modify previously created pages.
+- Pages created from a template must have their own editable page content.
+- Deleting a template must not delete pages already created from it.
+
+---
+
+# 8. PAGE 5 — PAGE BUILDER
+
+Full Page Title: Visual Landing Page Builder
+
+### Purpose
+
+Build a professional visual editor that allows authorized Admin users to create and edit Landing Pages without writing code.
+
+This is one of the most important parts of the Landing Pages module.
+
+### A. Visual Editor Layout
+
+Create a professional three-area editor:
+
+**Left Panel: Components**
+
+Display available sections and blocks.
+
+**Center Panel: Page Canvas**
+
+Show the actual Landing Page layout.
+
+**Right Panel: Properties**
+
+Display settings for the selected section or element.
+
+### B. Drag & Drop
+
+Allow users to:
+
+- Add Sections
+- Remove Sections
+- Duplicate Sections
+- Move Sections
+- Reorder Sections
+- Drag Components
+- Rearrange Elements
+- Hide / Show Sections
+
+Changes must be saved correctly.
+
+### C. Available Components
+
+**Content Components**
+
+- Heading
+- Text
+- Paragraph
+- Image
+- Video
+- Image Gallery
+- Button
+- Link
+- Divider
+- Spacer
+
+**Product Components**
+
+- Single Product
+- Product Grid
+- Product Carousel
+- Best Sellers
+- New Arrivals
+- Featured Products
+- Category Products
+- Product Collection
+
+**Marketing Components**
+
+- Hero Banner
+- Promotional Banner
+- Countdown Timer
+- CTA Section
+- Discount Highlight
+- Coupon Display
+- Newsletter Form
+
+**Social Proof Components**
+
+- Customer Reviews
+- Testimonials
+- Star Rating
+- Customer Gallery
+
+**Other Components**
+
+- FAQ
+- Custom HTML (restricted and sanitized)
+- Custom Content
+- Footer Section
+
+### D. Section Settings
+
+For each section provide:
+
+- Section Title
+- Background Color
+- Background Image
+- Text Color
+- Typography
+- Font Size
+- Font Weight
+- Text Alignment
+- Width
+- Height
+- Padding
+- Margin
+- Border
+- Border Radius
+- Button Style
+- Desktop Visibility
+- Mobile Visibility
+
+### E. Product Block Settings
+
+- Select Existing Product
+- Select Multiple Products
+- Product Image
+- Product Title
+- Product Price
+- Discounted Price
+- Size Options
+- Color / Variant Options
+- Add to Cart Button
+- Product Details Link
+
+All product information must be dynamically linked to the central Product system.
+
+### F. Responsive Editor
+
+Provide separate preview modes:
+
+- Desktop
+- Tablet
+- Mobile
+
+Allow responsive settings where appropriate.
+
+The published page must remain usable on small mobile screens.
+
+### G. Editor Controls
+
+- Undo
+- Redo
+- Save
+- Preview
+- Publish
+- Schedule
+- Duplicate Section
+- Delete Section
+- Page Settings
+- SEO Settings
+
+### H. Auto Save
+
+- Auto Save Draft
+- Save Status
+- Last Saved Time
+- Unsaved Changes Warning
+- Restore Previous Version
+
+### I. Version History
+
+Keep page versions.
+
+Allow authorized users to:
+
+- View Previous Version
+- Compare Versions
+- Restore Previous Version
+- View Editor Name
+- View Update Date
+
+### J. Performance Requirements
+
+- Lazy Load Images.
+- Optimize Image Sizes.
+- Avoid unnecessary JavaScript.
+- Avoid excessive animations.
+- Generate efficient HTML.
+- Keep published pages fast.
+- Respect reduced-motion preferences.
+
+### Important Builder Rules
+
+- Use safe, reusable components.
+- Do not allow arbitrary database queries from custom content.
+- Sanitize user-generated HTML.
+- Restrict scripts to authorized and reviewed integrations.
+- Preserve page content when editing.
+- Do not break published pages when templates are updated.
+
+---
+
+# 9. PAGE 6 — ANALYTICS
+
+Full Page Title: Landing Page Analytics
+
+### Purpose
+
+Analyze individual Landing Page performance and conversion results.
+
+### A. Summary Cards
+
+- Total Landing Pages
+- Total Page Views
+- Unique Visitors
+- Total Product Clicks
+- Add to Cart
+- Checkout Started
+- Completed Orders
+- Total Revenue
+- Conversion Rate
+
+### B. Date Filters
+
+- Today
+- Yesterday
+- Last 7 Days
+- Last 30 Days
+- This Month
+- Last Month
+- Custom Date
+
+### C. Page Performance Table
+
+Display:
+
+- Landing Page Name
+- Page URL
+- Page Views
+- Unique Visitors
+- Product Clicks
+- Add to Cart
+- Checkout Started
+- Completed Orders
+- Conversion Rate
+- Revenue
+- Average Time on Page (where available)
+
+### D. Conversion Funnel
+
+Track:
+
+1. Landing Page View
+2. Product Click
+3. Add to Cart
+4. Checkout Started
+5. Purchase Completed
+
+Display:
+
+- Event Count
+- Conversion Percentage
+- Drop-off Percentage
+- Previous Stage Comparison
+
+### E. Traffic Analysis
+
+- Direct Traffic
+- Organic Search
+- Facebook
+- Instagram
+- Google Ads
+- Other Referral Sources
+- Campaign Traffic
+
+Use actual tracking information where available.
+
+### F. Device Analytics
+
+- Mobile
+- Desktop
+- Tablet
+
+### G. Product Performance
+
+- Most Viewed Products
+- Most Clicked Products
+- Most Added to Cart
+- Most Purchased Products
+- Products with Low Conversion
+
+### H. Campaign Performance
+
+- Campaign Name
+- Campaign Source
+- Landing Page
+- Visitors
+- Clicks
+- Orders
+- Revenue
+- Conversion Rate
+
+### I. Page Comparison
+
+Allow Admin to compare multiple Landing Pages.
+
+Compare:
+
+- Visitors
+- Product Clicks
+- Add to Cart
+- Orders
+- Conversion Rate
+- Revenue
+
+### J. Export
+
+- Export CSV
+- Export Excel
+- Export PDF
+
+### Important Analytics Rules
+
+- Do not invent analytics numbers.
+- Use real Website tracking events.
+- Avoid duplicate purchase events.
+- Use actual completed order and payment information.
+- Exclude cancelled orders from completed purchase metrics.
+- Respect configured revenue calculation rules.
+- Clearly distinguish tracked revenue from verified paid revenue.
+- Use consistent attribution rules.
+- Respect customer tracking consent.
+- Do not expose personal customer information in public analytics.
+
+---
+
+# 10. ADDITIONAL FEATURES
+
+The following features must be included inside existing pages, not as separate sidebar menus.
+
+## A. A/B TESTING
+
+Allow Admin to test different Landing Page versions.
+
+Features:
+
+- Create A/B Test
+- Version A
+- Version B
+- Traffic Distribution
+- Test Start Date
+- Test End Date
+- Test Status
+- Visitor Count
+- Conversion Count
+- Conversion Rate
+- Winning Version
+- Test Report
+
+Rules:
+
+- Use consistent visitor assignment.
+- Avoid counting one visitor multiple times incorrectly.
+- Do not declare a winner with insufficient data.
+- Allow Admin to manually stop a test.
+- Preserve test history.
+- Do not overwrite the original page without authorization.
+
+## B. CAMPAIGN LINKING
+
+Allow each Landing Page to connect with Marketing Campaigns.
+
+Features:
+
+- Campaign Name
+- Campaign Source
+- Campaign Medium
+- Campaign ID
+- UTM Source
+- UTM Medium
+- UTM Campaign
+- UTM Content
+- UTM Term
+- Campaign URL
+- Campaign Performance
+
+Integrate with the existing Marketing module.
+
+Do not create a second marketing campaign engine.
+
+## C. CUSTOM URL
+
+Support:
+
+- Unique Page Slug
+- Custom Page URL
+- SEO-Friendly URL
+- URL Preview
+- URL Availability Check
+- Redirect Management
+
+Custom domain support should only be enabled when hosting and DNS configuration support it.
+
+---
+
+# 11. PUBLIC WEBSITE INTEGRATION
+
+All published Landing Pages must be accessible from the ALVINA public Website.
+
+### Requirements
+
+- Public Page Rendering
+- Unique URL
+- Responsive Layout
+- Product Linking
+- Add to Cart
+- Wishlist (if enabled)
+- Checkout Integration
+- SEO Metadata
+- Social Sharing Preview
+- Tracking Events
+- Page View Analytics
+
+### Product Integration
+
+Landing Pages must use real ALVINA products.
+
+When a product is:
+
+- Updated: display updated information.
+- Price Changed: show the correct current price.
+- Out of Stock: show correct availability.
+- Unpublished: respect product visibility rules.
+- Deleted or archived: handle gracefully without broken links.
+
+Never store a separate copy of product prices or inventory as the source of truth.
+
+### Customer Integration
+
+- Use the existing customer account system.
+- Support guest checkout.
+- Preserve customer mobile login.
+- Use the existing checkout system.
+- Apply central coupon rules.
+- Apply central delivery charge rules.
+
+---
+
+# 12. DUPLICATE PREVENTION
+
+This section is mandatory.
+
+The Landing Pages module must not duplicate the responsibilities of other ALVINA modules.
+
+| Feature | Primary Module | Landing Pages Responsibility |
+|---|---|---|
+| Landing Page List | Landing Pages | All Pages |
+| Landing Page Creation | Landing Pages | Create Page |
+| Page Import | Landing Pages | Import |
+| Page Templates | Landing Pages | Templates |
+| Visual Editing | Landing Pages | Page Builder |
+| Landing Page Conversion | Landing Pages | Analytics |
+| General Content Pages | Website Editor | Link or reuse shared content where needed |
+| Website Banners | Website Editor | Reuse existing Banner assets/components |
+| Global SEO | Website Editor → SEO | Page-specific SEO metadata |
+| Website Tracking Setup | Website Editor → Tracking | Consume existing tracking service |
+| Product Management | Products & Inventory | Select and display existing products |
+| Product Stock | Products & Inventory | Read availability |
+| Shop the Look | Website → Store & Catalog | Reuse as a page component where appropriate |
+| Coupons | Marketing → Promo Codes | Use central coupon engine |
+| Campaigns | Marketing | Link campaign information |
+| Customer Reviews | Customers & CRM | Display approved reviews |
+| Orders | Orders | Link completed orders for analytics |
+| Payment Transactions | Payments & Finance | Use verified order/payment information |
+| Media Library | Website Editor → Media Gallery | Reuse shared media files |
+
+### Mandatory Rules
+
+1. Do not create duplicate Products.
+2. Do not create duplicate Orders.
+3. Do not create duplicate Customers.
+4. Do not create duplicate Coupon Engines.
+5. Do not create duplicate Media Libraries.
+6. Do not create a second global SEO system.
+7. Do not create a second Tracking Integration system.
+8. Use shared Services and existing Models.
+9. Use linked records and filtered views.
+10. Maintain a single source of truth.
+
+---
+
+# 13. DATABASE DESIGN
+
+Inspect existing database structures before creating migrations.
+
+Possible new tables or extensions may include:
+
+- landing_pages
+- landing_page_sections
+- landing_page_versions
+- landing_page_templates
+- landing_page_template_sections
+- landing_page_imports
+- landing_page_import_assets
+- landing_page_analytics_events
+- landing_page_campaigns
+- landing_page_ab_tests
+- landing_page_ab_test_variants
+- landing_page_redirects
+
+These are suggested structures only.
+
+Reuse existing tables wherever equivalent functionality exists.
+
+### Database Requirements
+
+- Foreign Keys
+- Proper Indexes
+- Unique Slugs
+- Created At / Updated At
+- Created By / Updated By
+- Publication Status
+- Soft Deletes where appropriate
+- Audit History
+- Database Transactions
+
+Store page sections in a structured and validated format.
+
+Do not execute arbitrary stored code from the database.
+
+---
+
+# 14. ROUTES & NAVIGATION
+
+Suggested Laravel named routes:
+
+- `/admin/landing-pages`
+- `/admin/landing-pages/create`
+- `/admin/landing-pages/import`
+- `/admin/landing-pages/templates`
+- `/admin/landing-pages/builder/{id}`
+- `/admin/landing-pages/analytics`
+
+Additional routes may be created for:
+
+- Preview
+- Publish
+- Duplicate
+- Archive
+- Restore
+- Version History
+- A/B Testing
+
+Public Landing Pages should use their unique SEO-friendly URLs.
+
+Use route model binding and proper authorization.
+
+Preserve existing routes where already implemented.
+
+---
+
+# 15. PERMISSIONS & STAFF ACCESS
+
+Integrate with the existing Staff & HR → Roles & Permissions Matrix.
+
+Suggested permission keys:
+
+- landing_pages.view
+- landing_pages.create
+- landing_pages.edit
+- landing_pages.delete
+- landing_pages.publish
+- landing_pages.archive
+- landing_pages.import
+- landing_pages.templates.manage
+- landing_pages.builder.use
+- landing_pages.analytics.view
+- landing_pages.ab_testing.manage
+- landing_pages.campaigns.manage
+- landing_pages.seo.manage
+
+Apply backend authorization for every sensitive operation.
+
+Hiding buttons is not sufficient security.
+
+---
+
+# 16. UI / UX DESIGN
+
+Follow the existing ALVINA Admin design system.
+
+### Theme
+
+- White Theme
+- Dark Theme
+
+All six Landing Pages screens must inherit the selected global theme.
+
+### Design
+
+- Premium
+- Modern
+- Clean
+- Lightweight
+- Responsive
+- Professional
+
+### Components
+
+Use reusable components for:
+
+- Page Headers
+- Summary Cards
+- Data Tables
+- Filters
+- Forms
+- Modals
+- Drawers
+- Status Badges
+- Pagination
+- Toast Notifications
+- Loading States
+- Empty States
+- Error States
+
+### Interaction
+
+- All buttons must work.
+- Search and filters must work.
+- Forms must validate.
+- Pagination must work.
+- Save operations must persist.
+- Show confirmation before destructive actions.
+- Show small bottom toast notifications after successful actions.
+- Toast duration approximately 2 seconds.
+- Avoid excessive animations.
+- Respect reduced-motion preferences.
+
+---
+
+# 17. SECURITY & PERFORMANCE
+
+- Validate all form inputs.
+- Sanitize imported HTML.
+- Secure ZIP extraction.
+- Protect against SQL Injection.
+- Protect against XSS.
+- Protect against CSRF.
+- Use Laravel authorization policies.
+- Secure file uploads.
+- Prevent unauthorized publishing.
+- Protect private integration credentials.
+- Never expose `.env` values.
+- Optimize image sizes.
+- Use lazy loading.
+- Avoid N+1 database queries.
+- Use pagination.
+- Cache published page data carefully.
+- Invalidate cache after relevant changes.
+- Keep public pages fast.
+- Maintain audit logs.
+
+---
+
+# 18. TESTING & ACCEPTANCE CRITERIA
+
+Before declaring the module complete, verify:
+
+1. All six submenu pages open correctly.
+2. All Pages displays real Landing Page records.
+3. Create Page saves real page content.
+4. Unique URL validation works.
+5. Import safely validates files.
+6. Templates can be created and reused.
+7. Page Builder supports real drag-and-drop editing.
+8. Responsive previews work.
+9. Undo and Redo work correctly.
+10. Auto Save works.
+11. Version History works.
+12. Publishing displays the correct public page.
+13. Unpublishing removes public access as configured.
+14. Scheduled publication works through the supported scheduler.
+15. Product blocks use actual Products.
+16. Add to Cart works with the existing Cart system.
+17. Coupon integration uses the central Coupon Engine.
+18. SEO metadata appears correctly.
+19. Tracking events are not duplicated.
+20. Analytics use real tracking data.
+21. A/B Testing assigns visitors correctly.
+22. Campaign linking records valid attribution.
+23. Permissions prevent unauthorized access.
+24. White and Dark themes work.
+25. No duplicate modules or database records are created.
+26. No existing ALVINA feature is broken.
+
+---
+
+# 19. IMPLEMENTATION PHASES
+
+Follow this implementation sequence.
+
+### Phase 1 — Project Inspection
+
+Inspect:
+
+- Existing Laravel Structure
+- Database Schema
+- Models
+- Controllers
+- Livewire Components
+- Routes
+- Product System
+- Media System
+- SEO System
+- Tracking System
+- Marketing System
+- Staff Permissions
+
+### Phase 2 — Requirement Mapping
+
+Map the six Landing Pages submenus to existing modules.
+
+Identify duplicate features and reusable services.
+
+Prepare an implementation plan.
+
+### Phase 3 — Database & Backend
+
+Create only necessary migrations, models, relationships, validation, services, and policies.
+
+### Phase 4 — All Pages & Create Page
+
+Implement page listing, creation, editing, publication, scheduling, and archive features.
+
+### Phase 5 — Import & Templates
+
+Implement secure import, validation, template management, and reuse.
+
+### Phase 6 — Page Builder
+
+Build the visual editor, drag-and-drop components, responsive preview, autosave, and version history.
+
+### Phase 7 — Analytics
+
+Implement real event tracking, conversion funnel, campaign attribution, reports, and A/B Testing.
+
+### Phase 8 — Website Integration
+
+Connect published Landing Pages to the existing public Website, Products, Cart, Checkout, SEO, and Tracking services.
+
+### Phase 9 — Security & Permissions
+
+Implement access control, file security, validation, and audit logs.
+
+### Phase 10 — Testing & Deployment
+
+Test all six pages, public URLs, integrations, responsive layouts, and error handling.
+
+---
+
+# FINAL INSTRUCTIONS
+
+Build the complete ALVINA Landing Pages Management Module according to the exact six-submenu structure.
+
+Do not:
+
+- Change the six specified submenu names.
+- Add unnecessary sidebar items.
+- Create duplicate ERP modules.
+- Create duplicate Product, Customer, Order, Coupon, or Media systems.
+- Replace the existing Laravel architecture.
+- Remove existing working functionality.
+- Use fake analytics data in production.
+- Leave placeholder pages or non-functional buttons.
+- Publish imported content without security validation.
+- Expose private credentials.
+- Break existing public Website URLs.
+
+First inspect the complete existing project, then prepare a detailed implementation plan. Implement the module phase by phase and test every feature.
+
+**FINAL GOAL:** Deliver a complete, secure, production-ready Landing Pages Management System inside the existing ALVINA Laravel ERP, with six fully functional pages, a visual drag-and-drop builder, reusable templates, secure import, real conversion analytics, A/B Testing, and seamless integration with the existing ALVINA Website and ERP modules.

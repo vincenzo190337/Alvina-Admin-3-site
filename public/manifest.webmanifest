@@ -1,0 +1,27 @@
+{
+  "name": "ALVINA — Women's Dress & Skincare",
+  "short_name": "ALVINA",
+  "description": "ALVINA women's fashion, handcrafted dresses, and curated botanical skincare store.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#171717",
+  "icons": [
+    {
+      "src": "/assets/aistudio/pwa-192x192_5120499a.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/aistudio/pwa-512x512_47c7f606.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/aistudio/pwa-maskable-512x512_dbad29e7.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

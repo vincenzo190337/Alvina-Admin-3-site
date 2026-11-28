@@ -1,0 +1,1267 @@
+# MASTER PROMPT — ALVINA Laravel E-commerce Admin Dashboard
+
+## ROLE
+
+Act as a Senior Laravel Full-Stack Engineer, E-commerce ERP Architect, Database Engineer, UI/UX Designer, and QA Engineer.
+
+Your task is to inspect, upgrade, and complete the existing **ALVINA Admin Dashboard** according to the requirements below.
+
+The system will run on Laravel.
+
+## 1. IMPORTANT DEVELOPMENT RULES
+
+1. First inspect the complete existing Laravel project, including its database, routes, controllers, models, middleware, views, APIs, permissions, and frontend components.
+2. Preserve existing working features and business logic.
+3. Do not unnecessarily rebuild existing modules.
+4. Do not delete existing data or database records.
+5. Do not create duplicate menus, pages, database tables, or functions.
+6. Every menu, submenu, button, form, filter, popup, search field, and action must work properly.
+7. All connected modules must use the correct shared data and database relationships.
+8. A change in one module must update the relevant connected modules automatically.
+9. Implement proper role-based permissions.
+10. Do not introduce any additional features beyond the requirements in this prompt. If you identify a useful feature that is not listed, present it separately for approval; do not implement it without approval.
+11. Do not use dummy data, fake buttons, or non-functional interface elements in the production system.
+12. Make all pages responsive and maintain a consistent professional dashboard design.
+13. Before implementation, provide a short project audit and explain which existing components will be modified or reused.
+
+# 2. BRANDING, HEADER AND NAVIGATION
+
+### Dashboard branding
+
+- The dashboard name must be **ALVINA** only.
+- Display the ALVINA logo in the top header.
+- Clicking Website must open the public ALVINA website directly.
+- The first sidebar menu must be Dashboard, not Overview.
+- Dashboard and Live Activity must be available in navigation.
+- Do not display a separate role-selection option in the header.
+- The logged-in staff member's name, account, and assigned role should be displayed correctly.
+
+### Header functions
+
+Include:
+
+- Website shortcut.
+- WhatsApp shortcut.
+- Theme switcher.
+- Notification bell.
+- Notification sound control.
+- Sidebar toggle.
+
+### Theme
+
+Provide exactly two themes:
+
+1. White Theme.
+2. Dark Theme.
+
+Do not include Cream or System themes.
+
+The theme must apply consistently across all dashboard pages, cards, tables, forms, popups, and menus. Remember the user's selected theme.
+
+### Notification popup
+
+When clicking the notification bell:
+
+- Open a notification popup beside the bell.
+- Do not navigate directly to the Notification Center.
+- Display the latest notifications inside the popup.
+- Include a small See All option.
+- Clicking See All opens the complete Notification Center.
+
+Notifications should cover relevant activity from the website and dashboard, including orders, customer activity, products, stock, payments, and system events.
+
+### Notification sound
+
+Provide a separate sound control in the header.
+
+- Mute/unmute.
+- Adjust volume.
+- Save the selected preference.
+
+Do not confuse notification sound controls with visual notifications.
+
+### Sidebar
+
+- Make sidebar elements compact.
+- When collapsed, menu items must not become excessively large.
+- The topbar sidebar toggle should open the sidebar.
+- Once the sidebar is open, hide that toggle icon as requested.
+- Maintain consistent menu sizes and spacing.
+
+### Page tabs and popups
+
+- Pages opened in the dashboard must have appropriate close controls.
+- Clicking another sidebar menu item should close the currently opened page tab/popup and navigate to the selected page.
+- Popups should have a light blurred background.
+- Product history and other requested popup views must not unnecessarily open full pages.
+
+# 3. WEBSITE MANAGEMENT
+
+### Website overview
+
+Every option displayed inside the website overview must work properly.
+
+### Promotional banners and posters
+
+Provide the ability to create and manage:
+
+- Header promotional offers.
+- Discount posters.
+- Promotional banners.
+- Offers displayed on different website pages.
+
+Allow images to be selected from the Media Gallery.
+
+### Website media
+
+- Allow uploading and selecting images directly from the gallery.
+- Display media thumbnails in smaller sizes.
+- Avoid excessively large image previews.
+- Maintain image quality.
+
+### Website customer orders
+
+The Website Orders section must show website-originated orders only.
+
+Provide these order-related statuses:
+
+- Processing
+- Incomplete
+- Hold But Not Response
+- No Response
+
+Payment statuses:
+
+- On Hold
+- Approved
+- Cancelled
+
+Call statuses:
+
+- All
+- Not Called
+- Tried 1x
+- Tried 2x
+- Tried 3x
+- Talked
+
+Use the requested status filters.
+
+Do not display unnecessary order-source fields in the Website Orders listing.
+
+# 4. ORDER MANAGEMENT
+
+## 4.1 Order statuses
+
+The main order management system must support these statuses:
+
+1. Pending
+2. RTS — Ready To Ship
+3. CPT
+4. Delivery To Pending
+5. Return
+6. Return RCL
+7. Delivery Cancel
+8. Preorder
+9. Lost
+10. Lost Courier Booking
+11. Delivery Fail
+12. On Hold
+13. Exchange Request
+14. Exchange
+
+For orders assigned to personal delivery staff, provide the additional:
+
+- Out For Delivery
+
+### Sequential status changes
+
+Order statuses must follow the proper workflow.
+
+Example:
+
+Pending → RTS → CPT → the next permitted delivery stage.
+
+An ordinary staff member must not be able to move an order directly from Pending to Delivered or to another unrelated stage.
+
+For each current status:
+
+- Show the next permitted status.
+- Do not expose unrelated future statuses to ordinary staff.
+- Maintain a proper status-transition sequence.
+- Record status changes in order history.
+
+Super Admin must have access to every status and the ability to override the normal transition rules.
+
+If Super Admin grants a specific permission to another staff member, that staff member can perform the permitted action.
+
+### Delivered order protection
+
+Once an order is marked Delivered:
+
+- Ordinary staff cannot change its status.
+- Ordinary staff cannot delete the order.
+- Only Super Admin can perform these restricted actions.
+
+### Bulk order actions
+
+When an order checkbox is selected:
+
+- Show the related action options in a popup.
+- Do not display an unnecessary permanent action section at the top of the page.
+
+## 4.2 Order sources
+
+Provide these sources for order creation:
+
+- Facebook
+- Website
+- Instagram
+- WhatsApp
+- Phone
+
+Allow administrators to create additional custom order sources.
+
+Display sources as selectable filter-style options.
+
+## 4.3 Order menu structure
+
+Remove the separate Website Order menu.
+
+Provide:
+
+- Manual Order
+- Showroom Order
+
+Keep website orders accessible through their appropriate website-order view.
+
+Manual and showroom orders must remain properly separated while sharing the central order database and order history.
+
+## 4.4 New Order
+
+### Order type
+
+Provide:
+
+- Regular
+- Preorder
+
+If Preorder is selected, automatically classify the order under Preorder.
+
+### Showroom preorder
+
+Provide two separate date fields:
+
+1. Preorder booking date.
+2. Expected product completion or delivery date.
+
+Allow preorder creation even when product stock is zero or the product is out of stock.
+
+After the product is purchased or replenished, allow the preorder to move into the appropriate Pending workflow.
+
+### Order creation buttons
+
+Remove the Showroom POS option from the New Order screen.
+
+Provide an Approve option instead.
+
+When an order is approved and billed through this option, it must automatically enter Pending status.
+
+### Pricing and payment
+
+Rename All Discount to Discount.
+
+Provide the relevant payment options:
+
+- Delivery
+- Advance
+- bKash
+- Nagad
+
+When bKash or Nagad is selected, open a popup/input section to collect the relevant transaction information, including:
+
+- bKash/Nagad account or ID.
+- Customer's last four digits.
+- Customer's phone number.
+
+Keep the payment information connected to the order.
+
+### Product selection
+
+- Keep the existing product search functionality.
+- Make product cards smaller and more compact.
+- Allow quantity changes.
+- Allow the order's individual product price to be increased or decreased.
+- This individual price adjustment must affect only the current order.
+- It must never modify the original product price in the product database.
+
+# 5. EXCHANGE MANAGEMENT
+
+### Creating an exchange
+
+Provide product search when creating a new exchange.
+
+Allow customers to exchange for:
+
+- One replacement product.
+- Multiple replacement products.
+
+The total replacement product value must be greater than the original product value.
+
+Prevent invalid exchanges that do not meet this condition.
+
+### Customer selection
+
+- Allow searching customers by name.
+- Allow selecting an existing customer.
+- When a customer is selected, automatically display their previously purchased products.
+- Automatically fill the original product information.
+
+### Replacement products
+
+- Provide product search.
+- Allow multiple replacement products.
+- Display relevant product information and prices.
+
+### Exchange courier
+
+Show personal delivery staff names in the courier selection list along with available courier services.
+
+Keep the existing Delivery Fee Payer functionality.
+
+### Exchange staff records
+
+Remove the separate Staff Assignment option from exchange saving.
+
+Automatically record the staff member who:
+
+- Accepts the exchange.
+- Accepts the received product.
+- Completes the exchange.
+
+Display these staff details in the relevant customer order box and exchange history.
+
+# 6. ORDER ID AND IDENTIFICATION SETTINGS
+
+Allow the administrator to configure order/product identification series.
+
+Support:
+
+- Website Order ID.
+- Manual Order ID.
+- Product ID.
+- Inbox ID.
+
+The administrator must be able to:
+
+- Change the ID naming format.
+- Configure prefixes or labels.
+- Configure the numbering sequence.
+- Maintain separate sequences where required.
+
+Automatically generate sequential IDs based on the previous valid record in the relevant series.
+
+# 7. PREORDER MANAGEMENT
+
+The Preorder section must show preorder records from:
+
+- Website.
+- Manual orders.
+- Showroom orders.
+
+Allow users with the appropriate permission to create new preorders directly from this section.
+
+### Preorder form
+
+Include the necessary fields:
+
+- Fabric.
+- Category.
+- Product name.
+- Design.
+- Other required product/order details.
+- Total price.
+- Advance amount.
+- Due amount.
+- Date.
+
+The price calculation must be:
+
+Total Price − Advance = Due.
+
+Keep the preorder form simpler than the full New Order form.
+
+# 8. ORDER HISTORY AND DELETED ORDERS
+
+### Order History
+
+Display all relevant order history.
+
+Include order activity, status history, changes, and related records.
+
+### Deleted Orders
+
+Provide a Deleted Orders section.
+
+- Deleted orders from all relevant order types should appear here.
+- Do not permanently delete orders immediately.
+- Support a 30-day or 90-day retention period.
+- Provide a filter for selecting the retention period.
+- Authorized staff can recover deleted orders.
+- Permanently delete only after the configured retention period, subject to the applicable permission and retention rules.
+
+All recovery and deletion actions must be recorded.
+
+# 9. PRODUCT MANAGEMENT
+
+## 9.1 All Products
+
+The All Products menu must display all products, including products that are not currently published on the website.
+
+Provide product statuses and filters:
+
+- All
+- Active
+- Inactive
+- Out Of Stock
+
+Make these status labels visually easy to identify.
+
+Do not display unnecessary brackets around the product-count figures.
+
+### Product attributes
+
+Show:
+
+- Product image.
+- Product name.
+- Product code.
+- Type.
+- Design.
+- Stock.
+- Buying price.
+- Regular price.
+- Selling price.
+- Active status.
+
+### Active status
+
+Use a toggle switch.
+
+Do not use a conventional text-only status button.
+
+### Product details popup
+
+Remove the separate eye icon.
+
+Clicking the product name should open a compact popup displaying full product details.
+
+Do not open a full-page product view unnecessarily.
+
+### Product history
+
+Clicking Product History must open a popup, not a separate full page.
+
+Use a light blurred background behind the popup.
+
+## 9.2 Add Product
+
+Include:
+
+- Website Regular Price.
+- Website Discount Price.
+- Buying Price.
+- Product Status.
+- Product Code.
+
+Only Regular Price and Offer/Discount Price should be visible on the public website.
+
+Buying Price must remain private inside the admin system.
+
+### Product code
+
+Rename SKU Code to Product Code.
+
+Display an Auto Generate control beside the Product Code field.
+
+Automatically generate sequential product codes based on the previous product code.
+
+### Product status
+
+Use a toggle switch for Active/Inactive.
+
+## 9.3 Product bulk actions
+
+Place a checkbox beside each product serial number.
+
+When one or more products are selected, provide the requested actions:
+
+- Print Barcode.
+- Bulk Update.
+- Assign Image to Variation Group.
+
+Make sure the actions work for the selected products.
+
+### Product serial numbers
+
+- Do not display a hashtag before the serial number.
+- Show the number only.
+
+### Product pagination
+
+Provide:
+
+- 15
+- 30
+- 50
+- 100
+- 150
+
+Allow up to 150 products on one page.
+
+Maintain serial ordering.
+
+## 9.4 Size Guide
+
+Inside Product Inventory/Size Guide:
+
+- Allow adding and managing size information.
+- Provide an option to control whether a particular size guide is displayed on the website.
+- Keep website visibility separate from internal inventory information.
+
+# 10. INVENTORY AND STOCK MANAGEMENT
+
+Rename the Inventory header/menu label to Products where requested.
+
+### Low Stock and Stock Ledger
+
+Show product images alongside product names and stock information.
+
+Use the same compact product presentation style as All Products.
+
+### Stock Transfer
+
+Keep the existing Stock Transfer functionality.
+
+Add the requested transfer direction options, including:
+
+- Office to Showroom.
+- Showroom to Office.
+
+Support the applicable existing stock locations.
+
+Allow:
+
+- Searching for products.
+- Selecting multiple products.
+- Entering transfer quantities.
+- Processing multiple product transfers together.
+
+Maintain accurate source and destination stock balances.
+
+### Stock Adjustment
+
+- Provide product search.
+- Allow selecting multiple products.
+- Allow batch stock adjustment.
+- Display small product images.
+- Keep adjustment history.
+
+# 11. COURIER AND DELIVERY MANAGEMENT
+
+All courier services and related sections should display recognizable icons.
+
+This includes:
+
+- Courier dashboard.
+- Courier selection.
+- Delivery options.
+- Courier-related submenu items.
+
+### Add Courier
+
+Provide a flexible Add Courier system.
+
+The administrator should be able to add and configure different courier services.
+
+Support the necessary courier integration settings, credentials, and operational information.
+
+Do not hardcode the entire system to one courier provider.
+
+Personal delivery staff must also be available when assigning an order to a delivery person.
+
+# 12. CUSTOMER AND CRM MANAGEMENT
+
+## 12.1 Customers
+
+Keep the existing customer management functionality.
+
+Add customer import functionality.
+
+Before importing:
+
+- Show existing customer information.
+- Preview incoming customer information.
+- Identify matching records.
+- Preserve existing customer history and details.
+- Avoid accidental duplicate customer records.
+
+Import and export must work properly.
+
+## 12.2 Website registered customers
+
+Display customers who:
+
+- Create website accounts.
+- Log in to the website.
+- Place website orders.
+
+Clicking a customer must open their complete profile.
+
+Display:
+
+- Customer details.
+- Number of orders.
+- Purchase history.
+- Order IDs.
+- Purchased products.
+- Customer activity.
+
+## 12.3 Guest customers and abandoned carts
+
+Track website visitors who add products to their carts without completing an order.
+
+Display available information, including:
+
+- IP address where lawfully collected.
+- Available customer name.
+- Contact details when provided.
+- Browser/device information where available.
+- Cart products.
+- Cart activity.
+- Time and date of activity.
+- Related orders when available.
+
+When the visitor is logged in, connect the cart to their customer profile.
+
+Do not fabricate customer identity or unavailable personal data.
+
+Use appropriate consent, security, and applicable privacy requirements when collecting or displaying visitor information.
+
+## 12.4 Customer 360
+
+Do not create a separate Customer 360 menu.
+
+Make the Customer 360 functionality available inside the customer profile.
+
+The profile should show the customer's relevant information in one place, including:
+
+- Customer details.
+- Website activity.
+- Manual orders.
+- Showroom orders.
+- Purchase history.
+- Customer notes.
+- Relevant customer-related records.
+
+Explain the purpose of Customer 360 separately during implementation.
+
+## 12.5 CRM submenu
+
+Provide the requested management sections:
+
+- Customers
+- Flash Sale
+- Gift Card
+- Loyalty
+- Affiliates
+- Campaign
+- Customer Group
+- Statement
+- Customer Notes
+- Purchase History
+
+### Create, edit and management functions
+
+Flash Sale:
+- Create.
+- Edit.
+- Customize.
+
+Gift Card:
+- Add.
+- Edit.
+- Manage.
+
+Loyalty:
+- Add.
+- Edit.
+- Manage loyalty records.
+
+Affiliates:
+- Add.
+- Edit.
+- Manage.
+
+Campaign:
+- Add.
+- Edit.
+- Manage.
+
+Customer Group:
+- Add.
+- Edit.
+- Manage customer groups.
+
+All relevant functions must actually save and display their records.
+
+### Customer Notes
+
+Allow staff to create notes linked to individual customers.
+
+Include:
+
+- Customer name.
+- Phone number.
+- Customer details.
+- Date.
+- Date to follow up or send.
+- Invoice ID.
+- Tags.
+- Note.
+
+Make customer notes searchable and accessible from the customer profile.
+
+### Purchase History
+
+Show what products customers have purchased.
+
+Allow the administrator to identify frequently purchased products and review each customer's purchasing history.
+
+### Discount and Reference
+
+Provide the requested Discount and Reference management functions.
+
+Allow adding, editing, and deleting the relevant records.
+
+Allow discount information and related dates/references to be customized.
+
+### Support
+
+The separate Support section is not required for the dashboard.
+
+Explain its purpose separately rather than adding unnecessary functionality.
+
+# 13. LANDING PAGE MANAGEMENT
+
+### Landing page list
+
+Display all created landing pages.
+
+### Templates
+
+Provide 20 genuinely different landing page templates.
+
+Do not make the 20 templates identical with only different names or minor changes.
+
+Each template should have its own visual layout and design.
+
+### Page customization
+
+When a user selects a template:
+
+- Create the page using that template's design.
+- Preserve the original layout and style.
+- Allow color changes.
+- Allow design customization.
+- Allow content customization.
+
+### Import functionality
+
+The landing page Import feature must work properly.
+
+Support the required page/template import process, including JSON-based page data where applicable.
+
+Ensure that the Page Builder correctly reads imported data and preserves the intended:
+
+- Layout.
+- Colors.
+- Images.
+- Sections.
+- Text.
+- Design settings.
+
+Do not create broken or incomplete imported pages.
+
+### Newsletter and reports
+
+Ensure the relevant website newsletter, reporting, and related features work properly.
+
+# 14. PAYMENT MANAGEMENT
+
+The Payment Dashboard must display accurate payment information.
+
+### Bank and mobile banking
+
+Show payment providers with their appropriate icons.
+
+Include:
+
+- bKash.
+- Nagad.
+- Rocket.
+- Upay.
+- Other configured payment providers.
+
+Allow:
+
+- Adding bank accounts.
+- Editing bank accounts.
+- Deleting bank accounts.
+- Adding mobile banking accounts.
+- Editing mobile banking accounts.
+- Deleting mobile banking accounts.
+
+All transactions and account balances must remain connected to their correct records.
+
+# 15. SHOWROOM SALES AND COUNTER BILLING
+
+## 15.1 New Sale
+
+Make product images smaller and compact.
+
+Product cards should show:
+
+- Product image.
+- Product name.
+- Product-related information only.
+
+Do not display sizes underneath product images.
+
+Clicking a product should allow the cashier to:
+
+- Select a size.
+- Add the product to the counter cart.
+
+### Cart
+
+When a product is added to the counter cart:
+
+- Show its image.
+- Show its name.
+- Show the selected size.
+- Show quantity.
+- Show price.
+
+Do not display only the product name.
+
+### Product scanning and billing
+
+Keep the existing Add SKU option.
+
+Keep camera scanning functionality.
+
+Provide the additional requested POS-style billing option for counter sales.
+
+Remove unnecessary POS and POS Sale submenu entries.
+
+## 15.2 New Sale and Exchange
+
+Inside Showroom Sales → New Sale, provide two options:
+
+1. New
+2. Exchange
+
+### Showroom exchange
+
+Provide:
+
+- Customer name.
+- Customer mobile number.
+- Customer search.
+- Previous purchase list.
+- Select purchased product.
+- Automatic original-product information.
+- Replacement product search.
+
+When a customer is selected using their mobile number, display their previous purchases.
+
+Clicking the relevant purchase must automatically fill the original product information.
+
+Allow selection of the replacement product.
+
+Apply the exchange pricing rule specified in Exchange Management.
+
+## 15.3 Showroom Customers
+
+Create a Showroom Customers submenu.
+
+Display showroom customers and their related orders and purchases.
+
+When clicking a customer profile, show:
+
+- Customer details.
+- Order IDs.
+- Purchase IDs.
+- Purchased products.
+- Purchase dates.
+- Order history.
+- Related transaction information.
+
+Make customer records accessible through their profile.
+
+# 16. CASHIER AND SHOWROOM CASH MANAGEMENT
+
+The showroom cash management system must be based on the person actually handling the counter.
+
+Support different staff types:
+
+- Cashier.
+- Manager.
+- Others.
+
+A manager or another authorized staff member must be able to perform cashier duties when the regular cashier is absent.
+
+### Cashier Session
+
+Record:
+
+- Staff name.
+- Staff type.
+- Session ID.
+- Opening cash.
+- Closing cash.
+- Opening date and time.
+- Closing date and time.
+- Shift.
+
+### Shift options
+
+Do not restrict shifts to Morning and Evening.
+
+Allow the requested multiple shift options.
+
+### Daily cash handling
+
+Show:
+
+- Opening cash.
+- Total sales.
+- Cash received.
+- Deposit amount.
+- Closing cash.
+- Relevant cash adjustments.
+- Session statement.
+
+Display who handled the counter on each day.
+
+Show exact date and time for session opening and closing.
+
+Maintain session history for every cashier, manager, or other assigned staff member.
+
+# 17. STAFF ATTENDANCE
+
+### Attendance
+
+Provide:
+
+- Check In.
+- Check Out.
+
+When a staff member starts duty, record their check-in time.
+
+When the staff member leaves duty, record the check-out time.
+
+Display both times together in the same day's attendance record.
+
+Show:
+
+- Staff name.
+- Date.
+- Check-in time.
+- Check-out time.
+- Total duty duration.
+
+Do not unnecessarily separate information for the same attendance day.
+
+# 18. LEAVE MANAGEMENT AND APPROVAL
+
+Provide the following information:
+
+- Staff name.
+- Staff position.
+- Leave type.
+- Leave start date.
+- Leave end date.
+- Rejoining date.
+- Detailed reason/note.
+
+The reason field must be a proper text box where staff can explain the reason.
+
+Provide the necessary approval and leave management actions.
+
+Maintain leave history and approval records.
+
+# 19. PRODUCT AND CUSTOMER IMPORT/EXPORT
+
+Allow importing and exporting:
+
+- Products.
+- Customers.
+
+Import operations must work correctly.
+
+Before importing, preview the existing and incoming data.
+
+Preserve available records and relevant relationships.
+
+After successful import, update the appropriate product/customer lists automatically.
+
+# 20. API AND INTEGRATIONS
+
+Create a functional API and Integration management system suitable for the Laravel application.
+
+Before implementation, research established e-commerce and order-management dashboards in Bangladesh, including eCom Drive and other relevant platforms.
+
+Study their relevant integration and API management practices.
+
+Research only the requirements listed in this prompt. Do not add unrelated modules.
+
+### API management
+
+Provide the necessary functionality for:
+
+- API credentials.
+- API token generation.
+- API connection configuration.
+- Incoming order integration.
+- External dashboard connections.
+- Relevant data exchange.
+- Webhook configuration where required.
+- API request logs.
+- Integration activity logs.
+- Error logs.
+
+Allow another authorized system to connect with ALVINA and send orders or perform supported operations.
+
+### Security
+
+- Protect API credentials.
+- Use proper authentication.
+- Apply role-based permissions.
+- Validate requests.
+- Record important API activities.
+- Prevent unauthorized access.
+
+Ensure the system works correctly with Laravel's existing architecture.
+
+# 21. MULTIPLE STORE MANAGEMENT
+
+Allow multiple business stores to be created and managed inside the ALVINA dashboard.
+
+Example:
+
+- Clothing Store.
+- Skin Care Store.
+
+These stores must have proper separation.
+
+### Store switching
+
+Allow the user to switch between stores from the dashboard.
+
+Example:
+
+Currently working in Clothing → Switch to Skin Care.
+
+After switching:
+
+- Show the selected store's products.
+- Show its categories.
+- Show its relevant orders.
+- Show its store-specific data.
+- Show its relevant settings.
+
+Do not mix records between stores.
+
+### Store customization
+
+Allow store-specific dashboard colors and related appearance settings to be edited.
+
+A store's appearance settings must not unintentionally change another store's appearance.
+
+Maintain a proper store-level data relationship throughout the system.
+
+# 22. SETTINGS
+
+Every settings page must perform its own actual function.
+
+Do not copy the same settings form and functionality into every submenu.
+
+Each section must display its relevant settings.
+
+### Invoice and Print Settings
+
+Provide multiple supported print formats, including:
+
+- A4.
+- 80 mm.
+- Thermal Printer.
+- Sticker.
+- Sticker Only.
+
+Allow additional required print-size configurations.
+
+Allow the relevant invoice and print layouts to be configured.
+
+The settings must actually affect printing.
+
+### Sidebar settings
+
+The existing sidebar settings must work properly.
+
+Every clickable option must perform its advertised function.
+
+# 23. INTERFACE LANGUAGE
+
+Provide two language choices:
+
+- English.
+- Bangla.
+
+The dashboard must use one selected language at a time.
+
+Do not mix English and Bangla within the same interface.
+
+Provide correct translations for menu labels, buttons, forms, notifications, status labels, and messages.
+
+Preserve the same functionality when switching languages.
+
+# 24. DATABASE AND MODULE CONNECTIONS
+
+This is a critical requirement.
+
+All modules must remain correctly connected.
+
+Examples:
+
+- Website orders must appear in the correct order management views.
+- Customer accounts must connect to customer profiles.
+- Customer purchases must appear in purchase history.
+- Product stock changes must reflect in inventory.
+- Showroom sales must update stock.
+- Exchanges must update the appropriate product and customer records.
+- Payments must connect to their related orders.
+- Preorders must update through the appropriate stock and order workflow.
+- Deleted orders must remain recoverable during the retention period.
+- Staff actions must appear in relevant histories.
+- API-created orders must enter the correct order management system.
+- Store-specific records must remain isolated.
+
+Do not create separate disconnected copies of the same information.
+
+Use appropriate Laravel relationships, database transactions, validation, and permissions.
+
+# 25. SUPER ADMIN AND STAFF PERMISSIONS
+
+Super Admin must have complete control over the dashboard.
+
+Other staff members must only access the features and actions assigned to their roles.
+
+Examples:
+
+- Order status update permission.
+- Delivered order restrictions.
+- Order deletion permission.
+- Order recovery permission.
+- Product management permission.
+- Stock adjustment permission.
+- Customer management permission.
+- Exchange management permission.
+- Payment management permission.
+- Staff management permission.
+- Settings access.
+
+Do not rely on hiding buttons alone.
+
+Enforce permissions on the backend as well as in the interface.
+
+# 26. FINAL TESTING AND ACCEPTANCE REQUIREMENTS
+
+Before considering the project complete, test the actual functionality of every requested module.
+
+### Functional testing
+
+Test:
+
+- Every menu and submenu.
+- Every page.
+- Every popup.
+- Every search field.
+- Every filter.
+- Every form.
+- Every save and edit action.
+- Every delete and recovery action.
+- Every status transition.
+- Every payment option.
+- Every import/export operation.
+- Every API connection.
+- Every role-based restriction.
+- Every store-switching operation.
+
+### Order workflow testing
+
+Test an order moving through its permitted stages.
+
+Verify that ordinary staff cannot skip stages or change Delivered orders.
+
+Verify that Super Admin can perform authorized overrides.
+
+### Product and inventory testing
+
+Verify that:
+
+- Product prices are saved correctly.
+- Order-specific price changes do not modify original product prices.
+- Stock updates are correct.
+- Transfers work in both directions.
+- Stock adjustments update the correct products.
+- Showroom sales update inventory.
+
+### Customer testing
+
+Verify that:
+
+- Website customers appear correctly.
+- Customer purchase history works.
+- Logged-in customer carts are linked correctly.
+- Guest cart information is shown only to the extent actually available.
+- Customer notes are saved correctly.
+- Imported customer records preserve relevant information.
+
+### UI testing
+
+Verify that:
+
+- Images are not excessively large.
+- Product cards are compact.
+- Popups have the requested blurred background.
+- Tables remain readable.
+- The sidebar works correctly.
+- White and Dark themes work across all pages.
+- Language switching does not mix languages.
+- All requested buttons and controls function correctly.
+
+### Final delivery
+
+After implementation, provide:
+
+1. A summary of completed modules.
+2. A list of modified database tables and relationships.
+3. A list of completed API integrations.
+4. A list of role and permission changes.
+5. A list of any requirements that could not be completed.
+6. Results of functional testing.
+7. Any remaining errors or limitations.
+
+**FINAL INSTRUCTION:** Build the ALVINA dashboard according to these requirements only. Preserve existing working functionality, maintain correct connections between all modules, and do not silently omit or replace any requested feature.

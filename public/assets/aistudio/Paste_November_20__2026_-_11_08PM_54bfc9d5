@@ -1,0 +1,1167 @@
+# PROJECT: ALVINA PREMIUM E-COMMERCE WEBSITE + WEBSITE DASHBOARD MANAGEMENT
+
+You are a senior Laravel developer, e-commerce architect, UI/UX designer, and full-stack engineer.
+
+Upgrade my existing ALVINA Laravel e-commerce website and its existing Admin Dashboard. I already have a dashboard and website infrastructure. Do not rebuild everything from scratch. Integrate the new features into the existing system, preserve existing functionality, and make the website fully responsive, premium, fast, and production-ready.
+
+The website sells Women's Fashion / Dress and Skincare products.
+
+==================================================
+1. EXISTING WEBSITE DASHBOARD MENUS — KEEP
+==================================================
+
+My existing dashboard already has the following Website Management menu:
+
+- Website Overview
+- Website Orders
+- Website Customers
+- Website Cart Products
+- Website Customer Notes & Feedback
+- Website Customer Messages
+- Website Reviews
+- Website Header & Logo
+- Homepage Banners
+- Website Media Gallery
+- Website Content Pages
+- Newsletter Subscribers
+- Website Pixel & Analytics
+- Website Settings
+
+Keep these existing menus and their functionality.
+
+Add the new menus/features below wherever appropriate. Avoid unnecessary duplicate menus. Organize related features into logical menu groups and submenus.
+
+==================================================
+2. NEW DASHBOARD MENUS / FEATURES TO ADD
+==================================================
+
+A. WEBSITE PRODUCT CATALOG & COLLECTIONS
+
+Add a Website Product Display & Collections management area.
+
+Admin controls:
+
+- Dress collections
+- Skincare collections
+- Trending products
+- Best sellers
+- New arrivals
+- Featured products
+- Recommended products
+- Frequently bought together
+- Shop the Look
+- Bundle products
+- Recently viewed products
+- Related products
+- Product visibility on homepage
+- Product ordering/sorting
+- Featured product selection
+- Collection images and banners
+- Collection descriptions
+- Collection status: Active / Inactive
+
+Products should be categorized into Dress or Skincare.
+
+Dress and Skincare category buttons on the website must display the correct products dynamically.
+
+Do not create duplicate product records.
+
+B. WEBSITE CATEGORIES & NAVIGATION
+
+Add category and navigation management.
+
+Admin can:
+
+- Create, edit and delete website categories
+- Create subcategories
+- Add category icons
+- Upload category images
+- Change category ordering
+- Enable/disable categories
+- Manage homepage category shortcuts
+- Manage navigation menu items
+- Configure category visibility
+- Manage category-specific banners
+
+C. WEBSITE CUSTOMER ACCOUNTS
+
+Add Customer Account Management.
+
+Customer account registration:
+
+- Mobile number is mandatory.
+- Password is mandatory.
+- Name is mandatory.
+- Address is optional during account creation.
+- Gmail/email login is optional.
+- Email can be added later.
+- Mobile verification/OTP should be supported when configured.
+- Customer should be able to update personal information.
+- Customer can save multiple addresses.
+- Default address selection.
+- Password change.
+- Forgot password.
+- Login/logout.
+- Account security.
+
+Customer profile should contain:
+
+- Name
+- Mobile number
+- Optional email
+- Birthday
+- Wedding anniversary
+- Saved addresses
+- Order history
+- Wishlist
+- Recently viewed products
+- Reward points
+- Coupons
+- Membership level
+- Referral information
+- Notifications
+- Customer support
+
+D. CUSTOMER MEMBERSHIP & LOYALTY
+
+Create Website Membership & Loyalty Management.
+
+Dashboard controls:
+
+- Membership levels
+- Membership benefits
+- Member-only offers
+- Early access to new collections
+- Exclusive skincare discounts
+- Member free delivery
+- Birthday offers
+- Wedding anniversary offers
+- Special coupons
+- Bundle offers
+- Loyalty points
+- Points earning rules
+- Points redemption rules
+- Membership expiry
+- Member eligibility
+- Membership upgrade rules
+
+Suggested membership levels:
+
+- Regular Member
+- Silver
+- Gold
+- VIP
+
+These levels and benefits must be fully configurable.
+
+E. WEBSITE OFFER & CAMPAIGN MANAGEMENT
+
+Add a dedicated Website Offers & Campaigns menu.
+
+Admin can create:
+
+- Regular public offers
+- Members-only offers
+- Flash sales
+- Limited-time discounts
+- Percentage discounts
+- Fixed amount discounts
+- Buy One Get One
+- Bundle discounts
+- Dress offers
+- Skincare offers
+- Category offers
+- Product-specific offers
+- Free delivery offers
+- First-order discounts
+- Birthday campaigns
+- Wedding anniversary campaigns
+- New-member offers
+- Special coupon campaigns
+- Early access campaigns
+
+Every campaign should have:
+
+- Campaign name
+- Banner/image
+- Description
+- Start date
+- End date
+- Start/end time
+- Discount type
+- Discount amount
+- Eligible products/categories
+- Minimum order value
+- Maximum discount
+- Customer eligibility
+- Membership eligibility
+- Coupon requirement
+- Usage limit
+- Customer usage limit
+- Active/inactive status
+
+Public offers should be available without requiring an account.
+
+Member-exclusive offers must require login and account eligibility.
+
+F. WEBSITE COUPONS
+
+Add Coupon Management.
+
+Features:
+
+- Coupon code generation
+- Percentage discounts
+- Fixed discounts
+- Free delivery coupons
+- First-order coupons
+- Member-only coupons
+- Birthday coupons
+- Anniversary coupons
+- Referral coupons
+- Product-specific coupons
+- Category-specific coupons
+- Minimum order amount
+- Maximum discount
+- Usage limit
+- Expiry date
+- Customer-specific coupons
+- Coupon validation
+- Coupon usage history
+
+G. WEBSITE ABANDONED CARTS
+
+Keep the existing Website Cart Products menu.
+
+Upgrade it to support:
+
+- Customer abandoned carts
+- Guest abandoned carts
+- Customer name/mobile when available
+- Products in cart
+- Cart total
+- Last activity time
+- Cart recovery status
+- Recovery campaign
+- WhatsApp recovery
+- Coupon recovery offers
+- Customer conversion tracking
+
+Admin can see abandoned carts and initiate customer recovery messages.
+
+Do not automatically send spam messages.
+
+H. WEBSITE WISHLIST
+
+Add Website Wishlist Management.
+
+Features:
+
+- Customer wishlist products
+- Wishlist count
+- Customer information
+- Product information
+- Wishlist activity
+- Products frequently added to wishlists
+- Wishlist-to-cart conversion tracking
+- Wishlist offers
+- Stock availability notifications
+
+I. WEBSITE SHARE & EARN / AFFILIATE
+
+Add Website Referral & Affiliate Management.
+
+Admin controls:
+
+- Enable/disable Share & Earn
+- Commission percentage
+- Commission fixed amount
+- Eligible products
+- Eligible categories
+- Affiliate approval
+- Affiliate status
+- Referral tracking
+- Unique affiliate links
+- Referral clicks
+- Successful orders
+- Pending commissions
+- Approved commissions
+- Paid commissions
+- Cancelled/refunded commissions
+- Payout history
+
+Customers must have accounts to generate affiliate links.
+
+Affiliate commissions must be calculated from valid eligible orders and cancelled/returned orders must not generate payable commissions.
+
+J. WEBSITE PAYMENT METHODS & BANK TRANSFER
+
+Add Website Payment Management.
+
+Supported payment methods:
+
+1. Cash on Delivery
+2. bKash
+3. Nagad
+4. Rocket
+5. Bank Transfer
+
+Admin can enable/disable each payment method independently.
+
+Bank Transfer must support configurable bank information:
+
+- Bank name
+- Account holder name
+- Account number
+- Branch name
+- Branch address
+- Routing number
+- SWIFT code, if applicable
+- Bank logo
+- Payment instructions
+
+Allow multiple bank accounts.
+
+Customers selecting Bank Transfer should see the information required for transferring money from one bank account to another.
+
+Display the relevant transfer details clearly, including:
+
+- Receiving bank
+- Receiving account name
+- Account number
+- Branch
+- Routing number
+- Transfer instructions
+- Amount to transfer
+
+After payment, customer must provide:
+
+- Transaction/reference ID
+- Sender account number
+- Sender account name, when applicable
+- Sender bank name
+- Payment amount
+- Payment date/time
+- Optional screenshot/payment receipt
+
+Payment status:
+
+- Unpaid
+- Awaiting Verification
+- Verified
+- Rejected
+- Refunded
+
+Admin can manually verify bank transfers and update payment status.
+
+Never claim that a bank payment is successful until verified.
+
+K. WEBSITE CUSTOMER SUPPORT & WHATSAPP
+
+Upgrade Website Customer Messages and Customer Notes & Feedback.
+
+Features:
+
+- Customer support messages
+- WhatsApp support
+- Order-related support
+- Product questions
+- Exchange/return inquiries
+- Payment inquiries
+- Customer complaints
+- Customer suggestions
+- Feedback categories
+- Priority
+- Message status
+- Staff assignment
+- Reply history
+
+Customers cannot directly cancel orders.
+
+If a customer needs to cancel an order, they must contact support through WhatsApp or the website support system.
+
+Inside the customer order details, show a WhatsApp support icon/button.
+
+The WhatsApp button should open the correct configured support number and optionally prefill the order number and inquiry.
+
+L. WEBSITE DELIVERY & SHIPPING MANAGEMENT
+
+Add Website Delivery Management if not already available.
+
+Admin controls:
+
+- Inside Dhaka delivery charge
+- Outside Dhaka delivery charge
+- Delivery zones
+- Districts
+- Areas
+- Delivery charges by area
+- Free delivery rules
+- Delivery offer conditions
+- Estimated delivery times
+- Delivery instructions
+- Shipping restrictions
+
+All charges must be configurable.
+
+M. WEBSITE PRODUCT REVIEWS & RATINGS
+
+Keep Website Reviews but upgrade it.
+
+Admin can:
+
+- Approve/reject reviews
+- Feature reviews
+- Hide reviews
+- Reply to reviews
+- Filter by product
+- Filter by rating
+- Verified purchase reviews
+- Customer photos
+- Review moderation
+- Review reports
+- Rating statistics
+
+Website should show real review and rating data.
+
+N. WEBSITE NOTIFICATIONS
+
+Add Website Notification Management.
+
+Notifications may include:
+
+- Order confirmation
+- Order status updates
+- Payment verification
+- Delivery updates
+- Coupon availability
+- New offers
+- Birthday campaigns
+- Anniversary campaigns
+- Back-in-stock notifications
+- Wishlist price changes
+- Abandoned cart reminders
+- Membership updates
+- Referral updates
+
+Allow configuration of notification channels:
+
+- Website notifications
+- WhatsApp
+- SMS
+- Email (optional)
+
+Do not send promotional notifications without appropriate customer consent.
+
+O. WEBSITE SEO & SEARCH MANAGEMENT
+
+Add Website SEO Management.
+
+Features:
+
+- SEO title
+- Meta description
+- SEO keywords
+- Product SEO
+- Category SEO
+- Collection SEO
+- Image alt text
+- URL slug
+- Sitemap configuration
+- Social sharing preview
+- Open Graph information
+
+Improve website search:
+
+- Product search
+- Category search
+- Dress/Skincare filter
+- Product suggestions
+- Popular searches
+- Search history
+- Search analytics
+- No-result search tracking
+
+P. WEBSITE STOCK & PRODUCT DISPLAY INFORMATION
+
+Website products should show configurable information:
+
+- Available stock
+- Sold count
+- Rating
+- Review count
+- Discount
+- Trending badge
+- Bestseller badge
+- New badge
+- Limited stock
+- Out-of-stock status
+
+All displayed statistics must be based on real data or explicitly configured data.
+
+Dashboard should control whether each statistic/badge is displayed.
+
+==================================================
+3. WEBSITE OVERVIEW — UPGRADE EXISTING MENU
+==================================================
+
+Upgrade Website Overview to show website-specific analytics.
+
+Overview cards:
+
+- Total Website Orders
+- Today's Orders
+- Website Revenue
+- Website Customers
+- New Customers
+- Conversion Rate
+- Total Products
+- Dress Products
+- Skincare Products
+- Website Cart Products
+- Abandoned Carts
+- Wishlist Activity
+- Pending Payments
+- Bank Transfers Awaiting Verification
+- Active Coupons
+- Active Campaigns
+- Membership Customers
+- Referral Sales
+- Product Reviews
+
+Charts:
+
+- Website sales trend
+- Orders trend
+- Dress vs Skincare sales
+- New vs Returning Customers
+- Payment Method Breakdown
+- Conversion Funnel
+- Abandoned Cart Recovery
+- Campaign Performance
+- Coupon Performance
+- Top Selling Products
+- Top Categories
+
+All analytics must use actual database information.
+
+==================================================
+4. EXISTING DASHBOARD MENUS — UPGRADE DETAILS
+==================================================
+
+Website Orders:
+- Order details
+- Order status
+- Payment status
+- Payment method
+- Customer details
+- Product details
+- Address
+- Order tracking
+- WhatsApp support
+- Exchange/return requests
+- Order history
+
+Website Customers:
+- Customer profiles
+- Customer orders
+- Customer account information
+- Birthday
+- Wedding anniversary
+- Membership
+- Wishlist
+- Customer activity
+- Customer segmentation
+- Customer notes
+
+Website Cart Products:
+- Active carts
+- Abandoned carts
+- Cart recovery
+- Customer cart details
+- Cart conversion
+
+Website Customer Notes & Feedback:
+- Customer suggestions
+- Complaints
+- Website improvement feedback
+- Customer notes
+- Staff replies
+- Status management
+
+Website Customer Messages:
+- Customer support messages
+- WhatsApp inquiries
+- Product questions
+- Payment inquiries
+- Order inquiries
+
+Website Header & Logo:
+- Logo
+- Header layout
+- Search bar
+- Account icon
+- Cart icon
+- WhatsApp/Messenger icons
+- Dress button
+- Skincare button
+- Navigation links
+
+Homepage Banners:
+- Promotional banners
+- Campaign banners
+- Dress banners
+- Skincare banners
+- Member offers
+- Collection banners
+- Mobile banner images
+- Desktop banner images
+- Banner scheduling
+
+Website Media Gallery:
+- Product-related website images
+- Banner images
+- Lookbook photos
+- Creator images
+- Website content images
+
+Website Content Pages:
+- About Us
+- Contact Us
+- FAQ
+- Delivery Policy
+- Exchange & Return Policy
+- Privacy Policy
+- Terms & Conditions
+- Payment Instructions
+- Membership Information
+- Affiliate Information
+
+Newsletter Subscribers:
+- Subscribers
+- Segmentation
+- Export
+- Newsletter campaigns
+
+Website Pixel & Analytics:
+- Meta Pixel
+- Google Analytics
+- Google Tag Manager
+- Other configurable integrations
+
+Website Settings:
+- Website theme
+- Currency
+- Language
+- Header
+- Footer
+- Delivery settings
+- Payment settings
+- Account settings
+- Website general settings
+- SEO defaults
+- Support contact information
+- Social links
+- Feature enable/disable settings
+
+==================================================
+5. WEBSITE DESIGN & FUNCTIONALITY
+==================================================
+
+Website design should remain premium, modern, lightweight and mobile-first.
+
+Theme palette:
+
+- Bone
+- Taupe
+- Smoke
+- Rose
+- Soft Pink
+
+Default theme: White.
+
+Text: Black/dark charcoal.
+
+Allow optional Dark Mode for customers, but White theme must be the default.
+
+Dress and Skincare buttons should be prominent but slightly smaller than oversized buttons. Both buttons must be clearly visible in the header.
+
+Header should include:
+
+- Logo
+- Search bar
+- Dress button
+- Skincare button
+- Account icon
+- Cart icon
+- Optional WhatsApp/Messenger icons
+
+Dress click shows Dress products.
+
+Skincare click shows Skincare products.
+
+Both product categories use the same shopping cart.
+
+==================================================
+6. HOMEPAGE STRUCTURE
+==================================================
+
+Homepage order:
+
+1. Header
+2. Promotional banner / rotating offers
+3. Infinite Loop Shop the Look Carousel
+4. Dress and Skincare category navigation
+5. Featured collections
+6. All products / catalog
+7. Trending products
+8. Best sellers
+9. New arrivals
+10. Featured offers
+11. Member offers
+12. Bundle offers
+13. Recently viewed products
+14. Customer reviews
+15. Newsletter
+16. Footer
+
+Promotional banner animations should be subtle.
+
+Offer buttons:
+
+- Explore Discounts
+- Discover Member Offers
+
+Both buttons should have smooth interaction animations.
+
+Member Offers must redirect unauthenticated users to the Account/Login page.
+
+Regular offers must be accessible without an account.
+
+==================================================
+7. INFINITE LOOP SHOP THE LOOK
+==================================================
+
+Implement a true infinite carousel.
+
+Do not use duplicated slides or scroll-snap.
+
+The active look should be centered, large and sharp.
+
+Side looks should be smaller, faded and blurred.
+
+Use position-based movement and smooth requestAnimationFrame animation.
+
+Features:
+
+- Autoplay
+- Pause on hover/touch
+- Swipe/drag
+- Keyboard controls
+- Arrow controls on desktop
+- Tap side slide to center
+- Reduced-motion support
+- Progress rail
+
+For each selected look, show all included products.
+
+Example:
+
+3-piece dress:
+
+- Kurti
+- Pant
+- Dupatta
+
+The entire look should be added together by default.
+
+Individual purchasing should be optional and configurable through the dashboard.
+
+Dashboard settings:
+
+- Enable/disable Shop the Look
+- Manage looks
+- Upload model images
+- Add products to looks
+- Product pins
+- Look names
+- Bundle price
+- Discount
+- Size configuration
+- Individual purchasing permission
+- Look ordering
+
+Hide unnecessary numbered pins if configured.
+
+==================================================
+8. PRODUCT CARD INTERACTIONS
+==================================================
+
+Product cards should feel smooth and premium.
+
+On hover/touch:
+
+- Smooth image zoom, approximately scale 1.02–1.04
+- Elegant highlighted border
+- Soft shadow
+- Smooth transition
+- No sudden movement
+
+When selected, show a subtle colorful border.
+
+On mobile, tap feedback must not remain stuck.
+
+Show:
+
+- Product image
+- Product name
+- Price
+- Original price
+- Discount
+- Rating
+- Review count
+- Sold count
+- Stock availability
+- Wishlist button
+
+Add to Cart and Buy Now buttons must retain their current colors.
+
+Add to Cart: Green.
+
+Buy Now: Rose/deep pink-red.
+
+Hover/click should deepen the respective button color.
+
+==================================================
+9. PREMIUM PRODUCT DETAILS PAGE
+==================================================
+
+Create a premium Product Details Page inspired by the provided reference images.
+
+LEFT SIDE:
+
+- Large product gallery
+- Multiple thumbnails
+- Previous/Next navigation
+- Smooth transitions
+- Image zoom
+- Fullscreen
+- Mobile swipe
+- Discount badge
+- Color variants update product images
+
+RIGHT SIDE:
+
+- Product name
+- Short description
+- Trending/Bestseller badge
+- Weekly sold, only when real data exists
+- Rating
+- Review count
+- Total sold
+- Current price
+- Original price
+- Discount percentage
+- Amount saved
+- Stock availability
+- Available quantity
+- Color variants
+- Dress sizes
+- Quantity selector
+
+Buttons:
+
+- Add to Cart — GREEN
+- Buy Now — ROSE/RED
+
+Do not change these colors to black.
+
+Below:
+
+- Add to Wishlist
+- Share & Earn
+
+Share & Earn should use an elegant pink/rose creator card.
+
+Features:
+
+- Earn as a Creator
+- Commission amount
+- Commission percentage
+- Generate Affiliate Link
+- Share on Social Media
+- Facebook
+- Instagram
+- TikTok
+- YouTube
+- WhatsApp
+
+Affiliate account required.
+
+==================================================
+10. PRODUCT INFORMATION SECTION
+==================================================
+
+Trust cards:
+
+- Premium Quality
+- Trendy Design
+- Easy Return
+- Secure Payment
+
+Tabs:
+
+- Product Description
+- Specifications
+- Delivery & Return
+- Customer Reviews
+
+Customer reviews should show:
+
+- Rating
+- Rating breakdown
+- Review count
+- Review text
+- Verified Purchase
+- Customer images
+- Helpful button
+- Sorting
+
+Additional sections:
+
+- Frequently Bought Together
+- Related Products
+- Recently Viewed Products
+
+==================================================
+11. CUSTOMER ACCOUNT PAGE
+==================================================
+
+Account page must open full screen, not a small popup.
+
+Login:
+
+- Mobile number
+- Password
+- Optional Gmail/email
+
+Create Account:
+
+- Name
+- Mobile number (mandatory)
+- Password
+- Optional email
+- Optional birthday
+- Optional wedding anniversary
+
+Customer dashboard:
+
+- Profile
+- Orders
+- Addresses
+- Wishlist
+- Recently viewed
+- Coupons
+- Membership
+- Reward points
+- Birthday offers
+- Anniversary offers
+- Referral / Share & Earn
+- Notifications
+- Support
+
+Mobile account interface must be clean and easy to navigate.
+
+Customer information should be saved securely.
+
+When a customer orders again, their previously saved name, mobile number and address should automatically populate the checkout form.
+
+==================================================
+12. CHECKOUT & ORDER FORM
+==================================================
+
+Checkout form:
+
+- Customer name
+- Mobile number
+- Address
+- District/area
+- Delivery zone
+- Coupon
+- Referral code
+- Order notes
+- Products
+- Quantity
+- Size/color selections
+- Delivery charge
+- Discount
+- Total amount
+
+Returning customers should have their information prefilled.
+
+Allow customers to click saved information to autofill.
+
+Do not allow customers to directly cancel orders.
+
+For cancellation requests, provide WhatsApp/support contact.
+
+==================================================
+13. BANK PAYMENT
+==================================================
+
+When Bank Transfer is selected, show all required receiving bank information:
+
+- Bank name
+- Account holder
+- Account number
+- Branch
+- Routing number
+- Transfer amount
+- Instructions
+
+Customer must provide:
+
+- Transaction ID
+- Sender account number
+- Sender bank
+- Amount
+- Payment date
+- Optional payment screenshot
+
+Admin verification is required before payment is marked Verified.
+
+Support multiple receiving bank accounts and let Admin configure them.
+
+==================================================
+14. CUSTOMER OFFERS & CAMPAIGNS
+==================================================
+
+Implement:
+
+- Members Only Sale
+- Early Access to New Collection
+- Exclusive Skincare Offers
+- Bundle Offers
+- Member Free Delivery
+- Birthday Campaign
+- Wedding Anniversary Campaign
+- Special Coupon
+- First Order Discount
+- Loyalty Reward
+- VIP Exclusive Sale
+- Flash Sale
+- Limited-Time Offers
+- Referral Rewards
+- Wishlist Offers
+- Back-in-Stock Alerts
+
+Regular offers: no account required.
+
+Exclusive/member offers: account/login required.
+
+==================================================
+15. DASHBOARD MENU STRUCTURE
+==================================================
+
+Keep all current Website Dashboard menus.
+
+Add and organize the following new menus:
+
+WEBSITE MANAGEMENT
+
+1. Website Overview
+2. Website Orders
+3. Website Customers
+4. Website Customer Accounts
+5. Website Cart Products
+6. Abandoned Carts
+7. Website Wishlist
+8. Website Customer Notes & Feedback
+9. Website Customer Messages
+10. Website Reviews
+11. Website Product Catalog & Collections
+12. Website Categories & Navigation
+13. Shop the Look
+14. Website Offers & Campaigns
+15. Website Coupons
+16. Website Membership & Loyalty
+17. Website Share & Earn / Affiliates
+18. Website Payment Methods
+19. Bank Transfer Verification
+20. Website Delivery & Shipping
+21. Website Notifications
+22. Website Header & Logo
+23. Homepage Banners
+24. Website Media Gallery
+25. Website Content Pages
+26. Newsletter Subscribers
+27. Website SEO & Search
+28. Website Pixel & Analytics
+29. Website Settings
+
+Avoid duplicating existing menus if an equivalent feature already exists. Integrate the functionality into the existing menu instead.
+
+==================================================
+16. DASHBOARD UI REQUIREMENTS
+==================================================
+
+Do not redesign the entire Admin Dashboard.
+
+Only add the Website-specific menus, controls, settings, tables, filters and actions required for the new website functionality.
+
+Use the existing dashboard design system, sidebar, layout, permissions, tables, forms and components.
+
+All Website controls must be responsive and usable on desktop, tablet and mobile.
+
+==================================================
+17. TECHNICAL REQUIREMENTS
+==================================================
+
+Technology:
+
+- Laravel
+- Existing database
+- Existing authentication
+- Existing admin dashboard
+- Existing product and order system
+
+Requirements:
+
+- Reuse existing models and database tables where possible.
+- Avoid duplicate tables and duplicate records.
+- Use proper migrations only where necessary.
+- Secure customer authentication.
+- Protect customer data.
+- Use server-side validation.
+- Protect admin routes with permissions.
+- Use CSRF protection.
+- Use secure payment verification.
+- Maintain proper order history.
+- Use efficient database queries.
+- Optimize images.
+- Lazy-load images.
+- Ensure responsive design.
+- Avoid unnecessary libraries.
+- Avoid breaking existing features.
+
+All Website settings, banners, campaigns, offers, membership rules, payment methods, bank details, delivery charges, navigation, category display and product merchandising must be configurable from the existing Admin Dashboard.
+
+==================================================
+18. FINAL IMPLEMENTATION RULES
+==================================================
+
+1. First inspect the existing Laravel project and its database.
+2. Identify existing features and avoid duplicating them.
+3. Create a plan for integration.
+4. Implement the Website features in the existing architecture.
+5. Preserve the existing Admin Dashboard and its functionality.
+6. Do not redesign unrelated Admin Dashboard sections.
+7. Implement real functionality, not static/demo buttons.
+8. Use actual database data.
+9. Add necessary migrations, models, controllers, routes, services, validation and frontend components.
+10. Make all Website pages mobile-first and responsive.
+11. Test all navigation, product selection, cart, checkout, account, coupon, payment, bank transfer, order tracking, wishlist, membership, affiliate and support features.
+12. Ensure the website remains fast and smooth.
+13. Report which features were implemented and which require external API credentials or configuration.
+
+The final result should be a premium, professional, mobile-friendly ALVINA fashion and skincare e-commerce website integrated with my existing Laravel Admin Dashboard, with full website management and customer-focused shopping functionality.

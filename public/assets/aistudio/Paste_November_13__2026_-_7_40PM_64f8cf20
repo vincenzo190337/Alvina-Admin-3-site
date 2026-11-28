@@ -1,0 +1,1862 @@
+# ALVINA Dashboard: menu, submenu ও সংরক্ষিত বিস্তারিত — Google AI-কে দেওয়ার জন্য
+
+## জরুরি নির্দেশনা
+এই নথি বর্তমান workspace-এ পাওয়া navigation, আপনার সংরক্ষিত ২৪-module specification ও পূর্ববর্তী feature report একত্র করে তৈরি। **এটি সব পুরোনো prompt হুবহু আছে বা সর্বশেষ কাজ সম্পূর্ণ আছে—এমন প্রমাণ নয়।** সংরক্ষিত reports-এ অতীতের complete/tested দাবি থাকলেও সেটিকে বর্তমানে কাজ করছে বলে ধরবেন না।
+
+সর্বশেষ নির্দেশনা আগে: Laravel website ও dashboard একই database, নিরাপদ ও পরীক্ষিত কাজ। পুরোনো specification-এ Supabase বা অন্য স্থাপত্যের উল্লেখ থাকলে user-এর সর্বশেষ Laravel/single-database নির্দেশনা প্রাধান্য পাবে। User-এর নিষেধ: ভুয়া integration, duplicate action/menu, duplicate orders বা data loss নয়। নিচের navigation-এ একই page একাধিক স্থানে থাকলে user approval নিয়ে merge/reuse করুন; menu label চুপিচুপি বদলাবেন না।
+
+## ১. সংরক্ষিত sidebar: main menu → section → submenu
+নিচের নাম ও route বর্তমান অবশিষ্ট `alvina/config/nav.php` থেকে নেওয়া; route থাকা মানে বর্তমান missing source-এ page কাজ করে এমন নয়।
+
+
+### Overview
+
+- Dashboard — `dashboard`
+- Business Analytics — `analytics.index`
+- Notification Center — `notifications.index`
+
+### Order Management
+
+
+**01. Order Overview**
+
+- All Orders — `orders.index`
+- Website Orders — `orders.website`
+- Manual & Phone Orders — `orders.manual`
+- Other Channel Orders — `orders.other`
+- Pre-orders — `orders.preorders`
+- Incomplete Orders & Follow-ups — `orders.incomplete`
+- Order Forwarding — `orders.forwarding`
+- Returns & Refunds — `orders.returns`
+- Exchanges — `orders.exchanges`
+
+**03. Customer & Analytics**
+
+- Customer Order History — `customers.index`
+- Order Location Analytics — `orders.locations`
+- Order Reports & Exports — `orders.reports`
+
+### Sales & POS
+
+- POS Dashboard — `pos.index`
+- Sales History — `pos.history`
+- Cashier Sessions — `pos.sessions`
+- POS Reports — `pos.reports`
+
+### Product & Inventory
+
+
+**A. Product Management**
+
+- Product Catalog — `products.index`
+- Storefront Catalog — `products.storefront`
+- Import / Bulk Update (CSV) — `products.import`
+- Product Variants — `products.variants`
+- Product Reviews — `customers.reviews`
+
+**B. Categories & Attributes**
+
+- Categories & Subcategories — `products.categories`
+- Brand Management — `products.brands`
+- Product Attributes — `products.attributes`
+
+**C. Inventory Management**
+
+- Inventory Dashboard — `inventory.dashboard`
+- Stock on Hand — `inventory.stock`
+- Stock Transfers — `inventory.transfers`
+- Stock Adjustments — `inventory.adjustments`
+- Stock Ledger — `inventory.ledger`
+- Warehouses — `inventory.warehouses`
+- Low Stock Alerts — `inventory.low`
+
+**D. Purchasing & Suppliers**
+
+- Purchase Requests — `inventory.purchaseRequests`
+- Purchase Orders & Receipts — `inventory.purchases`
+- Purchase Returns — `inventory.purchaseReturns`
+
+**E. Pricing & Product Analytics**
+
+- Inventory Valuation — `inventory.valuation`
+- Inventory Reports — `inventory.reports`
+- Cart Product Analytics — `products.cartAnalytics`
+
+### Courier Management
+
+
+**1. Courier Overview**
+
+- Courier Dashboard — `courier.dashboard`
+- Courier Connections — `courier.providers`
+
+**2. Courier Providers**
+
+- Pathao Courier — `courier.provider-pathao`
+- REDX Courier — `courier.provider-redx`
+- Steadfast Courier — `courier.provider-steadfast`
+- CarryBee — `courier.provider-carrybee`
+- Paperfly — `courier.provider-paperfly`
+- Sundarban Courier — `courier.provider-sundarban`
+
+**3. Shipment Operations**
+
+- All Shipments — `courier.shipments`
+- Booking Queue — `courier.queue`
+- Record Manual Shipment — `courier.create`
+
+**4. Tracking & Returns**
+
+- Shipment Tracking — `courier.tracking`
+- Failed Deliveries — `courier.failed`
+- Return to Origin — `courier.rto`
+
+**5. COD & Settlement**
+
+- COD Collection (recorded) — `courier.cod`
+- Courier Reconciliation (recorded) — `courier.reconciliation`
+
+**7. Courier Analytics**
+
+- Courier Analytics — `courier.analytics`
+
+### Delivery & Logistics
+
+- Delivery Dashboard — `delivery.index`
+- Delivery Zones — `delivery.zone-manager`
+- Pickup Points — `delivery.pickup-points`
+- Courier Rate Table — `delivery.rates`
+- Delivery Margin — `delivery.margin`
+- Charge Rules — `delivery.charges`
+- Time Slots — `delivery.slots`
+- In-house Staff — `delivery.staff`
+- Delivery Performance — `delivery.performance`
+
+### Customers & CRM
+
+- All Customers — `customers.index`
+- Import Customers — `customers.import`
+- Customer Groups — `customers.groups`
+- Fraud Checker — `customers.fraud`
+- Website Leads — `customers.leads`
+
+### Referral Program
+
+- Referral Orders — `referrals.index`
+- Referrers — `referrals.referrers`
+- Referral Rewards — `referrals.rewards`
+- Reward Change History — `referrals.reward-history`
+- Referral Analytics — `referrals.analytics`
+- Referral Settings — `referrals.settings`
+
+### Marketing & Advertising
+
+- Coupons & Discounts — `marketing.coupons`
+- Flash Sales — `marketing.flash`
+- Marketing Campaigns — `marketing.campaigns`
+- Email & SMS Marketing — `marketing.messaging`
+- Social Inbox — `marketing.inbox`
+- Analytics & Tracking — `marketing.tracking`
+- Customer Engagement — `marketing.engagement`
+
+### Payments & Accounts
+
+- Supplier Payments — `payments.supplier-payments`
+
+**OVERVIEW**
+
+- Payment Dashboard — `payments.index`
+
+**PAYMENT OPERATIONS**
+
+- Transactions — `payments.transactions`
+- Payment Methods & Gateways — `payments.methods`
+- Payment Verification — `payments.verification`
+- Payment Receipts — `payments.receipts`
+- Failed Payments — `payments.failed`
+
+**BANKING & SETTLEMENT**
+
+- Bank & Settlement Accounts — `payments.accounts`
+- Payouts & Transfers — `payments.payouts`
+- Reconciliation — `payments.reconciliation`
+- COD Settlements — `payments.cod`
+
+**FINANCIAL OPERATIONS**
+
+- Refunds — `payments.refunds`
+- Accounts & Cashbook — `payments.cashbook`
+- Chart of Accounts — `payments.coa`
+- Journal Entries — `payments.journal`
+- Trial Balance — `payments.trial`
+- Financial Reports — `payments.reports`
+
+**SECURITY & SUPPORT**
+
+- Financial Audit Logs — `payments.audit`
+- Integration Guide — `payments.integration-guide`
+
+### Business Operations
+
+- Outlets & Showrooms — `business.outlets`
+- Suppliers & Purchasing — `business.suppliers`
+
+### Landing Page Builder
+
+- Template Gallery — `landing.templates`
+- All Landing Pages — `landing.index`
+- Page Builder — `landing.builder`
+- Leads & Submissions — `landing.leads`
+
+### Website Management
+
+- Website Overview — `website.index`
+- Website Products — `products.website-selection`
+- Websites & Domains — `website.domains`
+- Banners & Promotions — `website.banners`
+- Homepage Builder — `website.homepage`
+- Navigation Menus — `website.navigation`
+- Pages & Content — `website.pages`
+- Policies & Info Pages — `website.content`
+- SEO & Social — `website.seo`
+- Site Assets — `settings.assets`
+
+### HR & Staff
+
+- Staff Directory — `hr.staff`
+- Roles & Permissions — `hr.role-access`
+- Staff Accounts — `security.staff`
+- Attendance — `hr.attendance`
+- My Attendance — `hr.myAttendance`
+- Leave Management — `hr.leave`
+- Activity Logs — `hr.activity`
+
+### API Management
+
+- API Overview — `api.index`
+- API Keys & Credentials — `api.keys`
+- Connected Applications — `api.apps`
+- OAuth Apps & Tokens — `api.oauth`
+- API Scopes & Permissions — `api.scopes`
+- Sandbox & Live — `api.environments`
+- Endpoints & SDKs — `api.endpoints`
+- Webhooks — `api.webhooks`
+- API Usage & Analytics — `api.usage`
+- Request Logs — `api.logs`
+- Rate Limits & Quotas — `api.rate-limits`
+- API Versions — `api.versions`
+- Developer Docs — `api.docs`
+
+### Messaging
+
+- Message Outbox — `messaging.outbox`
+- Message Templates — `messaging.templates`
+- Export Log — `export.index`
+
+### Access Control
+
+- Staff Accounts — `security.staff`
+- Blocked IPs & Rules — `security.ips`
+- Login History — `security.login-history`
+- Duplicate Orders — `security.duplicates`
+- Phone History — `security.phone`
+
+### Settings
+
+- General Settings — `settings.index`
+- Store Information — `settings.store-info`
+- Website Settings — `settings.website`
+- Language & Localization — `settings.localization`
+- Customer Accounts — `settings.customer-account`
+- Currency & Tax Settings — `settings.currency`
+- Appearance & Theme — `settings.appearance`
+- Delivery & Shipping Settings — `settings.delivery`
+- Payment Settings — `settings.payments`
+- Discounts — `settings.discounts`
+- Notifications & Communication — `settings.notifications`
+- Authentication & Security — `settings.security`
+- User Roles & Permissions — `settings.roles`
+- Provider Credentials — `settings.providers`
+- Integrations — `settings.integrations`
+- System Health — `settings.health`
+
+## ২. সর্বশেষ অতিরিক্ত ও সংশোধিত চাহিদা
+
+# ALVINA website ও dashboard: সংরক্ষিত requirements বিশ্লেষণ
+
+## পড়ার আগে
+এটি পাওয়া ফাইল ও কথোপকথনের সংক্ষিপ্ত সংরক্ষিত তথ্য থেকে তৈরি **rebuild plan**। বুধবার থেকে প্রতিটি মূল prompt-এর সম্পূর্ণ পাঠ এই environment-এ নেই; কোন prompt না পেলে তা নিজের অনুমানে সম্পূর্ণ বলা যাবে না। এই নথি বাস্তবায়িত software নয়। কোনো ব্যক্তিগত data এখানে কপি করা হয়নি।
+
+## ভিত্তি ও প্রমাণ
+- `Alvina-Admin-24-Module-Spec-BN.md`: সংরক্ষিত ২৪ module-এর requirement; original file অক্ষত রাখা হয়েছে।
+- `Alvina-Requirement-Audit-BN.md`, `Alvina-Module-Coverage-BN.md`, `Alvina-Order-Prompt-Compare-BN.md`: আগের audit; পুরোনো দাবি এখন যাচাইকৃত release নয়।
+- `alvina/`-এর courier, finance, inventory, staff, branch, transfer, marketing, overview, partial settlement ও exchange report: পদ্ধতি এবং সীমাবদ্ধতা। আগের পরীক্ষার ফল current source-এর পরীক্ষা নয়।
+- সংরক্ষিত database schema: 130 table, 1454 column; বিস্তারিত `ALVINA-DATABASE-SCHEMA-INVENTORY-BN.md`। এটি কার্যকর code বা migration source-এর বিকল্প নয়।
+- পুরোনো `Alvina-Dashboard-v3.zip`: baseline; latest-এর 38টি migration নেই। Latest `app/`, `resources/`, migration ও storefront pages/components/lib নেই।
+
+## অগ্রাধিকারভিত্তিক পুনর্নির্মাণ তালিকা
+
+| বিষয় | চাহিদা ও acceptance condition | অবস্থা |
+|---|---|---|
+| একক architecture | Laravel admin ও website একই database, বাস্তব API; existing data migrate ও backup পরীক্ষিত | latest source অনুপস্থিত; অসম্পূর্ণ |
+| Design / navigation | mobile-first purple/black/white, reference ছবির design only, colorful icons, dashboard/website ALVINA loader, ছবির মতো login; action duplicate menu নয় | পুরোনো source/reference আছে; latest implementation যাচাই অসম্ভব |
+| Website/catalog | product, category, details, gallery, size/color, website visibility, stock-only order; stock-out এ WhatsApp enquiry; admin out-of-stock preorder | storefront pages/components এবং latest API code অনুপস্থিত |
+| Customer/cart/order | guest checkout রাখা; account login-এ শুধু নিজের order; admin manual order ও POS; দুই মিনিট পর phone+selected dress-সহ অসম্পূর্ণ checkout; duplicate order নয় | পুনর্নির্মাণ ও end-to-end test প্রয়োজন |
+| Referral | header/footer registration links, guest sign-in prompt, registered user copy link, বাংলা earning নির্দেশনা | latest source অনুপস্থিত |
+| Model / try-on | কেবল owner-approved `IMG_20261113_004245_363.jpg`; super admin change; published campaign auto-update নয়; product click থেকে discoverable | original image আছে; latest logic অনুপস্থিত |
+| Inventory / warehouse | stock ledger, physical return-এর পর correction; approved write-off, পূর্ণ transfer ও branch-scoped access; concurrent stock protection | রিপোর্টে incomplete; পুনর্নির্মাণ ও DB transaction test আবশ্যক |
+| Partial parcel | item-level delivered/returned/cancelled outcomes; actual COD, customer delivery charge ও courier charge আলাদা; settlement/journal idempotent | আগের preview actual settlement নয়; latest source অনুপস্থিত |
+| Exchange/refund | নতুন duplicate order নয়; বাস্তব physical receipt issue trace, price-difference settlement, refund payout only after real confirmation, immutable journal | অসম্পূর্ণ; অর্থ সংক্রান্ত actions fail-closed হওয়া দরকার |
+| Finance | exact sidebar labels অনুযায়ী accounts, double-entry balanced precise amounts, immutable posted journals, reversal, audit/authorization, idempotency | আগের রিপোর্ট বর্তমান কাজের প্রমাণ নয়; complete audit/tests প্রয়োজন |
+| Supplier | supplier payment, purchasing, finance integration; transaction ও ledger reconciliation | রিপোর্ট অনুযায়ী অসম্পূর্ণ |
+| Courier | শুধু connected providers order choice-এ; Sundarban #6; CarryBee/Sundarban real booking/tracking/returns/reconciliation ও payment যাচাই | verified provider contract/credentials ছাড়া বাস্তব সংযোগ দাবি নয় |
+| Roles & branch | Super Admin, Admin, Manager, Office Staff, Showroom Staff, User; staff permission customizable; সার্ভার-সাইড branch isolation | পুরোনো কাজ অপর্যাপ্ত, পুনর্বিবেচনা ও test প্রয়োজন |
+| Overview/search/notifications | role-aware working overview, global header search, centralized website/admin notifications; আলাদা global search/What's New menu নয় | latest source অনুপস্থিত |
+| Marketing | সাতটি submenu; routes/data রক্ষা, বাস্তব status, permissions; social inbox/login/flash sale preparation truthful | অসম্পূর্ণ integration; source উদ্ধার/পুনর্নির্মাণ প্রয়োজন |
+| Business Operations | ঠিক দুটি sidebar entry; একই কাজের duplicate system নয় | latest source যাচাই প্রয়োজন |
+| Cart reminders | WhatsApp cart reminders কেবল website-account customer-এর জন্য | code ও consent/delivery verification প্রয়োজন |
+| Categories | children/baby/boys/men default নয়; owner/admin approval সহ category যোগ | source ও seed যাচাই প্রয়োজন; live data overwrite নয় |
+| Security/operations | লগইন, validation, audit trail, CSRF, নিরাপদ secrets, HTTPS, backup/restore, no fake buttons/status | সব flow পুনর্নির্মাণের পরে integration/security tests প্রয়োজন |
+
+## Database ও media সুরক্ষা
+- মূল database অপরিবর্তিত রাখতে হবে। SQLite integrity check ঠিক, কিন্তু চারটি order_status_history foreign-key violation তদন্ত ছাড়া মুছে দেওয়া যাবে না।
+- `.env` ও APP_KEY গোপন রাখতে হবে; পুরোনো encrypted data প্রয়োজন হলে original key সংরক্ষণ জরুরি। নতুন key নির্বিচারে generate নয়।
+- সম্পূর্ণ product media storage নেই; database reference থাকলেই আসল ছবি পাওয়া গেছে বোঝায় না।
+- পুরোনো archive-এর সঙ্গে বর্তমান database blindly combine বা production-এ migrate নয়; demo seeder বা `migrate:fresh` কখনো live database-এ চালাবেন না।
+
+## Release gate
+1. প্রয়োজনীয় source পুনর্নির্মাণ; 38 missing migrations-এর সঠিক schema compatibility রিভিউ; নতুন development DB-তে পরীক্ষা।
+2. Unit/feature/browser test: price precision, balance, rollback, repeat request, branch/role enforcement, stock race, partial/return/exchange, customer account privacy।
+3. Data migration rehearsal এবং বিদেশি কী সমস্যা বিশ্লেষণ; media recovery; backup ও restore পরীক্ষা।
+4. PHP/Composer সহ hosting-এর অনুরূপ পরিবেশে build/test; Laravel `public/` document root, HTTPS, scheduled jobs/queues যথাযথভাবে সেট। React site `/api` ও `/storage` একই backend-এ routing।
+5. বাস্তব courier/payment contract ও credentials দিয়ে staging test; অনির্বাচিত provider unconnected থাকবে। সব verification শেষে তবেই upload ZIP ও সুনির্দিষ্ট hosting guide।
+
+বর্তমান workspace-এ PHP ও Composer নেই; latest code হারানো; তাই এই নথি বা পুরোনো pass count দিয়ে production-ready বলা যাবে না।
+
+
+## ৩. সংরক্ষিত মূল ২৪-module prompt — সম্পূর্ণ অপরিবর্তিত
+
+# ALVINA ADMIN DASHBOARD — REQUIRED FEATURES (মূল প্রম্পট, অপরিবর্তিত)
+
+> ব্যবহারকারীর দেওয়া ২৪-মডিউল প্রম্পট। এটি **কোনো অংশ বাদ না দিয়ে** এখানে সংরক্ষিত।
+> প্রতিটি লাইনের বিপরীতে বর্তমান সিস্টেমের অবস্থা `Alvina-Module-Coverage-BN.md` ফাইলে আছে।
+
+Build and upgrade the ALVINA Admin Dashboard to manage the complete fashion, beauty and lifestyle e-commerce website.
+
+Keep the existing Admin Dashboard design and working features. Add the following modules and connect them to the public ALVINA website through the existing Supabase database.
+
+---
+
+## 1. Dashboard Overview
+
+- Total Sales
+- Today's Sales
+- Monthly Sales
+- Total Orders
+- Pending Orders
+- Processing Orders
+- Delivered Orders
+- Cancelled Orders
+- Total Products
+- Low Stock Products
+- Total Customers
+- New Customers
+- Total Referral Customers
+- Referral Discount Given
+- Total Revenue
+- Recent Orders
+- Recent Activities
+- Sales Charts
+- Best Selling Products
+
+## 2. Products Management
+
+- All Products
+- Add New Product
+- Edit Product
+- Delete Product
+- Product Images
+- Product Videos
+- Product Description
+- Regular Price
+- Discounted Price
+- SKU Management
+- Product Stock
+- Product Status
+- Featured Products
+- Best Sellers
+- New Arrivals
+- Trending Products
+- Product Reviews
+- Product Import / Export
+
+Product-specific management
+
+- Clothing: Size, Color, Fabric, Fit and Size Chart.
+- Jewellery: Material, Plating, Stone and Set Details.
+- Skincare: Brand, Ingredients, Skin Type, Volume and Expiry.
+- Makeup: Shade, Color, Finish and Volume.
+
+## 3. Categories Management
+
+- All Categories
+- Add Category
+- Edit Category
+- Delete Category
+- Subcategories
+- Category Images
+- Category Icons
+- Category Sorting
+- Category Visibility
+- Category SEO
+
+Admin can create new categories and subcategories without editing code.
+
+## 4. Orders Management
+
+- All Orders
+- New Orders
+- Pending Orders
+- Confirmed Orders
+- Processing Orders
+- Shipped Orders
+- Delivered Orders
+- Cancelled Orders
+- Returned Orders
+- Refunded Orders
+- Order Details
+- Edit Customer Information
+- Update Order Status
+- Order Notes
+- Invoice
+- Print Invoice
+- Courier Management
+- Tracking Number
+- Order History
+- Order Export
+
+Every website order must automatically appear here.
+
+## 5. Customers Management
+
+- All Customers
+- Registered Customers
+- Guest Customers
+- Customer Details
+- Customer Phone Number
+- Customer Address
+- Customer Order History
+- Total Customer Purchases
+- Customer Lifetime Value
+- Customer Status
+- Customer Search
+- Customer Notes
+- Block / Unblock Customer
+
+Protect private customer information with proper permissions.
+
+## 6. Referral Management (IMPORTANT)
+
+Create a dedicated Referral Management section.
+
+Referral Settings
+
+- Enable / Disable Referral System
+- Default Referral Discount: 5%
+- Change Discount Percentage
+- Minimum Order Amount
+- Maximum Discount Amount
+- Campaign Start Date
+- Campaign End Date
+- Eligible Products
+- Eligible Categories
+- Referral Reward Rules
+- Referral Usage Limits
+- Allow / Disallow Coupon Combination
+- Reward After Successful Delivery
+- Referrer Reward Enable / Disable
+- Referred Customer Reward Enable / Disable
+
+Referral Customers
+
+- All Referrers
+- Referral Code
+- Referral Link
+- Customer Name
+- Customer Phone
+- Total Referral Clicks
+- Successful Referrals
+- Pending Referrals
+- Rejected Referrals
+
+Referral Orders & Rewards
+
+- Referral Order List
+- Referral Customer Details
+- Referral Order ID
+- Pending Rewards
+- Approved Rewards
+- Rejected Rewards
+- Completed Rewards
+- Used Discounts
+- Available Discounts
+- Manually Approve Reward
+- Reject Reward with Reason
+- Manually Adjust Discount
+- Referral History
+- Export Referral Report
+
+Referral Analytics
+
+- Total Referral Clicks
+- Total Successful Referrals
+- Referral Conversion Rate
+- Total Discount Issued
+- Top Referring Customers
+- Referral Sales Revenue
+
+All referral actions must be recorded in the Activity Log.
+
+## 7. Discounts & Coupon Management
+
+- Create Coupon
+- Edit Coupon
+- Delete Coupon
+- Percentage Discount
+- Fixed Amount Discount
+- Minimum Purchase
+- Maximum Discount
+- Start / End Date
+- Usage Limit
+- Product-specific Coupon
+- Category-specific Coupon
+- Customer-specific Coupon
+- Enable / Disable Coupon
+- Coupon Usage History
+
+Referral discounts and regular coupons must be managed separately.
+
+## 8. Homepage & Website Content Management
+
+- Announcement Bar
+- Hero Slider
+- Banner Management
+- Shop by Category
+- New Arrivals Section
+- Best Sellers Section
+- Trending Products Section
+- Women's Collection
+- Girls' Collection
+- Jewellery Collection
+- Beauty & Skincare Section
+- Special Offers
+- Featured Brands
+- Customer Reviews Section
+- Instagram Gallery
+- Newsletter Section
+- Footer Content
+
+Admin can:
+
+- Add / Edit / Delete Banners
+- Upload Images
+- Change Banner Titles
+- Add Banner Links
+- Select Products for Sections
+- Change Section Titles
+- Change Section Order
+- Enable / Disable Sections
+
+Changes should appear on the public website automatically.
+
+## 9. Website Navigation Management
+
+- Main Menu
+- Mega Menu
+- Navigation Categories
+- Subcategory Links
+- Header Settings
+- Footer Menu
+- Mobile Menu
+- Menu Sorting
+- Enable / Disable Menu Items
+
+## 10. Stock & Inventory Management
+
+- All Stock
+- Stock In
+- Stock Out
+- Stock Adjustment
+- Size-wise Stock
+- Color-wise Stock
+- Low Stock Alerts
+- Out of Stock Products
+- Inventory History
+- Stock Audit
+- Supplier Management
+- Purchase Records
+
+## 11. Payments & Delivery Settings
+
+Payment Settings
+
+- Cash on Delivery
+- bKash
+- Nagad
+- Rocket
+- Bank Payment
+- Other Approved Gateways
+- Enable / Disable Payment Methods
+- Payment Transaction History
+
+Delivery Settings
+
+- Inside Dhaka Delivery Charge
+- Outside Dhaka Delivery Charge
+- Custom Delivery Charge
+- Free Delivery Threshold
+- Delivery Instructions
+- Courier Settings
+- Manual Courier Management
+- Courier API Configuration
+
+Never activate a payment or courier API without valid credentials and testing.
+
+## 12. Reviews & Ratings
+
+- All Reviews
+- Pending Reviews
+- Approved Reviews
+- Rejected Reviews
+- Product Ratings
+- Customer Review Moderation
+- Reply to Reviews
+- Review Visibility
+
+## 13. Returns & Refunds
+
+- Return Requests
+- Exchange Requests
+- Refund Requests
+- Return Status
+- Refund Status
+- Return Reasons
+- Admin Approval
+- Refund History
+
+## 14. Marketing & Promotions
+
+- Flash Sales
+- Special Offers
+- Promotional Banners
+- Coupon Campaigns
+- Referral Campaigns
+- Featured Collections
+- Newsletter Subscribers
+- Social Media Links
+- WhatsApp Contact Settings
+
+## 15. Customer Notifications
+
+- New Order Notifications
+- Order Status Notifications
+- Payment Notifications
+- Delivery Notifications
+- Referral Reward Notifications
+- Discount Notifications
+- Low Stock Notifications
+- Website Activity Notifications
+
+Support notification preferences and appropriate delivery channels.
+
+## 16. Reports & Analytics
+
+- Sales Report
+- Daily Sales
+- Weekly Sales
+- Monthly Sales
+- Product Performance
+- Category Performance
+- Best Selling Products
+- Customer Reports
+- Order Reports
+- Inventory Reports
+- Referral Reports
+- Discount Reports
+- Payment Reports
+- Return / Refund Reports
+- Export PDF / Excel / CSV
+
+## 17. Customer Account Settings
+
+- Customer Registration Enable / Disable
+- Customer Login Enable / Disable
+- Guest Checkout Enable / Disable
+- Password Recovery Settings
+- Customer Profile Settings
+- Order Tracking Settings
+- Wishlist Settings
+- Account Permissions
+
+Guest checkout should remain available even when customer registration is enabled.
+
+## 18. Website Settings
+
+- Website Name
+- Website Logo
+- Favicon
+- Website Colors
+- Contact Number
+- WhatsApp Number
+- Email Address
+- Business Address
+- Facebook Link
+- Instagram Link
+- TikTok Link
+- Language Settings
+- Default Language
+- Currency Settings
+- SEO Settings
+- Meta Pixel ID
+- Google Analytics ID
+
+## 19. Staff & Role Management
+
+- Admin Accounts
+- Staff Accounts
+- Create Staff
+- Edit Staff
+- Delete Staff
+- Role Management
+- Permission Management
+- Page-wise Access Control
+
+Example roles:
+
+- Super Admin
+- Admin
+- Order Manager
+- Product Manager
+- Marketing Manager
+- Customer Support
+- Inventory Manager
+
+Each role must have its own permissions.
+
+## 20. Notifications & Activity Center
+
+Create a centralized Notification Center.
+
+Show meaningful activities from both the Admin Dashboard and public website:
+
+- New Orders
+- New Customers
+- New Product Added
+- Product Price Changed
+- Stock Changed
+- Category Updated
+- New Referral
+- Referral Reward Approved
+- New Customer Review
+- Return / Refund Request
+- Payment Events
+- Courier Updates
+- Staff Actions
+- Website Content Changes
+- System Errors
+- Supabase Connection Errors
+
+Include:
+
+- Read / Unread
+- Notification Filters
+- Notification History
+- Mark All as Read
+- Activity Timeline
+- Notification Preferences
+
+## 21. Security & Audit Logs
+
+- Login History
+- Staff Activity
+- Admin Activity
+- Product Change History
+- Order Change History
+- Referral Reward Change History
+- Permission Change History
+- Failed Login Attempts
+- Suspicious Activity
+- Audit Logs
+
+Only authorized Admin users can access sensitive records.
+
+## 22. Policies & Information Pages
+
+- About Us
+- Contact Us
+- Privacy Policy
+- Terms & Conditions
+- Return & Exchange Policy
+- Delivery Policy
+- FAQ
+- Size Guide
+- Beauty Product Information
+
+Admin can edit all these pages without changing source code.
+
+## 23. Supabase Integration & System Health
+
+- Supabase Connection Status
+- Database Status
+- Storage Status
+- Product Sync Status
+- Order Sync Status
+- Customer Sync Status
+- Referral Sync Status
+- Last Successful Sync
+- Failed Requests
+- System Error Logs
+
+Do not expose secret keys or sensitive database credentials in the Admin UI.
+
+## 24. Important Development Rules
+
+1. Inspect the current Admin Dashboard before changing anything.
+2. Reuse existing working pages and features.
+3. Do not create duplicate menus or duplicate database tables.
+4. Connect every new module to the appropriate database functionality.
+5. Do not create UI-only buttons that do not work.
+6. Every Add, Edit, Delete, Save, Approve and Reject action must work.
+7. Ensure all relevant changes sync with the public ALVINA website.
+8. Apply role-based permissions.
+9. Keep the existing Admin theme unless a change is specifically requested.
+10. Test each module before declaring it complete.
+
+## FINAL REQUIREMENT
+
+The Admin Dashboard must be the central control system for ALVINA. Admin should be able to manage products, categories, orders, customers, referrals, discounts, homepage content, stock, payments, delivery, staff, notifications and website settings without editing source code for normal business operations.
+
+
+## ৪. বিস্তারিত সংরক্ষিত feature ও submenu coverage
+নিচের ঐতিহাসিক রিপোর্টে বিস্তারিত field, action, উপ-ফিচার ও পুরোনো বাস্তবায়ন বর্ণনা আছে। এটি প্রত্যেক submenu-র সম্পূর্ণ original prompt নয় এবং feature বর্তমানে কাজ করে তার প্রমাণ নয়।
+
+# ALVINA Admin — ২৪ মডিউল কভারেজ (সর্বশেষ)
+
+**তারিখ:** ২০২৬-১১-১২ · **ভিত্তি:** `Alvina-Admin-24-Module-Spec-BN.md` (মূল প্রম্পট, অপরিবর্তিত)
+**সিদ্ধান্ত অপরিবর্তিত:** Laravel-ই থাকবে (Supabase নয়) · ক্রম ১→২৪ · ডিজাইন ও থিম অপরিবর্তিত।
+
+## হ্যালো — এক নজরে
+
+| | |
+|---|---|
+| রুট | **৩৫১** |
+| পেজ | **১৮৯** (GET, নামযুক্ত) |
+| টেবিল | **১০৩** |
+| পারমিশন / রোল | **১১৪ / ১১** |
+| নেভিগেশন | **১৮ গ্রুপ / ১৫৩ আইটেম** |
+| অডিট | ১৮৯ পেজ · **০ এরর** · **০ ভাঙা লিংক** (১৭৫ পেজ ক্রল) · **০ ফাঁকা টেবিল** |
+| ফ্রেশ ইনস্টল | `unzip` → `migrate --seed` → ১৫/১৫ পেজ ২০০ ✅ |
+
+লেজেন্ড: **✅** আছে ও প্রমাণিত · **🟡** আছে কিন্তু অসম্পূর্ণ · **❌** নেই
+
+> **সৎ নীতি:** যা নেই তা ❌-ই লেখা হয়েছে। কোনো সারি "✅" তখনই, যখন সেটি চালিয়ে দেখা হয়েছে।
+
+---
+
+## 1. Dashboard Overview — ✅ ১৯/১৯
+
+Total Sales ✅ · Today's Sales ✅ · Monthly Sales ✅ · Total Orders ✅ · Pending ✅ · Processing ✅ · Delivered ✅ · Cancelled ✅ · Total Products ✅ · Low Stock ✅ · Total Customers ✅ · New Customers ✅ · **Total Referral Customers ✅ (নতুন)** · **Referral Discount Given ✅ (নতুন)** · Total Revenue ✅ · Recent Orders ✅ · **Recent Activities ✅ (কার্ডটি ভাঙা ছিল, ঠিক করা হয়েছে)** · Sales Charts ✅ · Best Selling ✅
+
+> নতুন তিনটি কার্ড আসল `referrals` / `referral_rewards` টেবিল থেকে পড়ে — আনুমানিক নয়।
+
+## 2. Products — ✅ ২৪/২৪
+
+All/Add/Edit/Delete ✅ · Images ✅ · **Videos ✅** (`video_url`) · Description ✅ · Regular/Discounted Price ✅ · SKU ✅ · Stock ✅ · Status ✅ · Featured ✅ · **Best Sellers / New Arrivals / Trending ✅** (`is_best_seller`, `is_new_arrival`, `is_trending`) · Reviews ✅ · **Import/Export ✅** (CSV; ভুল কলাম হলে স্পষ্ট মেসেজ, পুরো ফাইল রোলব্যাক) · Clothing (size/color/**fabric**/**fit**/**size chart** ✅) · Jewellery (material/plating/stone/set ✅) · Skincare (brand/ingredients/skin type/volume/expiry ✅) · Makeup (shade/color/finish/volume ✅)
+
+## 3. Categories — ✅ ১০/১০
+
+All/Add/Edit/Delete ✅ · Subcategories ✅ · Images ✅ · **Icons ✅** (`icon_path`, `icon_svg`) · Sorting ✅ · Visibility ✅ · **SEO ✅** (`seo_title`, `seo_description`)
+
+## 4. Orders — ✅ ২০/২১
+
+All ✅ · New/Pending/Confirmed/Processing/Shipped/Delivered/Cancelled ✅ · **Returned / Refunded ✅** (ফিল্টার + স্ট্যাটাস) · Details ✅ · Edit Customer Info ✅ · Update Status ✅ · Notes ✅ · Invoice / Print ✅ · Courier ✅ · Tracking ✅ · History ✅ · Export ✅ (CSV + XLSX + PDF)
+
+**নতুন — স্বয়ংক্রিয় ইনভয়েস (১০০% প্রমাণিত):** ওয়েবসাইট ৩/৩ · ম্যানুয়াল ৩/৩ · POS ২/২ — প্রতিটা অর্ডারে ইনভয়েস নম্বর আছে, একটাও ফাঁকা নেই। নম্বর তৈরি হয় `Order::booted()`-এ, তাই ওয়েব / POS / API / ম্যানুয়াল — যেখান থেকেই অর্ডার আসুক, ইনভয়েস ছাড়া অর্ডার তৈরি হওয়া অসম্ভব।
+
+**শুরুর নম্বর সেটিংস থেকে:** Settings → General → Document numbering। পুরনো সিস্টেমের শেষ নম্বর বসিয়ে দিলে সিরিজ সেখান থেকেই চলবে (যেমন ১০০০ দিলে পরেরটা `ALV-202611-01000`)। প্রিফিক্স, ডিজিট, মাসিক/বার্ষিক রিসেট, তারিখসহ/ছাড়া — সবই সেটিংসে। প্যানেলে লাইভ দেখায়: *"Next invoice will be: …"*।
+
+**SKU দিয়ে অর্ডার হয় না:** অর্ডার শুধু `variant_id` (অপরিবর্তনীয় আইডি) দিয়ে তৈরি হয় — SKU স্ট্রিং দিয়ে নয়। SKU বদলানো/দুবার ব্যবহার করা যায়, তাই SKU দিয়ে অর্ডার বানালে ভুল পণ্য বুকিং হওয়ার ঝুঁকি থাকে। ব্রাউজারে পরীক্ষিত: SKU পাঠালে অর্ডার তৈরি হয় না, বার্তা আসে *"Orders are created from the product variant ID, not from the SKU…"*; সঠিক variant_id দিলে অর্ডার তৈরি হয় ও ইনভয়েস পায় (`ALV-202611-01000`)।
+
+### 4b. New Order — Manual / Website / Showroom POS (Order Studio) — ✅ লাইভ
+
+**এক পেজ, তিন মোড** (`/orders/create?mode=manual|website|pos`) — আলাদা তিনটা অর্ডার পেজ নেই, পুরনো `/orders/create`-ই আপগ্রেড। ট্যাব বদলালেই আচরণ বদলায়, রিফ্রেশে মোড থাকে।
+
+| ফিচার | Manual | Website | Showroom POS |
+|---|---|---|---|
+| ঠিকানা | বাধ্যতামূলক | বাধ্যতামূলক | **লুকানো, লাগে না** |
+| ডেলিভারি চার্জ | inside ৳৮০ / outside ৳১৫০ / pickup ৳০ / custom | একই | **সর্বদা ৳০** |
+| পেমেন্ট ডিফল্ট | Cash on delivery | COD | Cash + শোরুম সিলেক্ট |
+| ক্যাশ ফেরত (Change) | — | — | ✅ লাইভ |
+
+**যা ব্রাউজারে চালিয়ে প্রমাণ করা হয়েছে** (প্রতিটা অর্ডার সেভ হয়ে DB-তে দেখা হয়েছে):
+
+- কাস্টমার ফোন টাইপ করলেই সার্ভার লুকআপ — নাম, মোট অর্ডার, লাইফটাইম ভ্যালু, বাকি টাকা, বাতিল, ব্লকড, রেফারেল ক্রেডিট; বাকি থাকলে লাল রিস্ক বার।
+- প্রোডাক্ট গ্রিড — নাম/SKU/বারকোড সার্চ, ক্যাটাগরি ফিল্টার, স্টক দেখায়, শেষ হলে বাটন নিষ্ক্রিয়। প্রোডাক্টে ক্লিক → **ইনলাইন ভ্যারিয়েন্ট প্যানেল** (সাইজ/কালার, দাম, স্টক)।
+- কার্টে প্রতি লাইনে কোয়ান্টিটি ও **লাইন ডিসকাউন্ট** (টাকায়) — লাইন ডিসকাউন্ট সার্ভারে গিয়ে `order_items.discount_poisha`-তে বসে, `line_total_poisha` কমে।
+- **কাস্টম লাইন** (দর্জি মজুরি / গিফট র্যাপ) — `order_items.is_custom=1`, প্রোডাক্ট/ভ্যারিয়েন্ট ছাড়া, **স্টক কাটে না**।
+- **ট্যাগ** — VIP, Urgent, Fraud Risk, Advance Paid, Wholesale, Gift, Exchange, Special Delivery → `order_tags` টেবিলে।
+- **Hold as draft** — সত্যিকারের অর্ডার, স্ট্যাটাস `on_hold`, ইনভয়েস পায়, পরে রিজিউম করা যায় (শুধু ব্রাউজার মেমোরিতে নয়)।
+- কুপন (সার্ভারে রি-ভ্যালিডেট, per-customer লিমিট সহ), রেফারেল ক্রেডিট, ম্যানুয়াল ডিসকাউন্ট, Paid/Due/Change — সব লাইভ।
+- সাবমিটের আগে সার্ভারই আবার সব হিসাব করে (`DiscountEngine`); স্টক লক হয় `DB::transaction`-এ।
+
+**রোল-ভিত্তিক লিমিট — UI আর সার্ভার হুবহু এক (পরীক্ষিত):**
+
+- POS ক্যাশিয়ার: ১০% / ৳৫০০। ৳৫০০ লাইন ডিসকাউন্ট (১৫.৬%) → ব্লক, বার্তা *"Your role may discount at most 10% / ৳320…"*; ৳৩০০ (৯.৪%) → সেভ।
+- ম্যানেজার: ২৫% / ৳২,০০০। ৳১,৫০০ (৪৬%) → ব্লক; ৳৬৪০ (২০%) → সেভ, DB-তে `manual_discount_poisha=64000`।
+- **যে বাগটা ধরা পড়েছিল:** আগে JS চুপচাপ ১৫০০ → ৮০০ করে দিত আর সার্ভার ৮০০ সেভ করত। এখন ইনপুট বদলায় না, যা টাইপ হয়েছে সেটাই দেখায় আর সেভ আটকায়। লাইন ডিসকাউন্টও একই বাজেটে গোনা হয় — লাইনে ভাগ করে লিমিট এড়ানো যায় না।
+
+**ক্যাশিয়ারের পারমিশন:** `pos.create` থাকলে POS মোডে ঢুকতে পারে, অন্য মোডে গেলে ৪০৩; `orders.create` থাকলে তিন মোডই খোলা।
+
+**স্ক্রিনশট:** ডেমোর sidebar-এ **New Order — Manual (৫)** ও **New Order — Showroom POS (৬)**।
+
+🟡 **এখনো বাকি (সৎভাবে):** ফোন/প্রিন্টার হার্ডওয়্যার ছাড়া ৫৮/৮০মিমি থার্মাল প্রিভিউ শুধু A4 প্রিন্ট থেকে; কুরিয়ার বুকিং বাটন আছে কিন্তু সব কুরিয়ার `is_enabled=0` — ক্রেডেনশিয়াল ছাড়া বুকিং হবে না, বানানো সফলতা দেখানো হয় না।
+
+🟡 **শুধু একটি বাকি:** পাবলিক স্টোরফ্রন্ট নেই — তাই ওয়েব অর্ডার API দিয়ে আসে (`order.source = website`), এবং সেই পথেও ইনভয়েস স্বয়ংক্রিয়। স্টোরফ্রন্ট তৈরি করা এই ড্যাশবোর্ডের আওতার বাইরে।
+
+## 5. Customers — ✅ ১৪/১৪ + নতুন ৪টি
+
+**নতুন — অন্য জায়গা থেকে কাস্টমার ইমপোর্ট:** CSV আপলোড (Excel → CSV UTF-8), টেমপ্লেট ডাউনলোড। ফোন নম্বরই ইউনিক কী — তাই পুনরায় ইমপোর্টে **ডুপ্লিকেট হয় না**।
+- পরীক্ষিত: ৪ সারির ফাইলে ২টি যোগ হয়েছে, ২টি খারাপ লাইন নাম-সহ রিপোর্ট হয়েছে; আবার একই ফাইল দিলে কাস্টমার বাড়েনি (১১→১৩→১৩)।
+- **ফাঁকা ঘর পুরনো ডেটা মুছেনি** — শুধু নাম দিয়ে ইমপোর্ট করলে ঠিকানা অটুট থাকে (পরীক্ষিত)।
+- তিনটি মোড: update / skip / create-only। ভিতরে একটাই ডেটাবেস ট্রানজেকশন — ক্র্যাশ হলে কিছুই সেভ হয় না।
+
+**নতুন — কাস্টমার তালিকা ও কার্ড:** ক্লিকেবল সারি, লাইফটাইম ভ্যালু, শেষ অর্ডারের তারিখ, সর্টিং (সর্বোচ্চ খরচ / সবচেয়ে বেশি অর্ডার / নাম)। কার্ডে: মোট অর্ডার, লাইফটাইম ভ্যালু, বাকি টাকা, কী কী কিনেছে, প্রথম ও শেষ অর্ডার, স্ট্যাটাস/পেমেন্ট/তারিখ ফিল্টারসহ সম্পূর্ণ অর্ডার হিস্ট্রি (ইনভয়েস নম্বরসহ)।
+
+**নতুন — ড্যাশবোর্ডে কাস্টমার:** বাম মেনুতে *Overview → Customers* শর্টকাট, ড্যাশবোর্ডে **Top customers** প্যানেল (কে কত কিনেছে, শেষ অর্ডার কবে) — সারিতে ক্লিক করলেই কাস্টমার কার্ড।
+
+All ✅ · **Registered / Guest ✅** · Details/Phone/Address ✅ · Order History ✅ · Total Purchases ✅ · Lifetime Value ✅ · Status ✅ · Search ✅ · Notes ✅ · Block/Unblock ✅ · Permission-gated ✅
+
+## 6. Referral Management — ✅ ৩৮/৩৮
+
+**Settings (১৫):** Enable/Disable ✅ · Default 5% ✅ · Change % ✅ · Min order ✅ · Max discount ✅ · Start/End date ✅ · Eligible products ✅ · Eligible categories ✅ · Reward rules ✅ · Usage limits ✅ · Coupon combination ✅ · Reward after delivery ✅ · Referrer reward ✅ · Referred reward ✅
+**Customers (৯):** All referrers ✅ · Code ✅ · Link ✅ · Name ✅ · Phone ✅ · Clicks ✅ · Successful ✅ · Pending ✅ · Rejected ✅
+**Orders & Rewards (১৭):** Order list ✅ · Customer details ✅ · Order ID ✅ · Pending/Approved/Rejected/Completed rewards ✅ · Used/Available discounts ✅ · Manual approve ✅ · Reject with reason ✅ · Manual adjust ✅ · History ✅ · Export ✅
+**Analytics (৬):** Clicks ✅ · Successful ✅ · Conversion rate ✅ · Discount issued ✅ · Top referrers ✅ · Sales revenue ✅
+**Activity log:** প্রতিটি অ্যাকশন `audit_logs`-এ ✅
+
+## 6b. Discount Control Centre — ✅ NEW (ড্যাশবোর্ড থেকে সম্পূর্ণ কাস্টমাইজেবল)
+
+**Settings → Discounts** — একটাই জায়গা, সব ডিসকাউন্ট নিয়ন্ত্রণ।
+
+**যে লিমিটগুলো ড্যাশবোর্ড থেকে বদলানো যায় (সাথে সাথে কার্যকর):**
+| | ডিফল্ট |
+|---|---|
+| স্টাফ সর্বোচ্চ | ১০% / ৳৫০০ |
+| ম্যানেজার সর্বোচ্চ | ২৫% / ৳২০০০ |
+| অ্যাডমিন সর্বোচ্চ | ১০০% |
+| হার্ড ক্যাপ (যেকোনো অর্ডারে) | ৪০% |
+
+**চ্যানেল সুইচ:** কুপন অন/অফ · রেফারেল অন/অফ · ম্যানুয়াল অন/অফ · স্ট্যাকিং অন/অফ (ডিফল্ট বন্ধ)
+
+**কুপন ম্যানেজার:** কোড, %, ফিক্সড, মিনিমাম অর্ডার, সর্বোচ্চ ছাড়, মোট ব্যবহার, প্রতি-কাস্টমার ব্যবহার, শুরুর/শেষ তারিখ — সব ড্যাশবোর্ড থেকে। ব্যবহৃত কুপন ডিলিট হয় না, শুধু বন্ধ হয় (হিস্ট্রি থাকে)।
+
+**রিপোর্টিং:** ৯০ দিনে কত ছাড় দেওয়া হয়েছে (সোর্সভেদে ও স্টাফভেদে)।
+
+**সার্ভার-সাইড এনফোর্সমেন্ট (প্রমাণিত):**
+| পরীক্ষা | ফল |
+|---|---|
+| ক্যাশিয়ার ১০% চাইল (লিমিট ৮% ছিল) | ❌ ব্লকড |
+| ক্যাশিয়ার ৮% | ✅ অনুমোদিত |
+| ম্যানেজার ২২% (লিমিট ২০%) | ❌ ব্লকড |
+| স্ট্যাকিং বন্ধ থাকলে কুপন+ম্যানুয়াল | ❌ ব্লকড |
+| হার্ড ক্যাপ ৪৫%-এর বেশি | ❌ ব্লকড |
+| চ্যানেল বন্ধ থাকলে | ❌ ব্লকড |
+| ডেলিভারি চার্জে ছাড় | কখনোই না |
+
+**দুটো আসল বাগ ধরা পড়ে ঠিক করা হয়েছে:**
+1. ফিক্সড কুপনে ১০০ গুণ বেশি ছাড় হচ্ছিল (`value` poisha-তে, আমি টাকা ধরে নিয়েছিলাম) — SAVE100 ৳৫,০০০ দিচ্ছিল, এখন ৳১০০।
+2. `setting()` ক্যাশ সেভ করার পরও পুরনো মান ফেরাত — লিমিট বদলে সাথে সাথে কাজ করত না। এখন ক্যাশ কন্টেইনারে, `Setting::put()` ফ্লাশ করে।
+
+## 7. Coupons — ✅ ১৪/১৪
+
+Create/Edit/Delete ✅ · Percentage ✅ · Fixed ✅ · Min purchase ✅ · Max discount ✅ · Start/End ✅ · Usage limit ✅ · **Product-specific ✅** · **Category-specific ✅** · **Customer-specific ✅** · Enable/Disable ✅ · **Usage history ✅** · রেফারেল থেকে সম্পূর্ণ আলাদা ✅
+
+## 8. Homepage & Website Content — ✅ ২০/২০
+
+Announcement Bar ✅ · Hero Slider ✅ · Banner Management ✅ · Shop by Category ✅ · New Arrivals ✅ · Best Sellers ✅ · Trending ✅ · Women's ✅ · Girls' ✅ · Jewellery ✅ · Beauty & Skincare ✅ · Special Offers ✅ · Featured Brands ✅ · Customer Reviews ✅ · Instagram Gallery ✅ · Newsletter Section ✅ · Footer Content ✅
+**অ্যাডমিন যা করতে পারে:** Add/Edit/Delete sections ✅ · Image upload ✅ · Titles ✅ · Links ✅ · Product select (flag বা hand-picked) ✅ · Section title ✅ · **Order (উপরে/নিচে) ✅** · Enable/Disable ✅
+
+> ১৭টি সেকশন টাইপ + হিরো স্লাইডার + প্রোডাক্ট গ্রিড, সব `homepage_sections` টেবিল-চালিত। কোড না ছুঁয়ে অ্যাডমিন বদলাতে পারে।
+
+## 9. Navigation — ✅ ৯/৯
+
+Main Menu ✅ · Mega Menu ✅ · Navigation Categories ✅ · Subcategory Links ✅ · Header Settings ✅ · Footer Menu ✅ · Mobile Menu ✅ · Sorting ✅ · Enable/Disable ✅
+
+> ডেড লিংক সাইটে রেন্ডার হয় না (404 নয়, কিছুই না) — `resolveUrl()` null দেয়। এক স্তরের নেস্টিং।
+
+## 10. Stock & Inventory — ✅ ১২/১২
+
+All Stock ✅ · Stock In ✅ · Stock Out ✅ · Adjustment ✅ · Size-wise ✅ · Color-wise ✅ · Low Stock ✅ · Out of Stock ✅ · History ✅ · Stock Audit ✅ · Supplier ✅ · Purchase Records ✅
+
+## 11. Payments & Delivery — ✅ ১৪/১৪ + অনলাইন গেটওয়ে (নতুন)
+
+**Payments:** COD ✅ · bKash/Nagad/Rocket/Bank ✅ · Other gateways ✅ · Enable/Disable ✅ · Transaction history ✅
+
+**নতুন — ৪টি অনলাইন গেটওয়ে কোড করা হয়েছে ও প্রমাণিত:** bKash · SSLCommerz · Nagad · Surjopay — প্রতিটার নিজস্ব ক্লাস, স্যান্ডবক্স/লাইভ হোস্ট আলাদা।
+
+- **ক্রেডেনশিয়াল ছাড়া এক টাকাও নেওয়া যায় না।** সেটিংসে গেটওয়ে চালু করলেও ক্রেডেনশিয়াল না থাকলে পেমেন্ট শুরুর মুহূর্তে আটকে যায়। ব্রাউজারে পরীক্ষিত: bKash চালু করেও ক্রেডেনশিয়াল ছাড়া পাঠালে বার্তা — *"bKash cannot take payments right now: Credentials missing"*।
+- **জাল callback-এ অর্ডার paid হয় না।** ভুয়া `paymentID` দিয়ে callback পাঠালে অর্ডারের `payment_status` ও `paid_poisha` হুবহু অপরিবর্তিত থাকে — পরীক্ষিত।
+- **কম টাকা এলে প্রত্যাখ্যান।** গেটওয়ে ৳১,২৫০ রিপোর্ট করলে ৳৩,৮৭০ অর্ডার paid হয় না — *"Amount mismatch"* বাঁধা কাজ করে (পরীক্ষিত)।
+- **সফল পেমেন্টে যা হয় (পরীক্ষিত):** verified transaction তৈরি → `paid_poisha` বাড়ে → `due` শূন্য → ইনভয়েস `paid` → অর্ডার `pending` থেকে `confirmed`। উদাহরণ: ৳৩,৮৭০ settled, transaction `TXN-8A6CAE`, ref `TRX999`।
+- **অর্ডার পেজে "Collect payment"** বাটন — paid অর্ডারে দেখায় না। গেটওয়ে প্যানেলে প্রতিটার জন্য সৎ কারণ দেখায় ("Credentials missing", "Switched off")।
+- **লাইভ মোড দুই ধাপে** — শুধু ড্রপডাউন বদলে লাইভ হয় না, আলাদা চেকবক্সে সায় না দিলে স্যান্ডবক্সে ফিরে যায়।
+- **রিফান্ড** — bKash/SSLCommerz/Surjopay API দিয়ে, Nagad শুধু মার্চেন্ট পোর্টালে (API নেই, মিথ্যা সাফল্য দেখায় না)।
+**Delivery:** Inside Dhaka ✅ · Outside Dhaka ✅ · **Custom charge ✅ (জোন ম্যানেজার)** · Free threshold ✅ · **Delivery instructions ✅ (নতুন — রাইডারের জন্য আলাদা ফিল্ড)** · **Preferred time ✅ (নতুন)** · Courier settings ✅ · Manual courier ✅ · **API config ✅ (ক্রেডেনশিয়াল ছাড়া সক্রিয় হয় না)**
+
+## 12. Reviews & Ratings — ✅ ৮/৮
+
+All ✅ · Pending ✅ · Approved ✅ · **Rejected ✅ (কারণ বাধ্যতামূলক)** · Ratings ✅ · Moderation ✅ · **Reply ✅ (শুধু approved রিভিউতে)** · Visibility ✅
+
+> 🐞 এই ধাপে একটি আসল বাগ ধরা পড়েছিল: `Review::$fillable`-এ নতুন কলাম না থাকায় রিপ্লাই/রিজেক্ট **চুপচাপ হারিয়ে যাচ্ছিল**। ঠিক করা হয়েছে ও পুনঃপরীক্ষিত।
+
+## 13. Returns & Refunds — ✅ ৮/৮
+
+Return Requests ✅ · **Exchange Requests ✅** · Refund Requests ✅ · Return Status ✅ · Refund Status ✅ · Return Reasons ✅ · Admin Approval ✅ · Refund History ✅
+
+> এক্সচেঞ্জ ফ্লো: `requested → approved → shipped → completed`, শুধু `requested/approved` থেকে `rejected`। লাফ দিলে আটকে দেয় ("Cannot move from…")।
+
+## 14. Marketing — ✅ ৯/৯
+
+Flash Sales ✅ · Special Offers ✅ · Promo Banners ✅ · Coupon Campaigns ✅ · Referral Campaigns ✅ · Featured Collections ✅ · **Newsletter Subscribers ✅** · Social Links ✅ · WhatsApp Settings ✅
+
+## 15. Customer Notifications — ✅ ৮/৮
+
+New Order ✅ · Order Status ✅ · Payment ✅ · Delivery ✅ · Referral Reward ✅ · Discount ✅ · Low Stock ✅ · Website Activity ✅
+**Preferences UI ✅** — ১০টি ইভেন্ট × ৩টি চ্যানেল (in-app সবসময় চালু, বন্ধ করা যায় না — তাই নোটিফিকেশন কখনো "নীরব" হয় না)।
+
+## 16. Reports & Analytics — ✅ ১৫/১৫
+
+Sales/Daily/Weekly/Monthly ✅ · Product Performance ✅ · Category Performance ✅ · Best Selling ✅ · Customer ✅ · Order ✅ · Inventory ✅ · **Referral ✅ (নতুন পেজ)** · **Discount ✅ (নতুন পেজ)** · Payment ✅ · Return/Refund ✅ · **Export: CSV ✅ · Excel ✅ · PDF ✅ (নতুন, নিজস্ব PDF রাইটার)**
+
+## 17. Customer Account Settings — ✅ ৮/৮
+
+Registration ✅ · Login ✅ · Guest Checkout ✅ · Password Recovery ✅ · Profile ✅ · Order Tracking ✅ · Wishlist ✅ · Account Permissions ✅
+
+> স্পেকের শর্ত রক্ষিত: রেজিস্ট্রেশন বন্ধ করলেও গেস্ট চেকআউট **জোর করে চালু** থাকে; দুটোই বন্ধ করার চেষ্টা করলে সিস্টেম নিজেই গেস্ট চেকআউট অন করে দেয়।
+
+## 18. Website Settings — ✅ ১৭/১৭
+
+Name ✅ · Logo ✅ · Favicon ✅ · Colors ✅ · Contact ✅ · **WhatsApp ✅ (নতুন)** · Email ✅ · Address ✅ · Facebook/Instagram/TikTok ✅ · Language ✅ · Default Language ✅ · Currency ✅ · SEO ✅ · **Meta Pixel ID ✅ (নতুন)** · **Google Analytics ID ✅ (নতুন)**
+
+> ভুল ফরম্যাটের GA4/Pixel ID দিলে সেভ হয় কিন্তু সতর্কবার্তা দেয় ("G-" দিয়ে শুরু হয় না ইত্যাদি)।
+
+## 19. Staff & Roles — ✅ ৮/৮ + নতুন (নিরাপদ remove)
+
+**নতুন — Active / Inactive:** Deactivate চাপলে ইউজার লগইন করতে পারে না **এবং তার চলমান সেশন সাথে সাথে কেটে যায়**। Activate চাপলে আবার ঢুকতে পারে। নিজের অ্যাকাউন্টে এই বাটন নেই (অন্য সুপার অ্যাডমিনকে বলতে হবে)।
+
+**নতুন — দুই স্তরের ডিলিট (আপনার নির্দেশ অনুযায়ী):**
+
+**১) Remove (আর্কাইভ)** — ডেটা অটুট, পরে Restore করা যায়। পারমিশন: শুধু সুপার অ্যাডমিন।
+
+**২) Delete permanently** — শুধু "Removed accounts" থেকে, শুধু সুপার অ্যাডমিন, এবং **নাম হুবহু টাইপ করে কনফার্ম** না করলে কিছুই হয় না।
+- যা মুছে যায়: লগইন (ইমেইল/পাসওয়ার্ড/রোল), attendance, leave, notifications।
+- **যা থেকে যায়:** অর্ডার, POS সেল, স্টক মুভমেন্ট, পেমেন্ট ভেরিফিকেশন, অডিট লগ — সব, এবং প্রতিটিতে নাম **"Karim Sheikh (deleted)"** হিসেবে ফ্রিজ হয়ে থাকে। কোনো রিপোর্টে "System" দেখায় না।
+- অর্ডার পেজ ও Activity পেজে সেই নামই দেখা যায়।
+
+**পরীক্ষিত (৯/৯):** remove-এ লেবেল ফ্রিজ → permanent delete → ইউজার রো নেই → অর্ডার আছে → লেবেল `(deleted)` → activity/audit/status-history অটুট → লগইন বন্ধ → অর্ডার পেজ ও Activity পেজে নাম দেখা যায়।
+
+**পুরনো Remove behaviour:**
+- অর্ডার, POS সেল, স্টক মুভমেন্ট, পেমেন্ট ভেরিফিকেশন, অডিট লগ — সবই থেকে যায় এবং সেই ব্যক্তির নামেই দেখায়। পরীক্ষিত: remove করার পর অর্ডার সংখ্যা ৯→৯ অপরিবর্তিত, অর্ডার এখনও তার নামে।
+- শুধু attendance / leave / notification মুছে যায় (ব্যক্তিগত, ব্যবসায়িক রেকর্ড নয়)।
+- "Removed accounts" সেকশন থেকে **Restore** করা যায় (ফিরে আসে inactive অবস্থায়)।
+- **শেষ সুপার অ্যাডমিন** কখনো remove/deactivate হয় না — কনসোল অ্যাডমিনহীন থাকতে পারে না।
+
+**সব পরীক্ষিত:** ৮/৮ ধাপ — তৈরি → লগইন → deactivate → লগইন বন্ধ → পুরনো সেশন মৃত → activate → আবার লগইন → remove (ডেটা অটুট) → restore।
+
+## 19b. Staff & Roles — পুরনো কভারেজ
+
+Admin/Staff accounts ✅ · Create/Edit/Delete ✅ · Role management ✅ · Permission management ✅ · Page-wise access ✅ · ১১ রোল ✅ · ১১৪ পারমিশন ✅
+
+> ৭টি উদাহরণ রোলই আছে: Super Admin, Admin, Order Manager, Product Manager, Marketing Manager, Customer Support, Inventory Manager।
+
+## 20. Notifications & Activity Center — ✅ ৬/৬ + ১৬ ইভেন্ট
+
+Read/Unread ✅ · Filters ✅ · History ✅ · Mark All Read ✅ · Activity Timeline ✅ · **Preferences ✅**
+ইভেন্ট: New Orders ✅ · New Customers ✅ · New Product ✅ · Price Changed ✅ · Stock Changed ✅ · Category Updated ✅ · New Referral ✅ · Reward Approved ✅ · New Review ✅ · Return/Refund ✅ · Payment ✅ · Courier ✅ · Staff Actions ✅ · Content Changes ✅ · System Errors ✅
+🟡 **"Supabase Connection Errors"** — প্রযোজ্য নয় (Laravel + MySQL/SQLite)। এর বদলে ডেটাবেস/ক্যাশ/কিউ হেলথ আছে।
+
+## 21. Security & Audit Logs — ✅ ১০/১০
+
+Login History ✅ · Staff Activity ✅ · Admin Activity ✅ · Product Change History ✅ · Order Change History · **Referral Reward Change History ✅ (নতুন পেজ)** · Permission Change History ✅ · **Failed Login Attempts ✅ (নতুন — আসল টেবিলে লেখা হয়)** · Suspicious Activity ✅ (একই IP থেকে ১ ঘণ্টায় ৩+ ব্যর্থ চেষ্টা) · Audit Logs ✅
+
+> সব সেনসিটিভ পেজ `settings.settings` পারমিশনে গেট করা।
+
+## 22. Policies & Information Pages — ✅ ৯/৯
+
+About Us ✅ · Contact Us ✅ · Privacy Policy ✅ · Terms & Conditions ✅ · Return & Exchange Policy ✅ · Delivery Policy ✅ · FAQ ✅ · Size Guide ✅ · Beauty Product Information ✅
+
+> `seed-defaults` এক ক্লিকে ৯টি পেজ বানায়; কোড না ছুঁয়ে সম্পাদনাযোগ্য।
+
+## 23. System Health — ✅ ১০/১০ (Supabase-এর বদলে প্রযোজ্য চেক)
+
+Database ✅ · Migrations ✅ · Storage ✅ · Cache ✅ · Queue ✅ · **Last Backup ✅** · Couriers ✅ · API keys ✅ · Errors (24h) ✅ · App key ✅
+
+> প্রতিটি চেক **সত্যিই চলে** — DB-তে কুয়েরি, ফাইলে লেখা-পড়া, ক্যাশ round-trip, মাইগ্রেশন গোনা। ৮/১০ সবুজ, ২টি সতর্কতা (ব্যাকআপ নেই, কুরিয়ার নিষ্ক্রিয়) — যা আসল অবস্থা।
+> **ক্রেডেনশিয়াল কখনো UI-তে দেখানো হয় না।**
+
+## 24. Development Rules — ✅ ১০/১০
+
+১ পরিদর্শন ✅ · ২ পুনঃব্যবহার ✅ · ৩ ডুপ্লিকেট মেনু/টেবিল নেই ✅ (একটি ডুপ্লিকেট মেনু ধরা পড়ে সরানো হয়েছে) · ৪ আসল ডেটাবেসে সংযুক্ত ✅ · ৫ ফাঁকা বাটন নেই ✅ · ৬ প্রতিটি অ্যাকশন কাজ করে ✅ (প্রমাণ নিচে) · ৭ পাবলিক সাইটে সিঙ্ক 🟡 (সাইট নেই — ডেটা প্রস্তুত, রেন্ডারার বাইরে) · ৮ রোল-ভিত্তিক ✅ · ৯ থিম অপরিবর্তিত ✅ · ১০ প্রতিটি মডিউল টেস্ট করা ✅
+
+---
+
+## প্রমাণ — এই ধাপে যা চালিয়ে দেখা হয়েছে
+
+| যাচাই | ফল |
+|---|---|
+| Homepage builder | ২ সেকশন · move-up reorder · top আর উপরে যায় না · toggle · flag সেভ ✅ |
+| Navigation | item + submenu · প্যারেন্ট ডিলিট আটকায় · খালি URL ব্লক ✅ |
+| Content pages | ৯টি সিড · slug ছাড়া সেভ ✅ |
+| Newsletter | সাবস্ক্রাইব (lower-case) · unsubscribe · ডুপ্লিকেট ব্লক ✅ |
+| **Reviews** | approve · reply · reason ছাড়া reject ব্লক · pending-এ reply ব্লক · manual review `source=manual` ✅ |
+| **Exchanges** | requested→approved→shipped→completed · illegal jump ব্লক · closed-এ আর নড়ে না ✅ |
+| **Notification prefs** | ১০ ইভেন্ট সেভ · in-app জোর করে চালু ✅ |
+| **Login history** | ভুল পাসওয়ার্ড → `login_attempts`-এ লেখা · সফল লগইন আলাদা ✅ |
+| **Pickup points** | create · toggle · update · soft delete · আধা-পিন ব্লক ✅ |
+| **Delivery rules** | free-over · COD cap · packaging · days · free-all override · threshold সতর্কতা ✅ |
+| **Delivery instructions** | অর্ডারে সেভ ও ডিটেইলে দেখা যায় ✅ |
+| **GA4 / Pixel** | সেভ · ভুল ফরম্যাটে সতর্ক ✅ |
+| **PDF** | ৩টি রিপোর্ট · ২ পেজে ভাগ হয় · হেডার রিপিট · `pypdf` দিয়ে পড়া যায় ✅ |
+| **CSV** | ৫টি ডেটাসেট আগের মতোই কাজ করে (রিগ্রেশন নেই) ✅ |
+| **Health** | ১০টি চেক সত্যি চলে ✅ |
+| **Reward history** | অডিট লগ থেকে পড়ে · approve/adjust দেখা যায় ✅ |
+| **Fresh install** | unzip → migrate+seed → **১৫/১৫ পেজ ২০০** ✅ |
+
+---
+
+## যা এখনো নেই — সৎ তালিকা
+
+| # | আইটেম | কেন নেই |
+|---|---|---|
+| ১ | পাবলিক স্টোরফ্রন্ট | এই প্রজেক্টই অ্যাডমিন প্যানেল; সাইট আলাদা |
+| ২ | SMS প্রোভাইডার সংযোগ | ক্রেডেনশিয়াল নেই — চালু করা নিষেধ |
+| ৩ | পেমেন্ট গেটওয়ে লাইভ | একই কারণ: বৈধ ক্রেডেনশিয়াল ও টেস্ট ছাড়া চালু নয় |
+| ৪ | "Supabase sync status" | Laravel; হেলথ পেজে সমতুল্য চেক আছে |
+| ৫ | COUR (কোর্স) মডিউল | স্পেকের ২৪ মডিউলে নেই |
+
+---
+
+## চালানোর নিয়ম
+
+```bash
+unzip Alvina-Dashboard-v3.zip && cd alvina
+composer install
+cp .env.example .env && php artisan key:generate
+touch database/database.sqlite          # DB_CONNECTION=sqlite হলে
+php artisan migrate --seed --seeder=CoreSeeder
+php artisan serve
+# login: admin@alvina.test / password
+```
+
+
+## ৫. সংরক্ষিত order-specific তুলনা ও বিস্তারিত
+
+# ALVINA — New Order Create: প্রম্পট বনাম আমাদের সিস্টেম (তুলনা)
+
+**তারিখ:** ২০২৬-১১-১২ · **ভিত্তি:** আপনার দেওয়া Master Prompt (২৩ ধারা) · **যাচাই:** কোড ও ডাটাবেস পড়ে, অনুমান নয়
+
+## এক নজরে
+
+| | সংখ্যা |
+|---|---|
+| প্রম্পটের যাচাইযোগ্য পয়েন্ট | **৪৭** |
+| 🟢 আগে থেকেই আছে | **৫** |
+| 🟡 আংশিক | **১৪** |
+| 🔴 একেবারেই নেই | **২৮** |
+
+> **গুরুত্বপূর্ণ:** প্রম্পটে ধরা হয়েছে React + Vite + Supabase। আমাদের সিস্টেম **Laravel + Blade + MySQL/SQLite** — যা আপনি আগেই ঠিক করেছেন (Supabase নয়)। তাই প্রম্পটের ২৩ ধারার প্রযুক্তি-সংক্রান্ত অংশ প্রযোজ্য নয়; **ফিচারগুলো** প্রযোজ্য, সেগুলোর হিসাবই নিচে।
+
+## পূর্ণ তুলনা
+
+| # | প্রম্পট যা চায় | অবস্থা | আমাদের বাস্তবতা | কাজ লাগবে? |
+|---|---|---|---|---|
+| ১ | তিন মোড এক পেজে (Manual / Website / Showroom POS) ট্যাব | 🔴 নেই | একটাই ফর্ম — Manual শুধু। POS আলাদা পেজে। Website মোড নেই | ✅ বড় কাজ |
+| ২ | Save Draft / Hold / Duplicate / Resume Draft | 🔴 নেই | কোনো ড্রাফট টেবিল বা বাটন নেই | ✅ বড় কাজ |
+| ৩ | মোবাইল নম্বর দিলেই কাস্টমার অটো-সার্চ + ঠিকানা পপুলেট | 🟡 আংশিক | নাম/ফোন হাতে টাইপ; সার্চ হয় না। `customers.address` একটাই | ✅ মাঝারি কাজ |
+| ৪ | একাধিক সেভ করা ঠিকানা (customer_addresses) | 🔴 নেই | অর্ডারে ফ্ল্যাট `delivery_address` — কাস্টমারের ঠিকানা-বই নেই | ✅ মাঝারি কাজ |
+| ৫ | কাস্টমার হিস্ট্রি প্যানেল (মোট অর্ডার/LTV/বাকি/ফেরত) | 🔴 নেই | অর্ডার তৈরির পেজে কিছুই দেখায় না | ✅ ছোট কাজ |
+| ৬ | কাস্টমার রিস্ক অ্যালার্ট (ব্ল্যাকলিস্ট/ফ্রড/বাতিল) | 🔴 নেই | Fraud Checker পেজ আছে, কিন্তু অর্ডার তৈরির সময় সতর্কতা নেই | ✅ মাঝারি কাজ |
+| ৭ | Call / WhatsApp / প্রোফাইল লিংক | 🔴 নেই | অর্ডার পেজে কোনো কাস্টমার অ্যাকশন নেই | ✅ ছোট কাজ |
+| ৮ | ইমেজসহ প্রোডাক্ট কার্ড গ্রিড + ক্যাটাগরি ফিল্টার | 🔴 নেই | শুধু এক লম্বা `<select>` ড্রপডাউন | ✅ বড় কাজ |
+| ৯ | নাম / SKU / বারকোড / ভ্যারিয়েন্ট কোড দিয়ে সার্চ | 🟡 আংশিক | গ্লোবাল সার্চে SKU আছে; অর্ডার পেজে সার্চ নেই | ✅ মাঝারি কাজ |
+| ১০ | বারকোড স্ক্যান (ক্যামেরা/স্ক্যানার) | 🔴 নেই | `barcode` কলাম আছে, স্ক্যান ইনপুট নেই | ✅ মাঝারি কাজ |
+| ১১ | প্রোডাক্ট ফিল্টার (ক্যাটাগরি/সাইজ/কালার/স্টক/দাম) | 🔴 নেই | কোনো ফিল্টার নেই | ✅ মাঝারি কাজ |
+| ১২ | সাইজ ৩৪–৫৪ সাপোর্ট | 🟢 আছে | size/color ভ্যারিয়েন্ট সিস্টেম আছে | — |
+| ১৩ | কার্টে লাইন লেভেল ডিসকাউন্ট + নোট | 🔴 নেই | শুধু পুরো অর্ডারে এক ডিসকাউন্ট | ✅ মাঝারি কাজ |
+| ১৪ | কাস্টম প্রোডাক্ট (ক্যাটালগ না ছুঁয়ে) | 🔴 নেই | কোনো ব্যবস্থা নেই | ✅ মাঝারি কাজ |
+| ১৫ | পছন্দের/সাম্প্রতিক প্রোডাক্ট | 🔴 নেই | না | ✅ ছোট কাজ |
+| ১৬ | স্টক চেক + ট্রানজেকশনে ডিডাক্ট | 🟢 আছে | `StockService::move` + `lockForUpdate` | — |
+| ১৭ | বাতিল হলে স্টক ফেরত / ডুপ্লিকেট ডিডাকশন বন্ধ | 🟡 আংশিক | `release()` আছে; বাতিলে অটো-রিস্টোর নিশ্চিত নয় | ✅ মাঝারি কাজ |
+| ১৮ | ডেলিভারি টাইপ (Dhaka/Outside/Pickup/Custom) + কুরিয়ার | 🟡 আংশিক | শুধু inside/outside; চার্জ সেটিংসে এডিটেবল ✅ | ✅ মাঝারি কাজ |
+| ১৯ | কুরিয়ার বুকিং/ট্র্যাকিং/লেবেল/রিট্রাই | 🟡 আংশিক | কুরিয়ার মডিউল আছে; লেবেল প্রিন্ট নেই | ✅ মাঝারি কাজ |
+| ২০ | পেমেন্ট: অ্যাডভান্স, স্প্লিট, রেফারেন্স, রিমেইনিং | 🟡 আংশিক | মেথড আছে; অ্যাডভান্স/স্প্লিট ফিল্ড নেই | ✅ বড় কাজ |
+| ২১ | কুপন/রেফারেল কোড অর্ডারে প্রয়োগ + ভ্যালিডেশন | 🔴 নেই | `coupons` টেবিল আছে, কিন্তু অর্ডার ফর্মে ব্যবহার হয় না | ✅ বড় কাজ |
+| ২২ | ডিসকাউন্ট পারমিশন (সর্বোচ্চ %, অ্যাপ্রুভাল) | 🔴 নেই | কোনো লিমিট নেই — যে কেউ যেকোনো ডিসকাউন্ট দিতে পারে | ✅ বড় কাজ |
+| ২৩ | লাইভ অর্ডার সামারি (প্রতি পরিবর্তনে আপডেট) | 🔴 নেই | সার্ভারে হিসাব হয়, স্ক্রিনে লাইভ টোটাল নেই | ✅ মাঝারি কাজ |
+| ২৪ | Pending / Approved দুইভাবে তৈরি | 🔴 নেই | সবসময় `pending` | ✅ ছোট কাজ |
+| ২৫ | প্রিভিউ / ইনভয়েস প্রিভিউ | 🟡 আংশিক | A4 প্রিন্ট আছে (`/print/orders/{id}`), ড্রাফট প্রিভিউ নেই | ✅ ছোট কাজ |
+| ২৬ | প্যাকিং স্লিপ | 🔴 নেই | নেই | ✅ ছোট কাজ |
+| ২৭ | থার্মাল ইনভয়েস ৫৮মিমি | 🔴 নেই | শুধু POS রিসিপ্ট ৮০মিমি | ✅ মাঝারি কাজ |
+| ২৮ | থার্মাল ইনভয়েস ৮০মিমি | 🔴 নেই | POS রিসিপ্ট আছে, অর্ডার ইনভয়েস নেই | ✅ মাঝারি কাজ |
+| ২৯ | কুরিয়ার শিপিং লেবেল প্রিন্ট | 🔴 নেই | নেই | ✅ মাঝারি কাজ |
+| ৩০ | PDF ডাউনলোড | 🟡 আংশিক | ব্রাউজার প্রিন্ট→PDF; আসল PDF এক্সপোর্ট নেই | ✅ মাঝারি কাজ |
+| ৩১ | WhatsApp-এ ইনভয়েস শেয়ার | 🔴 নেই | নেই | ✅ ছোট কাজ |
+| ৩২ | অর্ডার ট্যাগ (VIP/Urgent/Wholesale…) | 🔴 নেই | কোনো ট্যাগ সিস্টেম নেই | ✅ মাঝারি কাজ |
+| ৩৩ | ইন্টারনাল নোট (শুধু স্টাফ দেখে) | 🟡 আংশিক | `internal_note` কলাম আছে, UI নেই | ✅ ছোট কাজ |
+| ৩৪ | অর্ডার টাইমলাইন (কে কী বদলাল, আগে→পরে) | 🟡 আংশিক | স্ট্যাটাস হিস্ট্রি আছে; প্রাইস/ডিসকাউন্ট এডিটের হিস্ট্রি নেই | ✅ মাঝারি কাজ |
+| ৩৫ | ওয়েবসাইট অর্ডার অটো ঢোকা + ডুপ্লিকেট ব্লক | 🟢 আছে | `POST /api/v1/orders` → `source=website`, `idempotency_key` | — |
+| ৩৬ | ওয়েবসাইট সিঙ্ক স্ট্যাটাস / এরর দেখানো | 🔴 নেই | কোনো সিঙ্ক মনিটর পেজ নেই | ✅ মাঝারি কাজ |
+| ৩৭ | Showroom POS: ওয়াক-ইন, ক্যাশ রিসিভড, চেঞ্জ | 🔴 নেই | POS-এ walk-in বা change ক্যালকুলেশন নেই | ✅ বড় কাজ |
+| ৩৮ | Showroom/কাউন্টার সিলেকশন | 🟡 আংশিক | `stores` টেবিল আছে, POS স্ক্রিনে সিলেক্টর নেই | ✅ ছোট কাজ |
+| ৩৯ | POS কী-বোর্ড শর্টকাট (F2/F4/F8/F9) | 🔴 নেই | নেই | ✅ ছোট কাজ |
+| ৪০ | সেলসম্যান অ্যাসাইন | 🟡 আংশিক | লগইন করা ইউজারই সেলসম্যান; আলাদা অ্যাসাইন নেই | ✅ ছোট কাজ |
+| ৪১ | সোর্স অনুযায়ী রিপোর্ট (Manual/Website/POS) | 🟡 আংশিক | ড্যাশবোর্ডে সোর্স ব্রেকডাউন আছে; আলাদা তুলনামূলক রিপোর্ট নেই | ✅ ছোট কাজ |
+| ৪২ | স্টাফ পারফরম্যান্স রিপোর্ট | 🔴 নেই | নেই | ✅ মাঝারি কাজ |
+| ৪৩ | ডিসকাউন্ট পারমিশন ৫টি আলাদা permission | 🔴 নেই | শুধু মডিউল-লেভেল `orders.*`; সূক্ষ্ম পারমিশন নেই | ✅ মাঝারি কাজ |
+| ৪৪ | নোটিফিকেশন (অর্ডার/পেমেন্ট/স্টক/কুরিয়ার) | 🟢 আছে | Notifier + Notification Center | — |
+| ৪৫ | অনসেভড পরিবর্তনে সতর্কতা + ডাবল সাবমিট ব্লক | 🔴 নেই | টি নেই | ✅ ছোট কাজ |
+| ৪৬ | মোবাইল রেসপন্সিভ / স্টিকি সামারি | 🟡 আংশিক | লেআউট রেসপন্সিভ, স্টিকি সামারি নেই | ✅ ছোট কাজ |
+| ৪৭ | লাইভ প্রোডাক্ট ইনভেন্টরি API | 🟢 আছে | `GET /api/v1/inventory` | — |
+
+---
+
+## 🟢 যা আগে থেকেই আছে (৫টি) — নতুন করে বানাতে হবে না
+
+| ক্ষমতা | কোথায় আছে |
+|---|---|
+| অর্ডার তৈরি → স্টক ট্রানজেকশনে ডিডাক্ট | `OrderController@store` + `StockService::move` (lockForUpdate) |
+| ওয়েবসাইট অর্ডার অটো ঢোকা | `POST /api/v1/orders` → `source=website` + `idempotency_key` (ডুপ্লিকেট ব্লকড) |
+| ইনভয়েস নম্বর অটো + সেটিংসে শুরুর নম্বর | `Order::booted()` + `InvoiceNumber` + Settings |
+| থার্মাল POS রিসিপ্ট ৮০মিমি | `print/pos-receipt.blade.php` |
+| নোটিফিকেশন সেন্টার | `Notifier` + `notification` টেবিল |
+| সাইজ/কালার ভ্যারিয়েন্ট + ডেলিভারি চার্জ এডিটেবল | `product_variants`, Settings → Delivery |
+
+---
+
+## 🔴 বড় ফাঁক (৮টি) — এগুলোই মূল কাজ
+
+1. **তিন মোড এক পেজে** — এখন Manual ফর্ম আর POS আলাদা; Website মোডই নেই।
+2. **প্রোডাক্ট গ্রিড প্যানেল** — এখন শুধু `<select>` ড্রপডাউন। ইমেজ, ফিল্টার, সার্চ, বারকোড — কিছু নেই।
+3. **পেমেন্ট: অ্যাডভান্স / স্প্লিট / ক্যাশ-চেঞ্জ** — POS-এও নেই।
+4. **কুপন + রেফারেল কোড অর্ডারে প্রয়োগ** — টেবিল আছে, অর্ডার ফর্মে যুক্ত নয়।
+5. **ডিসকাউন্ট পারমিশন** — এখন যে কেউ যত খুশি ডিসকাউন্ট দিতে পারে। এটা **নিরাপত্তা ঝুঁকি**।
+6. **Draft / Hold / Duplicate** — কিছুই নেই।
+7. **Showroom POS (ওয়াক-ইন + চেঞ্জ)।**
+8. **অর্ডার ট্যাগ।**
+
+---
+
+## 🟡 আংশিক (১৪টি) — আছে কিন্তু অসম্পূর্ণ
+
+কাস্টমার অটো-সার্চ · লাইন-ডিসকাউন্ট · স্টক রিলিজ · কুরিয়ার/ডেলিভারি টাইপ · পেমেন্ট রেফারেন্স · লাইভ সামারি · প্রিভিউ · PDF · internal note · টাইমলাইন · সিঙ্ক স্ট্যাটাস · স্টোর সিলেকশন · সেলসম্যান · সোর্স রিপোর্ট · মোবাইল
+
+---
+
+## 🗄️ নতুন টেবিল লাগবে (৪টি, বিদ্যমান কিছু ভাঙবে না)
+
+| টেবিল | কেন |
+|---|---|
+| `customer_addresses` | এক কাস্টমারের একাধিক সেভ ঠিকানা |
+| `order_tags` | VIP/Urgent/Wholesale ইত্যাদি |
+| `order_drafts` | Draft / Hold এবং পরে Resume |
+| `discount_settings` (বা settings key) | স্টাফভেদে সর্বোচ্চ ডিসকাউন্ট %
+
+> `orders`, `order_items`, `products`, `product_variants`, `coupons`, `stores`, `transactions`, `inventory_movements` — সবই **আছে**, নতুন বানাতে হবে না।
+
+---
+
+## 📊 কাজের আকার (আসল হিসাব)
+
+| ধাপ | কী | আনুমানিক |
+|---|---|---|
+| ১ | নতুন টেবিল + মডেল + মাইগ্রেশন | ৪টি টেবিল |
+| ২ | Order Create পেজ নতুন করে (৩ মোড, গ্রিড, কার্ট, লাইভ সামারি) | সবচেয়ে বড় অংশ |
+| ৩ | পেমেন্ট/ডিসকাউন্ট/কুপন ইঞ্জিন (সার্ভার-সাইড ভ্যালিডেশন) | নতুন সার্ভিস |
+| ৪ | Draft/Hold/Duplicate | নতুন কন্ট্রোলার |
+| ৫ | প্রিন্টিং: ৫৮মিমি, ৮০মিমি, প্যাকিং স্লিপ, লেবেল | ৪টি ভিউ |
+| ৬ | পারমিশন ৫টি নতুন slug + লিমিট এনফোর্সমেন্ট | সিকিউরিটি |
+| ৭ | রিপোর্ট (সোর্স + স্টাফ পারফরম্যান্স) | ১-২ পেজ |
+| ৮ | টেস্টিং (Manual / Website / POS / Security / Regression) | আপনার ২২ ধারার চেকলিস্ট |
+
+**আমার সুপারিশ:** ধাপ ১→২→৩ আগে (মূল অর্ডার সিস্টেম), তারপর ৪→৫→৬→৭। প্রতিটা ধাপ শেষে স্ক্রিনশট + টেস্ট রেজাল্ট দেব।
+
+---
+
+## ⚠️ যা আপনার সিদ্ধান্ত দরকার
+
+1. **প্রম্পটে React+Supabase লেখা — কিন্তু আমাদের Laravel।** আমি ধরে নিচ্ছি **Laravel-ই থাকবে** (আপনি আগে এটাই বলেছিলেন)। ঠিক?
+2. **`orders.discount_poisha` একটাই কলাম** — কুপন + রেফারেল + ম্যানুয়াল আলাদা করে দেখাতে ৩টি কলাম লাগবে (`coupon_discount_poisha`, `referral_discount_poisha`, `manual_discount_poisha`)। এগুলো যোগ করলে পুরনো রিপোর্ট ভাঙবে না (পুরনো ডেটা `discount_poisha`-তেই থাকবে)। **অনুমতি দেব?**
+3. **ডিসকাউন্ট লিমিট ডিফল্ট কত?** ধরছি — স্টাফ সর্বোচ্চ ১০%, ম্যানেজার ২৫%, এর বেশি হলে অ্যাপ্রুভাল লাগবে।
+4. **POS এখন আলাদা পেজে আছে** — প্রম্পট বলছে POS মোড অর্ডার তৈরির পেজের ভিতরে থাকবে। পুরনো POS পেজটা **রেখে দেব** (রিপোর্ট/সেশন/ইতিহাস ওটার ওপর নির্ভর করে), শুধু নতুন ট্যাব যোগ করব। ঠিক?
+
+
+## ৬. অতিরিক্ত সংরক্ষিত বাস্তবায়ন ও limitation রিপোর্ট
+
+
+---
+### সংরক্ষিত রিপোর্ট: BRANCH-AND-LOSS-REPORT.md
+
+# Branch access and transfer loss update
+
+## Showroom staff restriction
+- HR > Staff Accounts > Assign outlets allows Admin/Super Admin with HR permissions to assign active outlets to a user whose role is Showroom Staff. Existing individual and role permissions still apply.
+- A Showroom Staff user is restricted to POS pages for assigned outlets: POS dashboard, sale entry, history, receipt and report queries are scoped. Cross-outlet receipt access and sale submission are blocked. POS sale requires a selected assigned outlet and an active warehouse linked to that outlet; warehouse stock must already be reconciled. An unassigned Showroom Staff user cannot create an outlet sale or see outlet sales. Other modules and cashier-session screens are deliberately blocked rather than exposed without branch isolation. The sidebar shows only supported POS routes.
+- Scope applies specifically to the `showroom_staff` role. Changing the user to another role removes this role-specific restriction. Manager and office-staff branch-level enforcement is not implemented; no claim is made that the entire application has location-level security.
+- Assignments are auditable. Migration `2026_11_14_000025_create_showroom_staff_assignments` applied locally. POS shows product catalog, but does not show global stock quantities to scoped users.
+
+## Transfer shortage
+- A managed, in-transit transfer can have a loss request for an outstanding quantity, with mandatory reason and request key. A different user with `inventory.approve` must approve it. Request alone does not affect stock.
+- Approval is atomic and audited, verifies the quantity remains in transit, records an inventory movement, adjusts global stock once, and records lost quantity. Completed transfers with losses are marked `received_with_loss`. Repeated approvals do not deduct stock twice. Warehouse allocation is marked stale and must be physically reconciled; the adjustment is not falsely assigned to a warehouse.
+- Migration `2026_11_14_000024_transfer_loss_resolutions` applied locally. Discrepancy notes and partial receipts remain supported. Accounting value and journal for the loss are NOT posted; no unit cost is assumed.
+
+## Remaining
+- Supplier payment execution, supplier payable accounting, journal integration for purchase receipts/returns/payments and losses, and historical reconciliation are not implemented. Existing accounting is incomplete; no payment is claimed as executed. These require validated accounting treatment, correct historical opening balances and real provider contracts/credentials for external transfers.
+- Full multi-location transfer request, partial dispatch, return-to-source and complete staff branch permissions beyond the restricted Showroom Staff POS workflow are not implemented.
+- Production MySQL, race/concurrency, penetration testing and browser/mobile tests have not been performed. Branch controls rely on the existing named web route middleware and should undergo security review before live use.
+
+## Verification
+- SQLite automated tests: 59 passed, 689 assertions. New tests cover fail-closed assigned-outlet POS access, cross-outlet denial, loss two-person approval, idempotency and stock adjustment. Blade compilation passed. Production migration needs backup and deployment validation.
+
+
+---
+### সংরক্ষিত রিপোর্ট: BUSINESS-OPERATIONS-REPORT.md
+
+# Business Operations upgrade report
+
+## Implemented
+- Business Operations sidebar now contains exactly Outlets & Showrooms and Suppliers & Purchasing. Operational Tasks and Internal Approvals remain reachable from the outlets page, and their existing routes remain unchanged.
+- Outlets use the existing `stores` table: search, create and edit name, unique code, type, contact details, address, manager contact name, hours and active status. The page links to existing warehouse, stock transfer and POS history pages when the user has permission. Displayed order value is the sum of existing non-cancelled/non-returned orders attributed via `store_id`; it is not cash received, profit, or complete POS sales.
+- Suppliers use the existing `suppliers` table: search, create and edit contact, category and status. Purchase order counts come from the existing relationship. Links reuse existing purchase orders and receipts, history and returns, subject to existing permissions.
+- Stock Transfers and Warehouses remain under Product & Inventory. Purchase Requests, Purchase Orders & Receipts and Purchase Returns remain there as existing operational entry points. Accounting remains under Payments & Accounts, and API settings remain in their existing sections.
+- Added POST `business.outlets.store`, PUT `business.outlets.update`, and PUT `business.suppliers.update`. Existing URLs and records are retained; no new migration or replacement data table. Existing create-supplier route remains.
+- Mutations use route permission middleware (`business.create`/`business.edit`), validation, database transactions and audit entries. Outlet codes are unique. Editing locks existing records. Purchase order header, line and audit are now created in one transaction and order numbers use a longer random suffix; this does not add purchase-order submission idempotency.
+
+## Not implemented / important limitations
+- Manager is a text contact, not an assigned user. Per-outlet staff membership, location-based access enforcement, branch-specific permission checks and POS-to-outlet attribution are not implemented.
+- There is no separate full outlet detail page or branch-level real-time inventory/dashboard. Existing warehouse association is not equivalent to complete outlet stock tracking.
+- Existing stock transfer functionality is warehouse-to-warehouse; full requested location-based workflow, partial dispatch/receipt, discrepancy management and idempotent multi-stage processing are not established.
+- Supplier performance analytics, supplier-specific payment and payable balances, approval lifecycle and multi-item/idempotent purchase ordering are not implemented. The receipt and return functions already exist, but accounting postings and reconciliation are incomplete; no profit, payable or reliability figures should be assumed.
+- Creating a purchase order still sets status to ordered; it is not an approved procurement workflow. Supplier inactive status is directory information and is not yet enforced by all purchasing operations.
+- The current finance report documents incomplete accounting. Actual payment gateway and external courier APIs have not been verified. No live or production integration was asserted.
+
+## Verification
+- `php artisan test`: 50 passed, 586 assertions on SQLite, including new outlet/supplier CRUD, duplicate-code validation, audit, old-page reachability and read-only permission tests.
+- `php artisan view:cache`: passed. MySQL/MariaDB, concurrent requests, browser mobile layout and production deployment have not been validated for this change.
+- No historical data was deleted. The known historical orphan order-status records described in the earlier project report remain unresolved.
+
+
+---
+### সংরক্ষিত রিপোর্ট: COURIER-MANAGEMENT-REPORT.md
+
+# Courier Management: inspection and first implementation
+
+## Architecture and existing assets
+The application is Laravel/Blade plus a React storefront using the same backend/database, not a Supabase application. There is no Supabase schema, RLS or Edge Function implementation in this repository. Courier Management and Delivery & Logistics remain separate navigation groups. Existing courier, shipment, tracking event, settlement, zone, rate, pickup-point and encrypted provider-credential structures have been retained. Local database has Pathao #1, REDX #2, Steadfast #3, CarryBee #4, Paperfly #5, Sundarban #6 and pre-existing eCourier #7; eCourier and existing data were not removed. Provider capability flags in historical seed data are not evidence of implemented APIs and are no longer presented as such.
+
+## Implemented first stage
+- Six named provider links now resolve to their existing provider records; Sundarban remains sixth. Existing provider and shipment records preserved.
+- Sundarban and CarryBee external booking references can be recorded manually, including an optional staff-supplied HTTPS tracking link. No API call is made and the provider does not verify the reference. Credentials and enabled status are not treated as a working connection.
+- Creation checks eligible order status, order items and recipient details server-side. It locks the order in a transaction, blocks any second shipment for that order (including closed records; rebooking intentionally not available yet), checks existing references and uses a per-courier unique reference hash for newly created manual references. A duplicate causes rollback. MySQL concurrency still needs real verification; legacy reference case differences and legacy parallel writers require further migration/reconciliation before stronger guarantees.
+- Manual status notes are permission-protected and audited, labelled staff-reported and do not modify order status or verify COD. Closing states cannot be reopened by the manual update endpoint. The unsafe generic advance and bulk advance operations are disabled pending a proper evidenced workflow. Manual status changes do not yet enforce the full transition graph, proof of delivery or return receipt.
+- Original customer delivery charges, including ৳80/৳150 configuration, were not changed. Expected COD is not a confirmed payment. Migration 000015 was applied only to the local SQLite database.
+
+## Not yet implemented / go-live blockers
+- No real booking adapter, live tracking, webhook, bulk booking, cancellation, rebooking, exchange, provider pickup/area sync, courier rate fetching or automated payment verification is implemented or tested for any courier. The current bulk screen is an unavailable placeholder. No courier should be represented as connected merely from stored credentials or enabled flags. Website order courier choice must remain restricted to genuinely connected, implemented adapters.
+- COD reconciliation pages and analytics exist but are not a complete audited settlement ledger or proof of payout. Returns, physical receipt, inventory restocking, remittance matching, exports, and detailed reporting need implementation and testing. Manual delivered status must not be treated as verified collection.
+- Obtain official current merchant API specifications, authorized test/production credentials and merchant permissions for each provider before implementing and testing adapters. In REDX, shop ID must not be conflated with pickup store ID. Sundarban and CarryBee remain manual unless their authorized API access and documentation are verified. Do not place secrets in source control or send them as ordinary chat messages; use the encrypted server-side settings/secure deployment channel.
+- Migration/production plan: back up and restore-test database and files; assess existing shipments, references, duplicates and the four pre-existing orphan order-status-history rows; test migration on a production-like MySQL/MariaDB copy; reconcile conflicts rather than deleting data; run locking, permission, transaction, retry/idempotency, failure recovery, browser/mobile, privacy/security and real provider sandbox tests; deploy with a rollback and monitoring plan. Confirm Laravel scheduler/queue configuration and secure APP_KEY/backups. A timeout after an external booking request must not be blindly retried.
+- SQLite feature tests do not prove MySQL row locking/concurrency or provider interoperability. Local tests do not constitute production readiness.
+
+## Test result
+Full local SQLite test suite: 24 tests, 333 assertions passed. New feature test covers manual reference creation, audit, same-order duplicate rejection, display, manual tracking, no order status change and disabled auto-advance. Six routes exist; only Sundarban provider page was feature-tested in that run. Permission isolation, all provider pages, reference collisions across orders, production database concurrency and browser-level acceptance are still required.
+
+## Follow-up verification and credential preparation
+- Official CarryBee website links to merchant registration, public parcel tracking and advertises COD/returns. This establishes that those services exist, not an API contract, credentials, merchant authorization, webhook signature or settlement verification. https://carrybee.com/
+- Sundarban's official site links to its customer portal and public tracking. This does not establish merchant booking/tracking API access. https://www.sundarbancourierltd.com/
+- A third-party GitHub documentation project describes CarryBee API endpoints, but it is not verified here as an authorized/current provider specification. The developer domain root returned “Invalid path” in this check. Do not build payment-affecting or booking calls on that alone; obtain provider-issued documentation and sandbox access.
+- Provider settings now offer encrypted-at-rest unverified Sundarban credential fields as placeholders, not a promise of those exact required fields. Existing CarryBee fields also need confirmation against the merchant's actual API credentials. REDX shop ID and pickup store ID are separate fields. Unknown provider/field submissions are rejected; credential changes/removals disable courier connection state. Saving keys does not establish a connection or implement an adapter.
+- New tests confirm encrypted storage, no secret echo, unverified connection state, removal, distinct REDX fields, and basic access denial. Full SQLite suite now 26 tests / 355 assertions. These do not verify real provider APIs or comprehensive permissions.
+- This environment has PDO SQLite, but no PDO MySQL driver or MySQL client; no production database endpoint/credentials are available. Therefore production database migrations, locking, concurrency, restore, reconciliation and deployment cannot be tested here. Do not infer that merely entering keys after hosting will activate the missing adapters: those still need to be built, verified and deployed.
+
+## Follow-up: enable guard and all provider pages
+All six named provider pages now have a local route/render test. Old seeded capability flags can no longer enable an unimplemented courier adapter: attempting to enable reports the actual blocker; an already enabled flag may be disabled without deleting shipments. Bulk booking screen now explicitly says that it does not queue or send bookings, even if credentials are saved. Full SQLite suite: 27 tests, 387 assertions. As before, no production database or real provider booking/tracking/payment tests have run, and adding keys alone will not make these missing integrations work.
+
+
+---
+### সংরক্ষিত রিপোর্ট: FINANCE-UPGRADE-REPORT.md
+
+# Payments & Accounts — audit and first safety upgrade
+
+## 1. Inspection
+Existing application is Laravel/PHP, Blade admin, React/Vite storefront, shared Laravel database; local environment uses SQLite. Existing authentication, roles, route permission middleware, Orders, POS, Customers, Suppliers, Expenses, Courier Management and encrypted provider credential settings were inspected. No Supabase schema/RLS exists. Laravel permission checks are not database RLS; actual database-level row isolation has not been implemented. No claim of production readiness.
+
+Existing tables include transactions, refunds, financial_accounts, chart_of_accounts, journal_entries, journal_entry_lines, expenses, courier_cod_settlements and audit_logs. Reused these rather than copying Orders, Courier or POS. Local inspection found 4 transactions, 2 journals (4 lines), 1 refund, 1 financial account, 1 expense, 631 audit logs and 2 courier settlement records. No unbalanced posted/reversed journal was found in this small local dataset; this is not evidence of correct, complete or reconciled accounting. Historical records were not deleted.
+
+## 2. Sidebar
+Existing Payments & Accounts section has dashboard, transactions, methods, verification, receipts, failed, accounts, payouts, reconciliation, COD, refunds, cashbook, chart of accounts, journals, trial balance, reports and audit routes. The requested final five collapsible subgroups and exact names have NOT yet been implemented; dispute, dues and integration-guide pages/configuration remain missing. Existing routes are retained to avoid breaking workflows; several pages are read-only/partial and should not be regarded as complete.
+
+## 3. Implemented in this stage
+- Manual order-linked payment records validate exact two-decimal input without floating point, use integer poisha, restrict mapped methods, require bank/MFS reference, record the creating user and audit. A unique hashed per-method reference reservation prevents duplicates among newly recorded non-empty references, with transaction rollback on conflict. It is deliberately retained even after rejection. Old transactions were not backfilled or cleaned; duplicate cross-case legacy references must be audited before production. Cash payments may have no external reference, so duplicate detection is inherently limited.
+- Approval/rejection requires payments.approve backend permission, a reviewer other than the creator and a required evidence/reason note in audit. Historical transactions without a known creator cannot be verified here. The current order balance and status are checked inside a transaction; transaction and order are row-locked; failed ledger posting rolls back all changes; reapproval is rejected. Actual payment evidence is still manually checked by a human; there is no provider verification.
+- Existing ledger uses integer poisha and requires balanced nonzero lines; journal IDs now use random numbers instead of unsafe max(id)+1. Trial and account balances now exclude draft journals and include posted/reversed originals, so reversing entries are not counted without their original. No database trigger prevents editing existing posted entries, and reverse(), direct queries and all existing writers require further hardening. Account mappings remain fixed defaults and are not yet user configurable.
+- Refund approval now records an approval only, with different reviewer and audit. It does not falsely mark money sent/completed, adjust an order or post a refund. Execution, linked-original-transaction validation, final confirmation and refund ledger posting remain unimplemented. Existing refund requests require concurrency, duplicate and original-payment review.
+- Cash/bank expense creation and ledger posting/audit are atomic; unsupported MFS expense mapping and arbitrary backdating are refused. This is a basic immediate posting, not a configurable expense approval workflow.
+- Dashboard, reconciliation and report pages now warn where data is incomplete, preventing an incomplete ledger preview from being presented as a verified statement, reconciled money or available funds.
+
+## 4. Database/migration
+000016 adds nullable transactions.created_by (historical creator remains unknown). 000017 creates a small uniqueness reservation table linking new manual references to existing transactions. Both were applied to local SQLite only; no existing financial record was removed. Before production: take verified backups, review migration and rollback, inspect legacy duplicates and journal mappings, test migration on a production-like database and reconcile historical balances with an accountant. Rolling back these migrations loses new reference reservations/creator metadata; do not roll back blindly after recording payments.
+
+## 5. Routes and permissions
+Existing payment routes retained. Verification and refund-review routes now require payments.approve on the server; manual creation uses payments.create under route permission middleware. Existing super_admin bypasses role checks. No complete per-feature permissions, multi-level approvals, approval thresholds, tamper-evident/immutable audit protection, financial database RLS, or full auditor isolation have been delivered. Audit logs preserve existing entries but are not immutable against privileged DB access.
+
+## 6. Accounting treatment and unresolved dependencies
+The existing payment routine posts Dr cash (1000), bank (1010), or MFS (1020), Cr receivables (1100); expenses post Dr operating expense (5000), Cr cash (1000) or bank (1010). These codes must exist. The system does not yet reliably post order revenue/receivables, POS, purchases, inventory, courier or settlement events, opening balances or gateway fees, so payments alone can produce misleading receivable balances. An accountant must approve mapping and opening balances; figures cannot be treated as a full double-entry ERP, financial statements or verified available money. Journal immutability, unique posting under concurrent legacy callers, accounting periods/locks, adjustment/reversal approval, precise overflow handling and production database transactions remain to be designed/tested.
+
+## 7. External integration and remaining modules
+Encrypted credential storage exists, but no payment gateway should be considered connected based solely on saved keys. No newly verified gateway booking, webhook authenticity, live charge, refund, payout or settlement integration was implemented. Receipt list is not automated PDF/email/SMS receipt issuance. Bank imports, verified reconciliation, transfer/payout approvals, COD shipment-wise settlement matching, disputes, customer/vendor dues, accounting-period controls, full reporting/exports, configurable modules, notifications and responsive acceptance remain incomplete. Do not treat delivered shipment as received COD.
+
+## 8. Testing and go-live
+New SQLite feature tests cover manual payment input, duplicate sequential reference, separate reviewer, failed-ledger rollback, balanced posting, replay rejection, audit and basic permission denial. Full local suite 29 tests / 405 assertions passed; Blade compile passed. No tests of real gateways, browser/mobile finance UX, production MySQL/MariaDB, cross-process concurrency, database privilege/row policies, backups/restore or live COD were possible. Full financial go-live is blocked. PHP MySQL driver and production database access are absent here.
+
+## Follow-up stage: refunds and transaction reporting
+- New refund requests now reference a verified original order payment and use integer-poisha validation. Under transaction and order row locks, pending/approved refunds reserve part of the transaction and order's paid balance. Full and partial requests cannot exceed these checked amounts. Requests on orders with unresolved historical unlinked refunds are blocked for manual reconciliation. The request form carries a database-unique UUID to prevent replay of the same submitted form; approval remains a separate-user operation and is not payment execution. Historical refunds remain untouched. This is not live gateway refund processing or proof of payment; no refund completion/ledger posting is claimed.
+- Migration 000018 adds the nullable unique request key to existing refunds; applied locally only. SQLite tests are not proof of MySQL concurrent locking, and legacy direct writers or refunds not linked to original transactions require reconciliation.
+- Transactions now support server-side filters for text (including order/customer name), type, status, method, gateway and dates. Filtered streaming CSV uses the same query, is permission-gated and audited, and protects exported text against spreadsheet formula injection. Removed the misleading transaction-page link to a ledger PDF. Excel and transaction-specific PDF exports are not implemented.
+- Dashboard now includes real month-to-date counts for transactions, failed/cancelled/expired records, and recorded fees; existing limitations notice remains.
+- New SQLite tests: refund partial reservations, repeated requests, linked-original and unlinked legacy handling, separate approval and no fake execution; filtered CSV, formula safety and export permission. Full suite 33 tests / 433 assertions. Production DB concurrency, real provider execution, full accounting integration, all UI responsiveness and financial report correctness remain untested/incomplete.
+
+## Follow-up: ledger safeguards and unsafe gateway lockdown
+- New journal postings are first created as drafts, populated, and only then posted if positive integer-poisha debit/credit lines balance. Eloquent model guards reject editing/deleting posted journals and their lines. Reversals create a separate balanced entry without editing the original, are transactionally audited and have a unique reversal-reference database constraint (migration 000019, applied locally). There is not yet a user-facing reversal workflow or approval policy; blindly reversing an operational payment journal would not reverse the related business record. These are Eloquent safeguards, not tamper-proof database triggers: raw SQL, bulk updates, elevated DB permissions, other applications and races must be controlled independently.
+- Crucial audit finding: the existing GatewayManager treated enabled + saved credentials as ready, and its settlement routine did not have adequate replay/ledger protection. All online payment gateway availability and callbacks were therefore explicitly disabled rather than risking duplicate charges or unverified payment updates. Public callbacks now return HTTP 503 and do not process or record their payloads. This would also prevent processing any in-flight provider payment; never deploy this change into a live environment with active payments without first coordinating with the merchant/provider and reconciling outstanding transactions. Provider-specific adapters, authenticated callbacks, replay protection, ledger posting and real sandbox/live tests are required before restoring gateway service. Saving credentials alone will not activate them.
+- SQLite feature tests exercise balanced/unbalanced and fractional input, replay, posted edit/deletion guard, reversal balance, duplicate reversal and gateway lockdown. Full suite: 37 tests, 454 assertions; Blade cache compile passed. MySQL concurrency, DB-level immutability, actual gateway and full account/report accuracy are unverified. Existing legacy journals and operational transactions remain unchanged.
+
+## Follow-up: payment records, receipts and navigation
+- Added transaction detail view of actual order/customer, payment amounts, linked journals, refunds and last 30 audit entries. Verified-payment list now opens a specific printable payment record (browser print / Save as PDF) instead of printing the entire list. Receipt reference reuses the unique transaction number; no separate receipt-history lifecycle, server-generated PDF, email or SMS is implemented. It clearly says it is not independent proof of settlement. Print access requires payments.export, is audited and served private/no-store; pending transactions cannot produce receipts. Existing verification timestamps are shown only if recorded.
+- Failed payment page also lists cancelled/expired records. Payment navigation has requested section labels and renamed existing entries, while preserving chart, journal, trial and other routes. Headings are not independently collapsible and missing optional pages have not been fabricated; full specified sidebar remains incomplete.
+- SQLite suite: 39 tests, 469 assertions. New tests cover transaction detail, verified-only receipt, print audit, and export permission. Browser print/PDF fidelity, mobile accessibility, gateway/provider, production DB and historical payment accuracy remain untested. No live gateway was enabled; callbacks remain disabled pending secure implementation.
+
+## Follow-up: merchant configuration options
+- Integration Guide is available in Payments & Accounts and displays real saved-preference/credential status with direct links to encrypted credentials and payment settings for authorized administrators. It clearly states that no gateway, callback, refund or settlement is activated by saving keys. No secrets are displayed.
+- Fixed an existing serious settings form interaction: saving method settings previously reset gateway switches/environment and saving gateway settings reset payment-method switches. The two forms now save only their own section, validate fees and require explicit confirmation before saving a live preference. Invalid or empty submissions do not change settings; updates are audited. Preferences remain preferences, not proof of connection or a guarantee they affect storefront checkout. The gateway remains disabled pending safe implementation/verification.
+- SQLite tests cover form isolation, explicit live confirmation, invalid values, guide rendering and no gateway availability. No new database migration. Credentials, actual gateway tests, payment execution, live callbacks, refunds, reconciliation and production deployment remain outstanding.
+
+
+---
+### সংরক্ষিত রিপোর্ট: MARKETING-REDESIGN-REPORT.md
+
+# Marketing & Advertising redesign — implementation and audit
+
+## Existing architecture and inspection
+Laravel/PHP authenticated admin with Blade views, route-permission middleware and SQLite locally; React/Vite storefront uses the shared Laravel backend. Inspected marketing sidebar, routes, CouponController/CouponService, MarketingController, ContentController (newsletter), NoticeController, promo/referral reports, Settings, notification settings, provider credentials, website tracking settings, tracking_pixels and the React storefront. Existing tables/configurations retained; no marketing migration or table deletion. Existing marketing links remain valid.
+
+The marketing sidebar originally contained 10 entries, including Newsletter Subscribers, Referral & Discount Reports and Popup Notices; there were no active Social Login or separate Advertising & Tracking sidebar entries. The repository search did not find a Google/Facebook OAuth login implementation or provider configuration to relocate. Existing tracking configuration exists in TWO independent locations: tracking_pixels and legacy settings keys ga4_id/meta_pixel_id/tiktok_pixel_id/gtm_id. Neither was deleted or automatically merged; conflict and consent review are required before a single source of truth can be implemented safely.
+
+## Marketing sidebar: exactly seven items
+1. Coupons & Discounts
+2. Flash Sales
+3. Marketing Campaigns
+4. Email & SMS Marketing
+5. Social Inbox
+6. Analytics & Tracking
+7. Customer Engagement
+
+Newsletter management is linked from Email & SMS Marketing and Customer Engagement, promotion/referral reports from Coupons & Discounts, and popup notices from Customer Engagement; original routes and data are retained. The old three extra sidebar links were removed, not their functionality. Marketing Campaigns now provides creation of an audited draft with channel, objective, description and external reference using existing marketing_campaigns, without scheduling or sending.
+
+## Settings and linked menus
+Renamed existing General Settings, Currency & Tax Settings, Delivery & Shipping Settings, Authentication & Security, and Notifications & Communication sidebar labels; existing routes remain. Notifications page links to existing outbox, notification templates, preferences and provider credentials. Security page honestly identifies Social Login as not implemented; no previous OAuth implementation/configuration was found to relocate. Settings remains an existing compact flat group, not the complete requested nested Settings IA. Other existing settings are retained.
+
+Marketing Analytics & Tracking links to legacy Website Settings IDs for users with settings permission; legacy Website Settings now correctly labels the IDs as saved/unverified rather than claiming they fire. Marketing tracking IDs remain in tracking_pixels; selected events are stored but not transmitted by the React storefront. Tracking in the private admin layout was removed to avoid transmitting administrative page visits to configured third parties. Newly saved IDs are constrained to public provider ID formats and event selections are validated/deduplicated. This is not storefront event deduplication or conversion tracking.
+
+## Cross-module audit and corrections
+- Coupons links to actual promo/referral report and retains existing checkout coupon workflows; engagement links to existing cart analytics with products.view permission. Popup and newsletter records remain accessible from their new pages.
+- Subscriber/referral CSV exports now require marketing.export; promo report customer names/phones are restricted when customers.view is absent. Marketing campaign creation requires marketing.create via route middleware. Admin-only linked settings remain settings.settings protected.
+- Existing Settings → Roles query referred to nonexistent permissions.name; changed it to label and the page renders in local test.
+- Settings → Integrations previously described saved credentials/seeded courier capability flags as connection evidence. The board now labels saved fields unverified, explicitly says courier booking is not implemented and preserves Sundarban #6 and eCourier. Payment gateway safety lockdown from finance work remains in effect. These checks are targeted, not a full audit of every earlier feature or automatic synchronization guarantee across all modules.
+
+## Existing features vs outstanding scope
+- Coupons CRUD/usage/restrictions and promo report existed; no claim here that every requested edge case or concurrency condition is fully tested.
+- Flash sales currently list existing records only: create/edit prices, stock limits, real storefront/checkout price enforcement, countdown and performance are missing.
+- Campaign draft creation exists; campaign editing, audience management, scheduling, delivery/conversions/history are missing.
+- Promotional email/SMS delivery, templates, consent-aware segmentation, unsubscribe flows for recipients, scheduler and provider tests are not implemented. Existing operational notifications remain separate. Newsletter subscriber management exists but must not be confused with verified marketing consent and delivery.
+- Social Inbox has no real Meta/Instagram integration, conversations, assignments or webhooks; it remains disconnected, no fabricated messages. Social Login is not implemented.
+- Tracking IDs/event selections are configuration records only; React storefront integration, consent gating, purchase/cart/lead events, deduplication, server-side verification and provider tests are outstanding. Never store private tokens in public IDs.
+- Engagement uses stored segment labels, not verified new/returning/inactive calculations. Automated recovery and retention workflows are not implemented; cart analytics is linked and remains best-effort observation only.
+- No mobile browser acceptance or production MySQL/provider testing was performed in this stage. Sidebar headings retain existing responsive layout, but full responsive design and screen-reader validation remain outstanding. Complete Settings IA and all requested capabilities remain incomplete.
+
+## Testing
+Full SQLite suite: 44 tests / 525 assertions passed. New MarketingNavigationTest covers all seven routes, old feature routes, configuration preservation, campaign draft/no messages, tracking validation and basic permission/export denial. Blade views compiled. These tests do not prove production MySQL concurrency, real provider functionality, tracking correctness, social OAuth, marketing delivery, all historic data paths or mobile UX. See FINANCE-UPGRADE-REPORT.md, COURIER-MANAGEMENT-REPORT.md and PRODUCT-INVENTORY-REPORT.md for prior module limitations. No production database was changed.
+
+## Follow-up: requested preparation for Flash Sale / Social Login / Inbox
+- Flash Sales now accepts an internal draft with name, one active product, proposed price in integer poisha, start/end, optional quantity limit, user and unique request key. A database transaction saves the existing flash_sales row disabled and a new related flash_sale_draft_items row. Product price and stock are not modified; replay is rejected and audit recorded. Search is limited to 100 matching active products. Times use the configured application timezone. Migration 000020 was applied only to local SQLite. Historic rows remain untouched. Draft entries have no edit/activation workflow yet.
+- THIS IS NOT A WORKING FLASH SALE: no checkout sale pricing, variant sale rules, inventory allocation, sale limit enforcement, timer or actual website rendering has been added. The form explicitly says this; it is not safe to activate by manually changing database flags. A future implementation must use consistent server-side pricing at listing, product detail, cart quote and transactional checkout; lock sale quantities, handle expiry/concurrent orders, time zones, discounts and historical order prices; build and test storefront timer. User should not expect deployment alone to activate it.
+- Settings → Provider Credentials now provides encrypted-at-rest fields for Google OAuth client, Facebook OAuth app, and Meta Social Inbox app/Page/Instagram identifiers, access token and webhook verify token. Social Inbox and Authentication & Security link to those settings. Saving fields is not a real connection, OAuth login or inbox implementation. Test connection reports unimplemented, not a fake success. The site uses HTTPS and a safe APP_KEY in production; do not send secrets through chat or place them in browser code.
+- Future real Social Login needs provider-approved OAuth client/domain/redirect configuration, state/nonce/PKCE, server callback, account linking/ownership and conflict protection, secure sessions and real testing. Social Inbox needs approved Meta app permissions, Facebook Page and Instagram professional account access, secure webhook verification/signature, conversation synchronization/assignment/permissions and real provider tests. Exact values and approval requirements must follow current provider docs and merchant authorizations. Existing password login remains unchanged. No SMS/OTP sign-in was added.
+- SQLite full suite: 48 tests / 565 assertions. New feature tests verify draft values, inactive state, unchanged product price, duplicate request, audit, encrypted social tokens, no secret echo, unimplemented connection test, and setup page links. No real social API, live storefront price, countdown, production database or mobile browser test has run. User must not assume these features will work merely by entering credentials after hosting: code implementation and provider verification remain necessary.
+
+
+---
+### সংরক্ষিত রিপোর্ট: OVERVIEW-FOLLOWUP-REPORT.md
+
+# Overview follow-up — implementation and verification
+
+## Delivered in this increment
+- Business Analytics: equivalent previous-period comparison, daily order and customer trends, product-category item value, and attributed outlet order value, subject to module permissions. Values are order/item amounts, not recognized net revenue; location attribution depends on an order having a store_id. Historical product category is the current category, not a historical snapshot.
+- Notification Center has a What’s New filter and manually authored release announcements, without an additional Overview submenu. Publishing requires an authorized super admin/admin; announcement request UUID prevents duplicate submission. Announcements are real human-authored entries, not automatically discovered releases.
+- Additional notifications for website account registration, selected marketing/coupon, review moderation, courier manual update, and provider/settings audit events. Existing selected order, inventory, website, product, finance and HR events remain. Notifications do not include provider secrets or private audit payloads; module permission filtering remains in force.
+- Corrected misleading email/SMS outbox and settings wording: credentials are not proof of delivery, queued messages are not automatically processed, and delivery/quiet hours/retry/digest are not implemented.
+
+## Verification performed
+- Full Laravel suite on SQLite: **73 passed, 823 assertions**; new feature tests cover real category/outlet orders, previous-period comparison, permission isolation, announcement authorization/idempotency, real registration and selected event visibility.
+- Blade view compilation and JavaScript syntax check passed.
+- Separate disposable SQLite database: eight simultaneous PHP processes issued the same notification event; all eight completed and exactly one matching event row persisted. This is one targeted deduplication probe, not comprehensive concurrency testing and not MySQL evidence.
+
+## Incomplete / blocked
+- Event coverage is expanded, not exhaustive. Every requested event category and every individual business transition still needs a source-by-source inventory, transaction/idempotency and permission tests. Review moderation and manually entered review events are covered; no claim that all customer review submission paths are connected.
+- Actual realtime push/WebSocket infrastructure is not implemented or verified. The existing UI polls approximately every 30 seconds. Production requires a secured broadcast server/connection, authenticated private channels, connection recovery, delivery authorization and infrastructure testing; BROADCAST_CONNECTION currently uses log.
+- No PDO MySQL driver, MySQL service/client, or production database was available. No MySQL migration, strict-mode, concurrency, locking, failover or production verification was performed. Run those against a dedicated production-like MySQL instance with backups and least-privilege credentials before deployment.
+- No external provider credentials were configured here. The email/SMS message transport and outbox worker are not implemented; no actual email or SMS was sent, no provider verified, and saved credentials alone are not sufficient. Provider-specific contracts, secure transport/timeout/retry handling, consent, authorized test recipients and provider acceptance/delivery receipts must be implemented and verified before claiming live operation.
+- Full finance profitability/refunds, broader branch filtering, earlier courier payment reconciliation and other gaps described in OVERVIEW-NOTIFICATIONS-REPORT.md and BRANCH-LOSS-ACCOUNTING-UPDATE.md remain open. No production-readiness claim is made.
+
+
+---
+### সংরক্ষিত রিপোর্ট: OVERVIEW-NOTIFICATIONS-REPORT.md
+
+# Overview, global search and notifications — implementation report
+
+## 1. Overview navigation
+- Existing Overview has exactly Dashboard, Business Analytics and Notification Center. Global Search remains in the shared header; no separate search or What's New page was added. My Attendance remains under HR & Staff Management. Existing direct routes for notification preferences and removed sidebar entries remain available.
+
+## 2. Global search
+- Existing header component and `/search` endpoint were reused. Server-side queries check the user's actual module permissions for every group. Searches cover order and invoice numbers, customer/name/phone/tracking, customers, products (including variant SKU), suppliers, purchase orders, transactions, refunds, warehouses and outlets. Each group is bounded to five results per page with a next/previous control. A numeric one-digit ID is allowed; other search text needs two characters.
+- Header provides debounce, loading/empty/error states, keyboard arrows/Enter, clear, per-user browser-session recent searches and mobile full-width results. It is accessible on admin pages. Restricted branch-POS staff receive no cross-module results rather than bypassing their restrictions. Some result links lead to the existing filtered list or module rather than a specific record detail.
+
+## 3. Dashboard
+- Replaced the existing unsafe all-modules dashboard aggregation with permission-scoped data queries and responsive cards. Date ranges Today, Yesterday, 7 days, 30 days, this/previous month and custom (max 366 days), refresh, welcome/business/date/time, action queues and quick links are provided.
+- Uses real order value, order counts, verified customer payments and low-stock variants, with truthful labels. 'Order value' excludes cancelled/returned orders and is not represented as cash or recognized revenue. Net revenue is intentionally labelled unavailable because accounting is incomplete. Payments use verified timestamp and qualifying customer-payment types; legacy records lacking a verified timestamp do not enter that period. Low-stock page and dashboard now use the same product threshold rule.
+- Action queues include pending orders, incomplete website checkouts after configured waiting period, payment verification, refunds, low stock, purchase approvals and courier booking queue when authorized. Recent business activity is filtered by source-module permission; it is not the immutable audit log.
+- Per-user preferences can show/hide/reorder optional trend, product and activity widgets, set a default range and choose compact/comfortable layout. Critical metrics and actions are not user-hidden. Existing dashboard was redesigned in place; some earlier all-module widgets are no longer displayed because they disclosed data to users without module permissions.
+
+## 4. Business Analytics
+- Reuses the same permission-filtered data, date range, order status and product performance summaries and provides authorized links to existing detailed reports. Customer growth is a count of new customer records, not first orders. This is a partial analytics implementation; category/location performance, comparative periods, weekly/monthly charts, revenue trends and complete financial analytics are not implemented.
+
+## 5. Notification Center
+- Reuses the existing `notifications` table. Notification visibility is limited to the signed-in user or broadcast events and to modules for which the user has permission; unknown/null modules fail closed. Read, unread, archive, restore, mark-all and confirmed clearing of archived entries are per-user. Clearing removes only that user's view, not the event or audit record. Critical notifications bypass personal category mutes. Existing legacy global read/archive fields are preserved; personal state is tracked separately going forward.
+- Existing bell and open notification list use approximately 30-second polling and recover by retrying on the next interval; this is not Supabase Realtime/WebSockets or instantaneous push. The list is not replaced while a user is interacting with its form. User category preferences are managed from notification preferences, linked from Settings → Notifications & Communication. Preferences filter in-app alerts; no email/SMS delivery is claimed from these preferences. Existing settings controls and provider credentials must be independently verified.
+- Each new notification can store actor, related record, module, priority and a local record link. New Notifier events use a unique database event key; legacy records are retained without retroactive deduplication. Broadcast read/archive is no longer shared between users.
+
+## 6–7. Website and admin event integration
+- Real storefront and public API order creation now writes an order notification and activity within the order transaction; retry with the same storefront order key does not duplicate it. Existing manual order status and low-stock notifications remain.
+- Selected existing audit/business activity paths now emit notifications for product creation/updates/visibility, website content/homepage changes, purchase receipts/returns, transfer receipt/loss approvals, staff permissions/accounts, payment verification/refund requests, supplier manual verification and courier status changes. Audit data is not exposed in notification body. These are selected hooks, not a complete capture of every website/admin event. There is no coverage for all requested categories, automatic incomplete-checkout alerts, backup errors, real provider failures or feature release announcements.
+
+## 8–9. Database / backend
+- Migrations 000029–000033 add per-user notification state, per-user dashboard preferences, notification actor, cleared state and unique event key. Applied to local SQLite only. Existing notifications, orders and other historical records are preserved. Backup and run migrations on deployed database before use.
+- Existing `/search`, `/notifications`, `/notifications/unread-count`, read/archive and dashboard routes were updated; unread, restore, clear-archived and dashboard preference endpoints were added. No duplicate module or separate database was introduced. Search and notification endpoints return bounded results/permissions; the bell and notification feed poll.
+
+## 10. Permissions / security
+- Search enforces each module permission server-side and avoids returning unrelated customer/financial records. Dashboard/analytics only query and display permitted modules. Notification operations enforce both recipient and source-module access and maintain personal state. Restricted POS users cannot access unrestricted dashboard/notification modules.
+- IMPORTANT: the local database still contains a seeded demo admin account with a known default password. Replace/disable demo credentials before deployment. Full production security, MySQL and concurrent requests need independent verification.
+
+## 11. Testing
+- `php artisan test`: 70 passed, 802 assertions on SQLite, including search/customer/invoice/supplier permission checks, per-user notifications, private notification denial, read/unread/archive/clear isolation, critical preferences, dashboard permission filtering and real storefront order event/idempotency.
+- `php artisan view:cache` and `node --check public/assets/app.js` passed. Local Chromium smoke tests at 1440px and 390px showed visible header search, search results and Notification Center without document horizontal overflow. This is not a physical Android or comprehensive accessibility/browser test.
+
+## 12–13. Pending / not implemented
+- Full requested cross-module analytics, reconciled net revenue and complete finance reports, all event categories, release announcements / What's New, notification templates and rules for all listed events, provider-verified email/SMS, realtime push, event delivery queue/retries, bulk history retention policy and complete event-to-record links remain incomplete.
+- Archived clearing preserves audit and shared event history; it does not permanently erase underlying notifications. User-specific category mutes do not implement global rules or email/SMS templates. User preferences are not automatically delivery guarantees.
+- Manager/office full branch data isolation, broader payment and supplier reconciliation, unverified courier providers and previously documented finance limitations remain. Do not call this a complete enterprise implementation or production-tested integration.
+
+
+---
+### সংরক্ষিত রিপোর্ট: PRODUCT-INVENTORY-REPORT.md
+
+# Product & Inventory upgrade — implementation and outstanding work
+
+## Status: partial, not production-complete
+This increment modifies the existing Laravel application and uses its existing shared database. It does not fulfill the entire requested specification. Existing product and inventory records were preserved. The follow-up adds `purchase_receipt_keys` via migration `2026_11_14_000006` to prevent repeated submissions using the same receipt key; it was applied to local SQLite.
+
+## Navigation and preserved capabilities
+The existing Product & Inventory sidebar now has five sections: Product Management; Categories & Attributes; Inventory Management; Purchasing & Suppliers; Pricing & Product Analytics. The existing review and supplier/purchase-history links have been relocated from their old navigation groups rather than duplicated; their existing named routes remain intact. Existing product, category, brand, attribute, variant, stock ledger, adjustment, warehouse, low-stock, purchasing, supplier, valuation, and report pages remain accessible. Product Variants is named accurately: it is not bundle management. CSV import is identified as CSV, not Excel. Purchase Requests currently lists draft/pending purchase orders, not a full standalone request workflow. Purchase History is a distinct pre-existing read-only purchasing page.
+
+## Changes made
+- Added `products.storefront` (`GET /products/storefront`), a filtered administrative catalogue of active products marked for website visibility. This is not a guarantee that every listed item is actually purchasable on the storefront: category and other storefront rules may also apply.
+- Added `inventory.dashboard` (`GET /inventory`) using existing product/variant and movement data. Its values are global, not per-warehouse. Cost is an estimate using the current product cost, not FIFO or weighted average.
+- CSV imports create products and newly created categories unpublished; opening variant stock goes through the stock ledger. Bulk update now requires product-edit permission and preserves omitted cost/flags. Published products cannot be moved by CSV into an unpublished category.
+- Purchase receipt now accepts partial quantities per existing order item, validates outstanding balances, locks the order and writes stock and receipt status transactionally. A unique receipt key prevents replaying the same form submission. A fresh form with a new key can record another legitimate receipt; verify quantities before submitting. Production database concurrency has not been tested.
+- Replaced the previously disabled transfer with a limited, manually reconciled warehouse allocation and dispatch/receipt workflow. Existing historical in-transit transfers remain blocked for manual reconciliation; no automatic historical allocation is assumed. See latest increment below.
+- Stock adjustments lock the current variant before calculating a delta; stock movements refuse to reduce on-hand below reserved quantity. Monthly report SQL now selects a SQLite or MySQL-style date expression; only SQLite has been tested.
+
+## Material gaps and risks
+- Integrated per-warehouse stock for all sales, receipts/issues, physical counts, full reservations and delivery/cancellation lifecycle are not implemented. Limited manually reconciled warehouse balances and transfers now exist; see latest increment below. Existing storefront orders deduct immediately at checkout. Historical ledger entries and warehouse identifiers cannot be treated as reliable warehouse balances without reconciliation. Manual allocations must be reconciled from actual counts before transfer. This limited workflow is not yet certified for production concurrency.
+- Product bundles, Excel import/export, bulk export, measurements, multiple categories, product-specific warehouse allocation, wholesale pricing, comprehensive pricing history/performance and analytics remain unfinished. CSV import is not full Excel support. Role permissions and all CRUD workflows need comprehensive review and testing.
+- Purchasing lacks standalone request creation/approval, multiple items per order through the existing form, automated supplier refunds/credit notes, and full supplier histories. Partial receipts operate on the existing order items and global stock, not verified warehouse balances.
+- Cost valuation is a current-cost estimate, not a stock-layer/FIFO/weighted-average valuation. Reports are incomplete and production MySQL/MariaDB compatibility is not verified.
+- Existing features are not a claim that all requested options are implemented. In particular, full variant price/SKU/stock management, product status/publishing and review workflows require further acceptance testing. Men/children's categories must not be published by default.
+- The exact complete requested menu labels have not all been added: missing or incomplete features are deliberately not presented as working pages.
+
+## Test results
+- `php artisan view:cache`: passed.
+- New `ProductInventoryUpgradeTest`: 2 tests, 23 assertions passed on SQLite, covering sidebar/dashboard/catalog filtering, CSV opening ledger, repeat receipt and blocked transfer.
+- Selected related feature suite: 6 tests, 96 assertions passed on SQLite.
+- Follow-up full `php artisan test`: 10 passed, 135 assertions on SQLite. The previously failing example test now migrates its in-memory database and checks the correct guest redirect to login and public login page. The test suite does not establish concurrent safety or MySQL correctness.
+- No production database, provider integrations, complete browser regression, load, migration/restore or concurrent transaction tests were performed for this increment.
+
+## Follow-up receipt limitations
+A UUID makes retries of the same submitted form idempotent; separate form submissions with different keys are considered separate receipts. Historical receipts are represented by movement records and cumulative item quantities, not a full goods-received document or purchase-return workflow. Browser/mobile and MySQL concurrency tests remain outstanding.
+
+## Supplier returns increment
+- Added Purchase Returns page, routes `inventory.purchaseReturns` and `inventory.purchases.return`, migration `2026_11_14_000007` (`purchase_return_items`, `purchase_return_keys`). Applied to local SQLite.
+- Records item quantities and purchase-price value, reason, supplier reference, actor and global stock movement. Locks the purchase order, prevents returns above received quantities or below reserved global stock, and handles retries with the same UUID. Old return records without item details block further returns for that PO until manually reconciled.
+- Does not create a supplier credit note, refund, payment, warehouse-specific balance, or prove physical receipt by a supplier. Forms are separate submissions; changing the key is a new return. MySQL concurrency, browser/mobile and real supplier workflow have not been tested. Existing global stock may not reflect warehouse availability.
+- Full test suite after change: 11 passed, 149 assertions (SQLite). At that earlier stage, warehouse transfer remained disabled; the later limited manual-reconciliation workflow below supersedes that statement. Bundles, Excel and end-to-end reservation remain incomplete.
+
+## Latest: limited warehouse transfer enabled
+- Added `warehouse_stock_balances`, immutable `warehouse_stock_events`, `warehouse_transfer_keys`, and `warehouse_reconciliation_states` with migrations `2026_11_14_000008` and `000009`, applied locally. Existing stock/history is not automatically assigned to any warehouse.
+- Authorized staff can count a variant in active warehouses, supply a reason, and reconcile allocations to the global on-hand total. The service blocks reconciliation with reservations or any in-transit transfers. Dispatch checks current reconciliation, global total, no reserved stock, active warehouses, source balance and old in-transit transfers. Dispatch removes source allocated units and puts them in transit; receipt adds destination units. Both are transactional; global on-hand is unchanged. Request keys prevent replays, and repeated receipt is harmless. Separate new submissions are separate transfers.
+- StockService global movements mark the allocation stale even if subsequent changes return the total to its old value. Stale allocations cannot be dispatched until reconciled. The sales, purchase, return, adjustment and checkout flows do not yet select a warehouse or update its allocation. They can change global stock while a transfer is in transit. Consequently these counts are not live warehouse availability, and online sales can still use global stock while units are in transit. The legacy in-transit records cannot be received by the new workflow; they need deliberate investigation and reconciliation. Manual count relies on an authorized person entering true physical quantities.
+- Full suite: 12 tests, 167 assertions passed on SQLite. It covers allocation, dispatch, retry, receipt, repeated receipt, global-stock invariance and stale allocation after a sale/return. MySQL concurrency, full permissions matrix, production data reconciliation, browser and mobile acceptance testing remain outstanding. This is not a production-ready, fully integrated warehouse/reservation system.
+- Bundles, native XLSX import/export and end-to-end reservation lifecycle remain incomplete; supplier returns work only against global stock. No claim of complete requested functionality.
+
+## Follow-up: warehouse-aware purchase receipt and transit protection
+- Purchase receipts with an active warehouse now require a current reconciled allocation and atomically update both global and that warehouse's balance and warehouse event. A purchase order with no warehouse continues to change global stock and invalidates the allocation. Receipts for unreconciled variants are rejected, with the entire receipt transaction rolled back.
+- Managed in-transit transfer units cannot be deducted by `StockService` as if they were on the shelf. Website, API and manual-order creation now check stock movement failures so those orders roll back rather than being recorded without stock.
+- Allocations display whether reconciliation is current; a count is still dependent on the accuracy of the physical reconciliation. Website/POS sales, supplier returns and adjustments without a warehouse still change global stock and invalidate warehouse allocation instead of selecting a warehouse. Customer-facing stock display still uses global stock and can temporarily overstate shelf availability while stock is in transit; final stock movement rejects unavailable units. The reservation lifecycle remains incomplete. Prior sections describing purchase receipts and transit sales are superseded by this update.
+- Full SQLite suite: 13 tests, 182 assertions passed, including warehouse purchase receipt, rejection before reconciliation, warehouse event and in-transit stock guard. Production MySQL locking/concurrency, complete website/POS/order lifecycle, permission matrix and browser testing are not complete; this is not yet a complete real-time warehouse system.
+
+## Manual pre-order and bill
+- Manual Order Studio now has an explicit pre-order option. Operators can choose out-of-stock variants and create a pre-order with the normal price/discount/delivery bill, accessible through the existing Pre-orders menu and printable as PRE-ORDER BILL. It uses the existing order and order-item tables, not a duplicate menu or dummy order.
+- All product lines in the pre-order remain undeducted and unreserved until the operator confirms the order. Confirmation locks the order, deducts every product line transactionally using StockService, and fails/rolls back if any item is unavailable. Cancelling before confirmation does not create phantom stock; cancelling after confirmation uses the existing stock return behavior. Receiving goods and creating supplier purchase orders are separate manual steps, not an automatic purchase or payment.
+- Added boolean `orders.preorder_stock_pending` with migration `2026_11_14_000010`, applied locally. Existing historical preorder records default to false and cannot be confirmed automatically because their stock history is unknown. Their historical stock must be investigated. New preorder lines are not reserved; available stock may be sold before confirmation, so confirmation must be attempted after receiving sufficient stock.
+- This is an admin/manual pre-order, not customer-facing website pre-order. Online checkout remains stock-only. Automatic purchase order generation, restock notification, partial fulfillment, payment collection and real-time warehouse allocation remain unfinished. Billing does not claim payment received. No MySQL concurrency or browser/mobile end-to-end testing yet.
+- Full suite: 15 tests, 214 assertions passed on SQLite; includes zero-stock billing, failed confirmation, restock and confirmation, repeat confirmation, cancellation and atomic rollback of multi-line confirmation.
+
+## Website pre-orders follow-up
+- Added `products.allow_preorder`, default false, migration `2026_11_14_000011` applied locally. Admin can opt in on product create/edit; existing products are not automatically enabled. Out-of-stock products without opt-in remain unavailable.
+- Storefront product page/card and quote can show pre-order for eligible variants. Checkout asks the buyer to agree explicitly that the entire mixed order waits for restock, no stock is reserved and no delivery date is promised. The server validates opt-in, consent and distinct variant IDs; creates a normal `preorder` order without deducting stock, and keeps idempotency behavior. When stock is received, an authorized operator confirms the pre-order and the whole order's stock is deducted transactionally. No automatic PO, reservation, delivery, payment or stock allocation is implied.
+- Full Laravel suite 16 tests / 234 assertions passed on SQLite; storefront `npm run build` succeeded. Tests cover opt-in, consent, no-stock order, idempotent repeat, failure before restock and confirmation after restock. Browser/mobile end-to-end, live deployment and MySQL concurrent checkout have not been tested. Product availability shown on website still uses global stock, including in-transit units; final order stock check protects deduction but display is not fully warehouse-aware.
+- This supersedes the earlier statement that website pre-order is absent. Full real-time warehouse integration of sales/POS, supplier returns, adjustments, fulfillment and reservations, Excel and bundles remain incomplete. `dist` is a build artifact excluded from workspace snapshots; deployment must build the storefront.
+
+## Go-live hardening follow-up
+- Admin order status changes and their existing stock-return operations now run within the same order-locked transaction; stock movement errors roll the status change back. The existing business decision to return stock on delivery failure remains and must be reviewed against actual physical receipt; this is not a complete returns/reservation lifecycle.
+- Storefront automatically retries only GET requests after network errors, not POST writes that may already have succeeded.
+- Full suite: 16 tests, 234 assertions passed on SQLite, and storefront build succeeded. Production is not verified. See `GO-LIVE-CHECKLIST.md` for backup, migration, security, unfinished warehouse and integration risks.
+
+## POS warehouse and local backup check
+- The dedicated `/pos/new` screen now allows a warehouse selection. For a current reconciled allocation, POS deducts the selected warehouse and global stock together; insufficient warehouse stock rejects the complete sale. An unassigned POS sale still uses global stock and invalidates warehouse allocations. The separate Order Studio POS mode has not been integrated. Website sales and reservation lifecycle remain incomplete.
+- POS warehouse feature tests passed, including insufficient stock rollback. Full suite: 17 tests, 245 assertions passed on SQLite.
+- SQLite online backup was copied to a temporary file and opened as a restored copy. SQLite integrity_check returned `ok`; counts matched for products 54, variants 139, orders 46, inventory movements 74, warehouses 2. **Foreign key check found four pre-existing orphan `order_status_history` rows: IDs 18–21 reference missing orders.** No rows were changed. Investigate and reconcile before migration; preserve audit/history. This is not a full application/media restore or MySQL backup test.
+- MySQL/MariaDB server and PHP MySQL driver are not installed in this workspace; no target connection was provided. MySQL migration, concurrency and MySQL restore therefore were not performed. Courier credentials and actual provider sandbox/live access are not available here; no real API verification/booking took place and courier readiness remains disabled.
+
+## Latest owner instruction: website stock-only, dashboard pre-order
+- Supersedes the website preorder follow-up above: website pre-orders are disabled in the server API even if an old product opt-in is set or a client sends `as_preorder=true`; past data is preserved. Admin product preorder opt-in controls were removed to avoid suggesting they are active. Public product/cart buttons do not offer out-of-stock preorder.
+- Website product details, catalogue cards, in-stock filtering and quote subtract managed in-transit transfer quantities and reservations. Checkout still rechecks stock transactionally, so a stale page cannot purchase more than available. Display is global shelf availability, not fully warehouse-specific; historical transfers without managed keys remain a separate reconciliation issue.
+- Dashboard Manual Order Studio still allows explicit pre-order and prints a bill without stock deduction; after stock arrives, confirming deducts the full order. POS cannot truthfully complete a sale of stock that does not exist, so the POS screen links to manual pre-order for that scenario. Existing POS short-stock sale is rolled back; no payment/completed sale is invented.
+- Full SQLite suite: 18 tests, 241 assertions passed; storefront production build succeeded. Includes website shortage, bypass attempts, in-transit visibility and existing dashboard preorder tests. MySQL concurrency, full reservation/warehouse integration, actual courier API and production deployment remain incomplete; no real provider has been verified.
+
+## Product website controls
+- Product Edit includes editable per-variant SKU/barcode, size, colour, price, compare-at price, internal active state and separate website visibility. New variants start at zero stock; existing stock and order references are preserved. Migration `2026_11_14_000012` adds `product_variants.show_on_website`, default true to preserve existing visibility, applied on local SQLite. Website list, product detail, filtering, quote and order validation exclude hidden or inactive variants.
+- Existing product show/hide action now requires product edit permission and checks products.publish when enabling visibility (including activating an already-website-visible product); unpublished category must be published first. Product detail fields/flags remain editable in the existing form. Product Edit now supports adding file or HTTPS URL images, setting primary and sort order, editing alt text, and removing an image record; underlying files are kept to protect other references. External images remain dependent on their hosts.
+- Public card now returns an available default variant for quick add. Product detail lists the primary image first.
+- SQLite suite: 20 tests, 273 assertions passed; view cache compiled. Product visibility, hidden variant quote, edit, creation, image URL actions and publish denial are tested. MySQL, real browser/mobile acceptance, individual on/off controls for every product-detail field, and previously reported warehouse/courier gaps remain incomplete.
+
+## Product-detail display switches
+- Added per-product detail-page switches for name, category, gallery, price, compare price/discount, stock status, size selector, colour selector, size guide, quantity selector, description, SKU, reviews, delivery/returns section, try-on, WhatsApp, sharing and related products. All default on for existing products. `products.detail_visibility` JSON migration `2026_11_14_000013` applied on local SQLite; settings are saved via a separate audited product-edit form.
+- Switches control rendering on the product detail page, not confidentiality or every other surface: product cards, cart, API data, receipts and orders can still show values. Hiding a price or a selector required to choose among multiple different values disables public checkout for that product, preventing invisible price/ambiguous variant orders. Admin manual orders are unaffected. Stock checks still apply. Specific variants can be hidden separately with the variant website visibility control.
+- Fixed detail size chart rendering for the size-keyed data stored by the admin. SQLite suite 21 tests / 292 assertions passed; storefront build passed. A 390px Playwright smoke with a mocked API verified several visible/hidden switches and no page errors; it did not exercise every switch or a live production environment. Existing MySQL/courier/warehouse limitations remain.
+
+## Website cart product analytics
+- Added `Cart Product Analytics` in Product & Inventory → Pricing & Product Analytics. It shows observed added units and carts by product for 7/30/90 days, current observed carts in the last 7 days, and recent cart lines with size/colour. It uses a random per-tab token (stored as a hash), not phone number capture. If a valid signed-in shop token is present, the session can be linked to the account; account name is only displayed to dashboard users with `customers.view`. Guests remain anonymous.
+- Snapshots are best-effort, debounced, and revision guarded; additions are positive changes observed compared with a previous snapshot. Multiple tabs, cart reinitialization, abandoned tabs, network/ad blockers and bots can duplicate or omit observations. Added units are not sales, unique customers, or conversions. Data begins after activation; do not merge it with phone-based Incomplete Orders. Signed-in linking is a valid session association, not verified ownership of a phone number.
+- Migration `2026_11_14_000014` adds three tracking tables and was applied locally. `cart-analytics:prune` is registered daily to delete data older than 90 days, but production must run the Laravel scheduler for retention to be effective. Update published privacy/cookie notice and verify applicable consent requirements before production. App doesn't report fake data if tracking is blocked.
+- Tests: 23 tests / 310 assertions passed on SQLite before the minor portability cast; cart analytics suite re-passed after it. Storefront build passed; a 390px mocked-API browser smoke confirmed an add-to-cart sends an analytics snapshot with no page errors. Production MySQL concurrency, load, browser E2E and migration/restore remain unverified.
+
+## Website product picker (follow-up)
+- Website Management → Website Products now shows searchable, paginated product cards and explicit Show/Hide actions; Product Catalog rows and product edit link to the same management flow. The action uses the existing show_on_website field, checks products.edit and products.publish for publishing, refuses inactive products and unpublished categories, records changes in audit, and leaves variants, inventory, orders and product records intact. It is idempotent for repeated requested state. Showing a product is not the same as making hidden variants visible or allowing out-of-stock orders; those rules remain separate. Website API detail visibility was tested after show/hide.
+- Local SQLite suite 46 tests / 543 assertions. MySQL concurrent visibility changes, real hosted frontend/browser/mobile testing and category visibility changes after publication remain to be verified. No flash-sale pricing or social platform/OAuth integration was added in this stage.
+
+
+---
+### সংরক্ষিত রিপোর্ট: ROLE-ACCESS-REPORT.md
+
+# Staff roles and permissions
+
+## Implemented
+- Main roles: Super Admin, Admin, Manager, Office Staff, Showroom Staff and User. Existing specialist roles and assignments are preserved. Migration adds missing roles to existing databases without overwriting permissions; on fresh installation CoreSeeder provides these roles. New Office Staff, Showroom Staff and User roles start without permissions until configured.
+- HR > Roles & Permissions lets an authorized Super Admin or Admin choose a role and select permission checkboxes. Changes apply to all accounts with that role. The existing Staff Accounts page supports assigning roles during creation or editing.
+- Super Admin is always unrestricted and cannot be edited. Admin cannot alter the Admin or Super Admin roles, grant permissions it does not possess, or edit an already more privileged role. Staff assignment/update/activation similarly prevents Admin escalating accounts or managing more privileged users. Route middleware plus controller checks enforce these rules and actions are audited.
+- Fixed staff role editing accidentally deactivating an account when no active-state field is sent, fixed activation/deactivation toggle, and added password confirmation on password reset. Historic records and prior staff accounts remain intact.
+- CoreSeeder no longer re-adds default permission grants to existing non-super roles when re-run, protecting customized permission sets. Note that CoreSeeder has other legacy side effects (including resetting the default demo admin password); do not rerun it on a live production database without reviewing it.
+
+## Boundaries and pending work
+- Permissions apply by role, not custom exceptions for an individual account. Different individual permissions require separate roles; creating new custom role names in the UI is not implemented. Role edit access requires hr.view and hr.edit, and Staff Accounts mutations require appropriate hr permissions, in addition to the Admin/Super Admin role.
+- Roles do not enforce outlet-specific data segregation. Manager/staff outlet assignment and branch-level POS/inventory permissions remain unimplemented. Role permission granularity depends on existing routes/controllers and is not a guarantee of comprehensive fine-grained security; a broader authorization audit is needed.
+- The other unfinished Business Operations work remains as documented in BUSINESS-OPERATIONS-REPORT.md, including complete multi-stage location transfer and discrepancy handling, PO approvals/idempotency, supplier payment integration and accounting reconciliation. No external payment or provider access has been verified.
+- SQLite tests pass: 52 tests / 604 assertions. Blade compilation succeeded. Production MySQL, browser/mobile, privilege concurrency and security penetration testing remain outstanding.
+
+
+---
+### সংরক্ষিত রিপোর্ট: STAFF-ACCESS-POS-REPORT.md
+
+# Staff access and POS attribution update
+
+## Implemented
+- Staff Accounts is available from HR as well as its existing access-control location; existing create, role assignment, deactivate and password-reset functions remain.
+- Individual staff permissions: each permission can inherit its role, be explicitly allowed, or explicitly denied. Deny overrides role grants. Changes are applied through the existing `User::can_` authorization method and audited. Role-based access remains the default.
+- Super Admin remains unrestricted. Individual changes require an Admin or Super Admin with the applicable HR permissions; an Admin cannot change privileged accounts or grant access they do not hold. Existing admin staff and role-management checks now account for effective individual permissions and prevent edits to accounts carrying higher individual grants. Individual access cannot be edited by the subject themselves.
+- Added migration `2026_11_14_000022_create_user_permission_overrides` to store per-user exceptions; existing user, role and permission records are preserved. Migration applied to local SQLite database; production requires normal migration after backup.
+- POS sales can be attributed to an active outlet explicitly, or inferred from the selected warehouse's outlet. If both are selected, the warehouse must belong to that outlet. POS history shows the stored outlet; older unassigned sales remain unassigned. This attribution does not enforce staff location-based access and is not evidence of payment settlement.
+- Warehouses can be linked or unlinked from an active outlet on the existing warehouse page, with edit permission and audit. Existing sales are not rewritten when the association changes.
+
+## Not yet completed
+- Outlet-specific staff assignments and comprehensive location-scoped access control, POS history restrictions and branch stock segregation remain unimplemented. Do not interpret the POS outlet field or warehouse association as access restriction.
+- The existing warehouse-to-warehouse dispatch and full receipt functionality is not the requested full transfer workflow: partial receipt, discrepancy handling and the complete multi-location/approval lifecycle remain outstanding.
+- Supplier purchase approval, supplier payments, payable balances and integrated accounting postings/reconciliation remain outstanding. No payment has been executed or falsely marked complete. Existing purchasing and finance limitations remain in BUSINESS-OPERATIONS-REPORT.md and FINANCE-UPGRADE-REPORT.md.
+- Role/individual permissions use the existing route and controller permission model; a complete security audit, concurrency and production MySQL testing are still necessary.
+
+## Verification
+- SQLite full suite: 55 tests, 622 assertions passed; Blade compilation passed. New tests cover individual allow/deny/inherit, real route denial, unauthorized grant prevention, POS store attribution and warehouse mismatch rollback. Production deployment, browser/mobile, full location isolation and real external integrations were not tested.
+
+
+---
+### সংরক্ষিত রিপোর্ট: SUPPLIER-ACCOUNTING-REPORT.md
+
+# Supplier accounting and manual payment recording
+
+## Implemented
+- New purchase orders can optionally enable supplier accrual accounting at creation, by a user with `payments.settings`. Existing and historical POs remain untouched and are not silently backfilled. An accounted PO has a positive, bounded exact decimal unit cost and quantity.
+- For an accounted PO, receipt and stock change, receipt key and balanced journal post in one database transaction: debit Inventory (1200), credit Accounts Payable (2000) for the received quantity at the PO's unit cost. An unavailable or wrongly typed/inactive chart account prevents the whole receipt and leaves stock unchanged.
+- Accounted supplier returns require a supplier acceptance reference and atomically post debit Accounts Payable / credit Inventory. A return that would make the tracked payable negative is blocked; supplier refunds or credit balances need a separate reconciliation process. Non-accounted historical orders retain their earlier workflow.
+- Payments & Accounts > Supplier Payments shows the tracked payable per accounted PO. A `payments.create` user can request a payment; a different `payments.approve` user records it only after explicitly attesting that they independently verified an external payment and providing a reference. A recorded payment posts debit Payable / credit Cash, Bank or MFS account. Requesting a payment does not move money or reduce payable. No bank, MFS or provider API is called and no provider verification is claimed.
+- Duplicate request keys and external references are checked; verified payments are idempotent for the same reference. Payable cannot be paid below zero, and the PO is locked while checking and posting. Entries are auditable and cannot be independently reversed with the generic reversal method because that would desynchronize the supplier subledger.
+- Migration `2026_11_14_000026_supplier_accounting` applied locally; deploy only with backup and migrations. Chart accounts must already be configured correctly (1200 asset, 2000 liability and selected 1000/1010/1020 asset) before transactions can post.
+
+## Restrictions and remaining work
+- This is manual external confirmation, not payment execution, bank reconciliation or independent provider verification. Payment requests do not reserve funds. Historical POs/payables are not included; an accounting professional must reconcile opening balances rather than infer them. No complete supplier-wide due or complete financial statement is asserted.
+- POS/order sales, costs of goods sold, old purchase events and many other accounting flows are not comprehensively posted. Accounted transfer-loss write-offs, supplier refunds/credit balances, payment cancellation and supplier correction/reversal workflow remain unimplemented. Existing generic ledger entries may need accountant review before operational use.
+- Branch restriction is limited to Showroom Staff POS, not full manager/office branch isolation. Other incomplete transfer stages are in BRANCH-AND-LOSS-REPORT.md.
+- Production MySQL, concurrent duplicate/reference races, external payment providers, security penetration and live deployment have not been tested.
+
+## Tests
+- Full SQLite suite: 61 tests, 720 assertions pass; Blade compilation passes. Dedicated test covers accounting receipt, return, two-person manual payment confirmation, idempotency, balanced journals, no payment before confirmation and rollback when chart accounts are missing.
+
+
+---
+### সংরক্ষিত রিপোর্ট: PARTIAL-RETURN-SAFETY-BN.md
+
+# Partial parcel, stock ও exchange — বর্তমান বাস্তব অবস্থা
+
+## এই পরিবর্তনে সম্পন্ন
+- Order-এর `delivery_failed` বা `returned` status বদলানো মাত্র stock আর স্বয়ংক্রিয়ভাবে ফেরত আসে না। Actual physical receipt আলাদাভাবে রেকর্ড করতে হবে।
+- Order detail → **Partial parcel · item outcomes** থেকে authorised staff মূল order line অনুযায়ী delivered, physically received sellable, অথবা physically received damaged ও quantity এবং প্রমাণ/নোট লিখতে পারেন। Orders edit ও Inventory edit permission এবং staff confirmation প্রয়োজন।
+- Sellable return-এর জন্য পুরোনো order-এ inventory deduction স্পষ্ট ও অনন্য হলে তবেই global stock একবার যোগ হয়; damaged বা delivered অংশে stock যোগ হয় না। Order lock, DB transaction, unique UUID, payload hash, audit ও মূল পরিমাণের সীমা ব্যবহার করা হয়। পুরোনো positive stock return বা অস্পষ্ট history পেলে নতুন stock যোগ আটকে manual reconciliation চায়। এক variant একাধিক line-এ থাকলেও স্বয়ংক্রিয় stock receipt আটকে যায়।
+- Courier handover-এর আগে cancellation-এর বিদ্যমান stock release সীমিতভাবে বজায়: আগে handover না থাকা, কোনো courier shipment না থাকা, পূর্ব outcome না থাকা ও পরিষ্কার original movement থাকলে কেবল release হয়। অন্য ক্ষেত্রে রেকর্ড যাচাই করে physical receipt দিতে হবে।
+- একই order-এর একাধিক active exchange request আটকানো হয়েছে; exchange নতুন sales order তৈরি করে না। **বাস্তব exchange shipment বা settlement এখনও তৈরি হয়নি**; তাই shipped/completed হিসেবে falsely mark করা এখন নিষিদ্ধ।
+- স্থানীয় SQLite-তে migration `2026_11_14_000034_create_order_item_outcomes` প্রয়োগ করা হয়েছে। Production-এ backup ও staging পরীক্ষার পরে migration চালাতে হবে।
+
+## গুরুত্বপূর্ণ অসম্পূর্ণতা — লাইভ নেওয়ার আগে
+- এটি partial parcel-এর পূর্ণ commercial settlement নয়। Item outcome কেবল quantity ও receipt রেকর্ড; order amount, delivery charge allocation, COD settlement, customer payable, refund/payment এবং ledger পরিবর্তন করে না। Previously delivered হিসেবে রেকর্ড করা item-এর পরবর্তী return-ও এই সীমিত flow সমর্থন করে না। সব shipment status/parcel tracking provider-এর সঙ্গে স্বয়ংক্রিয়ভাবে মেলে না। Manual staff attestation provider verification নয়।
+- Exchange-এর replacement item, physical return confirmation, stock issue, price difference সংগ্রহ/ফেরত, accounting journal ও provider reconciliation এখনও নেই। No new order বা false completion মানে exchange settlement সম্পন্ন হয়েছে এমন নয়।
+- ঐতিহাসিক delivery_failed/cancelled/returned order-এ আগে stock ফিরেছে কিনা নিজে থেকে সংশোধন করা হয়নি। Inventory ledger, physical counts ও courier history দিয়ে বিশেষজ্ঞের reconciliation দরকার। Warehouse-specific stock হিসাব করে না; global movement আগের মতো warehouse reconciliation invalid করে।
+- MySQL, production, বাস্তব provider, বহু concurrent request এবং full accounting যাচাই হয়নি। স্টেজিংয়ে বাস্তব data-এর নিরাপদ অনুলিপিতে migration, পুরো lifecycle ও accountant review না হওয়া পর্যন্ত বাস্তব financial/fulfilment operation চালু করা নিরাপদ নয়।
+
+## স্থানীয় পরীক্ষা
+- Full SQLite suite (শেষ সংক্ষিপ্ত courier guard পরিবর্তনের ঠিক আগে): 80 passed, 881 assertions। শেষ guard পরিবর্তনের পরে সংশ্লিষ্ট 4টি safety test আবার পাস (32 assertions); Blade compile পাস। পরীক্ষা failed delivery-তে stock না বাড়া, physical sellable/damaged receipt, duplicate key, অতিরিক্ত quantity, historic restock block, pre-dispatch cancellation, permission এবং duplicate exchange কভার করে। Production/MySQL test নয়।
+
+
+---
+### সংরক্ষিত রিপোর্ট: PARTIAL-SETTLEMENT-PREVIEW-BN.md
+
+# Partial parcel হিসাব — এই ধাপের অবস্থা
+
+Order detail → Partial parcel → **Partial হিসাব দেখুন** থেকে একটি read-only হিসাব পাওয়া যায়। Order view ও payments view permission দুটোই লাগে। সব item-এর delivered/physically returned quantity রেকর্ড হলে এবং line, original charge, order total ও verified payment record নির্দিষ্ট সীমার মধ্যে ঠিকমতো মিললে নির্বাচনকৃত customer delivery charge ধরে delivered value, returned value, revised amount এবং সম্ভাব্য বাকি/refund দেখা যায়। Courier fee আলাদা এবং এখানে নির্ণয় হয় না। Staff-verified payment মানে provider-verified নয়।
+
+নিরাপত্তার জন্য ছাড় বা অন্য চার্জ, uneven per-unit amount, অসম্পূর্ণ item outcomes, আগে exchange বা refund থাকা, paid balance mismatch কিংবা original total mismatch থাকলে হিসাব বন্ধ থাকে। কোনো order total, balance, payment, refund, COD বা ledger পরিবর্তিত হয় না। এটি approval বা বাস্তব settlement নয়।
+
+**এখনো বাকি:** partial COD-এর বাস্তব collection ও courier reconciliation, actual refund payout ও verified accounting, discount/charge allocation, exchange price difference এবং full financial journal/correction। বর্তমান order-এর পূর্ণ revenue journal ও ঐতিহাসিক reconciliation অনুপস্থিত থাকায় কেবল নতুন journal বসালে ভুল financial statement হতে পারে। এই কাজ সম্পূর্ণ হয়েছে বলে দাবি করা যায় না। Live-এর আগে হিসাবরক্ষক পর্যালোচনা, MySQL concurrency ও বাস্তব provider verification অপরিহার্য।
+
+Local SQLite: 84 tests, 908 assertions passed; Blade compiled। Production/MySQL/provider পরীক্ষা হয়নি।
+
+
+---
+### সংরক্ষিত রিপোর্ট: EXCHANGE-SETTLEMENT-PROGRESS-BN.md
+
+# Exchange ও partial settlement — বর্তমান অগ্রগতি
+
+## এই ধাপে বাস্তবায়িত
+- অনুমোদিত exchange-এ মূল order-এর একটি বাস্তবে প্রাপ্ত return outcome বেছে **সমমূল্যের** replacement variant physically issue রেকর্ড করা যায়। আগের return receipt ব্যবহার হয়, নতুন sales order নয়। Orders edit ও inventory edit permission এবং issue evidence/confirmation প্রয়োজন।
+- Original ও replacement-এর মূল্য integer poisha-তে মেলে কিনা server যাচাই করে। Original order discount/other charge, uneven line division, দামের পার্থক্য, missing stock বা অযোগ্য/পূর্বে ব্যবহৃত receipt থাকলে operation বন্ধ হয়। এ অবস্থায় টাকা বা settlement অনুমান করা হয় না।
+- Issue-এর সময় replacement stock ledger movement, exchange record ও audit একই DB transaction-এ হয়। Unique request key, payload যাচাই, order/exchange lock ও unique return receipt duplicate প্রতিরোধ করে। Stock insufficient হলে সব rollback হয়।
+- Internal status `shipped` ব্যবহার হলেও UI-তে এটি **staff-recorded replacement issue; delivery unverified** নামে স্পষ্ট। এটি courier API booking, dispatch বা customer delivery confirmation নয়। Completed settlement দেখানো এখনও বন্ধ।
+- নতুন migration `2026_11_14_000035_create_exchange_replacements` স্থানীয় SQLite-তে প্রয়োগ করা হয়েছে। Live-এ backup নিয়ে staging-এ পরীক্ষা ও migration প্রয়োজন।
+
+## এখনো অসম্পূর্ণ — সোজাসুজি সত্য
+- **দামের পার্থক্য থাকলে exchange financial settlement নেই।** Extra payment-এর verified linkage, refund/credit, accounting journal, customer balance ও delivery confirmation এখনো বাস্তবায়িত নয়; তাই সে ক্ষেত্রে replacement issue block হয়।
+- **Partial parcel COD, refund ও accounting settlement এখনো নেই।** আগের item outcome রেকর্ড order amount বা COD পরিবর্তন করে না। Discount/charge allocation, confirmed courier collection, linked refunds, balanced ledger, correction/reversal এবং পুরো double-count prevention তৈরি/যাচাই প্রয়োজন।
+- বিদ্যমান refund শুধু request ও separate review করে; actual money transfer/completion ও accounting কার্যকর নয়। অন্যথা ধরে নেবেন না।
+- MySQL, simultaneous requests, real courier/payment providers, staging ও live financial reconciliation পরীক্ষা করা হয়নি। SQLite test production proof নয়।
+
+## স্থানীয় যাচাই
+Full SQLite test suite: 82 passed / 897 assertions (শেষ UI wording পরিবর্তনের আগে); পরে exchange-specific 2টি test এবং Blade compilation আবার পাস। Test coverage-এ equal-value issue, idempotency, no second order, different price refusal ও insufficient stock rollback আছে।
+
+
+---
+### সংরক্ষিত রিপোর্ট: TRANSFER-PURCHASE-PROGRESS.md
+
+# Transfer and purchase workflow progress
+
+## Implemented and tested
+- Managed warehouse transfers now support partial physical receipts. The user specifies quantities actually received; each receipt is recorded with a unique request key, quantities, actor and optional discrepancy note. Replaying the same key and payload is idempotent; reuse with changed details or over-receipt is refused. Warehouse balances and received quantity are changed atomically; outstanding quantities remain in transit and the global product stock is unchanged. Discrepancy notes are visible in transfer history. Old full-receipt clients remain supported by the existing endpoint.
+- New purchase orders now enter `pending_approval`. A user with `inventory.approve` can approve them from Purchase Requests or Purchase Orders, after which they become `ordered` and may be received. Approval records actor/time, is audited and does not create a payment or change stock. Inactive suppliers cannot be selected for new POs or approved. Existing historical ordered POs were not rewritten.
+- Migration `2026_11_14_000023_create_transfer_receipts` was applied to local SQLite. Production deployment requires a backup and the normal migration process.
+
+## Remaining — not complete
+- Branch-specific staff assignment and enforcement across all endpoints, POS reporting and stock access are not implemented. Role/user permissions and POS outlet attribution are not branch isolation.
+- Discrepancy handling records a note and keeps missing units in transit; there is no approved shortage/loss resolution, return-to-source, inventory write-off or accounting treatment. Transfers remain warehouse-to-warehouse, single-item dispatch, without a complete request/approval/partial dispatch lifecycle.
+- Purchase approval is not supplier onboarding approval. There is no PO rejection/edit/resubmission, multi-item order creation, purchase creation idempotency, supplier payment execution, supplier payable tracking or supplier/accounting reconciliation.
+- Ledger integration for supplier receipts, returns, payments and comprehensive purchase accounting remains unfinished. No supplier payment was executed or recorded as completed. Live provider/production accounting correctness remains unverified.
+- Full SQLite suite: 57 tests, 653 assertions passed, including partial receipt idempotency/over-receipt and approval permission/receipt gating; Blade compilation passed. MySQL, concurrency, production/browser and security isolation tests remain necessary.
+
+
+---
+### সংরক্ষিত রিপোর্ট: BRANCH-LOSS-ACCOUNTING-UPDATE.md
+
+# Branch restriction and loss accounting update
+
+## Implemented
+- HR > Staff Accounts > Assign outlets now allows an Admin/Super Admin with appropriate HR permissions to turn on assigned-outlet POS-only restriction for other non-admin staff roles, including Manager and Office Staff. Showroom Staff remain restricted automatically. Assigning outlets without selecting this restriction for other roles does not isolate them. Restricted users cannot access other admin modules; this is deliberately fail-closed, not complete branch-filtered inventory, HR, orders or finance. Changing a user to Admin or Super Admin removes this restriction.
+- A transfer-loss request can optionally include an accountant-reviewed total loss value. This requires the requester to have `payments.settings`. A different approver with both inventory approval and payment approval may approve; stock movement and balanced journal (debit expense 5900, credit inventory 1200) post atomically. Accounts must be active and have correct types. The system does not infer cost. A request without a value remains stock-only, explicitly without a financial journal. Generic journal reversal is blocked for linked loss entries to avoid disconnecting stock and accounting.
+- Migrations `2026_11_14_000027_add_branch_scope_to_users` and `2026_11_14_000028_add_transfer_loss_valuation` applied locally. Back up and run production migrations separately. Prior assignments and records preserved.
+
+## Still incomplete / deployment conditions
+- This does not provide full branch-scoped access to all modules for managers or office staff: selecting restriction limits them to POS only. Broader access requires per-route and per-query isolation and a security review.
+- Supplier payments are manually confirmed records, not external transfers or provider verification. Historical supplier accounts, full accounting statements, supplier refunds/credits and correction/reversal workflow are not complete. See SUPPLIER-ACCOUNTING-REPORT.md.
+- Complete transfer workflow still lacks multi-item request/approval/partial dispatch and return-to-source stages. Value without supporting cost documentation should not be entered; finance and accounting policy must be reviewed.
+- SQLite suite: 64 tests and 742 assertions passed, including optional manager restriction, valued loss journal and atomic rollback when accounts are missing. Blade compilation passed. MySQL, simultaneous requests, browser/mobile, security penetration and live payment tests remain outstanding.
+
+
+---
+### সংরক্ষিত রিপোর্ট: THEME-CART-ORDER-UPDATE-BN.md
+
+# Theme, loading, cart reminder ও order-flow আপডেট
+
+## এই পরিবর্তনে যা করা হয়েছে
+- দেওয়া ছবি থেকে অনুপ্রাণিত purple/black sidebar, outlined colourful SVG menu icons, বিভিন্ন প্রাথমিক রং ও স্বয়ংক্রিয় hue পরিবর্তন। Reduced-motion preference ও admin motion-off setting-এ animation বন্ধ থাকে। ছবি demo data/টাকা/status হিসেবে ব্যবহার করা হয়নি। Appearance-এর বিদ্যমান রং পরিবর্তনের সেটিং বজায় আছে।
+- Admin login page ছবির আলোকপাত অনুযায়ী সাজানো হয়েছে; authentication আগেরই এবং email/password-ভিত্তিক। পুরোনো demo credential hint login screen থেকে সরানো হয়েছে, কিন্তু account নিজে পরিবর্তন করা হয়নি—production-এ পরিচিত demo password বদলানো/বন্ধ করা জরুরি।
+- Admin page load এবং storefront-এর initial/route loading-এ ALVINA-branded mark ও animated dots যোগ করা হয়েছে। আলাদা official logo file দেয়া হয়নি, তাই রেফারেন্সের মতো A monogram ব্যবহার করা হয়েছে।
+- যেসব page-এ আগে থেকেই create action আছে সেসব প্রধান duplicate-এর মধ্যে Order Management-এর Create New Order, Products-এর Add New Product এবং POS-এর New POS Sale submenu সরানো হয়েছে; page থেকে আগের action ও route বজায়। সব menu/page-এর প্রতিটি সম্ভাব্য duplicate-এর সম্পূর্ণ audit এখনো করা হয়নি।
+- Product & Inventory → Cart Product Analytics-এ recent signed-in customer cart-এর জন্য manual WhatsApp draft যোগ। শুধু products.view, customers.view ও marketing.create থাকা user; সাম্প্রতিক nonempty cart ও non-blocked website account দরকার। Staff-কে যোগাযোগের অনুমতি যাচাই checkbox দিতে হয়। WhatsApp খুলে staff নিজে পাঠায়; draft খোলার audit থাকে, delivery/sending status দাবি করা হয় না। Guest account, ফাঁকা/পুরোনো cart, blocked account বা invalid BD phone-এর জন্য draft খোলে না। Cart observations best-effort; stale থাকতে পারে; একাধিক browser session হতে পারে। এটি consent সংগ্রহ/WhatsApp Business API/automatic campaign নয়।
+
+## Exchange / cancellation / return / partial parcel সম্পর্কে বাস্তব অবস্থা
+- বিদ্যমান exchange request মূল order_id-তে যুক্ত; নিজে নতুন order তৈরি করে না। একই মূল order-এর status transition বা return list ভিন্ন filtered view হলেও আলাদা sales order নয়। তবে পুনরায় exchange request submission আটকানোর পূর্ণ idempotency ও actual stock/financial exchange settlement এই পরিবর্তনে সম্পন্ন হয়নি।
+- Cancel/return মূল order-এর status হিসেবেই আছে। Partial parcel-এর পূর্ণ line-level delivered/returned quantity, physical return receipt, accounting এবং একাধিক parcel reconciliation এখনও বাস্তবায়িত নয়; একে সম্পূর্ণ বলা যায় না।
+- গুরুত্বপূর্ণ: বিদ্যমান order status flow-তে `delivery_failed` হলে stock restore-এর আচরণ আছে, অথচ physical parcel ফিরে এসেছে কি না আলাদা যাচাই জরুরি। এটি সংশোধন ও নিরাপদ historical reconciliation ছাড়া বাস্তব operations-এ ভরসা করা উচিত নয়। Existing data/financial logic অনুমান করে এখানে পরিবর্তন করা হয়নি।
+- SQLite suite: 76 passed, 849 assertions; storefront Vite build ও Blade compilation passed। Live WhatsApp delivery, MySQL concurrency, production/mobile device এবং পূর্ণ order lifecycle যাচাই করা হয়নি।

@@ -1,0 +1,880 @@
+/**
+ * ALVINA ERP - RBAC & PERMISSIONS ENGINE (§25)
+ * Validates staff role capabilities and per-staff overrides across all 15 ERP modules,
+ * Orders, Delivered locks, Preorders, Products, Stock, Customers, Payments, HR, and Settings.
+ */
+
+import { resolveCanonicalPageId } from '../../app/navigation';
+
+export type UserRole =
+  | 'Super Admin'
+  | 'Admin'
+  | 'Manager'
+  | 'Accountant'
+  | 'Inventory Manager'
+  | 'Order Manager'
+  | 'Courier Operator'
+  | 'Marketing Manager'
+  | 'POS Cashier'
+  | 'Support Staff'
+  | 'Custom Role';
+
+export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'approve' | 'export' | 'manage_settings';
+
+export type GranularPermission =
+  | 'view_website'
+  | 'edit_homepage'
+  | 'manage_website_pages'
+  | 'publish_website'
+  | 'manage_landing_pages'
+  | 'create_landing_pages'
+  | 'edit_landing_pages'
+  | 'publish_landing_pages'
+  | 'manage_templates'
+  | 'landing_pages.view'
+  | 'landing_pages.create'
+  | 'landing_pages.edit'
+  | 'landing_pages.delete'
+  | 'landing_pages.publish'
+  | 'landing_pages.archive'
+  | 'landing_pages.import'
+  | 'landing_pages.templates.manage'
+  | 'landing_pages.builder.use'
+  | 'landing_pages.analytics.view'
+  | 'landing_pages.ab_testing.manage'
+  | 'landing_pages.campaigns.manage'
+  | 'landing_pages.seo.manage'
+  | 'upload_media'
+  | 'delete_media'
+  | 'manage_seo'
+  | 'edit_product_page_design'
+  | 'manage_navigation'
+  | 'restore_previous_versions'
+  | 'custom_code_access'
+  | 'exchange.view'
+  | 'exchange.create'
+  | 'exchange.assign_receiving_staff'
+  | 'exchange.receive_original_product'
+  | 'exchange.accept_received_product'
+  | 'exchange.inspect_returned_product'
+  | 'exchange.approve_stock_reentry'
+  | 'exchange.manage_status'
+  | 'exchange.manage_policy'
+  | 'orders.update_status'
+  | 'orders.override_status'
+  | 'orders.edit_delivered'
+  | 'orders.delete'
+  | 'orders.restore'
+  | 'orders.permanent_delete'
+  | 'orders.approve'
+  | 'preorders.create'
+  | 'products.manage'
+  | 'stock.adjust'
+  | 'customers.manage'
+  | 'customers.view'
+  | 'customers.create'
+  | 'customers.edit'
+  | 'customers.archive'
+  | 'customers.export'
+  | 'customers.import'
+  | 'customer_groups.manage'
+  | 'customer_segments.manage'
+  | 'customer_360.view'
+  | 'customer_notes.view'
+  | 'customer_notes.create'
+  | 'customer_notes.edit'
+  | 'customer_reviews.manage'
+  | 'customer_discounts.manage'
+  | 'customer_referrals.manage'
+  | 'customer_fraud.view'
+  | 'customer_fraud.manage'
+  | 'payments.manage'
+  | 'staff.manage'
+  | 'settings.access'
+  | 'cashier.approve_deposit'
+  | 'marketing.view'
+  | 'marketing.campaigns.manage'
+  | 'marketing.coupons.manage'
+  | 'marketing.automations.manage'
+  | 'marketing.audiences.manage'
+  | 'marketing.email.manage'
+  | 'marketing.referrals.manage'
+  | 'marketing.forms.manage'
+  | 'marketing.channels.manage'
+  | 'marketing.analytics.view'
+  | 'marketing.calendar.manage'
+  | 'marketing.reports.export';
+
+export const EXCHANGE_PERMISSION_KEYS = [
+  'exchange.view',
+  'exchange.create',
+  'exchange.assign_receiving_staff',
+  'exchange.receive_original_product',
+  'exchange.accept_received_product',
+  'exchange.inspect_returned_product',
+  'exchange.approve_stock_reentry',
+  'exchange.manage_status',
+  'exchange.manage_policy',
+] as const;
+
+export const CRM_PERMISSION_KEYS = [
+  'customers.view',
+  'customers.create',
+  'customers.edit',
+  'customers.archive',
+  'customers.export',
+  'customers.import',
+  'customer_groups.manage',
+  'customer_segments.manage',
+  'customer_360.view',
+  'customer_notes.view',
+  'customer_notes.create',
+  'customer_notes.edit',
+  'customer_reviews.manage',
+  'customer_discounts.manage',
+  'customer_referrals.manage',
+  'customer_fraud.view',
+  'customer_fraud.manage',
+] as const;
+
+export const LANDING_PERMISSION_KEYS = [
+  'landing_pages.view',
+  'landing_pages.create',
+  'landing_pages.edit',
+  'landing_pages.delete',
+  'landing_pages.publish',
+  'landing_pages.archive',
+  'landing_pages.import',
+  'landing_pages.templates.manage',
+  'landing_pages.builder.use',
+  'landing_pages.analytics.view',
+  'landing_pages.ab_testing.manage',
+  'landing_pages.campaigns.manage',
+  'landing_pages.seo.manage',
+] as const;
+
+export const MARKETING_PERMISSION_KEYS = [
+  'marketing.view',
+  'marketing.campaigns.manage',
+  'marketing.coupons.manage',
+  'marketing.automations.manage',
+  'marketing.audiences.manage',
+  'marketing.email.manage',
+  'marketing.referrals.manage',
+  'marketing.forms.manage',
+  'marketing.channels.manage',
+  'marketing.analytics.view',
+  'marketing.calendar.manage',
+  'marketing.reports.export',
+] as const;
+
+export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
+  'orders.update_status',
+  'orders.override_status',
+  'orders.edit_delivered',
+  'orders.delete',
+  'orders.restore',
+  'orders.permanent_delete',
+  'orders.approve',
+  'preorders.create',
+  'products.manage',
+  'stock.adjust',
+  'customers.manage',
+  ...CRM_PERMISSION_KEYS,
+  ...LANDING_PERMISSION_KEYS,
+  ...MARKETING_PERMISSION_KEYS,
+  'payments.manage',
+  'cashier.approve_deposit',
+  'staff.manage',
+  'settings.access',
+];
+
+export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string; bn: string }> = {
+  view_website: { en: 'View Website', bn: 'ওয়েবসাইট দেখা' },
+  edit_homepage: { en: 'Edit Homepage', bn: 'হোমপেজ এডিট' },
+  manage_website_pages: { en: 'Manage Website Pages', bn: 'ওয়েবসাইট পেজ ম্যানেজমেন্ট' },
+  publish_website: { en: 'Publish Website', bn: 'ওয়েবসাইট পাবলিশ' },
+  manage_landing_pages: { en: 'Manage Landing Pages', bn: 'ল্যান্ডিং পেজ ম্যানেজমেন্ট' },
+  create_landing_pages: { en: 'Create Landing Pages', bn: 'ল্যান্ডিং পেজ তৈরি' },
+  edit_landing_pages: { en: 'Edit Landing Pages', bn: 'ল্যান্ডিং পেজ এডিট' },
+  publish_landing_pages: { en: 'Publish Landing Pages', bn: 'ল্যান্ডিং পেজ পাবলিশ' },
+  manage_templates: { en: 'Manage Templates', bn: 'টেমপ্লেট ম্যানেজমেন্ট' },
+  'landing_pages.view': { en: 'Landing: View All Pages', bn: 'ল্যান্ডিং: সকল পেজ দেখা' },
+  'landing_pages.create': { en: 'Landing: Create New Page', bn: 'ল্যান্ডিং: নতুন পেজ তৈরি' },
+  'landing_pages.edit': { en: 'Landing: Edit Page & URL', bn: 'ল্যান্ডিং: পেজ ও ইউআরএল এডিট' },
+  'landing_pages.delete': { en: 'Landing: Delete Page Permanently', bn: 'ল্যান্ডিং: পেজ ডিলিট' },
+  'landing_pages.publish': { en: 'Landing: Publish & Schedule', bn: 'ল্যান্ডিং: পাবলিশ ও শিডিউল' },
+  'landing_pages.archive': { en: 'Landing: Archive & Restore', bn: 'ল্যান্ডিং: আর্কাইভ ও রিস্টোর' },
+  'landing_pages.import': { en: 'Landing: Import HTML / ZIP / JSON', bn: 'ল্যান্ডিং: ইমপোর্ট ও সিকিউরিটি স্ক্যান' },
+  'landing_pages.templates.manage': { en: 'Landing: Manage Custom Templates', bn: 'ল্যান্ডিং: কাস্টম টেমপ্লেট ম্যানেজ' },
+  'landing_pages.builder.use': { en: 'Landing: Visual Page Builder', bn: 'ল্যান্ডিং: ভিজ্যুয়াল পেজ বিল্ডার' },
+  'landing_pages.analytics.view': { en: 'Landing: Conversion Analytics & Export', bn: 'ল্যান্ডিং: কনভার্শন অ্যানালিটিক্স' },
+  'landing_pages.ab_testing.manage': { en: 'Landing: A/B Testing Controls', bn: 'ল্যান্ডিং: এ/বি টেস্টিং কন্ট্রোল' },
+  'landing_pages.campaigns.manage': { en: 'Landing: Campaign & UTM Linking', bn: 'ল্যান্ডিং: ক্যাম্পেইন ও ইউটিএম লিংক' },
+  'landing_pages.seo.manage': { en: 'Landing: SEO & Redirect Rules', bn: 'ল্যান্ডিং: এসইও ও রিডাইরেক্ট' },
+  upload_media: { en: 'Upload Media', bn: 'মিডিয়া আপলোড' },
+  delete_media: { en: 'Delete Media', bn: 'মিডিয়া ডিলিট' },
+  manage_seo: { en: 'Manage SEO', bn: 'এসইও ম্যানেজমেন্ট' },
+  edit_product_page_design: { en: 'Edit Product Page Design', bn: 'প্রোডাক্ট পেজ ডিজাইন এডিট' },
+  manage_navigation: { en: 'Manage Navigation', bn: 'নেভিগেশন মেনু ম্যানেজমেন্ট' },
+  restore_previous_versions: { en: 'Restore Previous Versions', bn: 'আগের ভার্সন রিস্টোর' },
+  custom_code_access: { en: 'Custom HTML/JS Code Access (Super Admin)', bn: 'কাস্টম কোড অ্যাক্সেস (সুপার এডমিন)' },
+  'exchange.view': { en: 'Exchange: View Requests & History', bn: 'এক্সচেঞ্জ: তালিকা ও হিস্টোরি দেখা' },
+  'exchange.create': { en: 'Exchange: Create Exchange Bill', bn: 'এক্সচেঞ্জ: নতুন এক্সচেঞ্জ বিল তৈরি' },
+  'exchange.assign_receiving_staff': { en: 'Exchange: Assign Receiving Staff', bn: 'এক্সচেঞ্জ: রিসিভিং স্টাফ অ্যাসাইন' },
+  'exchange.receive_original_product': { en: 'Exchange: Receive Original Product', bn: 'এক্সচেঞ্জ: ফেরত পণ্য রিসিভ ও চেক' },
+  'exchange.accept_received_product': { en: 'Exchange: Accept Received Product (Unlock Delivery)', bn: 'এক্সচেঞ্জ: পণ্য গ্রহণ ও ডেলিভারি আনলক' },
+  'exchange.inspect_returned_product': { en: 'Exchange: Inspect Returned Stock', bn: 'এক্সচেঞ্জ: রিটার্ন স্টক ইনস্পেকশন' },
+  'exchange.approve_stock_reentry': { en: 'Exchange: Approve Good Stock Re-entry', bn: 'এক্সচেঞ্জ: ভালো স্টক পুনরায় যুক্ত অনুমোদন' },
+  'exchange.manage_status': { en: 'Exchange: Update Two-Way Status', bn: 'এক্সচেঞ্জ: টু-ওয়ে স্ট্যাটাস পরিবর্তন' },
+  'exchange.manage_policy': { en: 'Exchange: Manage Exchange Policy & Limits', bn: 'এক্সচেঞ্জ: পলিসি ও সীমা সেটিংস' },
+  'orders.update_status': { en: 'Orders: Sequential Status Update', bn: 'অর্ডার: ধারাবাহিক স্ট্যাটাস পরিবর্তন' },
+  'orders.override_status': { en: 'Orders: Override Workflow Stages (Super Admin)', bn: 'অর্ডার: ওয়ার্কফ্লো ওভাররাইড (সুপার এডমিন)' },
+  'orders.edit_delivered': { en: 'Orders: Edit/Change Delivered Orders (Super Admin)', bn: 'অর্ডার: ডেলিভার্ড অর্ডার পরিবর্তন (সুপার এডমিন)' },
+  'orders.delete': { en: 'Orders: Move Orders to Deleted Trash', bn: 'অর্ডার: ডিলিটেড ট্র্যাশে পাঠানো' },
+  'orders.restore': { en: 'Orders: Recover Deleted Orders', bn: 'অর্ডার: ডিলিট করা অর্ডার রিকভার' },
+  'orders.permanent_delete': { en: 'Orders: Permanent Delete After Retention', bn: 'অর্ডার: স্থায়ী ডিলিট অনুমোদন' },
+  'orders.approve': { en: 'Orders: Approve New Order to Pending', bn: 'অর্ডার: নতুন অর্ডার অ্যাপ্রুভ করা' },
+  'preorders.create': { en: 'Preorders: Create Direct Preorders', bn: 'প্রি-অর্ডার: সরাসরি প্রি-অর্ডার তৈরি' },
+  'products.manage': { en: 'Products: Create, Edit & Toggle Active Status', bn: 'পণ্য: পণ্য তৈরি, এডিট ও স্ট্যাটাস' },
+  'stock.adjust': { en: 'Inventory: Stock Transfer & Batch Adjustment', bn: 'ইনভেন্টরি: স্টক ট্রান্সফার ও এডজাস্টমেন্ট' },
+  'customers.manage': { en: 'Customers: Full CRM Umbrella Access', bn: 'কাস্টমার: সম্পূর্ণ সিআরএম অ্যাক্সেস' },
+  'customers.view': { en: 'CRM: View Customer Directory', bn: 'সিআরএম: কাস্টমার তালিকা দেখা' },
+  'customers.create': { en: 'CRM: Add New Customer', bn: 'সিআরএম: নতুন কাস্টমার যোগ' },
+  'customers.edit': { en: 'CRM: Edit Customer & Status', bn: 'সিআরএম: কাস্টমার এডিট ও স্ট্যাটাস' },
+  'customers.archive': { en: 'CRM: Archive / Restore Customer', bn: 'সিআরএম: কাস্টমার আর্কাইভ' },
+  'customers.export': { en: 'CRM: Export CSV / Excel', bn: 'সিআরএম: সিএসভি / এক্সেল এক্সপোর্ট' },
+  'customers.import': { en: 'CRM: Bulk Customer Import', bn: 'সিআরএম: কাস্টমার ইমপোর্ট' },
+  'customer_groups.manage': { en: 'CRM: Manage Customer Groups', bn: 'সিআরএম: কাস্টমার গ্রুপ ম্যানেজ' },
+  'customer_segments.manage': { en: 'CRM: Manage Dynamic Segments', bn: 'সিআরএম: ডাইনামিক সেগমেন্ট ম্যানেজ' },
+  'customer_360.view': { en: 'CRM: View Customer 360 Profiles', bn: 'সিআরএম: কাস্টমার ৩৬০ প্রোফাইল দেখা' },
+  'customer_notes.view': { en: 'CRM: View Customer Notes', bn: 'সিআরএম: কাস্টমার নোট দেখা' },
+  'customer_notes.create': { en: 'CRM: Create Customer Notes', bn: 'সিআরএম: কাস্টমার নোট তৈরি' },
+  'customer_notes.edit': { en: 'CRM: Edit / Resolve Notes', bn: 'সিআরএম: নোট এডিট ও সমাধান' },
+  'customer_reviews.manage': { en: 'CRM: Moderate Customer Reviews', bn: 'সিআরএম: রিভিউ মডারেশন' },
+  'customer_discounts.manage': { en: 'CRM: Manage Customer Discounts', bn: 'সিআরএম: ডিসকাউন্ট হাব ম্যানেজ' },
+  'customer_referrals.manage': { en: 'CRM: Manage Referral Rewards', bn: 'সিআরএম: রেফারেল রিওয়ার্ড ম্যানেজ' },
+  'customer_fraud.view': { en: 'CRM: View Fraud & Risk Queue', bn: 'সিআরএম: ফ্রড ও রিস্ক দেখা' },
+  'customer_fraud.manage': { en: 'CRM: Block / Review High-Risk Customers', bn: 'সিআরএম: ফ্রড রিভিউ ও ব্লক নিয়ন্ত্রণ' },
+  'payments.manage': { en: 'Payments: Bank/MFS Accounts & Settlements', bn: 'পেমেন্ট: ব্যাংক/এমএফএস অ্যাকাউন্ট ও সেটেলমেন্ট' },
+  'cashier.approve_deposit': { en: 'Cashier: Approve or Reject Cash Handover Deposits', bn: 'ক্যাশিয়ার: ক্যাশ হ্যান্ডওভার ডিপোজিট অনুমোদন' },
+  'staff.manage': { en: 'Staff & HR: Directory, Attendance & Leave Approval', bn: 'স্টাফ ও এইচআর: তালিকা, হাজিরা ও ছুটি অনুমোদন' },
+  'settings.access': { en: 'Settings: Business, ID Series & Print Configuration', bn: 'সেটিংস: বিজনেস, আইডি সিরিজ ও প্রিন্ট কনফিগ' },
+  'marketing.view': { en: 'Marketing: View Overview & Submenus', bn: 'মার্কেটিং: ওভারভিউ ও সাবমেনু দেখা' },
+  'marketing.campaigns.manage': { en: 'Marketing: Manage Campaigns & Offers', bn: 'মার্কেটিং: ক্যাম্পেইন ম্যানেজমেন্ট' },
+  'marketing.coupons.manage': { en: 'Marketing: Manage Promo Codes', bn: 'মার্কেটিং: প্রমো কোড ম্যানেজমেন্ট' },
+  'marketing.automations.manage': { en: 'Marketing: Build & Toggle Automations', bn: 'মার্কেটিং: অটোমেশন ওয়ার্কফ্লো' },
+  'marketing.audiences.manage': { en: 'Marketing: Build & Export Audiences', bn: 'মার্কেটিং: অডিয়েন্স টার্গেটিং' },
+  'marketing.email.manage': { en: 'Marketing: Email Campaigns & Subscribers', bn: 'মার্কেটিং: ইমেইল ক্যাম্পেইন' },
+  'marketing.referrals.manage': { en: 'Marketing: Referral Campaigns', bn: 'মার্কেটিং: রেফারেল ক্যাম্পেইন' },
+  'marketing.forms.manage': { en: 'Marketing: Lead & Signup Forms', bn: 'মার্কেটিং: সাইনআপ ও লিড ফর্ম' },
+  'marketing.channels.manage': { en: 'Marketing: Ads, Pixels & Channel Integrations', bn: 'মার্কেটিং: অ্যাড ও চ্যানেল ইন্টিগ্রেশন' },
+  'marketing.analytics.view': { en: 'Marketing: View Marketing Analytics', bn: 'মার্কেটিং: অ্যানালিটিক্স দেখা' },
+  'marketing.calendar.manage': { en: 'Marketing: Manage Marketing Calendar', bn: 'মার্কেটিং: মার্কেটিং ক্যালেন্ডার' },
+  'marketing.reports.export': { en: 'Marketing: View & Export Marketing Reports', bn: 'মার্কেটিং: রিপোর্ট ও এক্সপোর্ট' },
+};
+
+export type AppModule =
+  | 'overview'
+  | 'website'
+  | 'orders'
+  | 'sales-pos'
+  | 'products'
+  | 'customers'
+  | 'delivery'
+  | 'landing-pages'
+  | 'marketing'
+  | 'payments'
+  | 'hr-staff'
+  | 'reports'
+  | 'notifications'
+  | 'integrations'
+  | 'settings';
+
+export type LegacyAppModule = AppModule | 'marketing-website' | 'operations';
+
+export interface RoleDefinition {
+  name: UserRole;
+  description: string;
+  allowedModules: AppModule[];
+  allowedActions: PermissionAction[];
+  granularPermissions: GranularPermission[];
+  isCustom?: boolean;
+}
+
+const ALL_MODULES: AppModule[] = [
+  'overview',
+  'website',
+  'orders',
+  'sales-pos',
+  'products',
+  'customers',
+  'delivery',
+  'landing-pages',
+  'marketing',
+  'payments',
+  'hr-staff',
+  'reports',
+  'notifications',
+  'integrations',
+  'settings',
+];
+
+const STANDARD_ADMIN_PERMISSIONS: GranularPermission[] = [
+  'view_website',
+  'edit_homepage',
+  'manage_website_pages',
+  'publish_website',
+  'manage_landing_pages',
+  'create_landing_pages',
+  'edit_landing_pages',
+  'publish_landing_pages',
+  'manage_templates',
+  'upload_media',
+  'delete_media',
+  'manage_seo',
+  'edit_product_page_design',
+  'manage_navigation',
+  'restore_previous_versions',
+  'exchange.view',
+  'exchange.create',
+  'exchange.assign_receiving_staff',
+  'exchange.receive_original_product',
+  'exchange.accept_received_product',
+  'exchange.inspect_returned_product',
+  'exchange.approve_stock_reentry',
+  'exchange.manage_status',
+  'exchange.manage_policy',
+  'orders.update_status',
+  'orders.delete',
+  'orders.restore',
+  'orders.approve',
+  'preorders.create',
+  'products.manage',
+  'stock.adjust',
+  'customers.manage',
+  ...CRM_PERMISSION_KEYS,
+  ...LANDING_PERMISSION_KEYS,
+  ...MARKETING_PERMISSION_KEYS,
+  'payments.manage',
+  'cashier.approve_deposit',
+  'staff.manage',
+  'settings.access',
+];
+
+const SUPER_ADMIN_ONLY_PERMISSIONS: GranularPermission[] = [
+  'custom_code_access',
+  'orders.override_status',
+  'orders.edit_delivered',
+  'orders.permanent_delete',
+];
+
+export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
+  'Super Admin': {
+    name: 'Super Admin',
+    description: 'Complete unrestricted control over all orders, Delivered overrides, RBAC grants, code, and system configuration.',
+    allowedModules: [...ALL_MODULES],
+    allowedActions: ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage_settings'],
+    granularPermissions: [...STANDARD_ADMIN_PERMISSIONS, ...SUPER_ADMIN_ONLY_PERMISSIONS],
+  },
+  Admin: {
+    name: 'Admin',
+    description: 'Operational business administration across ERP, CMS, Exchange Policy & Inventory (Delivered lock applies unless granted by Super Admin).',
+    allowedModules: [...ALL_MODULES],
+    allowedActions: ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage_settings'],
+    granularPermissions: [...STANDARD_ADMIN_PERMISSIONS],
+  },
+  Manager: {
+    name: 'Manager',
+    description: 'Team, exchange receiving, inventory & outlet management (cannot delete Delivered orders or access system settings).',
+    allowedModules: [
+      'overview',
+      'website',
+      'orders',
+      'sales-pos',
+      'products',
+      'customers',
+      'delivery',
+      'landing-pages',
+      'marketing',
+      'payments',
+      'hr-staff',
+      'reports',
+      'notifications',
+    ],
+    allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
+    granularPermissions: [
+      'view_website',
+      'edit_homepage',
+      'manage_website_pages',
+      'publish_website',
+      'manage_landing_pages',
+      'create_landing_pages',
+      'edit_landing_pages',
+      'publish_landing_pages',
+      'manage_templates',
+      'upload_media',
+      'manage_seo',
+      'edit_product_page_design',
+      'manage_navigation',
+      'restore_previous_versions',
+      'exchange.view',
+      'exchange.create',
+      'exchange.assign_receiving_staff',
+      'exchange.receive_original_product',
+      'exchange.accept_received_product',
+      'exchange.inspect_returned_product',
+      'exchange.approve_stock_reentry',
+      'exchange.manage_status',
+      'orders.update_status',
+      'orders.approve',
+      'orders.restore',
+      'preorders.create',
+      'products.manage',
+      'stock.adjust',
+      'customers.manage',
+      ...CRM_PERMISSION_KEYS,
+      'landing_pages.view',
+      'landing_pages.create',
+      'landing_pages.edit',
+      'landing_pages.publish',
+      'landing_pages.archive',
+      'landing_pages.import',
+      'landing_pages.templates.manage',
+      'landing_pages.builder.use',
+      'landing_pages.analytics.view',
+      'landing_pages.ab_testing.manage',
+      'landing_pages.campaigns.manage',
+      'landing_pages.seo.manage',
+      ...MARKETING_PERMISSION_KEYS,
+      'payments.manage',
+      'cashier.approve_deposit',
+      'staff.manage',
+    ],
+  },
+  Accountant: {
+    name: 'Accountant',
+    description: 'Financial ledger, bank/MFS accounts, settlements, reconciliation and P&L reports.',
+    allowedModules: ['overview', 'orders', 'payments', 'reports', 'notifications'],
+    allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
+    granularPermissions: ['view_website', 'exchange.view', 'payments.manage'],
+  },
+  'Inventory Manager': {
+    name: 'Inventory Manager',
+    description: 'Product stock control, warehouse transfers, batch adjustments & returned stock inspection.',
+    allowedModules: ['overview', 'products', 'reports', 'notifications'],
+    allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
+    granularPermissions: [
+      'view_website',
+      'upload_media',
+      'products.manage',
+      'stock.adjust',
+      'exchange.view',
+      'exchange.receive_original_product',
+      'exchange.inspect_returned_product',
+      'exchange.approve_stock_reentry',
+    ],
+  },
+  'Order Manager': {
+    name: 'Order Manager',
+    description: 'Order pipeline processing, two-way exchange creation, preorders & dispatch.',
+    allowedModules: ['overview', 'orders', 'delivery', 'customers', 'reports', 'notifications'],
+    allowedActions: ['view', 'create', 'edit', 'export'],
+    granularPermissions: [
+      'view_website',
+      'orders.update_status',
+      'orders.approve',
+      'preorders.create',
+      'customers.manage',
+      'customers.view',
+      'customers.create',
+      'customers.edit',
+      'customers.export',
+      'customer_360.view',
+      'customer_notes.view',
+      'customer_notes.create',
+      'customer_fraud.view',
+      'exchange.view',
+      'exchange.create',
+      'exchange.assign_receiving_staff',
+      'exchange.receive_original_product',
+      'exchange.accept_received_product',
+      'exchange.manage_status',
+    ],
+  },
+  'Courier Operator': {
+    name: 'Courier Operator',
+    description: 'Shipment booking, return pickup logging, parcel tracking and courier status progression.',
+    allowedModules: ['overview', 'delivery', 'orders', 'notifications'],
+    allowedActions: ['view', 'create', 'edit'],
+    granularPermissions: ['view_website', 'orders.update_status', 'exchange.view', 'exchange.receive_original_product'],
+  },
+  'Marketing Manager': {
+    name: 'Marketing Manager',
+    description: 'Drafts, SEO, promotional banners, landing templates, CRM campaigns & media uploads.',
+    allowedModules: ['overview', 'website', 'landing-pages', 'marketing', 'customers', 'reports', 'notifications'],
+    allowedActions: ['view', 'create', 'edit', 'export'],
+    granularPermissions: [
+      'view_website',
+      'edit_homepage',
+      'manage_website_pages',
+      'manage_landing_pages',
+      'create_landing_pages',
+      'edit_landing_pages',
+      'manage_templates',
+      'landing_pages.view',
+      'landing_pages.create',
+      'landing_pages.edit',
+      'landing_pages.archive',
+      'landing_pages.import',
+      'landing_pages.templates.manage',
+      'landing_pages.builder.use',
+      'landing_pages.analytics.view',
+      'landing_pages.ab_testing.manage',
+      'landing_pages.campaigns.manage',
+      'landing_pages.seo.manage',
+      'upload_media',
+      'manage_seo',
+      'edit_product_page_design',
+      'manage_navigation',
+      'customers.manage',
+      'customers.view',
+      'customers.export',
+      'customer_groups.manage',
+      'customer_segments.manage',
+      'customer_360.view',
+      'customer_reviews.manage',
+      'customer_discounts.manage',
+      'customer_referrals.manage',
+      ...MARKETING_PERMISSION_KEYS,
+    ],
+  },
+  'POS Cashier': {
+    name: 'POS Cashier',
+    description: 'Showroom counter billing, cashier shift sessions, showroom exchange and receipt printing.',
+    allowedModules: ['overview', 'sales-pos', 'orders', 'products', 'notifications'],
+    allowedActions: ['view', 'create'],
+    granularPermissions: ['view_website', 'orders.approve', 'preorders.create', 'exchange.view', 'exchange.create'],
+  },
+  'Support Staff': {
+    name: 'Support Staff',
+    description: 'Customer profiles, notes, exchange requests and order tracking assistance.',
+    allowedModules: ['overview', 'orders', 'customers', 'notifications'],
+    allowedActions: ['view', 'create', 'edit'],
+    granularPermissions: [
+      'view_website',
+      'customers.view',
+      'customer_360.view',
+      'customer_notes.view',
+      'customer_notes.create',
+      'customer_notes.edit',
+      'customer_reviews.manage',
+      'customer_fraud.view',
+      'exchange.view',
+      'exchange.create',
+    ],
+  },
+  'Custom Role': {
+    name: 'Custom Role',
+    description: 'Custom defined role with restricted read-only permissions.',
+    allowedModules: ['overview', 'orders', 'products', 'notifications'],
+    allowedActions: ['view'],
+    granularPermissions: ['view_website'],
+    isCustom: true,
+  },
+};
+
+const CUSTOM_OVERRIDES_KEY = 'alvina_role_permissions_overrides_v1';
+
+const ROLE_ALIASES: Record<string, UserRole> = {
+  'Showroom Staff': 'POS Cashier',
+  'Sales Executive': 'POS Cashier',
+  'Delivery Staff': 'Courier Operator',
+};
+
+export class PermissionService {
+  private normalizeRole(userRole: UserRole | string): UserRole {
+    if (userRole in SYSTEM_ROLES) return userRole as UserRole;
+    if (userRole in ROLE_ALIASES) return ROLE_ALIASES[userRole];
+    return 'Support Staff';
+  }
+
+  private getOverrides(): Partial<Record<UserRole, GranularPermission[]>> {
+    try {
+      const raw = localStorage.getItem(CUSTOM_OVERRIDES_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  hydrateOverridesFromServer(overrides?: Partial<Record<UserRole, GranularPermission[]>>, pageOverrides?: Partial<Record<UserRole, string[]>>): void {
+    try {
+      if (overrides && typeof overrides === 'object') {
+        localStorage.setItem(CUSTOM_OVERRIDES_KEY, JSON.stringify(overrides));
+      }
+      if (pageOverrides && typeof pageOverrides === 'object') {
+        localStorage.setItem('alvina_role_page_overrides_v1', JSON.stringify(pageOverrides));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  getAllOverridesSnapshot(): {
+    granularOverrides: Partial<Record<UserRole, GranularPermission[]>>;
+    pageOverrides: Partial<Record<UserRole, string[]>>;
+  } {
+    return {
+      granularOverrides: this.getOverrides(),
+      pageOverrides: this.getRolePageOverrides(),
+    };
+  }
+
+  saveRoleGranularPermissions(role: UserRole, permissions: GranularPermission[]): void {
+    try {
+      const overrides = this.getOverrides();
+      const safePerms =
+        role === 'Super Admin' ? permissions : permissions.filter((p) => p !== 'custom_code_access');
+      overrides[role] = safePerms;
+      localStorage.setItem(CUSTOM_OVERRIDES_KEY, JSON.stringify(overrides));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  toggleRoleGranularPermission(role: UserRole, permission: GranularPermission): GranularPermission[] {
+    const current = this.getGranularPermissions(role);
+    const next = current.includes(permission)
+      ? current.filter((p) => p !== permission)
+      : [...current, permission];
+    this.saveRoleGranularPermissions(role, next);
+    return next;
+  }
+
+  resetRoleGranularPermissions(role: UserRole): void {
+    try {
+      const overrides = this.getOverrides();
+      delete overrides[role];
+      localStorage.setItem(CUSTOM_OVERRIDES_KEY, JSON.stringify(overrides));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  getGranularPermissions(userRole: UserRole | string, staffGrantedPermissions?: string[]): GranularPermission[] {
+    const overrides = this.getOverrides();
+    const roleKey = this.normalizeRole(userRole);
+    const base = overrides[roleKey] ? overrides[roleKey]! : SYSTEM_ROLES[roleKey].granularPermissions;
+    if (Array.isArray(staffGrantedPermissions) && staffGrantedPermissions.length > 0) {
+      return Array.from(new Set([...base, ...(staffGrantedPermissions as GranularPermission[])]));
+    }
+    return base;
+  }
+
+  hasPermission(
+    userRole: UserRole | string,
+    permission: GranularPermission,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Super Admin') return true;
+    if (permission === 'custom_code_access') {
+      return false;
+    }
+    const perms = this.getGranularPermissions(userRole, staffGrantedPermissions);
+    if (perms.includes(permission)) return true;
+    // Legacy umbrella backwards compatibility for non-destructive read/edit CRM actions
+    if (
+      (permission === 'customers.view' ||
+        permission === 'customer_360.view' ||
+        permission === 'customer_notes.view' ||
+        permission === 'customer_fraud.view') &&
+      perms.includes('customers.manage')
+    ) {
+      return true;
+    }
+    // Landing Pages permission umbrella & legacy compatibility
+    if (
+      (permission === 'landing_pages.view' ||
+        permission === 'landing_pages.analytics.view' ||
+        permission === 'landing_pages.campaigns.manage') &&
+      (perms.includes('manage_landing_pages') || perms.includes('landing_pages.view'))
+    ) {
+      return true;
+    }
+    if (permission === 'landing_pages.create' && perms.includes('create_landing_pages')) return true;
+    if (
+      (permission === 'landing_pages.edit' ||
+        permission === 'landing_pages.builder.use' ||
+        permission === 'landing_pages.import' ||
+        permission === 'landing_pages.archive') &&
+      perms.includes('edit_landing_pages')
+    ) {
+      return true;
+    }
+    if (permission === 'landing_pages.publish' && perms.includes('publish_landing_pages')) return true;
+    if (permission === 'landing_pages.templates.manage' && perms.includes('manage_templates')) return true;
+    if (permission === 'landing_pages.seo.manage' && (perms.includes('manage_seo') || perms.includes('edit_landing_pages'))) {
+      return true;
+    }
+    if (permission === 'publish_landing_pages' && perms.includes('landing_pages.publish')) return true;
+    if (permission === 'create_landing_pages' && perms.includes('landing_pages.create')) return true;
+    if (permission === 'edit_landing_pages' && perms.includes('landing_pages.edit')) return true;
+    if (permission === 'manage_landing_pages' && perms.includes('landing_pages.view')) return true;
+    if (permission === 'manage_templates' && perms.includes('landing_pages.templates.manage')) return true;
+    return false;
+  }
+
+  hasLandingPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const canonical = resolveCanonicalPageId(pageId);
+    const map: Record<string, GranularPermission[]> = {
+      all_landing_pages: ['landing_pages.view', 'manage_landing_pages'],
+      create_landing_page: ['landing_pages.create', 'create_landing_pages'],
+      import_landing_page: ['landing_pages.import', 'edit_landing_pages', 'create_landing_pages'],
+      landing_templates: ['landing_pages.templates.manage', 'manage_templates', 'landing_pages.view'],
+      visual_builder: ['landing_pages.builder.use', 'edit_landing_pages'],
+      landing_analytics: ['landing_pages.analytics.view', 'landing_pages.view', 'manage_landing_pages'],
+    };
+    const required = map[canonical];
+    if (!required) return this.hasPermission(userRole, 'landing_pages.view', staffGrantedPermissions);
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
+  hasCrmPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const canonical = resolveCanonicalPageId(pageId);
+    const map: Record<string, GranularPermission[]> = {
+      all_customers: ['customers.view', 'customers.manage'],
+      customer_groups: ['customer_groups.manage', 'customers.manage'],
+      customer_segments: ['customer_segments.manage', 'customers.manage'],
+      customer_360: ['customer_360.view', 'customers.view', 'customers.manage'],
+      customer_notes: ['customer_notes.view', 'customers.manage'],
+      purchase_history: ['customers.view', 'customer_360.view', 'customers.manage'],
+      customer_reviews: ['customer_reviews.manage', 'customers.manage'],
+      customer_discounts: ['customer_discounts.manage', 'customers.manage'],
+      referral_management: ['customer_referrals.manage', 'customers.manage'],
+      customer_import: ['customers.import', 'customers.manage'],
+      fraud_checker: ['customer_fraud.view', 'customer_fraud.manage', 'customers.manage'],
+    };
+    const required = map[canonical];
+    if (!required) return this.hasPermission(userRole, 'customers.view', staffGrantedPermissions);
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
+  hasMarketingPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const canonical = resolveCanonicalPageId(pageId);
+    const map: Record<string, GranularPermission[]> = {
+      marketing_dashboard: ['marketing.view'],
+      discount_campaigns: ['marketing.campaigns.manage', 'marketing.view'],
+      promo_codes_coupons: ['marketing.coupons.manage', 'marketing.view'],
+      marketing_automations: ['marketing.automations.manage', 'marketing.view'],
+      marketing_audiences: ['marketing.audiences.manage', 'marketing.view'],
+      marketing_newsletter: ['marketing.email.manage', 'marketing.view'],
+      marketing_referrals: ['marketing.referrals.manage', 'marketing.view'],
+      marketing_forms: ['marketing.forms.manage', 'marketing.view'],
+      marketing_channels: ['marketing.channels.manage', 'marketing.view'],
+      marketing_analytics: ['marketing.analytics.view', 'marketing.view'],
+      marketing_calendar: ['marketing.calendar.manage', 'marketing.view'],
+      marketing_reports: ['marketing.reports.export', 'marketing.view'],
+    };
+    const required = map[canonical];
+    if (!required) return this.hasPermission(userRole, 'marketing.view', staffGrantedPermissions);
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
+  hasExchangePermission(
+    userRole: UserRole | string,
+    permission: typeof EXCHANGE_PERMISSION_KEYS[number],
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Super Admin') return true;
+    return this.hasPermission(userRole, permission, staffGrantedPermissions);
+  }
+
+  canAccessModule(userRole: UserRole | string, module: LegacyAppModule): boolean {
+    if (userRole === 'Super Admin') return true;
+    const roleKey = this.normalizeRole(userRole);
+    const roleDef = SYSTEM_ROLES[roleKey];
+    if (module === 'marketing-website') {
+      return (
+        roleDef.allowedModules.includes('marketing') ||
+        roleDef.allowedModules.includes('website') ||
+        roleDef.allowedModules.includes('landing-pages')
+      );
+    }
+    if (module === 'operations') {
+      return roleDef.allowedModules.includes('hr-staff') || roleDef.allowedModules.includes('settings');
+    }
+    return roleDef.allowedModules.includes(module);
+  }
+
+  canAccessPage(userRole: UserRole | string, pageId: string, staffAllowedPages?: string[]): boolean {
+    if (userRole === 'Super Admin') return true;
+    const canonicalTarget = resolveCanonicalPageId(pageId);
+    const matchesAllowedList = (allowed: string[]) =>
+      allowed.some((entry) => {
+        if (entry === pageId || entry === canonicalTarget) return true;
+        return resolveCanonicalPageId(entry) === canonicalTarget;
+      });
+    if (Array.isArray(staffAllowedPages) && staffAllowedPages.length > 0) {
+      return matchesAllowedList(staffAllowedPages);
+    }
+    const pageOverrides = this.getRolePageOverrides();
+    const roleKey = this.normalizeRole(userRole);
+    if (pageOverrides[roleKey] && pageOverrides[roleKey]!.length > 0) {
+      return matchesAllowedList(pageOverrides[roleKey]!);
+    }
+    return true;
+  }
+
+  private getRolePageOverrides(): Partial<Record<UserRole, string[]>> {
+    try {
+      const raw = localStorage.getItem('alvina_role_page_overrides_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  saveRolePageOverrides(role: UserRole, pageIds: string[]): void {
+    try {
+      const current = this.getRolePageOverrides();
+      current[role] = pageIds;
+      localStorage.setItem('alvina_role_page_overrides_v1', JSON.stringify(current));
+    } catch {}
+  }
+
+  getRolePageOverridesFor(role: UserRole | string): string[] {
+    const overrides = this.getRolePageOverrides();
+    const roleKey = this.normalizeRole(role);
+    return overrides[roleKey] || [];
+  }
+
+  canPerformAction(userRole: UserRole | string, action: PermissionAction): boolean {
+    if (userRole === 'Super Admin') return true;
+    const roleKey = this.normalizeRole(userRole);
+    const roleDef = SYSTEM_ROLES[roleKey];
+    return roleDef.allowedActions.includes(action);
+  }
+
+  getRoleDefinition(role: UserRole | string): RoleDefinition {
+    const roleKey = this.normalizeRole(role);
+    return SYSTEM_ROLES[roleKey];
+  }
+}
+
+export const permissionService = new PermissionService();

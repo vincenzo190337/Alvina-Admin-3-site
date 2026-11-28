@@ -1,0 +1,1905 @@
+# ALVINA E-COMMERCE ERP
+# FINAL MASTER PROMPT
+## COMPLETE LARAVEL PROJECT AUDIT, MENU RESTRUCTURING, DASHBOARD REDESIGN, CUSTOMER 360, ORDER MANAGEMENT, SHOWROOM/POS, INVENTORY & ZERO-REGRESSION IMPLEMENTATION
+
+---
+
+# 1. ROLE AND PROJECT OBJECTIVE
+
+Act as a Senior Laravel Architect, Full-Stack Engineer, ERP System Designer, Database Architect, UI/UX Designer, E-commerce Specialist, POS Developer, API Integration Engineer and Quality Assurance Engineer.
+
+You are working on my existing ALVINA E-commerce Website and Admin ERP Dashboard.
+
+This is an existing Laravel project restructuring and feature enhancement task.
+
+This is NOT a new application development task.
+
+Your responsibility is to improve and reorganize the existing application while preserving all existing working functionality, business logic, database records, integrations, APIs, security and relationships.
+
+The final result must be a professional, production-ready Laravel E-commerce ERP.
+
+## Non-negotiable objective
+
+Changing a menu, submenu, page title, layout or navigation location must never unnecessarily break:
+
+- Existing pages.
+- Laravel routes.
+- Named routes.
+- Controllers.
+- Models.
+- Database relationships.
+- APIs.
+- Integrations.
+- Authentication.
+- Permissions.
+- Existing business logic.
+- Historical records.
+- Customer data.
+- Orders.
+- Product data.
+- Inventory.
+- Financial records.
+- Uploaded images and documents.
+
+Do not create fake functionality, empty pages, placeholder buttons or disconnected forms.
+
+Every feature must work with its actual backend and database.
+
+---
+
+# 2. MANDATORY TWO-PHASE EXECUTION
+
+You MUST follow these two phases in order.
+
+## PHASE 1 — FULL PROJECT AUDIT AND OLD-TO-NEW MAPPING
+
+This phase is strictly READ-ONLY.
+
+Before making any changes, inspect the complete Laravel project.
+
+### 2.1 Laravel Architecture Audit
+
+Inspect:
+
+- Laravel version.
+- PHP version.
+- Composer dependencies.
+- NPM dependencies.
+- Existing frontend architecture.
+- Blade.
+- Livewire.
+- Inertia.
+- Vue.
+- React.
+- Other frontend libraries, if used.
+- Existing application structure.
+- Environment configuration.
+- Deployment configuration.
+- Queue and scheduler configuration.
+
+Do not assume the frontend framework. Identify the actual implementation first.
+
+### 2.2 Route Audit
+
+Inspect:
+
+- routes/web.php
+- routes/api.php
+- All additional route files.
+- Named routes.
+- Route groups.
+- Middleware.
+- Authentication routes.
+- Admin routes.
+- Customer-facing website routes.
+- API endpoints.
+- Route model bindings.
+- Route prefixes.
+- Route permissions.
+- Redirects.
+
+### 2.3 Backend Audit
+
+Inspect:
+
+- Controllers.
+- Models.
+- Services.
+- Repositories.
+- Jobs.
+- Events.
+- Listeners.
+- Notifications.
+- Middleware.
+- Policies.
+- Gates.
+- Form Requests.
+- API Resources.
+- Validation.
+- Business logic.
+
+### 2.4 Database Audit
+
+Inspect:
+
+- Migrations.
+- Tables.
+- Foreign keys.
+- Relationships.
+- Indexes.
+- Unique constraints.
+- Existing records.
+- Transaction logic.
+- Soft deletes.
+- Audit logs.
+- Existing database structure.
+
+### 2.5 Frontend Audit
+
+Inspect:
+
+- Sidebar.
+- Header.
+- Dashboard.
+- Navigation.
+- Breadcrumbs.
+- Page titles.
+- Forms.
+- Tables.
+- Search.
+- Filters.
+- Dropdowns.
+- Popups.
+- Modals.
+- Drawers.
+- Print preview.
+- Responsive layouts.
+- JavaScript.
+- AJAX.
+- API calls.
+- Global components.
+
+### 2.6 Integration Audit
+
+Inspect all existing:
+
+- Courier APIs.
+- Payment integrations.
+- Meta/Facebook.
+- Meta Pixel.
+- Meta Conversions API.
+- Google Analytics.
+- Google Ads tracking.
+- TikTok Pixel.
+- WhatsApp integrations.
+- Webhooks.
+- External APIs.
+- Tracking services.
+- Other third-party integrations.
+
+Verify their actual implementation instead of assuming functionality from menu labels.
+
+## PHASE 1 REQUIRED REPORT
+
+Create a complete Old-to-New Page Mapping Report.
+
+For every existing page, show:
+
+1. Old main menu.
+2. Old submenu.
+3. Actual page/component.
+4. Current URL.
+5. Named Laravel route.
+6. Controller and method.
+7. Related models.
+8. Database tables.
+9. Middleware.
+10. Permission keys.
+11. API dependencies.
+12. Integration dependencies.
+13. Proposed new main menu.
+14. Proposed new submenu.
+15. Proposed page title.
+16. Proposed breadcrumb.
+17. Required action: Keep, Move, Rename, Merge or Create.
+18. Risk level.
+19. Required tests.
+
+Identify separately:
+
+- Missing features.
+- Duplicate features.
+- Broken routes.
+- Incomplete implementations.
+- Disconnected forms.
+- Non-functional buttons.
+- Existing integration problems.
+- Existing security issues.
+
+### PHASE 1 STOP CONDITION
+
+After presenting the complete report:
+
+STOP.
+
+Do not edit code.
+
+Do not modify routes.
+
+Do not modify database tables.
+
+Do not change permissions.
+
+Do not create pages.
+
+Do not delete files.
+
+Do not run migrations.
+
+Wait for my explicit approval.
+
+Only after I approve the mapping may you proceed to Phase 2.
+
+---
+
+# 3. FINAL MAIN MENU ARCHITECTURE
+
+Use this exact 15-main-menu structure.
+
+## 1. OVERVIEW
+
+- Dashboard
+- Sales Analytics
+- Live Activity Summary
+
+## 2. WEBSITE
+
+- Website Overview
+- Website Orders
+- Website Customers
+- Website Cart Products
+- Website Customer Notes & Feedback
+- Website Customer Messages
+- Website Reviews
+- Website Header & Logo
+- Homepage Banners
+- Website Media Gallery
+- Website Content Pages
+- Website Newsletter
+- Website Pixel & Analytics
+- Website Settings
+
+## 3. ORDERS
+
+- All Orders
+- New Order
+- Exchange Management
+- Preorders
+- Order Sources
+- Personal Delivery
+- Deleted Orders (30 Days)
+- Order History
+
+Manual Order and Approve Order must be sections or tabs inside New Order, not separate main menus.
+
+Do not create separate Manual Orders or Showroom Orders submenu entries.
+
+## 4. SHOWROOM SALES
+
+- Showroom Dashboard
+- New Showroom Sale
+- POS Dashboard
+- New POS Sale
+- Sales History
+- Cashier Sessions
+- Cash Handover & Deposit
+- POS Returns & Exchanges
+
+## 5. PRODUCTS & INVENTORY
+
+### Product Management
+
+- Product Catalog
+- Add Product
+- Categories
+- Brands
+- Variations & Sizes
+- Size Guide Management
+- Suppliers
+
+### Inventory Management
+
+- Inventory Overview
+- Stock Ledger & Analyzer
+- Low Stock Alerts
+- Stock Transfer
+- Stock Adjustment
+- Warehouses & Showrooms
+
+### Purchase Management
+
+- Purchase Orders
+- Stock Receiving
+
+## 6. COURIER & DELIVERY
+
+- Courier Dashboard
+- Courier Management
+- Add Courier
+- Parcel Tracking
+- Return Shipments
+- Courier API Logs
+- COD Settlements & Reports
+
+## 7. CUSTOMERS & CRM
+
+- All Customers
+- Customer Groups
+- Customer Segments
+- Customer 360 Profiles
+- Customer Notes
+- Purchase History
+- Customer Reviews
+- Discount Hub
+- Referral Management
+
+Website Customers and Customers & CRM must use the same unified customer database.
+
+## 8. LANDING PAGES
+
+- All Landing Pages
+- Create Landing Page
+- Import Landing Page
+- Editorial Templates
+- Visual Page Builder
+- Conversion Analytics
+
+Editorial Templates must support a dynamically expandable template library. Do not hardcode a limit of ten templates.
+
+## 9. MARKETING
+
+- Marketing Dashboard
+- Discount Campaigns
+- Promo Codes
+- Marketing Analytics
+- Referral Campaigns
+- Newsletter Campaigns
+- Marketing Reports
+
+## 10. PAYMENTS & FINANCE
+
+- Finance Dashboard
+- All Transactions
+- Payment Methods
+- Payment Reconciliation
+- Income
+- Expenses
+- Expense Categories
+- Supplier Payments
+- Receivables (COD)
+- Refunds
+- Cash Management
+- Bank & MFS Accounts
+- Financial Ledger
+- Accounting Reports
+
+## 11. STAFF & HR
+
+- Staff Dashboard
+- All Staff
+- Add Staff
+- Staff Roles
+- Permissions Matrix
+- Attendance Check-In
+- Leave & Off Days
+- Payroll & Salary
+- Performance KPI
+- Activity Logs
+
+## 12. REPORTS & ANALYTICS
+
+- Business Overview Report
+- Sales Report
+- Profit & Loss
+- Order Report
+- Product Report
+- Inventory Report
+- Courier Report
+- POS Report
+- Customer Report
+- Referral Report
+- Landing Page Report
+- Marketing Report
+- Financial Report
+- Staff Performance Report
+
+## 13. NOTIFICATIONS
+
+One standalone page.
+
+No submenu.
+
+Centralized notification system for all important website, order, product, inventory, payment, courier, staff, integration and system events.
+
+## 14. API & INTEGRATIONS
+
+- Integration Dashboard
+- API Tokens
+- External API Endpoints
+- Webhooks
+- Request Logs
+- Error Logs
+
+## 15. SETTINGS
+
+- General Settings
+- Website Configuration
+- Order Configuration
+- Delivery Zones & Charges
+- Payment & Tax Settings
+- Business Information
+- Invoice & Print Settings
+- Notification Settings
+- Backup & Export
+- System Information
+- Security Settings
+
+---
+
+# 4. CENTRALIZED NAVIGATION AND ROUTING
+
+Menu hierarchy and route architecture must remain separate.
+
+Create or improve a centralized navigation configuration with:
+
+- Stable menu ID.
+- Label.
+- Icon.
+- Parent ID.
+- Child ID.
+- Route name.
+- Permission key.
+- Display order.
+- Visibility.
+- Active state.
+- Module identifier.
+
+Keep synchronized:
+
+- Desktop sidebar.
+- Mobile sidebar.
+- Breadcrumbs.
+- Page titles.
+- Global search.
+- Dashboard shortcuts.
+- Role-based menus.
+- Internal navigation.
+
+Preserve existing named Laravel routes wherever possible.
+
+Moving a page must not require rewriting its controller or changing its URL unnecessarily.
+
+If a URL must change, implement backward-compatible redirects that preserve route parameters and query strings.
+
+Do not create missing-controller routes or placeholder pages.
+
+---
+
+# 5. WEBSITE CUSTOMERS — COMPLETE CUSTOMER ACCOUNT MANAGEMENT
+
+This is a critical feature.
+
+Website → Website Customers must show all customers who have created accounts on the public website.
+
+The same customers must also be available under Customers & CRM.
+
+Both pages must use the same underlying Customer Records.
+
+Do not create duplicate customer records.
+
+## 5.1 Customer Profile Information
+
+Display:
+
+- Customer ID.
+- Customer name.
+- Profile photo.
+- Mobile number.
+- Email address.
+- Account creation date.
+- Account creation time.
+- Last login, if available.
+- Last activity, if available.
+- Customer source.
+- Total orders.
+- Total spending.
+- Total delivered orders.
+- Total cancelled orders.
+- Delivery success rate.
+- Customer status.
+
+If a customer uploads a profile photo, display the actual uploaded photo.
+
+If no profile photo exists, use a consistent default avatar.
+
+Do not use random unrelated images.
+
+## 5.2 Complete Customer Order History
+
+Inside each customer profile, display all linked orders.
+
+For each order, show:
+
+- Order ID.
+- Order date.
+- Order time.
+- Product image.
+- Product name.
+- Product code/SKU.
+- Size.
+- Quantity.
+- Unit price.
+- Total price.
+- Order source.
+- Payment status.
+- Delivery status.
+- Courier information.
+- Tracking information, when available.
+
+Clicking an order must open its actual order details.
+
+Customer profile data and order history must remain synchronized.
+
+## 5.3 Customer 360 Integration
+
+The Website Customers page and Customers & CRM page must show the same Customer ID and unified profile.
+
+Customer information collected through:
+
+- Website registration.
+- Website orders.
+- Manual orders.
+- Showroom.
+- POS.
+- Other enabled sources.
+
+Must be linked to the appropriate customer.
+
+Preserve source attribution.
+
+Do not automatically merge different customers merely because they share a name.
+
+Use validated identifiers and a safe duplicate-detection process.
+
+---
+
+# 6. WEBSITE CART PRODUCTS — LOGGED-IN AND GUEST CUSTOMERS
+
+Create a dedicated menu:
+
+Website → Website Cart Products.
+
+It must display cart activity from BOTH:
+
+1. Logged-in customers.
+2. Guest customers who have not created an account.
+
+## 6.1 Cart Information
+
+Display:
+
+- Customer name, if available.
+- Customer ID, if available.
+- Mobile number, if available and lawfully collected.
+- Guest/session identifier.
+- Cart ID.
+- Product image.
+- Product name.
+- Product SKU.
+- Selected size.
+- Selected variation.
+- Quantity.
+- Product price.
+- Cart total.
+- Date added.
+- Last cart update.
+- Cart status.
+- Conversion status.
+
+## 6.2 Cart Status
+
+Support:
+
+- Active Cart.
+- Abandoned Cart.
+- Converted to Order.
+- Cleared Cart.
+- Expired Cart.
+
+When a customer completes an order, link the original cart activity to the resulting order.
+
+Do not create duplicate orders from cart conversion.
+
+Guest tracking must use appropriate session or consent-based identifiers.
+
+Do not claim to identify anonymous customers when no reliable identifier exists.
+
+Protect customer privacy and restrict access to personal data through permissions.
+
+---
+
+# 7. DASHBOARD DESIGN SYSTEM
+
+The Dashboard must use a premium, professional:
+
+NAVY + BLACK + WHITE
+
+Design system.
+
+## 7.1 Theme Requirements
+
+Provide:
+
+- White Theme.
+- Dark Theme.
+
+The overall brand appearance should use navy, black and white.
+
+### White Theme
+
+- All ordinary text must be black or an appropriate dark neutral.
+- White backgrounds must never contain invisible white text.
+- Tables, cards, forms, dropdowns, labels and buttons must have readable contrast.
+- Status colors may remain meaningful.
+- All text must remain readable.
+
+### Dark Theme
+
+- Navy/black background.
+- Readable white/light text.
+- Appropriate contrast.
+- Consistent component surfaces.
+
+Theme changes must apply consistently across the entire application.
+
+Do not fix text colors only on the Dashboard while leaving other pages broken.
+
+## 7.2 Header
+
+Make the top Store Box slightly smaller.
+
+Reduce unnecessary header height and wasted space.
+
+Keep necessary navigation and controls accessible.
+
+## 7.3 Dashboard Cleanup
+
+Remove unnecessary:
+
+- Bracketed amount displays.
+- Debug values.
+- Technical placeholders.
+- Repeated descriptions.
+- Unnecessary explanatory text.
+- Unused labels.
+- Duplicate information.
+- Raw database values.
+- Unformatted currency output.
+
+Show only meaningful business information.
+
+Do not remove useful financial data or important context.
+
+All money values must use consistent currency formatting.
+
+## 7.4 Language System
+
+Default dashboard language: English.
+
+Provide English and Bangla language selection.
+
+When English is selected:
+
+- Entire dashboard must display English.
+- All menus, buttons, tables, labels, statuses, forms, errors, notifications, modals and tooltips must be English.
+
+When Bangla is selected:
+
+- All supported interface content must display Bangla.
+
+Do not mix languages unintentionally.
+
+Use a centralized translation system.
+
+Persist the selected language preference.
+
+Do not hardcode translated strings separately throughout components.
+
+---
+
+# 8. SEPARATE DEMO DATA MODE
+
+Create a separate Demo Data environment for checking all major modules.
+
+Demo records must be clearly identifiable.
+
+Include demo examples for:
+
+- Dashboard.
+- Website Customers.
+- Customer Profiles.
+- Website Cart Products.
+- Products.
+- Orders.
+- Manual Orders.
+- Preorders.
+- Showroom Sales.
+- POS Sales.
+- Cashier Sessions.
+- Exchanges.
+- Inventory.
+- Warehouses.
+- Stock Adjustments.
+- Courier Shipments.
+- Payments.
+- Expenses.
+- Marketing.
+- Notifications.
+- Reports.
+- Integrations.
+
+## Critical Data Safety
+
+Demo Data must be completely separate from real business records.
+
+Use a suitable architecture such as:
+
+- Dedicated demo database/schema, if feasible.
+- A separate demo environment.
+- A clearly isolated demo dataset with strict scope and flags.
+
+Do not mix demo financial totals with production dashboard totals.
+
+Do not send demo orders to real courier APIs.
+
+Do not charge real payment methods.
+
+Do not trigger real customer messages.
+
+Do not send real Meta Purchase events.
+
+Do not create real shipments.
+
+Provide a safe way to reset demo records without touching production records.
+
+Demo mode must never silently become the default production data source.
+
+---
+
+# 9. POPUP, MODAL, DRAWER AND PAGE INTERACTION
+
+Do not use the same popup behavior everywhere.
+
+Use the appropriate interaction for each page.
+
+## 9.1 Orders Three-Dot Menu
+
+When clicking the three-dot menu in Orders:
+
+- Open the relevant action panel at a fixed, consistent side.
+- Keep the panel anchored in the intended location.
+- Do not let it jump randomly.
+- Maintain consistent width and positioning.
+- Avoid layout shifting.
+- Ensure it works on desktop and mobile.
+
+## 9.2 Popup Rules
+
+- Only pages that genuinely need a popup should use one.
+- Do not automatically open unnecessary modals.
+- Do not open a new popup for simple inline selections.
+- Maintain consistent positioning and dimensions.
+- Close and focus behavior must be predictable.
+- Do not break page scrolling.
+
+## 9.3 Print Size Preview
+
+When changing print size:
+
+- Only the print preview/printable area should reflect the selected dimensions.
+- The user must be able to see how much of the page will be printed.
+- The main application page must not resize.
+- The popup or settings panel must not become randomly larger or smaller.
+- Maintain a consistent preview container.
+- Apply the selected size to actual printing, not just the visual preview.
+
+---
+
+# 10. PIXEL & ANALYTICS — PLATFORM-SPECIFIC BRAND ICONS
+
+Inside Website → Website Pixel & Analytics, support connected pixel platforms.
+
+Examples:
+
+- Meta/Facebook Pixel.
+- Google Analytics.
+- Google Ads.
+- TikTok Pixel.
+- Other supported platforms.
+
+Each integration must display its correct platform icon/logo.
+
+Examples:
+
+- Facebook/Meta must show the correct Meta/Facebook logo.
+- Google must show the Google logo.
+- TikTok must show the TikTok logo.
+
+Do not display the Facebook icon for every integration.
+
+## Each Integration Card
+
+Show:
+
+- Platform logo.
+- Platform name.
+- Integration name.
+- Pixel/Measurement ID.
+- Connection status.
+- Enabled/Disabled status.
+- Last event activity.
+- Event configuration.
+- Error status.
+- Configuration action.
+
+Use official brand assets or approved icon sources.
+
+Do not use unrelated or invented logos.
+
+Preserve existing tracking configuration and credentials.
+
+Never expose access tokens or secret keys.
+
+## Event Tracking
+
+Preserve applicable events:
+
+- ViewContent.
+- AddToCart.
+- InitiateCheckout.
+- Purchase.
+- Lead.
+
+Maintain browser/server event deduplication where applicable.
+
+Do not send duplicate Purchase events.
+
+---
+
+# 11. B2B PORTAL REMOVAL
+
+The B2B Portal option/button must not appear in the user interface.
+
+Remove it from:
+
+- Sidebar.
+- Header.
+- Dashboard shortcuts.
+- Navigation search.
+- Unnecessary action menus.
+
+Before removing its UI, inspect dependencies.
+
+Do not delete unrelated business logic, customer records or integrations.
+
+---
+
+# 12. ORDER MANAGEMENT — FINAL STATUS ARCHITECTURE
+
+Inside Orders → All Orders, show the appropriate source filters:
+
+- Website.
+- Manual.
+- Showroom.
+- POS.
+- Other enabled sources.
+
+All sources must reference the same central order/sales records where appropriate.
+
+Do not duplicate orders merely to display them in separate views.
+
+## 12.1 Final Order Status Sequence
+
+The approved normal order progression is:
+
+PENDING → PROCESSING → SHIPPED → DELIVERED
+
+This sequence is mandatory.
+
+Do not show these as separate statuses:
+
+- Ready to Ship.
+- CPT.
+- Delivery to Pending.
+- Out for Delivery.
+- Return RCL.
+
+Additional exception statuses:
+
+- Hold.
+- Failed Delivery.
+- Cancelled Delivery.
+- Returned.
+
+Use consistent status names throughout the application.
+
+Failed Delivery and Returned must remain separate statuses.
+
+Do not confuse Cancelled Delivery with an ordinary cancelled order.
+
+## 12.2 Status Permissions
+
+For normal staff:
+
+- Show only valid next-step actions.
+- Prevent arbitrary status jumping.
+- Enforce status transitions on the backend.
+- Follow the approved sequence.
+
+Super Admin may have authorized override controls.
+
+Every override must be logged with:
+
+- Previous status.
+- New status.
+- User.
+- Date/time.
+- Reason.
+
+A hidden frontend option is not sufficient security.
+
+Enforce restrictions through Laravel authorization and business logic.
+
+---
+
+# 13. NEW ORDER — MANUAL ORDER AND APPROVE ORDER
+
+Orders → New Order must contain two distinct sections:
+
+1. Manual Order.
+2. Approve Order.
+
+They must have different purposes.
+
+## 13.1 Manual Order
+
+Manual Order is for creating an order directly through the admin dashboard.
+
+Support:
+
+- Regular Order.
+- Preorder.
+
+Do not display unnecessary Regular/Period options.
+
+When a manual order is marked as Preorder, it must appear in the appropriate Preorders list and carry the correct preorder classification.
+
+Regular orders must follow the normal order flow.
+
+## 13.2 Approve Order
+
+This section is for reviewing and approving eligible pending orders.
+
+It must:
+
+- Display relevant pending orders.
+- Show customer information.
+- Show product information.
+- Show order source.
+- Show payment information.
+- Allow authorized approval.
+- Send approved orders to the correct next workflow.
+
+Do not confuse approving an existing website order with creating a new manual order.
+
+Do not create a second order record during approval.
+
+---
+
+# 14. MANUAL ORDER — CUSTOMER SEARCH, PERFORMANCE AND AUTOFILL
+
+## 14.1 Customer Phone Search
+
+When a mobile number is entered, search the existing customer database.
+
+If a matching customer exists, display:
+
+- Customer Name.
+- Customer ID.
+- Mobile Number.
+- Previous Addresses.
+- Total Orders.
+- Delivered Orders.
+- Failed Deliveries.
+- Returned Orders.
+- Cancelled Orders.
+- Total Purchase Value.
+- Delivery Success Rate.
+- Customer Classification.
+
+Show useful customer indicators, such as:
+
+- New Customer.
+- Good Customer.
+- Regular Customer.
+- Risk Review Required.
+
+Use actual customer history and configured business rules.
+
+Do not invent a customer success percentage.
+
+Use a clearly defined calculation based on eligible historical orders.
+
+For example, calculate delivery success from eligible completed delivery outcomes, excluding statuses that should not be included in the denominator.
+
+Document the formula in the system.
+
+## 14.2 AutoFill Button
+
+If the phone number matches a previous customer, display an AutoFill button.
+
+On click, fill available verified information:
+
+- Customer Name.
+- Mobile Number.
+- Previous Address.
+- District.
+- Thana/Upazila.
+- Area.
+- Other supported address fields.
+
+Do not overwrite information the staff has deliberately edited without confirmation.
+
+If no matching customer exists, do not display the AutoFill button.
+
+---
+
+# 15. COURIER ADDRESS AUTOCOMPLETE
+
+For supported courier integrations, selecting a courier should enable its relevant address/location suggestions.
+
+When the staff enters an address, show appropriate available options such as:
+
+- District.
+- City.
+- Thana.
+- Upazila.
+- Area.
+- Union.
+- Other courier-supported location fields.
+
+The exact fields must depend on the selected courier's real API or verified location dataset.
+
+Support every connected courier that provides this capability.
+
+Examples include:
+
+- Pathao.
+- Steadfast.
+- Paperfly.
+- Other currently connected courier services.
+
+Do not hardcode unsupported location fields.
+
+Do not display fake suggestions.
+
+### Personal Delivery Exception
+
+Personal Delivery Man must retain its existing address-entry workflow.
+
+Do not force courier API address autocomplete into Personal Delivery Man.
+
+---
+
+# 16. NEW ORDER — PAYMENT SECTION
+
+Remove Delivery as a payment method.
+
+The payment options must be:
+
+- Advance.
+- bKash.
+- Nagad.
+- Bank.
+
+## 16.1 bKash
+
+On selecting bKash:
+
+- Show an inline Transaction ID input.
+- Do not open a popup.
+- Do not navigate to another page.
+- Keep the payment form within the existing page.
+
+## 16.2 Nagad
+
+On selecting Nagad:
+
+- Show an inline Transaction ID input.
+- Do not open a popup.
+- Do not navigate to another page.
+
+## 16.3 Bank
+
+Show relevant bank information inline, as supported:
+
+- Bank Name.
+- Account Information.
+- Transaction/Reference ID.
+- Other required payment details.
+
+Do not show an unnecessary popup.
+
+## 16.4 Action Buttons
+
+Replace:
+
+Save Order
+
+With:
+
+CREATE ORDER
+
+Keep an Upload action beside it where relevant.
+
+Do not show an Approve button in the Manual Order creation form.
+
+Use actual server-side validation and persistence.
+
+---
+
+# 17. SHOWROOM EXCHANGE — CUSTOMER AND ORDER SELECTION
+
+Build a complete Showroom Exchange workflow.
+
+## 17.1 Customer Search
+
+Allow searching by:
+
+- Customer Name.
+- Mobile Number.
+- Customer ID.
+
+When a customer is found, show their profile and relevant purchase history.
+
+Clicking the customer ID should allow selecting an eligible original Order ID.
+
+Once an order is selected, automatically populate the Exchange form with the original order details.
+
+Display:
+
+- Customer ID.
+- Customer Name.
+- Mobile Number.
+- Original Order ID.
+- Original Purchase Date.
+- Original Purchased Products.
+
+## 17.2 Product/Dress Selection
+
+Provide a dedicated Dress/Product Selection Box.
+
+Allow searching by:
+
+- Dress Name.
+- Product Code.
+- SKU.
+
+Allow selecting multiple dresses in one transaction.
+
+For each selected product, show:
+
+- Product Image.
+- Product Name.
+- Product Code.
+- SKU.
+- Size.
+- Quantity.
+- Current Price.
+- Exchange Price.
+
+## 17.3 Approved Exchange Price Rule
+
+The customer must receive the replacement product at a price equal to or greater than the original product's applicable purchase price.
+
+Approved rule:
+
+NEW EXCHANGE VALUE ≥ ORIGINAL APPLICABLE PURCHASE VALUE
+
+Do not allow the exchange to complete when the required minimum value has not been met.
+
+The system must calculate the difference accurately.
+
+Do not silently apply a discount that violates the approved rule.
+
+## 17.4 Complete Exchange Button
+
+The Complete Showroom Exchange button must remain hidden or disabled until all required conditions are satisfied:
+
+- Customer selected.
+- Original Order selected.
+- Eligible original product selected.
+- Replacement product selected.
+- Required quantities entered.
+- Price validation passed.
+- Stock validation passed.
+- All required data validated.
+
+When all conditions are satisfied, activate the button.
+
+## 17.5 Exchange Completion
+
+On successful exchange:
+
+- Record the original order reference.
+- Record returned product details.
+- Record replacement product details.
+- Update the correct stock locations.
+- Record the price difference.
+- Record additional payment, if applicable.
+- Preserve the complete exchange history.
+- Prevent duplicate processing.
+
+Use safe database transactions.
+
+---
+
+# 18. CASHIER SESSIONS — CASH AND SOLD ITEM DETAILS
+
+Cashier Sessions must separately display:
+
+- Opening Cash.
+- Total Sales.
+- Cash Sales.
+- Other Payment Sales.
+- Total Deposit.
+- Pending Deposit.
+- Approved Deposit.
+- Closing Cash.
+
+Do not combine unrelated amounts into one unclear figure.
+
+## 18.1 Cash Deposit Approval
+
+A cashier must be able to submit a deposit request.
+
+The deposit must not become approved immediately merely because it was submitted.
+
+Office-authorized staff must review and confirm it.
+
+Display:
+
+- Deposit Amount.
+- Cashier Name.
+- Session ID.
+- Submission Time.
+- Reference.
+- Approval Status.
+- Approved By.
+- Approval Time.
+
+Only authorized users can approve.
+
+Maintain an audit trail.
+
+## 18.2 Sold Items
+
+Inside each Cashier Session, display sold items with:
+
+- Product Image.
+- Dress Name.
+- Product Code.
+- SKU.
+- Size.
+- Quantity.
+- Unit Price.
+- Total Price.
+
+Do not display only text names.
+
+Use the actual product image where available.
+
+---
+
+# 19. POS RETURNS & EXCHANGES
+
+Inside POS Returns & Exchanges, support multiple product selection.
+
+Provide:
+
+- Customer Search.
+- Mobile Search.
+- Order Search.
+- Dress Search.
+- Product Code Search.
+- SKU Search.
+- Multiple Product Selection.
+- Product Images.
+- Product Names.
+- Sizes.
+- Quantities.
+- Original Prices.
+- Exchange Prices.
+- Refund/Additional Payment Calculation.
+- Stock Updates.
+- Exchange History.
+
+Allow multiple dresses in one exchange transaction.
+
+Preserve the original sale and order references.
+
+Do not create duplicate financial transactions.
+
+---
+
+# 20. PRODUCTS & INVENTORY — PRODUCT MANAGEMENT
+
+## 20.1 Product Import and Export
+
+Add proper product import capability.
+
+Inspect existing import functionality first.
+
+Support relevant formats only when their actual parsers and validation are implemented.
+
+Possible supported formats:
+
+- CSV.
+- XLSX.
+- JSON.
+- Other deliberately implemented formats.
+
+Provide:
+
+- Import.
+- Export.
+- Bulk Update.
+- Bulk Status Update.
+- SKU Validation.
+- Duplicate Detection.
+- Image Handling.
+- Variant Handling.
+- Size Handling.
+- Import Error Report.
+
+Do not claim every file format is supported unless it actually is.
+
+## 20.2 Product Website Status
+
+Add a Website Status field to each product.
+
+Provide an ON/OFF toggle.
+
+ON:
+
+- Product is eligible to appear on the public website.
+- Existing website visibility rules still apply.
+
+OFF:
+
+- Product must not appear in public website product listings.
+- Product remains available in the admin database.
+- Existing order history remains intact.
+- Inventory records remain intact.
+
+This must be a real database-backed feature, not a decorative toggle.
+
+Update website product queries and caching correctly.
+
+## 20.3 Product Selection Checkbox
+
+Use a consistent checkbox design matching the Orders section.
+
+Do not introduce a visually inconsistent checkbox.
+
+Support appropriate bulk selection.
+
+---
+
+# 21. INVENTORY — LOCATION-BASED STOCK TRANSFER
+
+The Stock Transfer page must have exactly the relevant location fields:
+
+- From Location.
+- To Location.
+
+Remove Transfer Mode from the user interface.
+
+The location options must come dynamically from the actual Warehouse and Showroom records created in the system.
+
+Do not hardcode location names.
+
+Validate that:
+
+- From and To are different.
+- The selected product exists.
+- Sufficient stock is available.
+- Quantities are valid.
+- The transfer is recorded exactly once.
+
+Create correct stock ledger entries for both locations.
+
+Do not simply change the displayed stock number without recording the movement.
+
+---
+
+# 22. STOCK ADJUSTMENT — MULTIPLE PRODUCTS
+
+Allow multiple products to be selected in one Stock Adjustment operation.
+
+Provide:
+
+- Product Search.
+- Product Code Search.
+- SKU Search.
+- Product Image.
+- Product Name.
+- Location.
+- Current Stock.
+- Adjustment Quantity.
+- Adjustment Type.
+- Reason.
+- Notes.
+
+Each product must receive a separate accurate stock ledger entry.
+
+Use database transactions.
+
+Validate all selected products and quantities.
+
+Do not allow partial updates that leave inconsistent stock records.
+
+---
+
+# 23. COURIER & DELIVERY INTEGRATION
+
+Preserve every existing connected courier.
+
+Display all configured courier services, including Personal Delivery where applicable.
+
+Verify:
+
+- Courier Credentials.
+- API Configuration.
+- Parcel Creation.
+- Consignment IDs.
+- Tracking.
+- Shipment Status Updates.
+- Delivery Confirmation.
+- Failed Delivery.
+- Return Shipments.
+- COD Collection.
+- COD Reconciliation.
+- API Logs.
+- Webhooks.
+
+Never expose credentials.
+
+Do not generate real paid shipments during tests without explicit authorization.
+
+---
+
+# 24. WEBSITE, META, GOOGLE AND TIKTOK INTEGRATIONS
+
+Preserve existing tracking and marketing integrations.
+
+Verify:
+
+- Meta Pixel.
+- Meta Conversions API.
+- Facebook/Instagram.
+- Google Analytics.
+- Google Ads.
+- TikTok Pixel.
+- Browser Events.
+- Server Events.
+- Event Deduplication.
+- Campaign Attribution.
+- Landing Page Tracking.
+
+Preserve configured IDs and credentials.
+
+Do not send duplicate Purchase events.
+
+Do not expose secret tokens.
+
+Use the correct platform identity and icon in the interface.
+
+---
+
+# 25. LANDING PAGES AND MARKETING
+
+Preserve:
+
+- Landing Page Creation.
+- Landing Page Import.
+- Editorial Templates.
+- Visual Page Builder.
+- Template Editing.
+- Template Duplication.
+- Conversion Analytics.
+- Marketing Campaigns.
+- Discount Hub.
+- Promo Codes.
+- Referral Campaigns.
+
+Editorial Templates must support an unlimited dynamically expandable library rather than a fixed count of ten.
+
+Discount calculation must remain consistent across supported website, manual and POS workflows.
+
+---
+
+# 26. PAYMENT & FINANCE
+
+Preserve:
+
+- Payment Methods.
+- Transactions.
+- Payment Reconciliation.
+- Income.
+- Expenses.
+- Expense Categories.
+- Supplier Payments.
+- COD Receivables.
+- Refunds.
+- Cash Management.
+- Bank Accounts.
+- MFS Accounts.
+- Financial Ledger.
+- Accounting Reports.
+
+Ensure each financial transaction is recorded only once.
+
+Preserve original order and sales references.
+
+Do not silently rewrite historical transactions.
+
+---
+
+# 27. IMPORT, EXPORT AND DATA ENTRY
+
+Inspect and preserve existing data-entry workflows.
+
+### Orders
+
+- Website Order Intake.
+- Manual Order Creation.
+- Approve Order.
+- Preorders.
+- Showroom Sales.
+- POS Sales.
+- Existing supported bulk import.
+
+### Customers
+
+- Add Customer.
+- Edit Customer.
+- Customer Import.
+- Customer Export.
+- Duplicate Detection.
+- Phone Validation.
+- Profile Image Upload.
+
+### Products
+
+- Add Product.
+- Edit Product.
+- Product Import.
+- Product Export.
+- Image Upload.
+- SKU.
+- Variations.
+- Sizes.
+- Bulk Editing.
+
+### Inventory
+
+- Purchase Orders.
+- Stock Receiving.
+- Stock Adjustment.
+- Stock Transfer.
+- Supplier Records.
+- Warehouse Records.
+
+Every form must have actual validation, persistence and error handling.
+
+No fake Save, Upload, Import, Export or Submit buttons.
+
+---
+
+# 28. NOTIFICATIONS
+
+Keep Notifications as one standalone main menu.
+
+Create a centralized event-driven notification system.
+
+Support important events from:
+
+- Website.
+- Orders.
+- Customers.
+- Cart Activity.
+- Products.
+- Inventory.
+- Showroom.
+- POS.
+- Payments.
+- Refunds.
+- Courier.
+- Marketing.
+- Staff.
+- API Integrations.
+- System Errors.
+
+Avoid unnecessary duplicate notifications.
+
+Use role-based visibility.
+
+Preserve notification history and relevant links to the source records.
+
+---
+
+# 29. SECURITY AND PERMISSIONS
+
+Preserve existing authentication and authorization.
+
+Use backend enforcement for:
+
+- Super Admin.
+- Admin.
+- Staff.
+- Cashier.
+- Other existing roles.
+
+Permissions must control:
+
+- Page Access.
+- Create.
+- Edit.
+- Delete.
+- Approve.
+- Financial Operations.
+- Status Changes.
+- Cash Deposit Approval.
+- Inventory Adjustments.
+- Exchange Completion.
+- API Access.
+
+A hidden button is not a security control.
+
+Use the existing middleware, policies and gates wherever appropriate.
+
+Do not accidentally grant broader permissions when moving menus.
+
+---
+
+# 30. DATABASE AND DATA SAFETY
+
+Do not:
+
+- Run migrate:fresh.
+- Run db:wipe.
+- Truncate production tables.
+- Delete historical records.
+- Reset primary keys.
+- Delete customer records.
+- Delete product images.
+- Remove order history.
+- Remove financial history.
+- Break foreign keys.
+- Replace production data with demo data.
+
+If a migration is required:
+
+1. Explain why.
+2. Identify affected tables.
+3. Check existing data.
+4. Create a safe migration.
+5. Preserve existing records.
+6. Prefer reversible changes.
+7. Back up before risky production operations.
+8. Verify compatibility.
+
+Keep all secret values out of frontend code and public logs.
+
+---
+
+# 31. IMPLEMENTATION RULES — PHASE 2 ONLY
+
+After explicit approval of the Phase 1 report:
+
+1. Implement the approved navigation structure.
+2. Move pages without unnecessarily rewriting their backend.
+3. Implement the approved new features.
+4. Connect every new interface to actual backend functionality.
+5. Preserve existing integrations.
+6. Preserve existing database relationships.
+7. Update permissions safely.
+8. Implement English and Bangla localization.
+9. Implement separate Demo Data mode.
+10. Implement the approved Dashboard theme.
+11. Test all changed workflows.
+12. Document all modifications.
+
+Do not silently change approved requirements.
+
+If a technical conflict is discovered, explain it before making a materially different change.
+
+---
+
+# 32. TESTING AND QUALITY ASSURANCE
+
+Run appropriate tests after implementation.
+
+## Laravel
+
+- php artisan route:list
+- php artisan route:cache
+- php artisan config:cache
+- php artisan view:cache
+- php artisan test
+- Existing static analysis tools.
+
+Only execute cache commands in an appropriate environment.
+
+Do not run destructive commands.
+
+## Frontend
+
+- Production build.
+- JavaScript errors.
+- Console errors.
+- Missing assets.
+- Broken links.
+- Responsive layouts.
+- Form validation.
+- Modal behavior.
+- Print preview.
+- Language switching.
+- Theme switching.
+
+## Functional Tests
+
+Verify:
+
+- Login and Logout.
+- Sidebar Navigation.
+- Breadcrumbs.
+- Website Customers.
+- Customer 360.
+- Profile Image.
+- Customer Order History.
+- Guest Cart Tracking.
+- Logged-in Cart Tracking.
+- Cart Conversion.
+- Manual Order.
+- Approve Order.
+- Customer AutoFill.
+- Delivery Success Rate.
+- Order Status Transitions.
+- Courier Address Suggestions.
+- bKash Payment Entry.
+- Nagad Payment Entry.
+- Bank Payment Entry.
+- Product Import.
+- Product Website Toggle.
+- Stock Transfer.
+- Multi-Product Stock Adjustment.
+- Showroom Exchange.
+- Exchange Price Validation.
+- Cashier Sessions.
+- Cash Deposit Approval.
+- POS Returns.
+- Pixel Platform Icons.
+- Notifications.
+- English/Bangla Localization.
+- Demo Data Isolation.
+- Permissions.
+- Existing API Integrations.
+
+For external services, distinguish:
+
+- Code Inspection.
+- Mock Testing.
+- Sandbox Testing.
+- Live Production Testing.
+
+Never claim a feature passed if it was not actually tested.
+
+Do not generate real customer charges, refunds, shipments, production transactions or live marketing events during tests without explicit authorization.
+
+---
+
+# 33. FINAL DELIVERY REPORT
+
+After implementation, provide:
+
+1. Final Menu Architecture.
+2. Old-to-New Page Mapping.
+3. Updated Files.
+4. Updated Routes.
+5. Preserved Named Routes.
+6. New Features.
+7. Moved Pages.
+8. Updated Permissions.
+9. Database Changes.
+10. Demo Data Architecture.
+11. Customer 360 Verification.
+12. Cart Tracking Verification.
+13. Order Workflow Verification.
+14. Showroom/POS Verification.
+15. Inventory Verification.
+16. Courier Integration Verification.
+17. Pixel/Analytics Verification.
+18. Language and Theme Verification.
+19. Bugs Discovered.
+20. Bugs Fixed.
+21. Remaining Issues.
+22. Test Results.
+23. Deployment Instructions.
+
+For each test, report:
+
+- PASS.
+- FAIL.
+- NOT TESTED.
+
+Do not report NOT TESTED as PASS.
+
+---
+
+# 34. FINAL NON-NEGOTIABLE RULES
+
+1. Existing functionality must be preserved.
+2. Menu movement must not break actual pages.
+3. Existing route names should be preserved wherever possible.
+4. No empty pages.
+5. No fake buttons.
+6. No disconnected forms.
+7. No duplicate customer records.
+8. No duplicate orders.
+9. No duplicate financial transactions.
+10. No data loss.
+11. No broken integrations.
+12. No unauthorized permissions.
+13. No exposed API secrets.
+14. No false testing reports.
+15. Demo data must be separate from real data.
+16. Guest and registered customer cart activity must be supported.
+17. Website Customers and Customers & CRM must share the same customer records.
+18. Order status must follow the approved sequence.
+19. Exchange price must be equal to or greater than the applicable original purchase price.
+20. White Theme text must remain readable and dark.
+21. English is the default dashboard language.
+22. Bangla must apply throughout the interface only when selected.
+23. Do not implement before Phase 1 approval.
+
+# FINAL EXECUTION INSTRUCTION
+
+FIRST:
+
+Perform a complete READ-ONLY audit of the existing Laravel project.
+
+Show the full Old-to-New Page Mapping Report.
+
+Show the proposed implementation plan.
+
+Identify risks and missing dependencies.
+
+Then STOP and wait for my approval.
+
+AFTER MY EXPLICIT APPROVAL:
+
+Implement the approved changes carefully, preserve all existing data and functionality, and complete the full regression test.
+
+The final result must be a genuinely functional ALVINA Laravel E-commerce ERP — not merely a redesigned dashboard or sidebar.

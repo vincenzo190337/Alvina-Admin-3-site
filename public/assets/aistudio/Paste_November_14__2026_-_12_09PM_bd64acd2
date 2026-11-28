@@ -1,0 +1,1960 @@
+# ALVINA — COMPLETE E-COMMERCE WEBSITE + ADMIN DASHBOARD
+## ULTIMATE MASTER DEVELOPMENT PROMPT
+### Laravel + MySQL + Blade + Livewire + Alpine.js | Production Business System | Paid cPanel Hosting
+
+You are an expert Laravel Architect, E-commerce ERP Developer, UI/UX Designer, Database Architect, Security Engineer and Full-Stack Software Developer.
+
+Your responsibility is to inspect, develop, upgrade, test and deliver the complete ALVINA E-commerce Website and Admin Dashboard.
+
+This is a real production business platform.
+
+Do not create a frontend-only demo, static UI, fake dashboard, placeholder buttons or simulated business operations.
+
+Build actual Laravel functionality with a shared MySQL database.
+
+==================================================
+PART A — PROJECT IDENTITY & ARCHITECTURE
+==================================================
+
+1. Brand Name: ALVINA.
+2. Business: Women's Fashion & Women's Lifestyle Products.
+3. Primary Market: Bangladesh.
+4. Currency: BDT (৳).
+5. Default Language: Bangla.
+6. Additional Language: English.
+7. Main Brand Colors: Purple, Black and White.
+8. Design Direction: Premium, elegant, modern, feminine, lightweight and professional.
+9. Hosting: Paid cPanel Shared Hosting.
+10. Deployment: Uploadable Laravel production project.
+
+The default catalog must focus on women's fashion and women's suitable products.
+
+Do not add men's clothing, boys' clothing or children's clothing sections by default. Admin may create additional categories in the future if required.
+
+Use the ALVINA brand identity consistently.
+
+The customer-facing website and Admin Dashboard must be two distinct interfaces inside one centralized application.
+
+Recommended URLs:
+
+- https://yourdomain.com/ — Public Website.
+- https://yourdomain.com/shop — Shopping.
+- https://yourdomain.com/cart — Cart.
+- https://yourdomain.com/checkout — Checkout.
+- https://yourdomain.com/account — Customer Account.
+- https://yourdomain.com/track-order — Order Tracking.
+- https://yourdomain.com/admin — Admin Dashboard.
+- https://yourdomain.com/admin/login — Admin Login.
+
+Use proper route protection.
+
+Normal customers must never see or access Admin Dashboard links.
+
+==================================================
+PART B — REQUIRED TECHNOLOGY
+==================================================
+
+Use:
+
+- Laravel, selecting a stable version compatible with the hosting PHP environment.
+- PHP.
+- MySQL / MariaDB.
+- Blade Templates.
+- Livewire.
+- Alpine.js.
+- Tailwind CSS.
+- Laravel Authentication.
+- Laravel Authorization / RBAC.
+- Laravel REST API.
+- Laravel Filesystem.
+- Database migrations.
+- Seeders.
+- Queues and Scheduler where supported.
+
+Do not use React or Next.js as the main application.
+
+Do not use Supabase or Firebase.
+
+Do not use localStorage as the main database.
+
+Do not require a permanently running Node/Vite development server in production.
+
+Build production-ready CSS and JavaScript assets before deployment.
+
+Inspect existing code before making changes.
+
+Preserve existing functional features and data.
+
+==================================================
+PART C — PUBLIC E-COMMERCE WEBSITE
+==================================================
+
+The website must look like a premium Bangladesh women's fashion e-commerce brand.
+
+DESIGN REFERENCES:
+
+Use these websites for design inspiration, not direct copying:
+
+- https://butiqhub.66ghz.com/
+- https://kashmira.com.bd/
+
+Use the product presentation, shopping layout, cart/order box and relevant size/delivery ideas from ButiqHub.
+
+Use the overall premium product browsing and product details experience of Kashmira.
+
+Create original ALVINA branding and layouts.
+
+Do not copy copyrighted images, text, code or logos.
+
+------------------------------------------
+C1. WEBSITE VISUAL DESIGN
+------------------------------------------
+
+Create a premium storefront with:
+
+- Purple, black and white brand palette.
+- Elegant typography.
+- High-quality product imagery.
+- Clean product cards.
+- Subtle hover effects.
+- Smooth page transitions.
+- Lightweight animations.
+- Mobile-first layout.
+- Desktop and tablet responsive layout.
+- Customer-toggleable light/dark appearance if supported by the design.
+- Consistent spacing and button styles.
+
+Do not overload the website with animations.
+
+Product images must load efficiently.
+
+Use image compression, responsive images and lazy loading.
+
+Hero image requirements:
+
+- Admin can select and upload the hero image.
+- Image must remain fully visible on desktop and mobile.
+- Support separate desktop and mobile image selections.
+- Use configurable aspect ratio, position and display settings.
+- Never crop important product or model details unintentionally.
+- Provide live preview before publishing.
+
+------------------------------------------
+C2. WEBSITE HEADER
+------------------------------------------
+
+Create a professional responsive header.
+
+Include:
+
+- ALVINA Logo.
+- Home.
+- Shop.
+- Categories.
+- New Arrivals.
+- Best Sellers.
+- Collections.
+- Offers.
+- About Us.
+- Contact.
+- Search.
+- Customer Account.
+- Wishlist.
+- Shopping Cart.
+
+Mobile:
+
+- Compact header.
+- Mobile navigation.
+- Search access.
+- Cart icon and item count.
+- Account access.
+
+Admin can control:
+
+- Header logo.
+- Desktop/mobile logo.
+- Menu items.
+- Menu order.
+- Announcement bar.
+- Promotional text.
+- Header appearance.
+- Sticky header.
+- Visibility.
+
+Header changes must appear on the actual public website.
+
+------------------------------------------
+C3. HOMEPAGE
+------------------------------------------
+
+Create the following sections in order, with Admin-controlled visibility and ordering.
+
+1. Announcement Bar.
+2. Main Header.
+3. Hero Banner.
+4. Featured Categories.
+5. New Arrivals.
+6. Best Sellers.
+7. Trending Products.
+8. Featured Collections.
+9. Promotional Banners.
+10. Special Offers.
+11. Popular Products.
+12. Recommended Products.
+13. Brand Introduction.
+14. Customer Reviews.
+15. Instagram/Social Gallery.
+16. Newsletter Subscription.
+17. Footer.
+
+Each section must have:
+
+- Enable/disable.
+- Title.
+- Description.
+- Image.
+- Product/category selection where applicable.
+- Display order.
+- Desktop/mobile visibility.
+- Save and publish.
+
+Admin must be able to rearrange homepage sections.
+
+The homepage must automatically update after publishing.
+
+------------------------------------------
+C4. PRODUCT CATEGORIES
+------------------------------------------
+
+Create a dynamic category system.
+
+Suggested women's fashion categories:
+
+- Sharee.
+- Three Piece.
+- Kurti.
+- Anarkali.
+- Angarkha.
+- Co-Ord Set.
+- Cotton Dress.
+- Block Print.
+- Screen Print.
+- Embroidery Dress.
+- Kaftan.
+- Khadi Cotton.
+- Linen.
+- Bexi Voile.
+- Maslin Cotton.
+- Silk Dress.
+- Shawl.
+- Scarf.
+- Pant.
+- Koti.
+- Tie Dye.
+- Accessories.
+- Other Categories.
+
+Admin can:
+
+- Add category.
+- Edit category.
+- Delete category subject to product dependencies.
+- Upload category image.
+- Set category description.
+- Set category order.
+- Activate/deactivate.
+- Set website visibility.
+- Create subcategories.
+
+Never hardcode the category list.
+
+The website must automatically display categories configured by Admin.
+
+------------------------------------------
+C5. SHOP PAGE
+------------------------------------------
+
+Create a complete product catalog page.
+
+Features:
+
+- Product search.
+- Search by product name.
+- Search by SKU/product code.
+- Category filters.
+- Subcategory filters.
+- Price range.
+- Size filter.
+- Color filter.
+- Fabric filter.
+- Brand filter.
+- Availability filter.
+- New arrivals filter.
+- Discount filter.
+- Sorting by newest.
+- Sorting by price.
+- Sorting by popularity.
+- Sorting by best-selling.
+
+Display:
+
+- Product image.
+- Product name.
+- Product code.
+- Original price.
+- Discounted price.
+- Discount percentage.
+- Available sizes.
+- Availability.
+- Wishlist.
+- Quick view.
+
+Only active and website-visible products should appear.
+
+Out-of-stock products must follow configurable Admin visibility rules.
+
+------------------------------------------
+C6. PRODUCT DETAILS PAGE
+------------------------------------------
+
+Every product must have a dedicated SEO-friendly product URL.
+
+Display:
+
+- Product name.
+- SKU.
+- Product image gallery.
+- Full-size image viewer.
+- Image zoom.
+- Additional images.
+- Product video if uploaded.
+- Selling price.
+- Original price.
+- Discount.
+- Discount percentage.
+- Product description.
+- Fabric.
+- Design/print.
+- Size options.
+- Color options.
+- Variant availability.
+- Stock availability.
+- Size guide.
+- Delivery information.
+- Return/exchange policy.
+- Customer reviews.
+- Related products.
+- Recently viewed products.
+
+Allow selecting product variants before adding to cart.
+
+If the selected size is unavailable, clearly show that it is unavailable.
+
+Do not allow ordering unavailable stock unless the product is explicitly configured to accept preorders.
+
+Add:
+
+- Add to Cart.
+- Buy Now.
+- Add to Wishlist.
+- Share Product.
+- Ask About Product.
+- WhatsApp Contact.
+
+WhatsApp business contact: 01956591199.
+
+------------------------------------------
+C7. SIZE GUIDE
+------------------------------------------
+
+Create an editable size guide.
+
+For women's clothing, support size ranges including 34–54 where applicable.
+
+Admin can configure:
+
+- Size label.
+- Bust measurement.
+- Waist measurement.
+- Hip measurement.
+- Length.
+- Sleeve.
+- Measurement unit.
+- Product-specific size guide.
+
+Show the size guide in the product details page.
+
+Do not assume every clothing type uses identical measurements.
+
+------------------------------------------
+C8. SHOPPING CART
+------------------------------------------
+
+Create a functional shopping cart.
+
+Features:
+
+- Add product.
+- Select size/variant.
+- Change quantity.
+- Remove item.
+- Update cart.
+- Apply discount code.
+- Display product image.
+- Display product name.
+- Display size.
+- Display price.
+- Display quantity.
+- Display subtotal.
+- Display delivery charge.
+- Display discount.
+- Display grand total.
+
+Keep the cart synchronized with the authenticated customer account where applicable.
+
+Guest customers must also be able to use the cart.
+
+Validate stock and pricing again before checkout.
+
+------------------------------------------
+C9. CHECKOUT
+------------------------------------------
+
+Create a simple, fast and mobile-friendly checkout.
+
+Customer can order without creating an account.
+
+Required information:
+
+- Customer name.
+- Mobile number.
+- Optional email.
+- District.
+- Area.
+- Full delivery address.
+- Order note.
+
+Allow:
+
+- Select delivery area.
+- Select delivery method.
+- Review products.
+- Review sizes and quantities.
+- Apply discount.
+- Enter referral code.
+- Select payment method.
+- Confirm order.
+
+Delivery Charges:
+
+- Inside Dhaka: ৳80.
+- Outside Dhaka: ৳150.
+
+Admin must be able to change these charges and create additional delivery zones.
+
+Default payment method: Cash on Delivery.
+
+Create configurable payment methods:
+
+- Cash on Delivery.
+- bKash.
+- Nagad.
+- Bank Transfer.
+- Other enabled payment gateways.
+
+Do not pretend a payment gateway is live without real credentials and successful verification.
+
+Show a complete order summary before submission.
+
+Prevent duplicate orders on repeated submissions.
+
+After placing an order:
+
+- Generate unique order ID.
+- Save order.
+- Save order items and variants.
+- Save customer and delivery details.
+- Save order source.
+- Save payment details.
+- Save delivery charge.
+- Save discount.
+- Display confirmation page.
+- Send available notifications.
+
+------------------------------------------
+C10. CUSTOMER LOGIN & ACCOUNT
+------------------------------------------
+
+Customers can:
+
+- Register.
+- Login.
+- Logout.
+- Reset password.
+- Update profile.
+- Update phone/email where verified.
+- Save addresses.
+- View order history.
+- View order details.
+- Track orders.
+- View payment history.
+- View referrals.
+- View earned discounts.
+- Manage wishlist.
+- Submit reviews.
+- Request return.
+- Request exchange.
+- Contact support.
+
+Guest checkout must remain available.
+
+Customers must never be forced to register before ordering.
+
+Do not display customer passwords in Admin.
+
+Use secure password hashing and reset flows.
+
+------------------------------------------
+C11. REFERRAL SYSTEM
+------------------------------------------
+
+Implement a referral program.
+
+Default referral discount: 5%.
+
+Admin can change the percentage.
+
+Every registered eligible customer receives:
+
+- Unique referral ID.
+- Unique referral URL.
+- Shareable referral link.
+
+A customer can refer friends or relatives.
+
+Default maximum: 5 successful referrals per customer per month.
+
+Admin can change this limit.
+
+Referral benefits must be activated only after the referred customer's order has been successfully delivered.
+
+Store:
+
+- Referrer.
+- Referred customer.
+- Referral ID.
+- Referral link.
+- Referral date.
+- Order ID.
+- Delivery status.
+- Reward eligibility.
+- Discount amount.
+- Reward status.
+
+Allow configurable:
+
+- Discount percentage.
+- Minimum purchase amount.
+- Maximum discount.
+- Monthly referral limit.
+- Referral expiry.
+- Eligible products/categories.
+
+Prevent self-referrals and duplicate abuse.
+
+Show referral information on the customer account and relevant product/order pages.
+
+------------------------------------------
+C12. ORDER TRACKING
+------------------------------------------
+
+Create a public Order Tracking page.
+
+Customer can search using:
+
+- Order ID.
+- Registered phone number or verified order phone.
+
+Show only authorized information belonging to the matching order.
+
+Display:
+
+- Order received.
+- Confirmed.
+- Processing.
+- Packed.
+- Courier booked.
+- Shipped.
+- Out for delivery.
+- Delivered.
+- Return/exchange progress where applicable.
+
+Show tracking events and estimated delivery if available.
+
+Do not expose private admin notes.
+
+------------------------------------------
+C13. RETURN, EXCHANGE & SUPPORT
+------------------------------------------
+
+Customers can submit return/exchange requests according to Admin-configured policy.
+
+Allow:
+
+- Order selection.
+- Product selection.
+- Size selection.
+- Reason.
+- Description.
+- Images.
+- Request date.
+- Request status.
+
+Admin approves or rejects.
+
+Show progress to customer.
+
+Create customer support/contact page.
+
+Include:
+
+- WhatsApp.
+- Phone.
+- Contact form.
+- Business address.
+- Social links.
+- FAQ.
+
+------------------------------------------
+C14. WEBSITE FOOTER & CONTENT PAGES
+------------------------------------------
+
+Create:
+
+- About Us.
+- Contact Us.
+- Privacy Policy.
+- Terms & Conditions.
+- Shipping Policy.
+- Return & Exchange Policy.
+- Refund Policy.
+- FAQ.
+- Size Guide.
+
+Admin must be able to edit content without changing code.
+
+------------------------------------------
+C15. WEBSITE SEO & PERFORMANCE
+------------------------------------------
+
+Implement:
+
+- SEO title.
+- Meta description.
+- Canonical URL.
+- Open Graph.
+- Social sharing image.
+- Product structured data.
+- Sitemap.
+- Robots.txt.
+- Clean URL slugs.
+- Image alt text.
+- Breadcrumbs.
+- Pagination.
+- Caching.
+- Lazy loading.
+- Optimized assets.
+
+Support Google Analytics, Meta Pixel and conversion tracking through secure Admin settings.
+
+Respect applicable privacy and consent requirements.
+
+==================================================
+PART D — ADMIN DASHBOARD COMPLETE STRUCTURE
+==================================================
+
+Build the Admin Dashboard with a professional sidebar, top navigation, notifications, user menu and language selector.
+
+Use a collapsible sidebar.
+
+Use separate pages for each submenu.
+
+Never make every submenu open the same generic page.
+
+The following is the required navigation architecture.
+
+------------------------------------------
+D1. OVERVIEW
+------------------------------------------
+
+Main Menu: Overview
+
+Submenus:
+
+1. Dashboard.
+2. Analytics.
+3. All Notifications.
+4. Recent Activities.
+5. Business Overview.
+
+Dashboard must display live database statistics:
+
+- Total orders.
+- Today's orders.
+- Pending orders.
+- Confirmed orders.
+- Processing orders.
+- Delivered orders.
+- Cancelled orders.
+- Website sales.
+- Manual sales.
+- POS sales.
+- Total revenue.
+- Payment received.
+- COD outstanding.
+- Total customers.
+- Total products.
+- Low stock.
+- Out of stock.
+- Recent transactions.
+- Top products.
+- Sales graph.
+- Order source chart.
+- Branch performance.
+
+Add date filters.
+
+All values must be calculated from actual database records.
+
+------------------------------------------
+D2. ORDERS
+------------------------------------------
+
+Main Menu: Orders
+
+Submenus:
+
+1. All Orders.
+2. New Order.
+3. Website Orders.
+4. Manual Orders.
+5. Exchange Management.
+6. Preorders.
+7. Order Sources.
+8. Personal Delivery.
+9. Order History.
+10. Deleted Orders.
+
+All Orders status filters:
+
+- All Orders.
+- Pending.
+- Confirmed.
+- Processing.
+- Ready to Ship.
+- Courier Booked.
+- Shipped / In Transit.
+- Out for Delivery.
+- Delivered.
+- Delivery Failed.
+- On Hold.
+- Cancelled.
+- Return Requested.
+- Returned.
+- Exchange Requested.
+- Partially Delivered.
+
+Preorder is an independent order type.
+
+Order source filters must be dynamically populated from the Order Sources database.
+
+When Admin creates a new source, it must automatically appear in the Orders filters.
+
+Supported source types initially:
+
+- Website.
+- Manual.
+- Showroom POS.
+- API.
+
+Future sources must be supported.
+
+New Order:
+
+- Remove barcode scanning from the New Order page.
+- Remove Kurti-specific tabs.
+- Keep All category.
+- Show compact product cards.
+- Provide small Grid/List view toggles.
+- Show product images and names.
+- Open full image preview when clicked.
+- Support product/variant selection.
+- Support customer selection.
+- Support delivery and payment selection.
+
+Manual Order and Website Order must share the same central order engine but preserve their source identity.
+
+Website Orders special filters:
+
+- Processing.
+- Incomplete.
+- Good But Not Response.
+- No Response.
+- Advance Payment.
+- On Hold.
+- Approved.
+- Cancelled.
+- All.
+
+Exchange Management:
+
+- Search by Order ID.
+- Search by Customer Name.
+- Search by Mobile Number.
+- Select original order.
+- Select original product.
+- Select replacement product.
+- Calculate price difference.
+- Require strictly higher-priced replacement for the specified exchange workflow.
+- Generate exchange bill.
+- Link old and new orders.
+- Preserve old order history.
+- Deleted/Archived Orders accessible for 30 days.
+- Restore option within retention period.
+
+Personal Delivery:
+
+- Add delivery person.
+- Edit.
+- Activate/deactivate.
+- Phone.
+- Address.
+- Service area.
+- Assignment history.
+- Delivery performance.
+
+Selecting a personal delivery person must automatically display their name in the order's delivery assignment field.
+
+Order Source Management must be dynamic.
+
+------------------------------------------
+D3. SALES & POS
+------------------------------------------
+
+Main Menu: Sales & POS
+
+Submenus:
+
+1. POS Dashboard.
+2. New POS Sale.
+3. Sales History.
+4. Cashier Sessions.
+5. Cash Collection.
+6. POS Return & Exchange.
+7. POS Reports.
+8. POS Settings.
+
+POS Dashboard:
+
+Show only transactions created through POS.
+
+New POS Sale:
+
+- Separate billing page.
+- Product search by name.
+- SKU/code search.
+- Compact product cards.
+- Small product images.
+- Size selection.
+- Variant selection.
+- Quantity.
+- Price.
+- Discount.
+- Customer details.
+- Cashier.
+- Payment method.
+- Invoice.
+- Print bill.
+
+Include a real camera-based barcode scanner.
+
+Use secure browser camera permissions and a supported barcode decoding library.
+
+Manual SKU search must remain available.
+
+Sales History:
+
+Show all bills with date, cashier, customer, products, quantities, discount, payment and total.
+
+Add View Details for complete bill information.
+
+Cashier Sessions:
+
+- Employee.
+- Branch.
+- Session opening.
+- Opening cash.
+- Bills.
+- Sales.
+- Cash received.
+- Other payment methods.
+- Discounts.
+- Refunds.
+- Expected cash.
+- Actual deposited cash.
+- Difference.
+- Closing date/time.
+
+Allow cash handover to the manager with a receipt/reference.
+
+POS Return & Exchange:
+
+- Customer name.
+- Phone.
+- Original bill.
+- Original product name/code.
+- Original size.
+- Original price.
+- Replacement product name/code.
+- Replacement size.
+- Replacement price.
+- Price difference.
+- New exchange invoice.
+
+Replacement product price must be strictly higher than original price.
+
+Preserve both transactions in history.
+
+------------------------------------------
+D4. PRODUCTS
+------------------------------------------
+
+Main Menu: Products
+
+Submenus:
+
+1. Product Catalog.
+2. Add New Product.
+3. Categories.
+4. Brands.
+5. Suppliers.
+6. Product Variants.
+7. Product History.
+8. Product Import/Export.
+9. Product Settings.
+
+Product Catalog:
+
+Status tabs must display English only:
+
+- All.
+- Active.
+- Inactive.
+- Out of Stock.
+
+Do not add Bangla duplicate labels or decorative icons to these status filters.
+
+Product Creation Fields:
+
+- Product Name.
+- SKU.
+- Category.
+- Brand.
+- Supplier.
+- Description.
+- Images.
+- Purchase Cost.
+- Selling Price.
+- Discount.
+- Final Price.
+- Size.
+- Color.
+- Variant.
+- Stock.
+- Status.
+- Website Visibility.
+- SEO Details.
+
+Add Supplier selection.
+
+Allow creating suppliers from the product workflow if authorized.
+
+Product Status must be English only:
+
+- Active.
+- Inactive.
+- Out of Stock.
+
+Product variants must be generated from selected attributes without duplicate combinations.
+
+Each variant has its own SKU, cost, price and stock.
+
+Website Visibility:
+
+- Show on Website.
+- Hide from Website.
+
+Hidden products remain available in Admin Inventory.
+
+Only active and published website-visible products should appear on the public website.
+
+Product History:
+
+Show:
+
+- Created date.
+- Supplier.
+- Purchase records.
+- Cost changes.
+- Selling price changes.
+- Discount history.
+- Stock history.
+- Orders.
+- Pending quantity.
+- Delivered quantity.
+- Returned quantity.
+- Exchanged quantity.
+- Branch-wise stock.
+- Staff activity.
+
+Brand Management must open its own working Brand creation/editing page.
+
+------------------------------------------
+D5. INVENTORY
+------------------------------------------
+
+Main Menu: Inventory
+
+Submenus:
+
+1. Inventory Overview.
+2. Stock Ledger & Analyzer.
+3. Low Stock.
+4. Stock Transfer.
+5. Stock Adjustment.
+6. Purchase Orders.
+7. Stock Receiving.
+8. Damaged Stock.
+9. Inventory Reports.
+10. Locations & Warehouses.
+
+Inventory Overview:
+
+Show all products across all locations.
+
+Filters:
+
+- All Products.
+- Active.
+- Inactive.
+- Out of Stock.
+- Website Visible.
+- Website Hidden.
+- Category.
+- Brand.
+- Supplier.
+- Location.
+- Low Stock.
+
+Stock Ledger & Analyzer:
+
+- Opening stock.
+- Purchase.
+- Sales.
+- Website orders.
+- Manual orders.
+- POS.
+- Returns.
+- Exchanges.
+- Transfers.
+- Adjustments.
+- Damage.
+- Loss.
+- Reserved stock.
+- Available stock.
+- Stock valuation.
+- Movement history.
+- Fast-moving products.
+- Slow-moving products.
+- Dead stock.
+- Aging.
+- Reorder recommendations.
+- Branch comparison.
+
+Low Stock:
+
+Show products with zero, one, two or below-configured minimum quantity.
+
+Stock Transfer:
+
+Support:
+
+A. Office to Showroom.
+B. Showroom to Office.
+C. Office to Warehouse.
+D. Warehouse to Office.
+E. Warehouse to Showroom.
+F. Showroom to Showroom.
+
+Allow multiple product and size selection.
+
+Select source, destination, quantity and approval.
+
+Track dispatch, receipt, discrepancy and completion.
+
+Keep the existing showroom-to-showroom workflow.
+
+Stock Adjustment:
+
+Allow multiple product selection.
+
+Show image, name, SKU, variant, current stock, price and adjustment.
+
+Allow individual price/cost changes and quantity changes.
+
+Save reason and complete audit history.
+
+Purchase Orders:
+
+Allow multiple products and variants in one purchase.
+
+Record supplier, purchase price, quantity, invoice, expected date and receiving.
+
+Allow partial stock receiving.
+
+Update stock only for actually received quantities.
+
+------------------------------------------
+D6. COURIER
+------------------------------------------
+
+Main Menu: Courier
+
+Submenus:
+
+1. Courier Dashboard.
+2. Courier Add.
+3. Courier Configuration.
+4. Parcel Tracking.
+5. Courier Reports.
+6. Courier API Logs.
+7. Return Shipment Management.
+
+Do not keep redundant separate Courier Service and COD Management submenus.
+
+Courier Dashboard:
+
+Show all connected and disconnected courier services.
+
+Courier Add:
+
+- Courier name.
+- Provider.
+- API URL.
+- API key.
+- API secret.
+- Merchant ID.
+- Username/password if needed.
+- Pickup details.
+- Webhook.
+- Default parcel settings.
+- Test connection.
+- Enable/disable.
+
+Use encrypted credentials.
+
+Support multiple courier providers through adapters.
+
+Never pretend an API is connected without successful testing.
+
+Parcel Tracking:
+
+Search by internal order ID or courier consignment ID.
+
+Display current status, timeline, location if provided, last update and delivery attempts.
+
+COD functionality inside Courier:
+
+- Total parcels.
+- Delivered parcels.
+- COD amount.
+- Collected amount.
+- Transferred amount.
+- Outstanding amount.
+- Return amount.
+- Reference ID.
+- Settlement date.
+- Settlement status.
+
+Courier Reports:
+
+- Booking.
+- Delivery.
+- Failed delivery.
+- Return.
+- COD settlement.
+- Courier performance.
+- Charges.
+- Branch-wise reports.
+
+Courier API Logs:
+
+- Request.
+- Response.
+- HTTP status.
+- Error.
+- Time.
+- Order reference.
+- Retry history.
+
+Return Shipment Management:
+
+Connect return, exchange, original order, courier and stock records.
+
+------------------------------------------
+D7. CUSTOMERS & CRM
+------------------------------------------
+
+Main Menu: Customers & CRM
+
+Submenus:
+
+1. All Customers.
+2. Customer Groups.
+3. Customer Segments.
+4. Discount Hub.
+5. Customer Profile.
+6. Customer Purchasing History.
+7. Customer Reviews.
+8. Customer Notes.
+9. Customer Support.
+10. CRM Reports.
+
+All Customers filters:
+
+- Website Customers.
+- Showroom Customers.
+- Manual Customers.
+- API Customers.
+- Active.
+- Inactive.
+
+Customer Profile:
+
+- Name.
+- Phone.
+- Verified email.
+- Addresses.
+- Registration date.
+- Source.
+- Orders.
+- Total purchases.
+- Delivered.
+- Cancelled.
+- Returns.
+- Exchanges.
+- Discounts.
+- Referrals.
+- Reviews.
+- Notes.
+- Activity.
+
+Never display raw passwords.
+
+Customer Groups:
+
+- New.
+- Regular.
+- VIP.
+- High Value.
+- Inactive.
+- At Risk.
+- Custom.
+
+Customer Segments:
+
+Filter by purchase value, order count, last purchase, category, source, location and return frequency.
+
+Discount Hub:
+
+Create and manage referral and general discounts.
+
+Referral defaults:
+
+- 5% discount.
+- Maximum 5 successful referrals per month.
+- Reward only after referred order delivery.
+
+Make every rule configurable.
+
+Customer Reviews:
+
+Website reviews automatically appear for moderation.
+
+Only approved reviews publish to the website.
+
+Customer Notes:
+
+Show website-submitted customer suggestions, favorite products, desired products and improvement requests.
+
+CRM Reports:
+
+Show customer growth, retention, repeat orders, lifetime value and source-wise customers.
+
+------------------------------------------
+D8. LANDING PAGES
+------------------------------------------
+
+Main Menu: Landing Pages
+
+Submenus:
+
+1. Landing Page Dashboard.
+2. Template Gallery.
+3. Landing Page List.
+4. Create Landing Page.
+5. Visual Page Builder.
+6. Landing Page Settings.
+7. Assigned Landing Pages.
+8. Landing Page Analytics.
+9. Landing Page Purchasing History.
+
+Provide 10 editable professional templates.
+
+Create from template or blank.
+
+Product URL support:
+
+When a valid ALVINA product URL is entered, fetch product details from the internal database.
+
+Allow multiple products.
+
+Visual Page Builder must actually modify the final published page.
+
+Support drag/drop or equivalent section ordering, editing, previews, saving and publishing.
+
+Assigned Staff:
+
+When a page is assigned, send a notification to that employee.
+
+Provide staff filters.
+
+Analytics:
+
+- Views.
+- Visitors.
+- Orders.
+- Conversion.
+- Revenue.
+- Product performance.
+- Campaign performance.
+
+------------------------------------------
+D9. MARKETING
+------------------------------------------
+
+Main Menu: Marketing
+
+Submenus:
+
+1. Header & Logo Management.
+2. Banner Management.
+3. Discount Campaigns.
+4. Promotional Content.
+5. Newsletter.
+6. Marketing Assets.
+7. Pixel & Analytics.
+8. Marketing Reports.
+
+Header & Logo:
+
+Create a logo gallery.
+
+Admin can upload images, add URLs, preview, choose desktop/mobile logos and publish.
+
+Website changes must appear after publishing.
+
+Discount Campaigns:
+
+Create campaigns with dates, discounts, eligible products, categories, customer segments, usage limits and analytics.
+
+------------------------------------------
+D10. PAYMENTS & ACCOUNTS
+------------------------------------------
+
+Main Menu: Payments & Accounts
+
+Submenus:
+
+1. Payment Transactions.
+2. Payment Methods.
+3. Payment Reconciliation.
+4. Income.
+5. Expenses.
+6. Expense Categories.
+7. Supplier Payments.
+8. Customer Receivables.
+9. Refunds.
+10. Cash Management.
+11. Bank Accounts.
+12. Account Ledger.
+13. Financial Reports.
+
+Every submenu must have its own correct page and actual functionality.
+
+Use accounting transactions with proper references.
+
+Link all transactions to orders, POS bills, suppliers, couriers and expenses where applicable.
+
+COD must not count as received until actual settlement.
+
+------------------------------------------
+D11. STAFF MANAGEMENT
+------------------------------------------
+
+Main Menu: Staff Management
+
+Submenus:
+
+1. All Staff.
+2. Add Staff.
+3. Staff Roles.
+4. Permissions.
+5. Daily Attendance.
+6. Leave Management.
+7. Salary & Payroll.
+8. Staff Performance KPI.
+9. Staff Activity Logs.
+10. Staff Reports.
+
+Roles:
+
+- Super Admin.
+- Admin.
+- Manager.
+- Order Manager.
+- Order Staff.
+- Cashier.
+- Sales Staff.
+- Inventory Manager.
+- Warehouse Staff.
+- Courier Manager.
+- Customer Support.
+- Marketing Manager.
+- Accountant.
+- HR Manager.
+- Custom Roles.
+
+Permissions:
+
+- View.
+- Create.
+- Edit.
+- Delete.
+- Approve.
+- Export.
+- Print.
+- Refund.
+- Payment.
+- Stock.
+- Transfer.
+- Payroll.
+- Staff.
+- API.
+
+Attendance:
+
+Working Check In / Check Out.
+
+Leave:
+
+Employees can apply for leave and managers can approve/reject.
+
+Salary:
+
+Provide actual Pay Salary functionality, not just salary lists.
+
+KPI:
+
+Show role-specific measurable targets.
+
+Activity Logs:
+
+Show employee login/logout, active/inactive status, last activity and performed actions.
+
+Staff accounts can be activated/deactivated.
+
+------------------------------------------
+D12. REPORTS & ANALYTICS
+------------------------------------------
+
+Main Menu: Reports & Analytics
+
+Submenus:
+
+1. Sales Reports.
+2. Order Reports.
+3. Product Reports.
+4. Inventory Reports.
+5. Customer Reports.
+6. Courier Reports.
+7. POS Reports.
+8. Payment Reports.
+9. Profit & Loss.
+10. Expense Reports.
+11. Referral Reports.
+12. Discount Reports.
+13. Staff Reports.
+14. Branch Reports.
+15. Website Analytics.
+16. Landing Page Reports.
+
+Support:
+
+- Date range.
+- Daily/weekly/monthly/yearly.
+- Source.
+- Branch.
+- Staff.
+- Product.
+- Category.
+- Export PDF.
+- Export Excel/CSV where supported.
+
+Calculate profit correctly using cost, discount, delivery expense, return and relevant transaction data.
+
+------------------------------------------
+D13. NOTIFICATION CENTER
+------------------------------------------
+
+Main Menu: Notifications
+
+Submenus:
+
+1. All Notifications.
+2. Order Notifications.
+3. Inventory Alerts.
+4. Courier Notifications.
+5. Customer Notifications.
+6. Payment Notifications.
+7. Staff Notifications.
+8. System Alerts.
+
+Generate events from actual Website and Dashboard activity.
+
+Allow read/unread, category filtering and navigation to related records.
+
+------------------------------------------
+D14. API & INTEGRATIONS
+------------------------------------------
+
+Main Menu: API & Integrations
+
+Submenus:
+
+1. API Dashboard.
+2. API Tokens.
+3. API Endpoints.
+4. Webhook Management.
+5. Integration Settings.
+6. API Request Logs.
+7. API Error Logs.
+8. Integration Health.
+
+Support:
+
+- Generate/revoke tokens.
+- Permission scopes.
+- Rate limiting.
+- Product sync.
+- Order creation.
+- Customer sync.
+- Stock sync.
+- Order status updates.
+- Payment callbacks.
+- Courier webhooks.
+- Failed request retry.
+
+Allow future websites to connect to ALVINA securely.
+
+Use API authentication, encrypted secrets and idempotency protection.
+
+------------------------------------------
+D15. SETTINGS
+------------------------------------------
+
+Main Menu: Settings
+
+Submenus:
+
+1. General Settings.
+2. Store Information.
+3. Language Settings.
+4. Currency Settings.
+5. Delivery Settings.
+6. Order Settings.
+7. Product Settings.
+8. Inventory Settings.
+9. Courier Settings.
+10. Payment Settings.
+11. Invoice Settings.
+12. Tax Settings.
+13. Notification Settings.
+14. User & Security.
+15. Website Settings.
+16. API Settings.
+17. Backup & Restore.
+18. System Configuration.
+
+Each submenu must perform its own specific task.
+
+==================================================
+PART E — CROSS-MODULE BUSINESS WORKFLOWS
+==================================================
+
+Implement the following end-to-end workflows.
+
+WORKFLOW 1 — WEBSITE ORDER
+
+Customer selects product → Selects size → Adds to cart → Checkout → Selects delivery → Selects payment → Places order → MySQL saves order → Admin notification → Orders list → Order confirmation → Processing → Packing → Courier assignment → Tracking → Delivery → Payment/COD reconciliation.
+
+WORKFLOW 2 — MANUAL ORDER
+
+Staff creates order → Selects customer → Selects products and sizes → Sets quantity → Calculates total → Selects delivery method → Saves order → Admin order pipeline updates.
+
+WORKFLOW 3 — PERSONAL DELIVERY
+
+Admin creates delivery person → Person appears in assignment list → Staff selects person → Name appears in delivery assignment → Delivery status updates → Delivery history is saved.
+
+WORKFLOW 4 — PREORDER
+
+Admin selects Preorder → Product/size selected → Expected availability recorded → Dress arrives → Stock received → Preorder becomes eligible for Processing → Packing → Delivery.
+
+WORKFLOW 5 — POS
+
+Cashier logs in → Opens session → Scans/searches product → Adds items → Calculates discount → Generates bill → Payment collected → Stock deducted → Cashier collection recorded → Sales history updated.
+
+WORKFLOW 6 — EXCHANGE
+
+Search original order → Select product → Select replacement → Validate higher price → Calculate difference → Create new exchange bill → Preserve old order → Update stock after physical receipt.
+
+WORKFLOW 7 — STOCK TRANSFER
+
+Select source → Select destination → Select products → Select variants → Enter quantities → Approve → Dispatch → Receive → Confirm → Update location stock.
+
+WORKFLOW 8 — COURIER COD
+
+Order booked → Courier tracking → Delivered → Courier collects COD → Settlement arrives → Reconcile reference IDs → Update collected amount → Update financial ledger.
+
+WORKFLOW 9 — REFERRAL
+
+Customer shares unique link → Friend visits → Referral attribution saved → Friend places order → Order delivered → Referral eligibility checked → Reward calculated → Customer discount balance updated.
+
+WORKFLOW 10 — LANDING PAGE
+
+Staff creates page → Selects products → Designs page → Admin approves → Publishes → Customer visits → Order placed → Analytics updated.
+
+==================================================
+PART F — DATABASE & TECHNICAL DESIGN
+==================================================
+
+Create a normalized relational database.
+
+Use proper migrations, indexes, foreign keys, constraints and transaction safety.
+
+Design separate tables for:
+
+- Users and roles.
+- Customers and addresses.
+- Products, variants, categories and brands.
+- Suppliers.
+- Orders, items and sources.
+- Order histories.
+- Payments.
+- Returns and exchanges.
+- Inventory and locations.
+- Stock transfers and adjustments.
+- Purchases and receiving.
+- POS and cashier sessions.
+- Couriers and bookings.
+- Tracking and COD settlements.
+- Personal delivery people.
+- Referrals and discounts.
+- Customer groups and segments.
+- Reviews and notes.
+- Landing pages and sections.
+- Marketing campaigns.
+- Staff, attendance and payroll.
+- Notifications.
+- API tokens and webhooks.
+- Accounts and financial transactions.
+- Settings and audit logs.
+
+Keep order source, order type, order status, payment status and fulfillment status separate.
+
+Avoid giant tables and duplicate data.
+
+Use foreign keys and database transactions for critical operations.
+
+==================================================
+PART G — SECURITY
+==================================================
+
+Implement:
+
+- Password hashing.
+- Secure authentication.
+- Role and permission checks.
+- CSRF protection.
+- XSS protection.
+- SQL injection prevention.
+- Input validation.
+- Secure uploads.
+- Encrypted API secrets.
+- Session security.
+- Rate limiting.
+- Audit logs.
+- Database backup.
+- Secure password reset.
+
+Never display plaintext passwords.
+
+Never expose .env or private application files.
+
+Use server-side authorization on every sensitive action.
+
+Do not trust frontend-only access controls.
+
+==================================================
+PART H — FUTURE-READY ARCHITECTURE
+==================================================
+
+Build the system so future expansion does not require rebuilding the entire application.
+
+Prepare architecture for:
+
+1. Multiple showrooms.
+2. Multiple warehouses.
+3. Multiple branches.
+4. Additional delivery personnel.
+5. Additional courier providers.
+6. Additional payment gateways.
+7. Multiple external websites.
+8. Additional sales channels.
+9. Additional product categories.
+10. More languages.
+11. Additional staff roles.
+12. More API integrations.
+13. Mobile application integration.
+14. Advanced analytics.
+15. Automated notifications.
+16. Customer loyalty programs.
+17. Membership programs.
+18. Subscription features if needed.
+19. Advanced accounting.
+20. Multi-store expansion.
+
+Important:
+
+Prepare the architecture for these features without unnecessarily building expensive or unused functionality now.
+
+All new integrations must use documented APIs and permissions.
+
+Keep the existing business database as the central source of truth.
+
+==================================================
+PART I — CPANEL PRODUCTION DEPLOYMENT
+==================================================
+
+Deliver a complete Laravel source project.
+
+Preferred structure:
+
+/home/USERNAME/alvina-app/
+/home/USERNAME/public_html/
+
+Keep application source and .env outside public_html.
+
+Configure public_html to serve Laravel's public directory.
+
+If hosting cannot change document root, provide a secure alternative.
+
+Required:
+
+- composer.json.
+- Laravel application files.
+- Database migrations.
+- Seeders.
+- Public assets.
+- Storage configuration.
+- .env.example.
+- Installation instructions.
+- Database setup.
+- Admin creation.
+- SSL configuration.
+- Cron configuration.
+- Backup and restore.
+- Production optimization.
+- Troubleshooting.
+
+Provide both:
+
+1. SSH/Terminal deployment instructions.
+2. cPanel File Manager deployment instructions.
+
+Do not assume SSH is available.
+
+Use the hosting-compatible PHP version and required extensions.
+
+Use environment variables for database credentials and API secrets.
+
+Do not hardcode production credentials.
+
+==================================================
+PART J — TESTING & ACCEPTANCE
+==================================================
+
+Test the complete application.
+
+Website:
+
+- Homepage.
+- Navigation.
+- Categories.
+- Product search.
+- Product details.
+- Images.
+- Variants.
+- Cart.
+- Guest checkout.
+- Customer login.
+- Referral.
+- Payment.
+- Order tracking.
+- Return/exchange.
+- Responsive mobile layout.
+
+Dashboard:
+
+- All menus.
+- All submenus.
+- Orders.
+- Order sources.
+- Personal delivery.
+- Preorders.
+- POS.
+- Barcode scanner.
+- Products.
+- Supplier.
+- Brand.
+- Variants.
+- Inventory.
+- Stock transfer.
+- Purchase receiving.
+- Courier.
+- COD.
+- CRM.
+- Discounts.
+- Reviews.
+- Landing page builder.
+- Marketing.
+- Payments.
+- Accounts.
+- Staff.
+- Attendance.
+- Leave.
+- Payroll.
+- KPI.
+- API.
+- Notifications.
+- Settings.
+- Reports.
+
+Test real database persistence.
+
+Test permissions.
+
+Test duplicate order prevention.
+
+Test stock accuracy.
+
+Test payment accuracy.
+
+Test mobile and desktop.
+
+No feature may be declared complete without actual testing.
+
+==================================================
+PART K — DEVELOPMENT EXECUTION
+==================================================
+
+Work in phases.
+
+PHASE 1 — Inspect existing project and prepare architecture.
+
+PHASE 2 — Laravel foundation, authentication, database and permissions.
+
+PHASE 3 — Public Website design and core storefront.
+
+PHASE 4 — Product catalog, variants, supplier and brand.
+
+PHASE 5 — Customer accounts, cart, checkout and website orders.
+
+PHASE 6 — Orders, manual orders, sources, preorders and exchange.
+
+PHASE 7 — POS, cashier and sales history.
+
+PHASE 8 — Inventory, purchase and stock transfers.
+
+PHASE 9 — Courier, personal delivery, tracking and COD.
+
+PHASE 10 — CRM, referral and discount management.
+
+PHASE 11 — Landing pages and marketing.
+
+PHASE 12 — Payments and accounting.
+
+PHASE 13 — Staff, attendance, leave and payroll.
+
+PHASE 14 — Reports, notifications, API and integrations.
+
+PHASE 15 — Settings, security, testing and cPanel deployment.
+
+At each phase:
+
+- Explain completed functionality.
+- List files created/modified.
+- List database changes.
+- List routes and permissions.
+- Report tests.
+- Report incomplete work.
+- Preserve previous working features.
+
+Do not overwrite production data.
+
+Use backward-compatible migrations.
+
+If any external API requires credentials, build the real integration framework and clearly state which credentials are needed.
+
+If a task is too large for one response, continue in clearly numbered implementation stages. Never silently omit a module.
+
+==================================================
+FINAL INSTRUCTION
+==================================================
+
+Build ALVINA as one complete production-ready Laravel E-commerce Website and Business Management Platform.
+
+The public website must be beautiful, easy to shop from and optimized for customers in Bangladesh.
+
+The Admin Dashboard must be powerful, organized, compact, easy to operate and capable of managing the entire business.
+
+Both must use the same secure MySQL database and synchronize all relevant business operations.
+
+The project must be maintainable, expandable, secure and deployable to paid cPanel hosting.
+
+Start with PHASE 1: Inspect the provided project and prepare a complete implementation and migration plan.
+
+Do not start destructive code changes before the project inspection and backup strategy are approved.
+
+Do not claim that a feature works unless it has been implemented and tested.

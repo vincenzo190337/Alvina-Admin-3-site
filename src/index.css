@@ -1,0 +1,791 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.theme-dark, .theme-dark *, .alvina-website-root.dark, .alvina-website-root.dark *));
+
+:root {
+  /* ===================================================================== */
+  /* ALVINA SYSTEM COLOR & SOFT LIGHT-PINK INTERACTION DESIGN SYSTEM       */
+  /* ===================================================================== */
+  --admin-navy: #1E293B;
+  --admin-navy-hover: #334155;
+  --admin-navy-pressed: #475569;
+  --admin-black: #0F172A;
+  --admin-slate: #475569;
+  --admin-border-neutral: #E2E8F0;
+  --admin-white: #FFFFFF;
+  --admin-off-white: #F8FAFC;
+  --admin-soft-navy-bg: #FDF2F8;
+  --admin-soft-navy-pressed: #FCE7F3;
+
+  /* Soft Light-Pink Interactive Accent */
+  --admin-accent: #EC4899;
+  --admin-accent-hover: #F472B6;
+  --admin-accent-pressed: #FBCFE8;
+
+  --admin-pink-soft: #FDF2F8;
+  --admin-pink-click: #FBCFE8;
+  --admin-pink-border: #F9A8D4;
+  --admin-pink-text: #831843;
+
+  /* Semantic Surface & Text Tokens (System Light Default) */
+  --admin-bg: #F8FAFC;
+  --admin-surface: #FFFFFF;
+  --admin-surface-alt: #F1F5F9;
+  --admin-sidebar: #FFFFFF;
+  --admin-header: #FFFFFF;
+  --admin-border: #E2E8F0;
+  --admin-text: #0F172A;
+  --admin-text-muted: #64748B;
+  --admin-soft-bg: #FDF2F8;
+  --admin-soft-text: #831843;
+  --admin-pressed-neutral: #FBCFE8;
+
+  /* Semantic Status Surfaces */
+  --admin-success-bg: #ECFDF5;
+  --admin-success-text: #065F46;
+  --admin-success-border: #A7F3D0;
+  --admin-error-bg: #FFF1F2;
+  --admin-error-text: #9F1239;
+  --admin-error-border: #FECDD3;
+  --admin-warning-bg: #FFFBEB;
+  --admin-warning-text: #92400E;
+  --admin-warning-border: #FDE68A;
+  --admin-info-bg: #FDF2F8;
+  --admin-info-text: #9D174D;
+  --admin-info-border: #FBCFE8;
+
+  /* Legacy alias variables synced to System Light + Soft Pink */
+  --alv-accent: var(--admin-accent);
+  --alv-secondary: var(--admin-soft-bg);
+  --alv-neutral: var(--admin-border);
+  --alv-bg: var(--admin-bg);
+  --alv-sidebar: var(--admin-sidebar);
+  --alv-header: var(--admin-header);
+  --alv-surface: var(--admin-surface);
+
+  /* Website Admin Tokens synced to System + Soft Light Pink */
+  --alvina-w-plum: #9D174D;
+  --alvina-w-violet: #EC4899;
+  --alvina-w-violet-hover: #F472B6;
+  --alvina-w-border: #E2E8F0;
+  --alvina-w-card: #FFFFFF;
+  --alvina-w-lilac: #FDF2F8;
+  --alvina-w-mist: #FFF5F8;
+  --alvina-w-text: #0F172A;
+  --alvina-w-muted: #64748B;
+
+  /* Sidebar Menu Hover & Click/Active (Soft Light Pink / Halka Golapi) */
+  --admin-menu-hover-bg: #FDF2F8;
+  --admin-menu-hover-border: #FBCFE8;
+  --admin-menu-hover-text: #9D174D;
+  --admin-menu-active-bg: #FBCFE8;
+  --admin-menu-active-border: #F472B6;
+  --admin-menu-active-text: #831843;
+}
+
+@layer base {
+  body {
+    font-family: var(--alvina-font-family, 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif);
+    background-color: var(--alv-bg);
+    color: var(--admin-text);
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--admin-surface-alt, #F1F5F9);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--admin-border, #CBD5E1);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--admin-accent);
+}
+
+/* ===================================================================== */
+/* SINGLE RIGHTWARD-ONLY SLIDE FOR MAIN MENU & SUBMENU ONLY              */
+/* ===================================================================== */
+
+@keyframes alvinaNavSlideRight {
+  0% {
+    transform: translateX(0);
+  }
+  38% {
+    transform: translateX(5px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.alvina-nav-slide-right {
+  animation: alvinaNavSlideRight 320ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* ===================================================================== */
+/* SOFT LIGHT-PINK INTERACTION ON HOVER & MOUSE CLICK                    */
+/* ===================================================================== */
+
+.alvina-admin-root button:not(:disabled),
+.alvina-admin-root select:not(:disabled),
+.alvina-admin-root a[href],
+.alvina-admin-root .interactive-click,
+.alvina-admin-root .clickable-item {
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Hover & Click feedback on neutral interactive controls -> Follows active Accent */
+.alvina-admin-root button:not(:disabled):not(.alvina-nav-btn):not(.alvina-nav-btn-surface):not(.alvina-drawer-panel *):hover {
+  border-color: var(--admin-pink-border);
+}
+
+.alvina-admin-root button:not(:disabled):not(.alvina-nav-btn):not(.alvina-nav-btn-surface):not(.alvina-drawer-panel *):active,
+.alvina-admin-root .interactive-click:active,
+.alvina-admin-root .clickable-item:active {
+  background-color: var(--admin-pink-click) !important;
+  border-color: var(--admin-accent) !important;
+  color: var(--admin-pink-text) !important;
+}
+
+.alvina-admin-root button:not(:disabled):not(.alvina-nav-btn):not(.alvina-nav-btn-surface):not(.alvina-drawer-panel *):active *,
+.alvina-admin-root .interactive-click:active *,
+.alvina-admin-root .clickable-item:active * {
+  color: var(--admin-pink-text) !important;
+}
+
+/* Primary Action Buttons & Solid Selected Indicators -> Follow active Accent colour */
+.alvina-admin-root button[class*="bg-[#0F2342]"]:not(:disabled):not(.alvina-drawer-panel *),
+.alvina-admin-root button[class*="bg-[#2563EB]"]:not(:disabled):not(.alvina-drawer-panel *),
+.alvina-admin-root button[class*="bg-[#1D4ED8]"]:not(:disabled):not(.alvina-drawer-panel *),
+.alvina-admin-root button[class*="bg-[#EC4899]"]:not(:disabled):not(.alvina-drawer-panel *),
+.alvina-admin-root button[class*="bg-[#8B67F2]"]:not(:disabled):not(.alvina-drawer-panel *),
+.alvina-admin-root a[class*="bg-[#0F2342]"],
+.alvina-admin-root a[class*="bg-[#2563EB]"],
+.alvina-admin-root div[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root div[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root span[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root span[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) {
+  background-color: var(--admin-accent) !important;
+  border-color: var(--admin-accent) !important;
+  color: var(--admin-accent-contrast, #FFFFFF) !important;
+}
+
+.alvina-admin-root button[class*="bg-[#0F2342]"]:not(:disabled):not(.alvina-drawer-panel *) *,
+.alvina-admin-root button[class*="bg-[#2563EB]"]:not(:disabled):not(.alvina-drawer-panel *) *,
+.alvina-admin-root button[class*="bg-[#1D4ED8]"]:not(:disabled):not(.alvina-drawer-panel *) *,
+.alvina-admin-root button[class*="bg-[#EC4899]"]:not(:disabled):not(.alvina-drawer-panel *) *,
+.alvina-admin-root button[class*="bg-[#8B67F2]"]:not(:disabled):not(.alvina-drawer-panel *) *,
+.alvina-admin-root div[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) *,
+.alvina-admin-root div[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) *,
+.alvina-admin-root span[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) *,
+.alvina-admin-root span[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) * {
+  color: var(--admin-accent-contrast, #FFFFFF) !important;
+}
+
+.alvina-admin-root button[class*="bg-[#0F2342]"]:not(:disabled):not(.alvina-drawer-panel *):hover,
+.alvina-admin-root button[class*="bg-[#2563EB]"]:not(:disabled):not(.alvina-drawer-panel *):hover,
+.alvina-admin-root button[class*="bg-[#1D4ED8]"]:not(:disabled):not(.alvina-drawer-panel *):hover,
+.alvina-admin-root button[class*="bg-[#EC4899]"]:not(:disabled):not(.alvina-drawer-panel *):hover,
+.alvina-admin-root button[class*="bg-[#8B67F2]"]:not(:disabled):not(.alvina-drawer-panel *):hover,
+.alvina-admin-root a[class*="bg-[#0F2342]"]:hover,
+.alvina-admin-root a[class*="bg-[#2563EB]"]:hover {
+  background-color: var(--admin-accent-hover) !important;
+  border-color: var(--admin-accent-hover) !important;
+  color: var(--admin-accent-contrast, #FFFFFF) !important;
+}
+
+.alvina-admin-root input[type="checkbox"],
+.alvina-admin-root input[type="radio"],
+.alvina-admin-root input[type="range"] {
+  accent-color: var(--admin-accent) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alvina-nav-slide-right {
+    animation: none !important;
+    transform: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduce-motion="true"] .alvina-nav-slide-right {
+  animation: none !important;
+  transform: none !important;
+}
+
+html[data-reduce-motion="true"] .alvina-admin-root *,
+html[data-reduce-motion="true"] .alvina-admin-root *::before,
+html[data-reduce-motion="true"] .alvina-admin-root *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Corners customization scoped to Admin UI */
+html[data-corners="square"] .alvina-admin-root [class*="rounded-"]:not(.rounded-full) {
+  border-radius: 2px !important;
+}
+html[data-corners="subtle"] .alvina-admin-root [class*="rounded-"]:not(.rounded-full) {
+  border-radius: 6px !important;
+}
+html[data-corners="soft"] .alvina-admin-root .rounded-xl,
+html[data-corners="soft"] .alvina-admin-root .rounded-2xl {
+  border-radius: 20px !important;
+}
+html[data-corners="round"] .alvina-admin-root .rounded-xl,
+html[data-corners="round"] .alvina-admin-root .rounded-2xl {
+  border-radius: 26px !important;
+}
+html[data-corners="round"] .alvina-admin-root button:not(.rounded-full),
+html[data-corners="round"] .alvina-admin-root input,
+html[data-corners="round"] .alvina-admin-root select {
+  border-radius: 9999px !important;
+}
+
+/* Density spacing customization scoped to Admin UI */
+html[data-density="compact"] .alvina-admin-root main {
+  padding: 0.5rem !important;
+}
+html[data-density="compact"] .alvina-admin-root table:not(.alvina-website-root *) td,
+html[data-density="compact"] .alvina-admin-root table:not(.alvina-website-root *) th {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+html[data-density="roomy"] .alvina-admin-root main {
+  padding: 1.5rem !important;
+}
+html[data-density="roomy"] .alvina-admin-root table:not(.alvina-website-root *) td,
+html[data-density="roomy"] .alvina-admin-root table:not(.alvina-website-root *) th {
+  padding-top: 0.9rem !important;
+  padding-bottom: 0.9rem !important;
+}
+
+/* ===================================================================== */
+/* SYSTEM COLOR THEMES: LIGHT (WHITE/SLATE) & SYSTEM OS DARK (SLATE)     */
+/* Zero pure black (#000000), zero purple (#7C3AED/#8B67F2)              */
+/* ===================================================================== */
+
+body.theme-white,
+body.theme-light {
+  --admin-accent: #EC4899;
+  --admin-accent-hover: #F472B6;
+  --admin-accent-pressed: #FBCFE8;
+
+  --admin-pink-soft: #FDF2F8;
+  --admin-pink-click: #FBCFE8;
+  --admin-pink-border: #F9A8D4;
+  --admin-pink-text: #831843;
+
+  --admin-bg: #F8FAFC;
+  --admin-surface: #FFFFFF;
+  --admin-surface-alt: #F1F5F9;
+  --admin-sidebar: #FFFFFF;
+  --admin-header: #FFFFFF;
+  --admin-border: #E2E8F0;
+  --admin-text: #0F172A;
+  --admin-text-muted: #64748B;
+  --admin-soft-bg: #FDF2F8;
+  --admin-soft-text: #831843;
+  --admin-pressed-neutral: #FBCFE8;
+  --admin-soft-navy-pressed: #FCE7F3;
+
+  --admin-success-bg: #ECFDF5;
+  --admin-success-text: #065F46;
+  --admin-success-border: #A7F3D0;
+  --admin-error-bg: #FFF1F2;
+  --admin-error-text: #9F1239;
+  --admin-error-border: #FECDD3;
+  --admin-warning-bg: #FFFBEB;
+  --admin-warning-text: #92400E;
+  --admin-warning-border: #FDE68A;
+  --admin-info-bg: #FDF2F8;
+  --admin-info-text: #9D174D;
+  --admin-info-border: #FBCFE8;
+
+  --alv-accent: #EC4899;
+  --alv-bg: #F8FAFC;
+  --alv-sidebar: #FFFFFF;
+  --alv-header: #FFFFFF;
+  --alv-surface: #FFFFFF;
+
+  --admin-menu-hover-bg: #FDF2F8;
+  --admin-menu-hover-border: #FBCFE8;
+  --admin-menu-hover-text: #9D174D;
+  --admin-menu-active-bg: #FBCFE8;
+  --admin-menu-active-border: #F472B6;
+  --admin-menu-active-text: #831843;
+
+  --alvina-w-plum: #9D174D;
+  --alvina-w-violet: #EC4899;
+  --alvina-w-violet-hover: #F472B6;
+  --alvina-w-border: #E2E8F0;
+  --alvina-w-card: #FFFFFF;
+  --alvina-w-lilac: #FDF2F8;
+  --alvina-w-mist: #FFF5F8;
+  --alvina-w-text: #0F172A;
+  --alvina-w-muted: #64748B;
+}
+
+body.theme-dark {
+  --admin-accent: #F472B6;
+  --admin-accent-hover: #F9A8D4;
+  --admin-accent-pressed: #EC4899;
+
+  --admin-pink-soft: rgba(244, 114, 182, 0.14);
+  --admin-pink-click: rgba(244, 114, 182, 0.28);
+  --admin-pink-border: rgba(249, 168, 212, 0.45);
+  --admin-pink-text: #FCE7F3;
+
+  --admin-bg: #0F172A;
+  --admin-surface: #1E293B;
+  --admin-surface-alt: #162032;
+  --admin-sidebar: #162032;
+  --admin-header: #162032;
+  --admin-border: #334155;
+  --admin-text: #F8FAFC;
+  --admin-text-muted: #94A3B8;
+  --admin-soft-bg: rgba(244, 114, 182, 0.14);
+  --admin-soft-text: #FCE7F3;
+  --admin-pressed-neutral: rgba(244, 114, 182, 0.28);
+  --admin-soft-navy-pressed: rgba(244, 114, 182, 0.22);
+
+  --admin-success-bg: rgba(16, 185, 129, 0.14);
+  --admin-success-text: #6EE7B7;
+  --admin-success-border: rgba(16, 185, 129, 0.3);
+  --admin-error-bg: rgba(244, 63, 94, 0.14);
+  --admin-error-text: #FDA4AF;
+  --admin-error-border: rgba(244, 63, 94, 0.3);
+  --admin-warning-bg: rgba(245, 158, 11, 0.14);
+  --admin-warning-text: #FCD34D;
+  --admin-warning-border: rgba(245, 158, 11, 0.3);
+  --admin-info-bg: rgba(244, 114, 182, 0.14);
+  --admin-info-text: #FBCFE8;
+  --admin-info-border: rgba(244, 114, 182, 0.35);
+
+  --alv-accent: #F472B6;
+  --alv-bg: #0F172A;
+  --alv-sidebar: #162032;
+  --alv-header: #162032;
+  --alv-surface: #1E293B;
+
+  /* Sidebar Menu Hover & Click/Active (Soft Light Pink / Halka Golapi) */
+  --admin-menu-hover-bg: rgba(244, 114, 182, 0.15);
+  --admin-menu-hover-border: rgba(249, 168, 212, 0.45);
+  --admin-menu-hover-text: #FCE7F3;
+  --admin-menu-active-bg: rgba(244, 114, 182, 0.28);
+  --admin-menu-active-border: #F472B6;
+  --admin-menu-active-text: #FFFFFF;
+
+  --alvina-w-plum: #FBCFE8;
+  --alvina-w-violet: #F472B6;
+  --alvina-w-violet-hover: #F9A8D4;
+  --alvina-w-border: #334155;
+  --alvina-w-card: #1E293B;
+  --alvina-w-lilac: rgba(244, 114, 182, 0.14);
+  --alvina-w-mist: #162032;
+  --alvina-w-text: #F8FAFC;
+  --alvina-w-muted: #94A3B8;
+}
+
+/* ===================================================================== */
+/* SYSTEM COLOR HARMONIZATION FOR ADMIN SURFACES                         */
+/* Scoped strictly to Admin — Isolated from .alvina-website-root         */
+/* ===================================================================== */
+
+.alvina-admin-root {
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+}
+
+.alvina-admin-root .alvina-modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.alvina-admin-root [class*="backdrop-blur"]:not(.alvina-modal-backdrop):not(.alvina-website-root):not(.alvina-website-root *) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.alvina-admin-root [class*="shadow-2xl"]:not(.alvina-website-root):not(.alvina-website-root *),
+.alvina-admin-root [class*="shadow-xl"]:not(.alvina-website-root):not(.alvina-website-root *),
+.alvina-admin-root [class*="shadow-lg"]:not(.alvina-website-root):not(.alvina-website-root *),
+.alvina-admin-root [class*="shadow-md"]:not(.alvina-website-root):not(.alvina-website-root *),
+.alvina-admin-root [class*="shadow-[#"]:not(.alvina-website-root):not(.alvina-website-root *) {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+.alvina-admin-root [class*="shadow-sm"]:not(.alvina-website-root):not(.alvina-website-root *) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* Main Admin layout surfaces */
+.alvina-admin-root main {
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+}
+
+.alvina-admin-root aside:not(.alvina-drawer-panel) {
+  background-color: var(--admin-sidebar);
+  border-color: var(--admin-border);
+  color: var(--admin-text);
+}
+
+.alvina-admin-root header {
+  background-color: var(--admin-header);
+  border-color: var(--admin-border);
+  color: var(--admin-text);
+}
+
+/* Inputs, Selects, Textareas in Admin */
+.alvina-admin-root input:not(.alvina-website-root *):not([type="checkbox"]):not([type="radio"]),
+.alvina-admin-root select:not(.alvina-website-root *),
+.alvina-admin-root textarea:not(.alvina-website-root *) {
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+  border-color: var(--admin-border);
+}
+
+.alvina-admin-root input:not(.alvina-website-root *):focus,
+.alvina-admin-root select:not(.alvina-website-root *):focus,
+.alvina-admin-root textarea:not(.alvina-website-root *):focus {
+  border-color: var(--admin-accent) !important;
+}
+
+.alvina-admin-root ::selection {
+  background-color: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
+.alvina-admin-root [class*="hover:border-[#0F2342]"]:not(.alvina-drawer-panel *):hover,
+.alvina-admin-root [class*="hover:border-[#2563EB]"]:not(.alvina-drawer-panel *):hover,
+.alvina-admin-root [class*="hover:border-[#F9A8D4]"]:not(.alvina-drawer-panel *):hover {
+  border-color: var(--admin-accent) !important;
+}
+
+.alvina-admin-root input::placeholder,
+.alvina-admin-root textarea::placeholder {
+  color: var(--admin-text-muted);
+}
+
+/* Tables in Admin */
+.alvina-admin-root table:not(.alvina-website-root *) thead tr,
+.alvina-admin-root table:not(.alvina-website-root *) thead th {
+  background-color: var(--admin-surface-alt);
+  color: var(--admin-text-muted);
+  border-color: var(--admin-border);
+}
+
+.alvina-admin-root table:not(.alvina-website-root *) tbody tr {
+  border-color: var(--admin-border);
+  background-color: var(--admin-surface);
+}
+
+.alvina-admin-root table:not(.alvina-website-root *) tbody tr:hover {
+  background-color: var(--admin-pink-soft);
+}
+
+.alvina-admin-root table:not(.alvina-website-root *) td {
+  border-color: var(--admin-border);
+  color: var(--admin-text);
+}
+
+/* Replace any remaining purple/violet utility classes in Admin with Soft Light Pink */
+.alvina-admin-root [class*="text-purple-"]:not(.alvina-website-root *),
+.alvina-admin-root [class*="text-violet-"]:not(.alvina-website-root *),
+.alvina-admin-root .text-\[\#8B67F2\]:not(.alvina-website-root *) {
+  color: var(--admin-accent) !important;
+}
+
+.alvina-admin-root [class*="border-purple-"]:not(.alvina-website-root *),
+.alvina-admin-root [class*="border-violet-"]:not(.alvina-website-root *),
+.alvina-admin-root .border-\[\#8B67F2\]:not(.alvina-website-root *) {
+  border-color: var(--admin-pink-border) !important;
+}
+
+.alvina-admin-root [class*="bg-purple-"]:not(.alvina-website-root *),
+.alvina-admin-root [class*="bg-violet-"]:not(.alvina-website-root *),
+.alvina-admin-root .bg-\[\#8B67F2\]:not(.alvina-website-root *) {
+  background-color: var(--admin-pink-click) !important;
+  color: var(--admin-pink-text) !important;
+}
+
+/* Harmonize links, selected text, and accent borders across Admin */
+.alvina-admin-root a:not([class*="bg-"]):not(.alvina-website-root *):not(.printable-slip-container *),
+.alvina-admin-root .text-\[\#2563EB\]:not(.alvina-website-root *):not(.printable-slip-container *),
+.alvina-admin-root .text-\[\#EC4899\]:not(.alvina-website-root *):not(.printable-slip-container *),
+.alvina-admin-root .text-\[\#F472B6\]:not(.alvina-website-root *):not(.printable-slip-container *),
+.alvina-admin-root .text-\[\#9D174D\]:not(.alvina-website-root *):not(.printable-slip-container *),
+.alvina-admin-root .text-\[\#831843\]:not(.alvina-website-root *):not(.printable-slip-container *),
+.alvina-admin-root .text-\[\#BE185D\]:not(.alvina-website-root *):not(.printable-slip-container *) {
+  color: var(--admin-accent) !important;
+}
+
+.alvina-admin-root .text-\[\#0F2342\]:not(.alvina-website-root *):not(.printable-slip-container *) {
+  color: var(--admin-accent);
+}
+
+/* Soft Highlight & Selected Pill Surfaces */
+.alvina-admin-root [class*="bg-[#FDF2F8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root [class*="bg-[#FCE7F3]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root [class*="bg-[#FBCFE8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) {
+  background-color: var(--admin-accent-soft) !important;
+  color: var(--admin-soft-text) !important;
+}
+
+.alvina-admin-root .border-\[\#0F2342\]:not(.alvina-website-root *),
+.alvina-admin-root .border-\[\#2563EB\]:not(.alvina-website-root *),
+.alvina-admin-root .border-\[\#F472B6\]:not(.alvina-website-root *),
+.alvina-admin-root .border-\[\#F9A8D4\]:not(.alvina-website-root *),
+.alvina-admin-root .border-\[\#FBCFE8\]:not(.alvina-website-root *) {
+  border-color: var(--admin-pink-border) !important;
+}
+
+/* Fix keep-white contrast on solid accent buttons */
+.alvina-admin-root button[class*="bg-[#0F2342]"].keep-white,
+.alvina-admin-root button[class*="bg-[#0F2342]"].keep-white *,
+.alvina-admin-root button[class*="bg-[#2563EB]"].keep-white,
+.alvina-admin-root button[class*="bg-[#2563EB]"].keep-white * {
+  color: var(--admin-accent-contrast, #FFFFFF) !important;
+}
+
+.alvina-admin-root .keep-white,
+.alvina-admin-root .keep-white * {
+  color: var(--admin-accent-contrast, #FFFFFF);
+}
+
+body.theme-dark .alvina-admin-root .bg-white:not(.alvina-website-root):not(.alvina-website-root *):not(.printable-slip-container):not(.printable-slip-container *):not(.printable-slip-preview):not(.printable-slip-preview *) {
+  background-color: var(--admin-surface) !important;
+  color: var(--admin-text) !important;
+}
+
+/* Sidebar Menu Interactions: Follow active Accent Colour */
+.alvina-admin-root .alvina-nav-btn,
+.alvina-admin-root .alvina-nav-btn-surface {
+  color: var(--admin-text);
+}
+.alvina-admin-root .alvina-nav-btn-surface {
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+}
+.alvina-admin-root .alvina-nav-btn:not(:disabled):hover,
+.alvina-admin-root .alvina-nav-btn-surface:not(:disabled):hover {
+  background-color: var(--admin-menu-hover-bg) !important;
+  border-color: var(--admin-menu-hover-border) !important;
+  color: var(--admin-menu-hover-text) !important;
+}
+.alvina-admin-root .alvina-nav-btn:not(:disabled):hover *:not(.alvina-nav-badge),
+.alvina-admin-root .alvina-nav-btn-surface:not(:disabled):hover *:not(.alvina-nav-badge) {
+  color: var(--admin-menu-hover-text) !important;
+}
+.alvina-admin-root .alvina-nav-btn[data-nav-active="true"],
+.alvina-admin-root .alvina-nav-btn-surface[data-nav-active="true"],
+.alvina-admin-root .alvina-nav-btn:not(:disabled):active,
+.alvina-admin-root .alvina-nav-btn-surface:not(:disabled):active {
+  background-color: var(--admin-menu-active-bg) !important;
+  border-color: var(--admin-menu-active-border) !important;
+  color: var(--admin-menu-active-text) !important;
+}
+.alvina-admin-root .alvina-nav-btn[data-nav-active="true"] *:not(.alvina-nav-badge),
+.alvina-admin-root .alvina-nav-btn-surface[data-nav-active="true"] *:not(.alvina-nav-badge),
+.alvina-admin-root .alvina-nav-btn:not(:disabled):active *:not(.alvina-nav-badge),
+.alvina-admin-root .alvina-nav-btn-surface:not(:disabled):active *:not(.alvina-nav-badge) {
+  color: var(--admin-menu-active-text) !important;
+}
+.alvina-admin-root .alvina-nav-btn[data-nav-active="true"] .alvina-nav-badge,
+.alvina-admin-root .alvina-nav-btn-surface[data-nav-active="true"] .alvina-nav-badge {
+  background-color: var(--admin-surface) !important;
+  color: var(--admin-accent) !important;
+  border-color: var(--admin-pink-border) !important;
+}
+
+/* Floating popover shadow that respects System Light & System Slate themes */
+.alvina-admin-root .oms-popover-shadow {
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--admin-border) !important;
+}
+
+/* Ensure Website Storefront uses uploaded ALVINA Dress & Skincare design system & stays isolated from Admin styles */
+.alvina-website-root {
+  --alvina-bg: #FAF8F4;
+  --alvina-surface: #FFFFFF;
+  --alvina-surface-alt: #F5F2EA;
+  --alvina-bone: #F5F2EA;
+  --alvina-taupe: #B8A99A;
+  --alvina-smoke: #E6E1D8;
+  --alvina-rose: #D8A0A8;
+  --alvina-shock-rose: #C86D7E;
+  --alvina-rose-hover: #B35869;
+  --alvina-black: #171717;
+  --alvina-white: #FFFFFF;
+  --pullcord-ink: rgba(124, 110, 99, 0.72);
+  font-family: 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+  background-color: var(--alvina-bg);
+  color: var(--alvina-black);
+}
+
+.alvina-website-root.dark {
+  --alvina-bg: #121211;
+  --alvina-surface: #1A1918;
+  --alvina-surface-alt: #22201E;
+  --alvina-smoke: #2C2926;
+  --alvina-rose: #D8A0A8;
+  --alvina-shock-rose: #C98A94;
+  --alvina-rose-hover: #B87681;
+  --pullcord-ink: rgba(216, 160, 168, 0.85);
+  background-color: var(--alvina-bg);
+  color: #F5F2EA;
+}
+
+/* Smooth theme transitions across storefront containers without slowing down PullCord physics or image zooms */
+:where(
+  .alvina-website-root,
+  .alvina-website-root header,
+  .alvina-website-root main,
+  .alvina-website-root section,
+  .alvina-website-root footer,
+  .alvina-website-root nav,
+  .alvina-website-root article,
+  .alvina-website-root aside,
+  .alvina-website-root [role="dialog"]
+):not(.pullcord):not(.pullcord *) {
+  transition-property: background-color, border-color, color;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Header-anchored PullCord Theme Switcher */
+.alvina-website-root .alvina-header-pullcord {
+  position: absolute !important;
+  top: -110px !important;
+  left: 50% !important;
+  right: auto !important;
+  margin-left: -32px !important;
+  z-index: 30 !important;
+  contain: layout style;
+}
+
+@media (min-width: 640px) {
+  .alvina-website-root .alvina-header-pullcord {
+    top: -102px !important;
+  }
+}
+
+.alvina-website-root .alvina-header-pullcord .pullcord-inner {
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.alvina-website-root .alvina-header-pullcord .pullcord-inner--drop {
+  animation-duration: 0.45s;
+  animation-delay: 0.08s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.alvina-website-root .alvina-header-pullcord .pullcord-knob {
+  touch-action: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.alvina-website-root .alvina-header-pullcord circle {
+  transition: fill 260ms ease, stroke 260ms ease;
+  stroke: rgba(138, 121, 106, 0.65);
+  stroke-width: 1px;
+}
+
+.alvina-website-root.dark .alvina-header-pullcord circle,
+.alvina-website-root .alvina-header-pullcord--dark circle {
+  fill: #D8A0A8;
+  stroke: rgba(245, 242, 234, 0.5);
+  stroke-width: 1px;
+}
+
+.alvina-website-root .font-display {
+  font-family: 'Cormorant Garamond', Georgia, 'Hind Siliguri', serif;
+}
+
+.alvina-website-root .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.alvina-website-root .no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes alvinaHotspotPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.22); opacity: 1; }
+}
+.alvina-website-root .hotspot-pulse {
+  animation: alvinaHotspotPulse 2.2s ease-in-out infinite;
+}
+
+.alvina-website-root.battery-saver * {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
+.alvina-modal-backdrop {
+  background-color: rgba(20, 18, 16, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* Print Styles for Multi-Format POS Receipt, A4 Invoice & Courier Sticker */
+@media print {
+  @page {
+    size: auto;
+    margin: 4mm !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+
+  .printable-slip-container {
+    background: white !important;
+    color: black !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+  }
+
+  .printable-slip-container * {
+    color: black !important;
+    border-color: #333 !important;
+    background-color: transparent !important;
+  }
+
+  .printable-slip-container .print-highlight-box {
+    border: 1.5px solid #000 !important;
+    background-color: #f2f2f2 !important;
+  }
+
+  .printable-slip-container .print-badge {
+    border: 1px solid #000 !important;
+    font-weight: bold !important;
+  }
+}

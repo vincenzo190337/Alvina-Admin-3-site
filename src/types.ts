@@ -1,0 +1,4144 @@
+export type Language = 'bn' | 'en';
+
+export const STANDARD_SIZES = ['36', '38', '40', '42', '44', '46', '48'] as const;
+export const MAX_SIZES = ['50', '52', '54', '56'] as const;
+export const ALL_SIZES = ['36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56'] as const;
+export type BoutiqueSize = typeof ALL_SIZES[number] | 'Free Size' | string;
+
+export const BD_MOBILE_BANKING = ['bKash', 'Nagad', 'Rocket', 'Upay', 'Cellfin', 'Tap'] as const;
+export const BD_BANKS = [
+  'City Bank',
+  'BRAC Bank',
+  'Dutch-Bangla Bank (Nexus)',
+  'Eastern Bank (EBL)',
+  'Islami Bank',
+  'Standard Chartered (SCB)',
+  'Mutual Trust Bank (MTB)',
+  'Prime Bank',
+  'Pubali Bank',
+  'Dhaka Bank',
+] as const;
+
+export const DISCOUNT_PERCENTAGES = [2, 5, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80] as const;
+
+export interface CourierFraudReport {
+  phone: string;
+  customerName?: string;
+  totalParcels: number;
+  delivered: number;
+  cancelled: number;
+  deliveryRate: number;
+  courierBreakdown: {
+    steadfast: { delivered: number; cancelled: number };
+    pathao: { delivered: number; cancelled: number };
+    redx: { delivered: number; cancelled: number };
+    paperfly: { delivered: number; cancelled: number };
+    ecourier: { delivered: number; cancelled: number };
+  };
+  riskLevel: 'Safe' | 'Moderate' | 'High';
+  recommendation: string;
+  notes: string[];
+}
+
+export type PageId =
+  // Core
+  | 'dashboard'
+  | 'orders'
+  | 'manualOrder'
+  | 'pos'
+  | 'preorders'
+  | 'returns'
+  | 'exchange'
+  // Catalog & Inventory
+  | 'products'
+  | 'collections'
+  | 'variants'
+  | 'bundles'
+  | 'stockAudit'
+  | 'priceHistory'
+  | 'imageManager'
+  // Logistics & Suppliers
+  | 'couriers'
+  | 'codSettlement'
+  | 'suppliers'
+  | 'warehouses'
+  | 'delivery'
+  // Finance & Accounts
+  | 'reports'
+  | 'accounting'
+  | 'reportsAccounting'
+  | 'expenses'
+  | 'reconciliation'
+  // Customer & Marketing
+  | 'crm'
+  | 'websiteLeads'
+  | 'coupons'
+  | 'flashSales'
+  | 'giftCards'
+  | 'loyalty'
+  | 'affiliates'
+  | 'marketing'
+  | 'tickets'
+  // Storefront & Channels
+  | 'merchants'
+  | 'websites'
+  | 'landings'
+  | 'pixels'
+  | 'theme'
+  // Security & System
+  | 'staff'
+  | 'approvals'
+  | 'auditLogs'
+  | 'loginAudit'
+  | 'apiWebhooks'
+  | 'healthMonitor'
+  | 'documents'
+  | 'privacy'
+  | 'settings'
+  | 'supabase';
+
+export interface StoreBrandColors {
+  primaryAccent: string;
+  surfaceBg: string;
+  sidebarBg: string;
+  headerBg: string;
+  isLight: boolean;
+}
+
+export interface Store {
+  id: string;
+  name: string;
+  code: string;
+  type: 'Showroom' | 'Online Boutique' | 'FB Page Store' | 'Warehouse Outlet';
+  phone?: string;
+  address?: string;
+  currency: string;
+  isDefault?: boolean;
+  bannerText?: string;
+  brandColors?: StoreBrandColors;
+  createdAt?: string;
+}
+
+export type OrderStatus =
+  | 'Pending'
+  | 'RTS'
+  | 'Shipped'
+  | 'Delivered'
+  | 'Pending Return'
+  | 'Returned'
+  | 'Partial'
+  | 'Cancelled'
+  | 'Pending Cancel'
+  | 'Preorder'
+  | 'Lost'
+  // Website & historical statuses retained for compatibility
+  | 'Processing'
+  | 'Hold'
+  | 'Failed Delivery'
+  | 'Cancelled Delivery'
+  | 'Exchange'
+  | 'RTS — Ready To Ship'
+  | 'CPT'
+  | 'Delivery To Pending'
+  | 'Return'
+  | 'Return RCL'
+  | 'Delivery Cancel'
+  | 'Lost Courier Booking'
+  | 'Delivery Fail'
+  | 'On Hold'
+  | 'Exchange Request'
+  | 'Out For Delivery'
+  | 'Confirmed'
+  | 'Ready to Ship'
+  | 'Courier Booked'
+  | 'Picked Up'
+  | 'Out for Delivery'
+  | 'Delivery Failed'
+  | 'Return Request'
+  | 'Exchanged'
+  | 'Partial Delivery'
+  | 'Incomplete'
+  | 'Good but No Response'
+  | 'Good But No Response'
+  | 'No Response'
+  | 'Advance Payment'
+  | 'Approved'
+  | 'Approved Cancel';
+
+export const WEBSITE_ORDER_STATUSES: OrderStatus[] = [
+  'Processing',
+  'Incomplete',
+  'Good But No Response',
+  'No Response',
+  'Advance Payment',
+  'On Hold',
+  'Approved Cancel',
+];
+
+export const OFFICIAL_ORDER_STATUSES: OrderStatus[] = [
+  'Pending',
+  'RTS',
+  'Shipped',
+  'Delivered',
+  'Pending Return',
+  'Returned',
+  'Partial',
+  'Cancelled',
+  'Pending Cancel',
+  'Preorder',
+  'Lost',
+];
+
+export const ORDER_PIPELINE_ROW_1 = [
+  'All',
+  'Pending',
+  'RTS',
+  'Shipped',
+  'Delivered',
+  'Pending Return',
+] as const;
+
+export const ORDER_PIPELINE_ROW_2 = [
+  'Returned',
+  'Partial',
+  'Cancelled',
+  'Pending Cancel',
+  'Preorder',
+  'Lost',
+] as const;
+
+export type DeliveryMethod = 'Courier' | 'Home Delivery' | 'Pickup';
+export type PaymentMethod = 'Cash on Delivery' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank Transfer' | 'Paid';
+export type OrderSource = 'Website' | 'Facebook' | 'Instagram' | 'WhatsApp' | 'Phone' | 'Manual' | 'Showroom POS';
+export type DeliveryArea = 'dhaka' | 'sub_dhaka' | 'outside' | 'custom';
+
+export const PLUS_SIZES = ['50', '52', '54', '56', 'Plus Size'] as const;
+export const PLUS_SIZE_SURCHARGE = 150;
+export const isPlusSize = (size?: string): boolean => {
+  if (!size) return false;
+  const s = String(size).trim();
+  return PLUS_SIZES.includes(s as any) || (parseInt(s, 10) >= 50 && !isNaN(parseInt(s, 10)));
+};
+
+export const OFFICIAL_CATEGORIES = [
+  "Women's Clothing",
+  "Girls' Clothing",
+  'Jewellery',
+  'Skincare',
+  'Makeup & Beauty',
+  'Hair & Personal Care',
+  'Bags & Accessories',
+  'Footwear',
+] as const;
+
+export type ProductCategory = typeof OFFICIAL_CATEGORIES[number] | string;
+
+export interface MerchantDocument {
+  id: number;
+  title: string;
+  type: 'Trade License' | 'NID/Passport' | 'Bank Cheque' | 'TIN/BIN' | 'Domain SSL' | 'Other';
+  date: string;
+  fileSize?: string;
+}
+
+export interface Merchant {
+  id: number;
+  name: string;
+  owner: string;
+  phone: string;
+  email: string;
+  status: 'Active' | 'Inactive';
+  address?: string;
+  isVerified?: boolean;
+  verificationCode?: string;
+  verificationChannel?: 'SMS' | 'Email' | 'Both';
+  documents?: MerchantDocument[];
+}
+
+export interface Website {
+  id: number;
+  name: string;
+  url: string;
+  merchantId: number | null;
+  status: 'Active' | 'Draft' | 'Inactive';
+  isVerified?: boolean;
+  verificationCode?: string;
+  documents?: MerchantDocument[];
+}
+
+export type SidebarMode = 'auto-hide' | 'always-expanded' | 'click-to-pin' | 'compact';
+
+export type ContentPublishStatus =
+  | 'Draft'
+  | 'In Review'
+  | 'Scheduled'
+  | 'Published'
+  | 'Unpublished'
+  | 'Archived'
+  | 'Active'
+  | 'Inactive';
+
+export interface LandingAuditEntry {
+  id: string;
+  timestamp: string;
+  user: string;
+  role?: string;
+  action: string;
+  details: string;
+}
+
+export interface LandingCampaignLink {
+  campaignId?: string;
+  campaignName?: string;
+  campaignSource?: string;
+  campaignMedium?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
+  utmTerm?: string;
+  promoCode?: string;
+}
+
+export interface LandingAbTestConfig {
+  id: string;
+  enabled: boolean;
+  status: 'Draft' | 'Running' | 'Paused' | 'Completed';
+  trafficSplitPercent: number; // % of traffic routed to Variant B (0-90)
+  variantBName?: string;
+  variantBTitle?: string;
+  variantBBlocks?: any[];
+  startDate?: string;
+  endDate?: string;
+  winner?: 'A' | 'B' | null;
+  minimumViewsThreshold?: number;
+  minimumConversionsThreshold?: number;
+  createdAt?: string;
+  stoppedAt?: string;
+  history?: {
+    id: string;
+    timestamp: string;
+    action: string;
+    user: string;
+    note?: string;
+  }[];
+}
+
+export interface LandingPage {
+  id: number;
+  name: string;
+  slug: string;
+  merchantId: number | null;
+  offer: string;
+  status: ContentPublishStatus;
+  isVerified?: boolean;
+  verificationCode?: string;
+  documents?: MerchantDocument[];
+  // Extended Landing Page Builder & CMS fields
+  pageTitle?: string;
+  description?: string;
+  templateId?: string;
+  templateName?: string;
+  thumbnail?: string;
+  campaign?: string;
+  pageType?: 'Single Product' | 'Collection' | 'Campaign' | 'Lead Generation' | 'Custom';
+  language?: 'bn' | 'en';
+  layoutPreset?: 'full-width' | 'boxed';
+  mobileSpacing?: 'compact' | 'comfortable' | 'spacious';
+  contentAlignment?: 'left' | 'center' | 'right';
+  backgroundStyle?: string;
+  productIds?: number[];
+  collectionIds?: string[];
+  categoryIds?: string[];
+  seoTitle?: string;
+  seoDescription?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  robotsIndex?: 'index,follow' | 'noindex,nofollow';
+  visibility?: 'public' | 'unlisted' | 'private';
+  showHeader?: boolean;
+  showFooter?: boolean;
+  customPixelId?: string;
+  conversionEvent?: string;
+  scheduledAt?: string;
+  expiryAt?: string;
+  createdBy?: string;
+  createdAt?: string;
+  updatedBy?: string;
+  updatedAt?: string;
+  lastPublishedAt?: string;
+  archivedAt?: string;
+  deletedAt?: string;
+  version?: number;
+  campaignLink?: LandingCampaignLink;
+  abTest?: LandingAbTestConfig;
+  reducedMotion?: boolean;
+  lazyLoadImages?: boolean;
+  auditTrail?: LandingAuditEntry[];
+  autosaveDraft?: {
+    title?: string;
+    slug?: string;
+    seoTitle?: string;
+    seoDescription?: string;
+    blocks?: any[];
+    savedAt?: string;
+  };
+  views?: number;
+  leadsCount?: number;
+  ordersCount?: number;
+  revenue?: number;
+  blocks?: any[];
+}
+
+export interface LandingRedirectRule {
+  id: string;
+  fromSlug: string;
+  toSlug: string;
+  targetPageId?: number;
+  statusCode: 301 | 302;
+  isActive: boolean;
+  hits?: number;
+  createdBy?: string;
+  createdAt: string;
+}
+
+export interface LandingImportRecord {
+  id: string;
+  fileName: string;
+  importType: 'HTML' | 'ZIP' | 'JSON' | 'Existing Page' | 'Template';
+  importedBy: string;
+  importDate: string;
+  totalAssets: number;
+  successfulAssets: number;
+  failedAssets: number;
+  status: 'Success' | 'With Warnings' | 'Failed';
+  targetPageId?: number;
+  targetSlug?: string;
+  warnings?: string[];
+  errorDetails?: string[];
+}
+
+export interface LandingAnalyticsEvent {
+  id: string;
+  landingPageId: number;
+  slug: string;
+  visitorId: string;
+  sessionId: string;
+  eventType: 'view' | 'product_click' | 'add_to_cart' | 'checkout_start' | 'purchase';
+  productId?: number;
+  productName?: string;
+  variant?: 'A' | 'B';
+  device: 'mobile' | 'desktop' | 'tablet';
+  trafficSource: 'Direct' | 'Organic Search' | 'Facebook' | 'Instagram' | 'Google Ads' | 'Campaign' | 'Other';
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
+  utmTerm?: string;
+  campaignId?: string;
+  orderId?: number;
+  orderNumber?: string;
+  revenue?: number;
+  durationSeconds?: number;
+  consentGranted?: boolean;
+  timestamp: string;
+}
+
+export interface DynamicCategory {
+  id: string;
+  name: string;
+  banglaName: string;
+  mainDepartment: "Women's Clothing" | "Girls' Clothing" | 'Jewellery' | 'Skincare' | 'Makeup & Beauty' | 'Hair & Personal Care' | 'Bags & Accessories' | 'Footwear';
+  subcategories: string[];
+  image?: string;
+  icon?: string;
+  sortOrder: number;
+  isActive: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  storeId?: string;
+}
+
+export interface ReferralCampaignConfig {
+  isEnabled: boolean;
+  discountPercentage: number; // default: 5
+  minimumOrderAmount: number;
+  maximumDiscountAmount: number;
+  startDate?: string;
+  endDate?: string;
+  eligibleCategories: string[];
+  rewardAfterDelivery: boolean;
+  allowCouponCombination: boolean;
+  referrerRewardEnabled: boolean;
+  referredCustomerRewardEnabled: boolean;
+  usageLimitPerCustomer: number;
+}
+
+export interface ReferralCustomerRecord {
+  id: string;
+  referrerName: string;
+  referrerPhone: string;
+  referralCode: string;
+  referralLink: string;
+  totalClicks: number;
+  successfulReferrals: number;
+  pendingReferrals: number;
+  rejectedReferrals: number;
+  totalDiscountEarned: number;
+  totalDiscountUsed: number;
+  availableDiscount: number;
+  createdAt: string;
+}
+
+export interface ReferralOrderReward {
+  id: string;
+  referralCode: string;
+  referrerName: string;
+  referrerPhone: string;
+  referredCustomerName: string;
+  referredCustomerPhone: string;
+  orderId: number;
+  orderAmount: number;
+  discountAmount: number;
+  status: 'Pending' | 'Qualified' | 'Approved' | 'Rewarded' | 'Completed' | 'Cancelled' | 'Rejected';
+  rejectionReason?: string;
+  createdAt: string;
+  deliveredAt?: string;
+  rewardedAt?: string;
+}
+
+export interface CustomerReview {
+  id: string;
+  productId: number;
+  productName: string;
+  customerName: string;
+  customerPhone?: string;
+  rating: number; // 1-5
+  comment: string;
+  status: 'Pending' | 'Approved' | 'Rejected' | 'Hidden';
+  reply?: string;
+  verifiedPurchase?: boolean;
+  customerImages?: string[];
+  helpfulCount?: number;
+  featured?: boolean;
+  reportedCount?: number;
+  division?: 'Dress' | 'Skincare' | 'Beauty Parlour';
+  reviewSource?: 'ecommerce_product' | 'beauty_service';
+  beautyServiceId?: string;
+  beautyServiceName?: string;
+  beautyStaffId?: string;
+  beautyStaffName?: string;
+  beautyBookingId?: string;
+  beautyBookingNumber?: string;
+  createdAt: string;
+}
+
+export interface HomepageSectionConfig {
+  id: string;
+  title: string;
+  banglaTitle: string;
+  type:
+    | 'announcement_bar'
+    | 'hero_slider'
+    | 'shop_by_category'
+    | 'new_arrivals'
+    | 'best_sellers'
+    | 'trending_products'
+    | 'womens_collection'
+    | 'girls_collection'
+    | 'jewellery_collection'
+    | 'beauty_skincare'
+    | 'special_offers'
+    | 'complete_look'
+    | 'featured_brands'
+    | 'customer_reviews'
+    | 'instagram_gallery'
+    | 'newsletter'
+    | 'footer';
+  isEnabled: boolean;
+  order: number;
+  bannerImage?: string;
+  bannerLink?: string;
+  promotionalText?: string;
+  selectedProductIds?: number[];
+}
+
+export interface ProductGalleryItem {
+  id: string;
+  mediaId?: string;
+  url: string;
+  altText?: string;
+  caption?: string;
+  isMain?: boolean;
+}
+
+export interface MediaRecord {
+  id: string;
+  fileName: string;
+  originalFileName: string;
+  storagePath: string;
+  thumbnailPath: string;
+  optimizedPath?: string;
+  mimeType: string;
+  fileSize: number;
+  width: number;
+  height: number;
+  altText: string;
+  caption?: string;
+  folder: 'Products' | 'Banners' | 'Pages' | 'Logos' | 'Landing Pages' | 'Documents' | 'Videos' | 'Fonts' | 'Uncategorized';
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  category: ProductCategory;
+  subcategory?: string;
+  mainDepartment?: "Women's Clothing" | "Girls' Clothing" | 'Jewellery' | 'Skincare' | 'Makeup & Beauty' | 'Hair & Personal Care' | 'Bags & Accessories' | 'Footwear';
+  sku: string;
+  slug?: string;
+  description: string;
+  price: number;
+  offer: number;
+  stock: number;
+  costPrice?: number; // for Profit per order calculation
+  image: string;
+  galleryImages?: string[];
+  galleryMeta?: ProductGalleryItem[];
+  videoUrl?: string;
+  status: 'Active' | 'Draft' | 'Out of stock' | 'Inactive';
+  stitching?: 'Stitched' | 'Unstitched';
+  fabric?: string;
+  printType?: string;
+  fit?: string;
+  sizeChartUrl?: string;
+  sizes?: string[];
+  selectedSizes?: string[];
+  designs?: { designName: string; quantity: number }[];
+
+  // Jewellery specifics
+  material?: string;
+  plating?: string;
+  stone?: string;
+  setDetails?: string;
+
+  // Skincare specifics
+  brand?: string;
+  ingredients?: string;
+  skinType?: string;
+  volume?: string;
+  expiryDate?: string;
+  batchNumber?: string;
+  usageInstructions?: string;
+
+  // Makeup specifics
+  shade?: string;
+  finish?: string;
+
+  // Supplier & Storefront visibility
+  supplier?: string;
+  buyingPrice?: number;
+  showOnWebsite?: boolean;
+
+  // Badges & Placement
+  productDivision?: 'Dress' | 'Skincare';
+  shortDescription?: string;
+  isFeatured?: boolean;
+  isBestSeller?: boolean;
+  isNewArrival?: boolean;
+  isTrending?: boolean;
+  isRecommended?: boolean;
+  homepageVisible?: boolean;
+  sortOrder?: number;
+  soldCount?: number;
+  weeklySold?: number;
+  frequentlyBoughtWith?: number[];
+  relatedProductIds?: number[];
+  colorVariants?: { name: string; hex: string; imageUrl: string }[];
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  imageAlt?: string;
+
+  storeId?: string;
+  warehouseStocks?: {
+    office: number;
+    showroom: number;
+    [key: string]: number;
+  };
+  variationGroup?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OrderItem {
+  productId: number | null;
+  name: string;
+  price: number;
+  qty: number;
+  costPrice?: number;
+  size?: string;
+  image?: string;
+  stitching?: 'Stitched' | 'Unstitched';
+  sku?: string;
+}
+
+export interface OrderStatusHistoryEntry {
+  id: string;
+  fromStatus: string;
+  toStatus: string;
+  changedBy: string;
+  changedByRole: string;
+  timestamp: string;
+  note?: string;
+}
+
+export type BankTransferVerificationStatus =
+  | 'Unpaid'
+  | 'Awaiting Verification'
+  | 'Verified'
+  | 'Rejected'
+  | 'Refunded';
+
+export interface OrderPaymentDetails {
+  provider?: 'Delivery' | 'Advance' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank' | 'Bank Transfer' | string;
+  accountId?: string;
+  receivingBankAccountId?: string;
+  receivingBankName?: string;
+  last4?: string;
+  customerPhone?: string;
+  trxId?: string;
+  senderAccountNumber?: string;
+  senderAccountName?: string;
+  senderBankName?: string;
+  paidAmount?: number;
+  paidAt?: string;
+  receiptImageUrl?: string;
+  verificationStatus?: BankTransferVerificationStatus;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  rejectionReason?: string;
+}
+
+export type WebsiteOrderStatus = 'Processing' | 'Incomplete' | 'Hold But Not Response' | 'No Response';
+export type WebsitePaymentApprovalStatus = 'On Hold' | 'Approved' | 'Cancelled';
+export type OrderCallStatus = 'Not Called' | 'Tried 1x' | 'Tried 2x' | 'Tried 3x' | 'Talked';
+
+export interface Order {
+  id: number;
+  storeId?: string;
+  orderNumber?: string;
+  inboxId?: string;
+  channelType?: 'Manual' | 'Showroom' | 'Website';
+  date: string;
+  customer: string;
+  customerId?: string;
+  phone: string;
+  email?: string;
+  address: string;
+  district?: string;
+  deliveryZone?: string;
+  shippingNote?: string;
+  couponCode?: string;
+  referralCode?: string;
+  landingPageId?: number;
+  landingPageSlug?: string;
+  abVariant?: 'A' | 'B';
+  utmSource?: string;
+  utmCampaign?: string;
+  loyaltyPointsRedeemed?: number;
+  loyaltyPointsEarned?: number;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+  paymentDetails?: OrderPaymentDetails;
+  paymentVerificationStatus?: BankTransferVerificationStatus;
+  source: OrderSource;
+  area: DeliveryArea;
+  dressSize?: string;
+  customArea?: string;
+  items: OrderItem[];
+  subtotal: number;
+  charge: number;
+  discount: number;
+  advance: number;
+  total: number;
+  due: number;
+  status: OrderStatus;
+  webStatus?: WebsiteOrderStatus;
+  paymentApprovalStatus?: WebsitePaymentApprovalStatus;
+  callStatus?: OrderCallStatus;
+  statusHistory?: OrderStatusHistoryEntry[];
+  previousStatus?: string;
+  tags?: string[];
+  rating?: number;
+  note?: string;
+  referenceLink?: string;
+  attachmentName?: string;
+  attachmentData?: string;
+  isUploadedToCourier?: boolean;
+  customerFraud?: boolean;
+  courierFraud?: boolean;
+  courierService?: string;
+  courierTrackingCode?: string;
+  courierStatus?: 'Pending' | 'Sent to Courier' | 'In Transit' | 'Out for Delivery' | 'Delivered' | 'Cancelled' | 'Returned';
+  courierConsignmentId?: string;
+  courierSentAt?: string;
+  profit?: number;
+  isPrinted?: boolean;
+  enteredBy?: string;
+  orderType?: 'manual' | 'preorder' | 'approved' | 'showroom';
+  preorderBookingDate?: string;
+  expectedDeliveryDate?: string;
+  invoiceNo?: string;
+  auditTrail?: { timestamp: string; action: string; user: string }[];
+  packagingCost?: number;
+  deletedAt?: string;
+  deletedBy?: string;
+  deliveryManId?: string;
+  deliveryManName?: string;
+  isExchangeReplacement?: boolean;
+  linkedExchangeId?: number;
+  originalOrderId?: string;
+  exchangeStaffAcceptedBy?: string;
+  exchangeStaffReceivedBy?: string;
+  exchangeStaffCompletedBy?: string;
+  warehouseId?: number | string;
+  warehouseName?: string;
+  customTags?: string[];
+  statusTags?: string[];
+  isCrossSale?: boolean;
+  approvedBy?: string;
+  channel?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CourierService {
+  id: number;
+  name: string;
+  contact: string;
+  status: 'Active' | 'Inactive';
+  iconType?: 'steadfast' | 'pathao' | 'redx' | 'paperfly' | 'ecourier' | 'sundarban' | 'carrybee' | 'personal' | 'custom';
+  courierType?: 'Third-Party Courier' | 'Personal Delivery' | 'Express Hub';
+  providerId?: string;
+  serviceCoverage?: string;
+  codAvailable?: boolean;
+  isDefault?: boolean;
+  defaultInsideCharge?: number;
+  defaultOutsideCharge?: number;
+  returnCharge?: number;
+  pickupAddress?: string;
+  pickupContact?: string;
+  pickupPhone?: string;
+  serviceAreas?: string[];
+  webhookUrl?: string;
+  webhookVerified?: boolean;
+  connectionStatus?: 'Connected' | 'Disconnected' | 'Error';
+  lastSyncAt?: string;
+  apiKey?: string;
+  courierSecretKey?: string;
+  storeId?: string;
+  clientId?: string;
+  token?: string;
+  baseUrl?: string;
+  extraParams?: string;
+}
+
+export type NormalizedShipmentStatus =
+  | 'Booking Pending'
+  | 'Booked'
+  | 'Pickup Requested'
+  | 'Picked Up'
+  | 'In Transit'
+  | 'Reached Hub'
+  | 'Out for Delivery'
+  | 'Delivered'
+  | 'Delivery Failed'
+  | 'Return Initiated'
+  | 'Returned to Warehouse'
+  | 'Cancelled';
+
+export interface ShipmentTrackingEventItem {
+  id: string;
+  status: NormalizedShipmentStatus;
+  providerStatus?: string;
+  timestamp: string;
+  location: string;
+  note: string;
+  source: 'api' | 'webhook' | 'manual';
+  rawResponse?: Record<string, any>;
+}
+
+export interface ShipmentRecord {
+  id: string;
+  orderId: number;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  district?: string;
+  area?: string;
+  orderSource?: string;
+  courierId?: string;
+  courierName: string;
+  consignmentId: string;
+  trackingCode: string;
+  shipmentDate: string;
+  pickupDate?: string;
+  expectedDeliveryDate?: string;
+  parcelWeightKg: number;
+  codAmount: number;
+  deliveryCharge: number;
+  shipmentStatus: NormalizedShipmentStatus;
+  trackingStatus: string;
+  providerRawStatus?: string;
+  courierRemarks?: string;
+  lastTrackingUpdate?: string;
+  lastSyncTimestamp?: string;
+  syncErrorDetails?: string;
+  timeline: ShipmentTrackingEventItem[];
+  manifestId?: string;
+  pickupRequestId?: string;
+  linkedExchangeId?: number;
+  exchangeLeg?: 'original' | 'replacement' | 'return';
+  originalOrderId?: string;
+  exchangeDeliveryLocked?: boolean;
+  apiResponseSummary?: string;
+  bookedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PickupRequestRecord {
+  id: string;
+  pickupReferenceId: string;
+  courierId: string;
+  courierName: string;
+  pickupMode: 'API' | 'Manual';
+  pickupLocation: string;
+  pickupAddress: string;
+  pickupContact: string;
+  pickupPhone: string;
+  shipmentIds: string[];
+  status: 'Requested' | 'Scheduled' | 'Picked Up' | 'Failed' | 'Cancelled';
+  pickupDate: string;
+  failureReason?: string;
+  notes?: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface ShipmentManifestRecord {
+  id: string;
+  manifestNumber: string;
+  manifestDate: string;
+  courierName: string;
+  pickupLocation: string;
+  shipmentIds: string[];
+  shipmentCount: number;
+  totalCod: number;
+  status: 'Draft' | 'Ready' | 'Handed Over';
+  handoverStaff?: string;
+  handoverTime?: string;
+  handoverConfirmed?: boolean;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface CourierReturnRecord {
+  id: string;
+  returnCode: string;
+  orderId: number;
+  orderNumber: string;
+  shipmentId?: string;
+  courierName: string;
+  originalConsignmentId: string;
+  returnConsignmentId: string;
+  customerName: string;
+  customerPhone: string;
+  returnReason: string;
+  returnStatus:
+    | 'Initiated'
+    | 'In Transit'
+    | 'Arrived Hub'
+    | 'Pending Receipt'
+    | 'Received at Warehouse'
+    | 'Inspected'
+    | 'Closed';
+  returnDate: string;
+  expectedWarehouseArrival?: string;
+  actualArrival?: string;
+  assignedReceivingStaff?: string;
+  receivedBy?: string;
+  linkedExchangeId?: number;
+  history: { timestamp: string; status: string; actor: string; note?: string }[];
+}
+
+export interface FailedDeliveryCase {
+  id: string;
+  orderId: number;
+  orderNumber: string;
+  shipmentId?: string;
+  courierName: string;
+  customerName: string;
+  customerPhone: string;
+  failedReason: string;
+  attemptCount: number;
+  lastAttemptDate: string;
+  customerContactStatus: 'Not Contacted' | 'Contacted - Rescheduled' | 'No Answer' | 'Confirmed Return' | 'Resolved';
+  nextAction: 'Contact Customer' | 'Retry Delivery' | 'Reschedule Delivery' | 'Change Courier' | 'Initiate Return' | 'Manual Follow-up';
+  notes?: string;
+  updatedAt: string;
+}
+
+export type DeliveryExceptionType =
+  | 'Delayed Parcel'
+  | 'Incorrect Address'
+  | 'Customer Unavailable'
+  | 'Customer Refused'
+  | 'Courier Pickup Failure'
+  | 'Delivery Attempt Failure'
+  | 'Parcel Lost'
+  | 'Parcel Damaged'
+  | 'Unusual Tracking Status'
+  | 'Return Delay'
+  | 'API Error'
+  | 'COD Mismatch';
+
+export interface DeliveryExceptionRecord {
+  id: string;
+  exceptionCode: string;
+  orderId: number;
+  orderNumber: string;
+  shipmentId?: string;
+  courierName: string;
+  exceptionType: DeliveryExceptionType;
+  description: string;
+  createdDate: string;
+  assignedStaff: string;
+  resolutionStatus: 'Open' | 'In Progress' | 'Resolved' | 'Escalated';
+  resolutionNotes?: string;
+  resolutionHistory: { timestamp: string; status: string; actor: string; note: string }[];
+}
+
+export type ExchangeTwoWayStatus =
+  | 'Requested'
+  | 'Pending'
+  | 'Processing'
+  | 'Replacement Dispatched'
+  | 'Dispatched'
+  | 'In Transit'
+  | 'Out for Delivery'
+  | 'Original Return In Transit'
+  | 'Original Received Pending Check'
+  | 'Replacement Delivered / Original Collected'
+  | 'Original Returning to Warehouse'
+  | 'Original Product Received'
+  | 'Received Accepted'
+  | 'Exchange Accepted'
+  | 'Delivered'
+  | 'Exchange Completed'
+  | 'Cancelled'
+  | 'Rejected';
+
+export interface ExchangeConsignmentInfo {
+  courier?: string;
+  courierName?: string;
+  consignmentId?: string;
+  trackingCode?: string;
+  status?: string;
+  updatedAt?: string;
+}
+
+export interface ExchangeItemLine {
+  productId?: number | null;
+  name: string;
+  sku?: string;
+  size?: string;
+  color?: string;
+  qty: number;
+  price: number;
+  condition?: 'Good' | 'Damaged' | 'Defective' | 'Size Mismatch';
+}
+
+export interface ExchangeReceivingCheck {
+  skuVerified: boolean;
+  sizeVerified: boolean;
+  colorVerified: boolean;
+  qtyVerified: boolean;
+  conditionStatus: 'Good / Resellable' | 'Damaged' | 'Repair Required' | 'Rejected';
+  discrepancyNote?: string;
+  receivedAt?: string;
+  receivedBy?: string;
+  acceptedAt?: string;
+  acceptedBy?: string;
+}
+
+export interface ExchangeRecord {
+  id: number;
+  storeId?: string;
+  exchangeNumber?: string;
+  orderId: string;
+  originalOrderId?: string;
+  previousExchangeId?: number;
+  exchangeCountNumber?: number;
+  replacementOrderId?: number;
+  customer: string;
+  phone: string;
+  oldDress: string;
+  newDress: string;
+  charge: number;
+  status: 'Requested' | 'Approved' | 'Picked Up' | 'Completed' | 'Rejected';
+  twoWayStatus?: ExchangeTwoWayStatus;
+  exchangeType?: 'size' | 'product' | 'partial' | 'multi';
+  deliveryStatusLocked?: boolean;
+  receivedAccepted?: boolean;
+  originalTotal?: number;
+  replacementTotal?: number;
+  priceDifference?: number;
+  deliveryFeePayer?: 'customer' | 'store' | 'split';
+  deliveryManId?: string;
+  deliveryManName?: string;
+  originalItems?: ExchangeItemLine[];
+  replacementItems?: ExchangeItemLine[];
+  originalConsignment?: ExchangeConsignmentInfo;
+  replacementConsignment?: ExchangeConsignmentInfo;
+  returnConsignment?: ExchangeConsignmentInfo;
+  assignedReceivingStaffId?: number;
+  assignedReceivingStaffName?: string;
+  acceptedBy?: string;
+  acceptedAt?: string;
+  receivedBy?: string;
+  receivedAt?: string;
+  completedBy?: string;
+  completedAt?: string;
+  receivingCheck?: ExchangeReceivingCheck;
+  inspectionId?: string;
+  inspectionResult?: 'Pending Inspection' | 'Good / Resellable' | 'Damaged' | 'Repair Required' | 'Rejected' | 'Disposal / Scrap';
+  note: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ReturnedInspectionRecord {
+  id: string;
+  exchangeId: number;
+  exchangeNumber: string;
+  orderId: string;
+  productId?: number | null;
+  productName: string;
+  sku: string;
+  size?: string;
+  color?: string;
+  qty: number;
+  condition: 'Pending Inspection' | 'Good / Resellable' | 'Damaged' | 'Repair Required' | 'Rejected' | 'Disposal / Scrap';
+  stockReentered: boolean;
+  warehouseName: string;
+  inspectedBy?: string;
+  inspectedAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface ExchangePolicyConfig {
+  allowMultipleExchanges: boolean;
+  maxExchangesPerOrder: number;
+  maxExchangesPerCustomer: number;
+  validityDays: number;
+  allowSizeExchange: boolean;
+  allowProductExchange: boolean;
+  allowPartialExchange: boolean;
+  allowSecondThirdExchange: boolean;
+  requireReceivingAcceptanceForDelivery: boolean;
+  requireInspectionBeforeRestock: boolean;
+  defaultDeliveryFee: number;
+  feePayer: 'customer' | 'store' | 'split';
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface ExchangePolicyAuditEntry {
+  id: string;
+  timestamp: string;
+  changedBy: string;
+  role: string;
+  summary: string;
+  previousPolicy: ExchangePolicyConfig;
+  newPolicy: ExchangePolicyConfig;
+}
+
+export interface CustomLandingTemplate {
+  id: string;
+  name: string;
+  category: string;
+  layoutStructure: string;
+  description: string;
+  conversionRate: string;
+  rating: number;
+  lastUpdated: string;
+  tier: 'Free' | 'Premium';
+  featuredProductCategory: string;
+  previewImage: string;
+  badges: string[];
+  blockTypes: string[];
+  blocks?: any[];
+  createdBy?: string;
+  isCustom?: boolean;
+  isArchived?: boolean;
+  archivedAt?: string;
+  createdAt?: string;
+}
+
+export interface StaffActivityNotification {
+  id: string;
+  staffName: string;
+  staffRole: string;
+  action: string;
+  target: string;
+  timestamp: string;
+  isRead: boolean;
+}
+
+export interface StaffMember {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string;
+  password?: string;
+  role:
+    | 'Super Admin'
+    | 'Admin'
+    | 'Manager'
+    | 'Staff'
+    | 'Showroom Staff'
+    | 'Merchant'
+    | 'Order Manager'
+    | 'Product Manager'
+    | 'Inventory & Stock Manager'
+    | 'Delivery & Courier Manager'
+    | 'Customer Support Executive'
+    | 'Marketing & Growth'
+    | 'Accounts Manager';
+  permissions: {
+    canEditOrders: boolean;
+    canDeleteOrders: boolean;
+    canApproveRefund: boolean;
+    canViewProfit: boolean;
+    canManageProducts: boolean;
+    canShowroomPOS?: boolean;
+    canCourierSend?: boolean;
+    canExportData?: boolean;
+    canSuperEdit?: boolean;
+  };
+  status: 'Active' | 'Inactive';
+  isActiveStatus?: boolean;
+  lastActiveAt?: string;
+  lastInactiveAt?: string;
+  salaryAmount?: number;
+  allowedPageIds?: string[];
+  grantedPermissions?: string[];
+  isVerified?: boolean;
+  verificationCode?: string;
+  documents?: MerchantDocument[];
+}
+
+export interface IdSeriesEntry {
+  prefix: string;
+  nextNumber: number;
+  padLength: number;
+  format?: string;
+}
+
+export interface IdSeriesConfig {
+  websiteOrder: IdSeriesEntry;
+  manualOrder: IdSeriesEntry;
+  productCode: IdSeriesEntry;
+  inboxId: IdSeriesEntry;
+}
+
+export type PrintFormatType = 'A4' | '80mm' | 'thermal' | 'sticker' | 'stickerOnly' | 'custom';
+
+export interface InvoicePrintSettings {
+  defaultFormat: PrintFormatType;
+  customWidthMm?: number;
+  customHeightMm?: number;
+  showLogo: boolean;
+  showFooter: boolean;
+  showBarcode: boolean;
+  headerNote?: string;
+  footerNote?: string;
+}
+
+export interface SystemConfig {
+  dhakaFee: number;
+  outsideFee: number;
+  subDhakaFee: number;
+  whatsapp: string;
+  user: string;
+  password: string;
+  storeName?: string;
+  storeAddress?: string;
+  currencySymbol?: string;
+  defaultCourier?: string;
+  orderPrefix?: string;
+  taxRate?: number;
+  ordersRetentionDays?: 30 | 90;
+  idSeries?: IdSeriesConfig;
+  printSettings?: InvoicePrintSettings;
+  exchangePolicy?: ExchangePolicyConfig;
+  exchangePolicyAudits?: ExchangePolicyAuditEntry[];
+  courierPreferences?: {
+    returnChargeRule: 'flat' | 'percent' | 'free';
+    defaultReturnCharge: number;
+    trackingSyncIntervalMin: number;
+    autoSyncTracking: boolean;
+    notifyOnException: boolean;
+    notifyOnCodMismatch: boolean;
+  };
+  generalSettings?: {
+    adminPanelName?: string;
+    storeLogoUrl?: string;
+    faviconUrl?: string;
+    defaultTheme?: 'system' | 'white' | 'dark';
+    defaultLandingPage?: string;
+    dateFormat?: string;
+    timeFormat?: '12h' | '24h';
+    contactEmail?: string;
+    contactPhone?: string;
+    contactAddress?: string;
+    defaultCurrency?: string;
+    storeStatus?: 'Live' | 'Scheduled' | 'Maintenance';
+  };
+  websiteConfig?: {
+    websiteStatus?: 'Online' | 'Maintenance' | 'Catalog Only';
+    websiteUrl?: string;
+    defaultHomepageMode?: 'editorial' | 'collections' | 'flash_sale';
+    headerEnabled?: boolean;
+    footerEnabled?: boolean;
+    stickyNavigation?: boolean;
+    wishlistEnabled?: boolean;
+    guestCheckoutEnabled?: boolean;
+    customerRegistrationEnabled?: boolean;
+    loginWithPassword?: boolean;
+    loginWithOtp?: boolean;
+    loginWithGoogle?: boolean;
+    loginWithFacebook?: boolean;
+    cartDrawerEnabled?: boolean;
+    cartAutoSave?: boolean;
+    checkoutRequirePhone?: boolean;
+    checkoutRequireEmail?: boolean;
+    reviewsEnabled?: boolean;
+    shopTheLookEnabled?: boolean;
+  };
+  orderSettings?: {
+    orderNumberFormat?: string;
+    autoConfirmPaidOrders?: boolean;
+    autoConfirmVerifiedCod?: boolean;
+    allowCancelBeforeShip?: boolean;
+    allowEditBeforeShip?: boolean;
+    stockReservationEnabled?: boolean;
+    stockReservationMinutes?: number;
+    preorderEnabled?: boolean;
+    preorderDepositPercent?: number;
+    enableCustomerNotes?: boolean;
+    enableInternalNotes?: boolean;
+    requireCancelReason?: boolean;
+  };
+  deliveryRules?: {
+    freeDeliveryEnabled?: boolean;
+    minOrderForFreeDelivery?: number;
+    insideDhakaEta?: string;
+    subDhakaEta?: string;
+    outsideDhakaEta?: string;
+    deliveryRestrictions?: string;
+    deliveryInstructions?: string;
+    chargeCalculationMode?: 'flat' | 'zone_weight' | 'free_above_threshold';
+    personalDeliveryEnabled?: boolean;
+    defaultDeliveryMethod?: 'courier' | 'personal' | 'showroom_pickup';
+    allowedDistrictsNote?: string;
+  };
+  paymentRules?: {
+    cardPaymentEnabled?: boolean;
+    onlinePaymentEnabled?: boolean;
+    methodOrder?: string[];
+    codMinOrder?: number;
+    codMaxOrder?: number;
+    advanceDeliveryRequired?: boolean;
+    advanceAmount?: number;
+    prepaidRequiredAbove?: number;
+    paymentInstructions?: string;
+    bankTransferInstructions?: string;
+    requireTrxIdVerification?: boolean;
+    paymentTimeoutMinutes?: number;
+    allowPartialRefund?: boolean;
+    refundProcessingDays?: number;
+    taxType?: 'inclusive' | 'exclusive';
+    taxAppliesToShipping?: boolean;
+  };
+  businessProfile?: {
+    legalBusinessName?: string;
+    businessLogoUrl?: string;
+    businessAddress?: string;
+    businessPhone?: string;
+    businessEmail?: string;
+    businessWebsite?: string;
+    tradeLicenseNo?: string;
+    binVatNumber?: string;
+    tinNumber?: string;
+    ownerName?: string;
+    ownerPhone?: string;
+    authorizedContactName?: string;
+    authorizedContactPhone?: string;
+    facebookUrl?: string;
+    instagramUrl?: string;
+    tiktokUrl?: string;
+    youtubeUrl?: string;
+    workingHours?: string;
+    weeklyOffDays?: string[];
+    signatureText?: string;
+    stampText?: string;
+    showOnInvoice?: boolean;
+    showOnDocuments?: boolean;
+  };
+  invoiceSettingsExtended?: {
+    invoicePrefix?: string;
+    invoiceNumberFormat?: string;
+    startingInvoiceNumber?: number;
+    enableOrderInvoice?: boolean;
+    enableShowroomInvoice?: boolean;
+    enableExchangeInvoice?: boolean;
+    enableRefundReceipt?: boolean;
+    enablePurchaseDocument?: boolean;
+    showBusinessDetails?: boolean;
+    showCustomerDetails?: boolean;
+    showProductDetails?: boolean;
+    showSkuBarcode?: boolean;
+    showQty?: boolean;
+    showPrice?: boolean;
+    showDiscount?: boolean;
+    showDeliveryCharge?: boolean;
+    showTax?: boolean;
+    showTotalAmount?: boolean;
+    showPaymentInfo?: boolean;
+    showTerms?: boolean;
+    showSignature?: boolean;
+    termsText?: string;
+    pdfOrientation?: 'portrait' | 'landscape';
+    autoPrintOnComplete?: boolean;
+  };
+  notificationRules?: {
+    adminNotifications?: boolean;
+    websiteNotifications?: boolean;
+    customerNotifications?: boolean;
+    refundAlerts?: boolean;
+    exchangeAlerts?: boolean;
+    marketingAlerts?: boolean;
+    staffAlerts?: boolean;
+    systemAlerts?: boolean;
+    smsChannel?: boolean;
+    whatsappChannel?: boolean;
+    pushChannel?: boolean;
+    soundVolume?: number;
+    soundMuted?: boolean;
+    recipients?: string;
+    defaultPriority?: 'low' | 'normal' | 'high' | 'critical';
+    quietHoursEnabled?: boolean;
+    quietHoursStart?: string;
+    quietHoursEnd?: string;
+    retentionDays?: number;
+  };
+  backupScheduleConfig?: {
+    autoDailyBackup?: boolean;
+    autoWeeklyBackup?: boolean;
+    autoMonthlyBackup?: boolean;
+    retentionCount?: number;
+    storageLocation?: 'server_private' | 'local_download';
+    backupHistory?: {
+      id: string;
+      type: 'Full' | 'Database' | 'Orders' | 'Customers' | 'Products' | 'Inventory' | 'Finance' | 'Reports';
+      format: 'JSON' | 'CSV' | 'Excel';
+      createdAt: string;
+      createdBy: string;
+      status: 'Verified' | 'Completed';
+      sizeLabel: string;
+    }[];
+  };
+  securityPolicy?: {
+    minPasswordLength?: number;
+    passwordExpiryDays?: number;
+    requireTwoFactorForAdmin?: boolean;
+    maxLoginAttempts?: number;
+    lockoutMinutes?: number;
+    sessionTimeoutMinutes?: number;
+    ipRestrictions?: string;
+    trackTrustedDevices?: boolean;
+    apiRateLimitPerMin?: number;
+    maxUploadMb?: number;
+    allowedUploadMimeTypes?: string;
+    maskSensitivePhones?: boolean;
+    protectPrimaryAdmin?: boolean;
+  };
+  languageRegion?: {
+    defaultLanguage?: 'en' | 'bn';
+    adminLanguage?: 'en' | 'bn';
+    websiteLanguage?: 'en' | 'bn';
+    allowLanguageSwitch?: boolean;
+    timezone?: string;
+    dateFormat?: string;
+    timeFormat?: '12h' | '24h';
+    calendarFormat?: 'Gregorian' | 'Bengali + Gregorian';
+    weekStartDay?: 'Saturday' | 'Sunday' | 'Monday';
+    numberFormat?: 'intl' | 'south_asian';
+    decimalSeparator?: '.' | ',';
+    thousandsSeparator?: ',' | '.' | ' ';
+    currencyCode?: string;
+    currencySymbol?: string;
+    currencyPosition?: 'before' | 'after';
+    measurementUnit?: 'cm/kg' | 'inch/lb';
+    country?: string;
+    region?: string;
+    locale?: string;
+  };
+  maintenanceConfig?: {
+    websiteMaintenance?: boolean;
+    adminMaintenance?: boolean;
+    maintenanceTitle?: string;
+    maintenanceMessage?: string;
+    allowedAdminAccess?: boolean;
+    allowedIps?: string;
+    maintenanceHistory?: {
+      id: string;
+      action: string;
+      status: 'Success' | 'Failed';
+      actor: string;
+      role: string;
+      timestamp: string;
+      details?: string;
+    }[];
+  };
+  settingsUpdatedAt?: string;
+  settingsUpdatedBy?: string;
+  settingsAuditHistory?: {
+    id: string;
+    section: string;
+    summary: string;
+    updatedBy: string;
+    role: string;
+    timestamp: string;
+  }[];
+}
+
+// 1. Showroom POS Transaction
+export interface PosTransaction {
+  id: string;
+  date: string;
+  cashier: string;
+  customerName?: string;
+  customerPhone?: string;
+  items: { name: string; price: number; qty: number; size?: string; fabric?: string; stitching?: string }[];
+  subtotal: number;
+  discount: number;
+  discountPercent?: number;
+  total: number;
+  paidAmount: number;
+  changeAmount: number;
+  paymentType: 'Cash' | 'bKash / Nagad' | 'Card';
+  mfsProvider?: string;
+  bankName?: string;
+  transactionTrxId?: string;
+  cardLast4?: string;
+  notes?: string;
+}
+
+// 2. Pre-Order & Backorders
+export interface PreOrder {
+  id: number;
+  storeId?: string;
+  customer: string;
+  phone: string;
+  category?: string;
+  productName: string;
+  design?: string;
+  size: string;
+  bookingDate?: string;
+  expectedDate: string;
+  advancePaid: number;
+  totalPrice: number;
+  dueAmount?: number;
+  status: 'Awaiting Stock' | 'Stock Received' | 'Ready to Dispatch' | 'Delivered';
+  type: 'Showroom Preorder' | 'Website Preorder' | 'Page Preorder' | 'Online Preorder' | 'Manual Preorder';
+  source?: 'Website' | 'Manual' | 'Showroom';
+  dressFabric?: string;
+  customerAddress?: string;
+  createdBy?: string;
+  convertedOrderId?: number;
+  note?: string;
+}
+
+// Website Visitor Leads & Abandoned Cart Tracker
+export interface WebsiteLead {
+  id: number;
+  name: string;
+  phone: string;
+  viewedDress: string;
+  cartItems: { name: string; size: string; price: number }[];
+  cartTotal: number;
+  timestamp: string;
+  activityType: 'Viewed Product' | 'Added to Cart' | 'Initiated Checkout';
+  status: 'New Lead' | 'WhatsApp Contacted' | 'Converted to Order' | 'Dismissed';
+  device?: string;
+  notes?: string;
+}
+
+// 3. Returns & Refunds
+export interface ReturnRefund {
+  id: number;
+  orderId: string;
+  customer: string;
+  phone: string;
+  productName: string;
+  refundAmount: number;
+  refundMethod: 'bKash' | 'Nagad' | 'Bank' | 'Store Credit';
+  reason: string;
+  status: 'Pending' | 'Approved' | 'Refunded' | 'Rejected';
+  approvedBy?: string;
+}
+
+// 4. Product Variants
+export interface ProductVariant {
+  id: number;
+  productId: number;
+  productName: string;
+  color: string;
+  size: string;
+  sku: string;
+  stock: number;
+  priceModifier: number;
+}
+
+// 5. Product Bundles
+export interface ProductBundle {
+  id: number;
+  name: string;
+  bundlePrice: number;
+  regularTotal: number;
+  savings: number;
+  includedProducts: string[];
+  status: 'Active' | 'Inactive';
+}
+
+// 6. Stock Audit
+export interface StockAuditRecord {
+  id: number;
+  date: string;
+  productName: string;
+  systemStock: number;
+  physicalStock: number;
+  difference: number;
+  auditor: string;
+  status: 'Balanced' | 'Discrepancy' | 'Adjusted';
+  notes?: string;
+}
+
+// 7. Price History
+export interface PriceChangeRecord {
+  id: number;
+  productId: number;
+  productName: string;
+  oldPrice: number;
+  newPrice: number;
+  changeDate: string;
+  changedBy: string;
+  reason: string;
+}
+
+// 8. COD Settlement
+export type SettlementPaymentChannel = 'Bank' | 'bKash' | 'Nagad' | 'Rocket' | 'Cash' | 'Other';
+
+export interface CodSettlement {
+  id: number;
+  settlementCode?: string;
+  courierName: string;
+  consignmentCount: number;
+  totalCodDue: number;
+  deliveryCharges?: number;
+  returnCharges?: number;
+  otherAdjustments?: number;
+  netAmount?: number;
+  totalReceived: number;
+  pendingCod: number;
+  difference?: number;
+  settlementDate: string;
+  referenceId: string;
+  paymentChannel?: SettlementPaymentChannel;
+  status: 'Full Settled' | 'Partial' | 'Pending';
+  orderIds?: number[];
+  reconciliationStatus?: 'Matched' | 'Unmatched' | 'Missing COD' | 'Excess COD' | 'Charge Mismatch' | 'Resolved';
+  notes?: string;
+  recordedBy?: string;
+  auditHistory?: { timestamp: string; action: string; actor: string; note?: string }[];
+}
+
+// 9. Suppliers & Purchases
+export interface Supplier {
+  id: number;
+  companyName: string;
+  contactPerson: string;
+  phone: string;
+  category: 'Fabrics' | 'Zari & Accessories' | 'Packaging Bags' | 'Stitching Unit';
+  address: string;
+  totalPurchased: number;
+  dueBalance: number;
+}
+
+export interface PurchaseOrder {
+  id: number;
+  supplierId: number;
+  supplierName: string;
+  invoiceNo: string;
+  date: string;
+  itemName: string;
+  quantity: number;
+  totalCost: number;
+  paidAmount: number;
+  dueAmount: number;
+  status: 'Received' | 'In Transit' | 'Ordered';
+}
+
+// 10. Multi-Store & Warehouses
+export interface Warehouse {
+  id: number;
+  name: string;
+  type: 'Central Hub' | 'Showroom Outlet' | 'Sorting Warehouse';
+  manager: string;
+  phone: string;
+  location: string;
+  totalItemStock: number;
+  status: 'Active' | 'Maintenance';
+}
+
+// 11. Expense Manager
+export interface ExpenseRecord {
+  id: number;
+  storeId?: string;
+  date: string;
+  category: 'Fabric & Sewing' | 'Showroom Rent' | 'Staff Salary' | 'Facebook Ads' | 'Packaging' | 'Utility & Tea';
+  amount: number;
+  paidTo: string;
+  method: 'Cash' | 'bKash' | 'Bank';
+  receiptNo?: string;
+  note?: string;
+}
+
+// 12. Payment Reconciliation
+export interface ReconciliationRecord {
+  id: number;
+  date: string;
+  channel: 'bKash Merchant' | 'Nagad Merchant' | 'Bank Deposit' | 'Courier COD Cash';
+  gatewayRefTrx: string;
+  systemOrderAmount: number;
+  gatewayReceivedAmount: number;
+  status: 'Matched' | 'Discrepancy' | 'Resolved';
+  verifiedBy: string;
+}
+
+// 13. Customer CRM, Segments, Import & Fraud Checker
+export type CustomerStatus = 'Active' | 'New' | 'Returning' | 'VIP' | 'Inactive' | 'Blocked';
+export type CustomerSource = 'Website' | 'Showroom' | 'Showroom / POS' | 'Manual' | 'Admin Order' | 'Imported';
+
+export interface CustomerStatusRuleConfig {
+  newWithinDays?: number;
+  returningMinOrders?: number;
+  vipMinSpent?: number;
+  vipMinOrders?: number;
+  autoUpgradeVip?: boolean;
+  autoAssignReturning?: boolean;
+  returningMinDeliveredOrders?: number;
+  autoAssignVip?: boolean;
+  vipMinDeliveredOrders?: number;
+  vipMinTotalSpend?: number;
+  inactiveAfterDays: number;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface CrmCustomer {
+  id: number;
+  customerCode?: string;
+  name: string;
+  phone: string;
+  email?: string;
+  address: string;
+  district?: string;
+  area?: string;
+  totalOrders: number;
+  deliveredCount: number;
+  cancelledCount: number;
+  returnedCount?: number;
+  totalSpent: number;
+  fraudRiskScore: 'Safe' | 'Moderate' | 'High Risk / Fraud';
+  riskLevel?: 'Low' | 'Medium' | 'High' | 'Critical';
+  riskScore?: number;
+  riskReviewedBy?: string;
+  riskReviewedAt?: string;
+  riskReviewNote?: string;
+  tags: string[];
+  groupIds?: string[];
+  status?: CustomerStatus;
+  statusOverridden?: boolean;
+  source?: CustomerSource;
+  isBlacklisted: boolean;
+  archivedAt?: string;
+  archivedBy?: string;
+  registeredAt?: string;
+  lastOrderDate?: string;
+  birthday?: string;
+  notes?: string;
+  // External imported history kept strictly isolated from genuine ALVINA orders/sales
+  externalOrdersCount?: number;
+  externalTotalSpent?: number;
+  externalLastOrderDate?: string;
+  externalNotes?: string;
+  importBatchId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type SegmentConditionField =
+  | 'total_orders'
+  | 'delivered_orders'
+  | 'cancelled_orders'
+  | 'total_spend'
+  | 'last_order_days_ago'
+  | 'registration_days_ago'
+  | 'customer_source'
+  | 'customer_status'
+  | 'purchased_category'
+  | 'has_abandoned_cart'
+  | 'totalOrders'
+  | 'totalPurchaseAmount'
+  | 'lastPurchaseDays'
+  | 'registrationDate'
+  | 'orderStatus'
+  | 'customerSource'
+  | 'customerGroup'
+  | 'deliverySuccessRate'
+  | 'cartActivity'
+  | 'productCategory';
+
+export type SegmentOperator = 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'neq' | 'contains' | 'in';
+
+export interface SegmentCondition {
+  id?: string;
+  field: SegmentConditionField;
+  operator: SegmentOperator;
+  value: string | number | boolean;
+}
+
+export interface CustomerSegmentRecord {
+  id: string;
+  storeId?: string;
+  name: string;
+  description?: string;
+  logic?: 'AND' | 'OR';
+  matchMode?: 'ALL' | 'ANY';
+  conditions: SegmentCondition[];
+  includeImportedExternal?: boolean;
+  isPreset?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  createdBy?: string;
+}
+
+export interface CustomerImportBatch {
+  id: string;
+  importCode?: string;
+  fileName: string;
+  fileType: 'csv' | 'xlsx';
+  importedBy: string;
+  importedAt: string;
+  conflictMode: 'create_only' | 'skip_duplicates' | 'update_existing';
+  totalRows: number;
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  status: 'Completed' | 'Completed with Errors' | 'Partial' | 'Failed';
+  errors?: (string | { rowIndex: number; phone?: string; reason: string })[];
+  summaryNote?: string;
+}
+
+export interface CustomerRiskConfig {
+  minOrdersForAutoFlag?: number;
+  highRiskReturnRatePercent?: number;
+  mediumRiskReturnRatePercent?: number;
+  criticalRiskReturnRatePercent?: number;
+  flagMultipleFailedDeliveriesCount?: number;
+  flagDuplicatePhoneDiffNamesCount?: number;
+  flagHighCodCancellationThreshold?: number;
+  autoAdvanceFeeOnHighRisk?: boolean;
+  mediumRiskCancellations?: number;
+  highRiskCancellations?: number;
+  criticalRiskCancellations?: number;
+  highRiskFailedDeliveryRate?: number;
+  mediumRiskFailedDeliveryRate?: number;
+  repeatReturnThreshold?: number;
+  flagSharedPhoneConflicts?: boolean;
+  requireReasonForBlock?: boolean;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface CustomerRiskLogEntry {
+  id: string;
+  customerPhone: string;
+  customerName: string;
+  previousLevel?: 'Low' | 'Medium' | 'High' | 'Critical';
+  newLevel?: 'Low' | 'Medium' | 'High' | 'Critical';
+  previousRisk?: 'Low' | 'Medium' | 'High' | 'Critical';
+  newRisk?: 'Low' | 'Medium' | 'High' | 'Critical';
+  action: 'Flagged' | 'Reviewed' | 'Blocked' | 'Unblocked' | 'Note Added' | string;
+  reason: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  performedBy?: string;
+  timestamp?: string;
+}
+
+export interface CustomerActivityEvent {
+  id: string;
+  timestamp: string;
+  type:
+    | 'registration'
+    | 'order'
+    | 'payment'
+    | 'courier'
+    | 'exchange'
+    | 'return'
+    | 'review'
+    | 'note'
+    | 'support'
+    | 'feedback'
+    | 'cart'
+    | 'address'
+    | 'group'
+    | 'risk';
+  title: string;
+  description: string;
+  source?: string;
+  actor?: string;
+  referenceId?: string;
+  amount?: number;
+  status?: string;
+  meta?: Record<string, unknown>;
+}
+
+// 14. Promo Codes & Discounts
+export type CouponScope =
+  | 'all'
+  | 'first_order'
+  | 'member_only'
+  | 'birthday'
+  | 'anniversary'
+  | 'referral'
+  | 'product'
+  | 'category'
+  | 'customer_specific'
+  | 'group'
+  | 'segment'
+  | 'vip'
+  | 'repeat_purchase';
+
+export interface PromoCode {
+  id: number;
+  code: string;
+  title?: string;
+  discountType: 'percentage' | 'fixed' | 'free_delivery';
+  discountValue: number;
+  maxDiscountAmount?: number;
+  freeDelivery?: boolean;
+  scope?: CouponScope;
+  applicableProductIds?: number[];
+  applicableCategories?: string[];
+  allowedCustomerPhones?: string[];
+  allowedMembershipTiers?: string[];
+  customerGroupIds?: string[];
+  allowedSegmentIds?: string[];
+  minOrderValue: number;
+  maxOrderAmount?: number;
+  maxUsageLimit: number;
+  perCustomerLimit?: number;
+  usedCount: number;
+  startDate?: string;
+  expiryDate: string;
+  status: 'Active' | 'Expired' | 'Disabled';
+  usageHistory?: { orderId: number | string; customerPhone: string; discountApplied: number; usedAt: string }[];
+}
+
+// 15. Flash Sale Scheduler
+export interface FlashSale {
+  id: number;
+  title: string;
+  discountPercent: number;
+  startTime: string;
+  endTime: string;
+  applicableCategory: string;
+  status: 'Upcoming' | 'Live Now' | 'Ended';
+}
+
+// 16. Gift Cards & Store Credit
+export interface GiftCard {
+  id: number;
+  code: string;
+  customerName: string;
+  customerPhone: string;
+  balance: number;
+  originalAmount: number;
+  issuedDate: string;
+  expiryDate: string;
+  status: 'Active' | 'Redeemed' | 'Expired';
+}
+
+// 17. Loyalty Points
+export interface LoyaltyAccount {
+  id: number;
+  customerName: string;
+  customerPhone: string;
+  points: number;
+  tier: 'Silver' | 'Gold' | 'Platinum' | 'VIP';
+  lifetimeEarned: number;
+  lastUsedDate?: string;
+}
+
+// 18. Affiliates & Referrals
+export interface AffiliatePartner {
+  id: number;
+  name: string;
+  phone: string;
+  affiliateCode: string;
+  commissionRate: number; // e.g. 8%
+  referredOrdersCount: number;
+  totalSalesGenerated: number;
+  earningsBalance: number;
+  paidEarnings: number;
+  status: 'Active' | 'Paused';
+}
+
+// 19. Marketing Campaigns (SMS, Email, WhatsApp & Multi-Channel Campaigns)
+export type MarketingCampaignType =
+  | 'Discount Campaigns'
+  | 'Product Launch'
+  | 'New Collection'
+  | 'Seasonal Campaign'
+  | 'Eid Campaign'
+  | 'Flash Sale'
+  | 'Clearance Campaign'
+  | 'Bundle Campaign'
+  | 'Free Delivery Campaign'
+  | 'New Customer Campaign'
+  | 'Customer Retention'
+  | 'Win-back Campaign'
+  | 'VIP Campaign';
+
+export interface MarketingCampaign {
+  id: number;
+  name: string;
+  campaignType?: MarketingCampaignType;
+  objective?: string;
+  description?: string;
+  channel: 'WhatsApp' | 'SMS' | 'Email' | 'Website' | 'Multi-Channel';
+  channels?: string[];
+  targetAudience: 'All Customers' | 'Repeat Buyers' | 'Abandoned Cart' | 'Dhaka Customers' | string;
+  audienceId?: string;
+  productIds?: number[];
+  categoryNames?: string[];
+  promoCode?: string;
+  landingPageSlug?: string;
+  utmCampaign?: string;
+  startDate?: string;
+  endDate?: string;
+  budget?: number;
+  spend?: number;
+  clicks?: number;
+  reach?: number;
+  assignedStaff?: string;
+  archived?: boolean;
+  messageTemplate: string;
+  scheduledTime: string;
+  sentCount: number;
+  deliveredRate: string;
+  status: 'Draft' | 'Scheduled' | 'Active' | 'Paused' | 'Completed' | 'Cancelled' | 'Sent';
+}
+
+// 20. Customer Support Tickets & Complaints
+export interface SupportTicket {
+  id: number;
+  orderId?: string;
+  customerName: string;
+  customerPhone: string;
+  issueType: 'Late Delivery' | 'Wrong Size' | 'Damaged Fabric' | 'Refund Request' | 'General Query';
+  priority: 'Low' | 'Medium' | 'High' | 'Urgent';
+  status: 'Open' | 'In Progress' | 'Resolved' | 'Closed';
+  assignedTo: string;
+  createdDate: string;
+  notes: string;
+}
+
+// 21. Website Customer Feedback / Notes
+export interface WebsiteCustomerFeedback {
+  id: string;
+  customerName: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  subject: string;
+  message: string;
+  rating?: number;
+  status: 'New' | 'Reviewed' | 'Resolved';
+  adminNote?: string;
+  createdAt: string;
+}
+
+// 22. Pixel & Conversion Tracking
+export interface TrackingPixel {
+  id: number;
+  platform: 'Facebook Meta Pixel' | 'Google Analytics 4' | 'TikTok Pixel' | 'Google Tag Manager' | string;
+  pixelId: string;
+  eventTracking: string[];
+  status: 'Active' | 'Paused';
+  fbPageName?: string;
+  targetUrl?: string;
+  channelType?: 'Website' | 'Landing Page' | 'Facebook Page' | 'Multiple';
+  conversionsApiToken?: string;
+  testEventCode?: string;
+  lastVerified?: string;
+}
+
+// 23. Approval Workflow
+export interface ApprovalRequest {
+  id: number;
+  requestType: 'High Discount' | 'Refund Approval' | 'Large Expense' | 'Manual Stock Adjustment';
+  requestedBy: string;
+  amountOrDetails: string;
+  reason: string;
+  requestDate: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  actionedBy?: string;
+}
+
+// 24. Audit Trail & Logs
+export interface AuditLogEntry {
+  id: number;
+  timestamp: string;
+  user: string;
+  action: string;
+  entity: string;
+  details: string;
+  ipAddress?: string;
+  device?: string;
+  browser?: string;
+  role?: string;
+}
+
+// 25. API & Webhooks
+export interface ApiWebhook {
+  id: number;
+  name: string;
+  service: 'Steadfast Courier API' | 'Pathao Logistics API' | 'bKash Merchant Webhook' | 'SMS Gateway API';
+  endpointUrl: string;
+  apiKeyOrSecret: string;
+  status: 'Connected' | 'Disconnected' | 'Error';
+  lastTriggered?: string;
+}
+
+// 26. Document Center
+export interface DocumentFile {
+  id: number;
+  title: string;
+  category: 'Invoice' | 'Supplier Receipt' | 'Chalan Slip' | 'Trade License' | 'Tax Document';
+  date: string;
+  fileSize: string;
+  uploadedBy: string;
+}
+
+// ALVINA-WOMENS-COLLECTION Tree Structure (All 24 Collections)
+export interface AlvinaCategoryNode {
+  id: string;
+  name: string;
+  banglaName?: string;
+  fabrics: {
+    fabric: string;
+    prints: string[];
+  }[];
+}
+
+export type CollectionDestination =
+  | 'website_home'
+  | 'pos_quick_bar'
+  | 'flash_sale'
+  | 'whatsapp_catalog'
+  | 'facebook_shop'
+  | 'landing_page'
+  | 'preorder_special'
+  | 'discount_campaign';
+
+export interface AlvinaCollectionRecord {
+  id: string;
+  name: string;
+  banglaName: string;
+  code: string;
+  assignedProductCount: number;
+  destinations: CollectionDestination[];
+  status: 'Active' | 'Hidden';
+  bannerImage: string;
+  description: string;
+}
+
+export const ALVINA_CATALOG_STRUCTURE: AlvinaCategoryNode[] = [
+  {
+    id: '01-THREE-PIECE',
+    name: 'Three-Piece (থ্রি-পিস)',
+    banglaName: 'থ্রি-পিস কালেকশন',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Block-Print', 'Screen-Print', 'Digital-Print', 'Floral-Print', 'Embroidery', 'Plain'] },
+      { fabric: 'Lawn', prints: ['Block-Print', 'Screen-Print', 'Digital-Print', 'Embroidery', 'Plain'] },
+      { fabric: 'Khadi-Cotton', prints: ['Block-Print', 'Screen-Print', 'Embroidery', 'Plain'] },
+      { fabric: 'Linen', prints: ['Block-Print', 'Embroidery', 'Plain'] },
+      { fabric: 'Muslin', prints: ['Digital-Print', 'Embroidery', 'Zari Work'] },
+      { fabric: 'Rayon-Viscose', prints: ['Digital-Print', 'Floral-Print', 'Plain'] },
+      { fabric: 'Silk', prints: ['Katan Motif', 'Digital-Print', 'Plain'] },
+      { fabric: 'Jacquard', prints: ['Woven Motif', 'Embroidery'] },
+      { fabric: 'Chiffon', prints: ['Floral-Print', 'Embroidery'] },
+      { fabric: 'Georgette', prints: ['Stone Work', 'Embroidery', 'Digital-Print'] },
+    ],
+  },
+  {
+    id: '02-KURTI-AND-KURTA',
+    name: 'Kurti & Kurta (কুর্তি ও কুর্তা)',
+    banglaName: 'কুর্তি ও কুর্তা',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Block-Print', 'Screen-Print', 'Digital-Print', 'Floral-Print', 'Embroidery', 'Plain'] },
+      { fabric: 'Khadi-Cotton', prints: ['Handloom', 'Block-Print', 'Plain'] },
+      { fabric: 'Lawn', prints: ['Digital-Print', 'Embroidery'] },
+      { fabric: 'Linen', prints: ['A-Line', 'Straight', 'Short', 'Long'] },
+      { fabric: 'Rayon', prints: ['Anarkali-Kurti', 'Angrakha-Kurti', 'Floral'] },
+    ],
+  },
+  {
+    id: '03-SAREE',
+    name: 'Saree (শাড়ি)',
+    banglaName: 'শাড়ি ও জামদানি',
+    fabrics: [
+      { fabric: 'Jamdani', prints: ['Dhakai Jamdani', 'Resham Jamdani', 'Full Zari'] },
+      { fabric: 'Tangail', prints: ['Taant', 'Cotton Jamdani', 'Soft Weave'] },
+      { fabric: 'Muslin', prints: ['Hand Paint', 'Digital Print', 'Aanchal Work'] },
+      { fabric: 'Cotton', prints: ['Block-Print', 'Screen-Print', 'Digital-Print', 'Floral-Print'] },
+      { fabric: 'Silk', prints: ['Katan', 'Banarasi', 'Organza', 'Chiffon', 'Georgette'] },
+    ],
+  },
+  {
+    id: '04-ANARKALI',
+    name: 'Anarkali (আনারকলি গাউন)',
+    banglaName: 'আনারকলি',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Block-Print', 'Floral', 'Plain'] },
+      { fabric: 'Khadi', prints: ['Festive', 'Embroidery'] },
+      { fabric: 'Lawn', prints: ['Screen-Print', 'Digital-Print'] },
+      { fabric: 'Rayon', prints: ['Party-Wear', 'Heavy Flare'] },
+    ],
+  },
+  {
+    id: '05-ANGRAKHA',
+    name: 'Angrakha (আংরাখা)',
+    banglaName: 'আংরাখা প্যাটার্ন',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Block-Print', 'Screen-Print', 'Embroidery'] },
+      { fabric: 'Khadi', prints: ['Tie-Up Cord', 'Embroidery'] },
+      { fabric: 'Lawn', prints: ['Summer Special', 'Pastel Print'] },
+    ],
+  },
+  {
+    id: '06-KAMEEZ-AND-SALWAR',
+    name: 'Kameez & Salwar (কামিজ ও সালোয়ার)',
+    banglaName: 'কামিজ ও সালোয়ার',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Printed', 'Embroidered', 'Plain'] },
+      { fabric: 'Lawn', prints: ['Printed', 'Cutwork'] },
+      { fabric: 'Khadi', prints: ['Traditional Weave'] },
+      { fabric: 'Linen', prints: ['Comfort Fit', 'Pastel'] },
+      { fabric: 'Muslin', prints: ['Festive Luxury'] },
+    ],
+  },
+  {
+    id: '07-CO-ORD-SETS',
+    name: 'Co-Ord Sets (কো-অর্ড সেট)',
+    banglaName: 'কো-অর্ড সেট',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Modern Printed', 'Geometric', 'Embroidery'] },
+      { fabric: 'Linen', prints: ['Minimalist Plain', 'Stripes'] },
+      { fabric: 'Rayon', prints: ['Boutique Floral', 'Casual Lounge'] },
+    ],
+  },
+  {
+    id: '08-MAXI-AND-DRESS',
+    name: 'Maxi & Dress (ম্যাক্সি ও ড্রেস)',
+    banglaName: 'ম্যাক্সি ও ড্রেস',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Block-Print', 'Screen-Print', 'Digital-Print', 'Floral-Print'] },
+      { fabric: 'Khadi', prints: ['A-Line Maxi', 'Tiered Dress'] },
+      { fabric: 'Lawn', prints: ['Anarkali Dress', 'Angrakha Dress', 'Kaftan Dress'] },
+    ],
+  },
+  {
+    id: '09-TOPS-AND-SHIRTS',
+    name: 'Tops & Shirts (টপস ও শার্ট)',
+    banglaName: 'টপস ও শার্ট',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Casual Fit', 'Button-Down', 'Tunic'] },
+      { fabric: 'Linen', prints: ['Summer Relaxed', 'Office Chic'] },
+    ],
+  },
+  {
+    id: '10-BOTTOM-WEAR',
+    name: 'Bottom Wear (প্যান্ট, পালাজ্জো ও লেগিংস)',
+    banglaName: 'বটম ওয়্যার ও পালাজ্জো',
+    fabrics: [
+      { fabric: 'Cotton', prints: ['Cigarette Pant', 'Culottes', 'Dhoti Pant', 'Plain'] },
+      { fabric: 'Linen', prints: ['Wide Leg', 'Straight Cut'] },
+      { fabric: 'Lycra/Spandex', prints: ['Leggings', 'Stretch Fit'] },
+    ],
+  },
+  {
+    id: '11-ABAYA-AND-MODEST-WEAR',
+    name: 'Abaya & Modest Wear (বোরকা ও আবায়া)',
+    banglaName: 'আবায়া ও বোরকা',
+    fabrics: [
+      { fabric: 'Dubai Cherry', prints: ['Front Open', 'Closed Flare', 'Stone Lace'] },
+      { fabric: 'Nida Fabric', prints: ['Embroidered Cuff', 'Belted Modest'] },
+      { fabric: 'Georgette', prints: ['Layered Cape', 'Pastel Flow'] },
+    ],
+  },
+  {
+    id: '12-HIJAB-ORNA-DUPATTA',
+    name: 'Hijab, Orna & Dupatta (হিজাব ও ওড়না)',
+    banglaName: 'হিজাব, ওড়না ও দোপাট্টা',
+    fabrics: [
+      { fabric: 'Chiffon', prints: ['Georgette Hijab', 'Printed Dupatta'] },
+      { fabric: 'Cotton', prints: ['Block-Printed Orna', 'Handloom Cotton'] },
+      { fabric: 'Silk/Organza', prints: ['Festive Cutwork Dupatta', 'Zari Lace'] },
+    ],
+  },
+  {
+    id: '13-PARTY-AND-BRIDAL-WEAR',
+    name: 'Party & Bridal Wear (পার্টি ও ব্রাইডাল)',
+    banglaName: 'পার্টি ও ব্রাইডাল ওয়্যার',
+    fabrics: [
+      { fabric: 'Raw Silk', prints: ['Zardosi Embroidery', 'Heavy Karchupi'] },
+      { fabric: 'Net & Organza', prints: ['Sequin Work', 'Gown Flare'] },
+      { fabric: 'Velvet', prints: ['Royal Winter Bridal', 'Hand Embroidered'] },
+    ],
+  },
+  {
+    id: '14-NIGHTWEAR',
+    name: 'Nightwear (নাইটওয়্যার ও লাউঞ্জ)',
+    banglaName: 'নাইটওয়্যার ও কমফোর্ট ড্রেস',
+    fabrics: [
+      { fabric: 'Pure Cotton', prints: ['Nighty', 'Pyjama Set', 'Printed Lounge'] },
+      { fabric: 'Satin', prints: ['Robe', 'Slip Dress', 'Soft Lounge'] },
+    ],
+  },
+  {
+    id: '15-WESTERN-WEAR',
+    name: 'Western Wear (ওয়েস্টার্ন ওয়্যার)',
+    banglaName: 'ওয়েস্টার্ন পোশাক',
+    fabrics: [
+      { fabric: 'Denim', prints: ['Jacket', 'Denim Shirt', 'Jeans'] },
+      { fabric: 'Cotton Blend', prints: ['Blazers', 'Formal Jumpsuits'] },
+    ],
+  },
+  {
+    id: '16-SUMMER-COLLECTION',
+    name: 'Summer Collection (সামার কালেকশন)',
+    banglaName: 'সামার স্পেশাল কালেকশন',
+    fabrics: [
+      { fabric: 'Voile Cotton', prints: ['Cool Breathable', 'Pastel Floral'] },
+      { fabric: 'Lawn', prints: ['Airy Prints', 'Soft Block'] },
+    ],
+  },
+  {
+    id: '17-WINTER-COLLECTION',
+    name: 'Winter Collection (উইন্টার কালেকশন)',
+    banglaName: 'শীতকালীন উইন্টার কালেকশন',
+    fabrics: [
+      { fabric: 'Cashmere & Wool', prints: ['Pashmina Shawl', 'Cardigans', 'Sweaters'] },
+      { fabric: 'Velvet', prints: ['Embossed Kurti', 'Winter Cape'] },
+    ],
+  },
+  {
+    id: '18-MATERNITY-WEAR',
+    name: 'Maternity Wear (মেটারনিটি ড্রেস)',
+    banglaName: 'মেটারনিটি ওয়্যার',
+    fabrics: [
+      { fabric: 'Stretch Cotton', prints: ['Nursing Friendly', 'Adjustable Flare'] },
+      { fabric: 'Rayon', prints: ['Soft Maxi', 'Relaxed Fit'] },
+    ],
+  },
+  {
+    id: '19-SPORTSWEAR',
+    name: 'Sportswear & Activewear (অ্যাক্টিভওয়্যার)',
+    banglaName: 'স্পোর্টস ও অ্যাক্টিভ ওয়্যার',
+    fabrics: [
+      { fabric: 'Dry-Fit', prints: ['Gym T-Shirt', 'Joggers', 'Sports Hoodie'] },
+      { fabric: 'Spandex', prints: ['Stretch Yoga Pant', 'Track Jacket'] },
+    ],
+  },
+  {
+    id: '20-BLOUSE-AND-PETTICOAT',
+    name: 'Blouse & Petticoat (ব্লাউজ ও পেটিকোট)',
+    banglaName: 'রেডিমেড ব্লাউজ ও পেটিকোট',
+    fabrics: [
+      { fabric: 'Brocade Silk', prints: ['Designer Back Neck', 'Padded Fit'] },
+      { fabric: 'Cotton', prints: ['Regular Daily Wear', 'Shaper Petticoat'] },
+    ],
+  },
+  {
+    id: '21-BAGS-AND-ACCESSORIES',
+    name: 'Bags & Accessories (ব্যাগ ও এক্সেসরিজ)',
+    banglaName: 'ব্যাগ ও লাইফস্টাইল এক্সেসরিজ',
+    fabrics: [
+      { fabric: 'Jute-Cotton', prints: ['Tote Bag', 'Embroidery Potli'] },
+      { fabric: 'Faux Leather', prints: ['Handbag', 'Clutch', 'Party Purse'] },
+    ],
+  },
+  {
+    id: '22-NEW-ARRIVALS',
+    name: 'New Arrivals (নতুন আগমনী ড্রেস)',
+    banglaName: 'নিউ অ্যারাইভালস কালেকশন',
+    fabrics: [
+      { fabric: 'All Fabrics', prints: ['Latest 2026 Season Drops', 'Trending Styles'] },
+    ],
+  },
+  {
+    id: '23-BEST-SELLERS',
+    name: 'Best Sellers (হিট ও টপ রেটেড)',
+    banglaName: 'বেস্ট সেলার্স ও টপ ট্রেন্ডিং',
+    fabrics: [
+      { fabric: 'All Fabrics', prints: ['Highest Customer Demand', 'Restocked Favorites'] },
+    ],
+  },
+  {
+    id: '24-SALE-AND-OFFERS',
+    name: 'Sale & Offers (অফার ও ডিসকাউন্ট)',
+    banglaName: 'সেল ও স্পেশাল অফার জোন',
+    fabrics: [
+      { fabric: 'All Fabrics', prints: ['Flash Clearance', 'Combo Deals', 'Flat 30% to 50% Off'] },
+    ],
+  },
+];
+
+// Type aliases & extended ERP entities
+export type Customer = CrmCustomer;
+export type CourierConfig = CourierService;
+
+export interface Brand {
+  id: string;
+  name: string;
+  origin?: string;
+  logo?: string;
+  description?: string;
+  status: 'Active' | 'Inactive';
+  createdAt?: string;
+}
+
+export interface PersonalDeliveryMan {
+  id: string;
+  name: string;
+  phone: string;
+  zone?: string;
+  status: 'Active' | 'Inactive';
+  showInAllOrders?: boolean;
+  createdAt?: string;
+}
+
+export interface StockMovementRecord {
+  id: string;
+  date: string;
+  productId: number;
+  productName: string;
+  sku: string;
+  type: 'Order Deduction' | 'Stock Adjustment' | 'Purchase Received' | 'Transfer Out' | 'Transfer In' | 'Return Restock';
+  quantityChange: number;
+  previousStock: number;
+  newStock: number;
+  referenceId?: string;
+  warehouseName?: string;
+  note?: string;
+  performedBy?: string;
+}
+
+export interface StockTransferRecord {
+  id: string;
+  date: string;
+  transferMode: 'Office to Showroom' | 'Showroom to Office' | 'Showroom to Showroom' | 'Warehouse Transfer';
+  fromLocation: string;
+  toLocation: string;
+  items: { productId: number; productName: string; sku: string; qty: number }[];
+  status: 'Pending' | 'In Transit' | 'Completed';
+  note?: string;
+  createdBy?: string;
+}
+
+export interface AttendanceEntry {
+  id: string;
+  staffId?: number;
+  staffName: string;
+  staffPosition?: string;
+  role: string;
+  date: string;
+  timeIn: string;
+  timeOut?: string;
+  totalMinutes?: number;
+  totalDurationLabel?: string;
+  status: 'Present' | 'Late' | 'Absent' | 'Leave';
+  note?: string;
+}
+
+export interface LeaveRequestRecord {
+  id: string;
+  staffName: string;
+  staffPosition?: string;
+  role: string;
+  leaveType: 'Casual Leave' | 'Sick Leave' | 'Emergency' | 'Annual';
+  startDate: string;
+  endDate: string;
+  rejoiningDate?: string;
+  days: number;
+  reason: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  approvedBy?: string;
+  updatedAt?: string;
+}
+
+export interface PayrollRecord {
+  id: string;
+  staffId: number;
+  staffName: string;
+  role: string;
+  month: string;
+  baseSalary: number;
+  bonus: number;
+  deduction: number;
+  netPayable: number;
+  status: 'Pending' | 'Paid';
+  paidAt?: string;
+  paymentMethod?: 'Cash' | 'bKash' | 'Bank';
+}
+
+export interface ExternalApiToken {
+  id: string;
+  name: string;
+  token: string;
+  scopes: ('products:read' | 'orders:write' | 'orders:read' | 'inventory:read')[];
+  status: 'Active' | 'Revoked';
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+export type AdminThemeMode = 'white' | 'dark' | 'system';
+
+export type DashboardThemeId =
+  | 'white'
+  | 'dark'
+  | 'system'
+  | 'alvina-neutral'
+  | 'alvina-plum'
+  | 'sapphire-night'
+  | 'emerald-boutique'
+  | 'obsidian-gold'
+  | 'rose-daylight'
+  | 'clean-white';
+
+export interface ThemeSettings {
+  themeId: DashboardThemeId;
+  adminThemeMode?: AdminThemeMode;
+  brandName: string;
+  primaryAccent: string;
+  surfaceBg: string;
+  sidebarBg: string;
+  headerBg: string;
+  isLight: boolean;
+}
+
+export type AppearanceMode = 'light' | 'dark' | 'system';
+export type AppearancePresetId =
+  | 'default'
+  | 'classic'
+  | 'ocean'
+  | 'forest'
+  | 'sunset'
+  | 'dusk'
+  | 'midnight';
+export type AppearanceAccentId =
+  | 'brand'
+  | 'mono'
+  | 'blue'
+  | 'indigo'
+  | 'violet'
+  | 'rose'
+  | 'orange'
+  | 'amber'
+  | 'green'
+  | 'teal'
+  | 'graphite'
+  | 'custom';
+export type AppearanceLightBgId = 'clean' | 'neutral' | 'warm' | 'cool';
+export type AppearanceDarkBgId = 'dark' | 'dim' | 'black';
+export type AppearanceTextSize = 'small' | 'default' | 'large' | 'xlarge';
+export type AppearanceDensity = 'compact' | 'default' | 'roomy';
+export type AppearanceCorners = 'square' | 'subtle' | 'default' | 'soft' | 'round';
+export type AppearanceFont = 'default' | 'manrope' | 'system';
+
+export interface AppearanceSettings {
+  mode: AppearanceMode;
+  preset: AppearancePresetId;
+  accent: AppearanceAccentId;
+  customAccentHex?: string;
+  lightBg: AppearanceLightBgId;
+  darkBg: AppearanceDarkBgId;
+  textSize: AppearanceTextSize;
+  density: AppearanceDensity;
+  corners: AppearanceCorners;
+  font: AppearanceFont;
+  sidebarSectionLabels: boolean;
+  highContrast: boolean;
+  reduceMotion: boolean;
+}
+
+export interface CashierSessionAdjustment {
+  id: string;
+  amount: number;
+  reason: string;
+  time: string;
+  staffName: string;
+}
+
+export interface CashDepositRecord {
+  id: string;
+  amount: number;
+  time: string;
+  note: string;
+  status?: 'Pending' | 'Approved' | 'Rejected';
+  cashierName?: string;
+  reference?: string;
+  approvedBy?: string;
+  approvalTime?: string;
+}
+
+export interface CashierSessionRecord {
+  id: string;
+  storeId?: string;
+  staffName?: string;
+  staffType?: 'Cashier' | 'Manager' | 'Others';
+  cashierRole: string;
+  shiftLabel: string;
+  openedAt: string;
+  closedAt?: string;
+  openingCash: number;
+  cashDeposits: CashDepositRecord[];
+  adjustments?: CashierSessionAdjustment[];
+  closingCash?: number;
+  status: 'Open' | 'Closed';
+  soldOrderIds: number[];
+}
+
+export interface CustomerSavedAddress {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  district: string;
+  area: string;
+  address: string;
+  isDefault?: boolean;
+}
+
+export interface CustomerNotificationPreferences {
+  website: boolean;
+  whatsapp: boolean;
+  sms: boolean;
+  email: boolean;
+  marketingConsent: boolean;
+}
+
+export interface RegisteredWebCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  password?: string;
+  address?: string;
+  district?: string;
+  area?: string;
+  avatarUrl?: string;
+  birthday?: string;
+  weddingAnniversary?: string;
+  savedAddresses?: CustomerSavedAddress[];
+  wishlistProductIds?: number[];
+  recentlyViewedProductIds?: number[];
+  rewardPoints?: number;
+  membershipTierId?: string;
+  membershipExpiresAt?: string;
+  otpVerified?: boolean;
+  notificationPreferences?: CustomerNotificationPreferences;
+  storeId?: string;
+  createdAt: string;
+  lastLoginAt?: string;
+  lastActivityAt?: string;
+  isVerified?: boolean;
+}
+
+export type CartStatusType =
+  | 'Active Cart'
+  | 'Abandoned Cart'
+  | 'Converted to Order'
+  | 'Cleared Cart'
+  | 'Expired Cart';
+
+export interface GuestCartSession {
+  id: string;
+  cartId?: string;
+  sessionId: string;
+  ipAddress: string;
+  userAgent: string;
+  browser: string;
+  device: string;
+  customerId?: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  items: { productId: number; name: string; sku?: string; size?: string; variation?: string; price: number; qty: number; image?: string }[];
+  cartTotal: number;
+  activityType: 'Added to Cart' | 'Updated Cart' | 'Initiated Checkout' | 'Converted' | 'Cleared' | 'Expired';
+  cartStatus?: CartStatusType;
+  recoveryStatus?: 'Not Sent' | 'WhatsApp Sent' | 'Coupon Sent' | 'Recovered';
+  recoveryCouponCode?: string;
+  lastRecoveryAt?: string;
+  timestamp: string;
+  updatedAt: string;
+  relatedOrderId?: number;
+  storeId?: string;
+}
+
+export interface CustomerNoteComment {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+  internalOnly: true;
+}
+
+export interface CustomerNoteRecord {
+  id: string;
+  storeId?: string;
+  customerId?: number;
+  customerCode?: string;
+  customerName: string;
+  phone: string;
+  customerDetails?: string;
+  source?: 'Website' | 'Admin' | 'Staff' | 'Customer Feedback' | 'Customer Request' | 'Customer Complaint';
+  status?: 'Open' | 'Resolved';
+  date: string;
+  followUpDate?: string;
+  followUpStaff?: string;
+  assignedTo?: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  invoiceId?: string;
+  tags: string[];
+  note: string;
+  internalComments?: CustomerNoteComment[];
+  createdBy?: string;
+  createdAt: string;
+}
+
+export interface CustomerGroupRecord {
+  id: string;
+  storeId?: string;
+  name: string;
+  description?: string;
+  discountPercent?: number;
+  color?: string;
+  memberPhones: string[];
+  createdAt: string;
+}
+
+export interface DiscountReferenceRecord {
+  id: string;
+  storeId?: string;
+  title: string;
+  referenceCode: string;
+  referenceName: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  validFrom: string;
+  validTo: string;
+  note?: string;
+  status: 'Active' | 'Inactive';
+  createdAt: string;
+}
+
+export interface BankMfsAccount {
+  id: string;
+  storeId?: string;
+  kind: 'Bank' | 'MFS';
+  provider: string;
+  accountTitle: string;
+  accountNumber: string;
+  branchOrType?: string;
+  branchAddress?: string;
+  routingNumber?: string;
+  swiftCode?: string;
+  logoUrl?: string;
+  instructions?: string;
+  showOnWebsite?: boolean;
+  balance: number;
+  status: 'Active' | 'Inactive';
+  updatedAt?: string;
+}
+
+export interface SizeGuideEntry {
+  id: string;
+  storeId?: string;
+  name?: string;
+  title?: string;
+  category: string;
+  unit?: string;
+  measurements?: { size: string; chest: string; waist: string; hip: string; length: string; note?: string }[];
+  rows?: { size: string; chest: string; waist: string; hip: string; length: string; note?: string }[];
+  showOnWebsite: boolean;
+  note?: string;
+  internalNotes?: string;
+  updatedAt?: string;
+}
+
+export interface PromotionalBannerItem {
+  id: string;
+  storeId?: string;
+  placement: 'header_offer' | 'discount_poster' | 'hero_banner' | 'page_offer';
+  targetPage?: string;
+  title: string;
+  subtitle?: string;
+  badgeText?: string;
+  imageUrl: string;
+  ctaLabel?: string;
+  ctaLink?: string;
+  discountText?: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface NewsletterSubscriber {
+  id: string;
+  storeId?: string;
+  email: string;
+  name?: string;
+  source: 'website' | 'landing';
+  slug?: string;
+  subscribedAt: string;
+}
+
+export interface ExternalConnectionConfig {
+  id: string;
+  name: string;
+  platform: string;
+  baseUrl: string;
+  apiKey: string;
+  secretKey?: string;
+  storeId?: string;
+  status: 'Connected' | 'Paused';
+  lastSyncAt?: string;
+}
+
+export interface ApiRequestLogEntry {
+  id: string;
+  timestamp: string;
+  method: string;
+  endpoint: string;
+  statusCode: number;
+  tokenName?: string;
+  ipAddress?: string;
+  summary: string;
+}
+
+export interface ApiErrorLogEntry {
+  id: string;
+  timestamp: string;
+  endpoint: string;
+  statusCode: number;
+  error: string;
+  source?: string;
+}
+
+export interface IntegrationSyncLog {
+  id: string;
+  integrationName: string;
+  integrationType: 'Courier' | 'Pixel' | 'External API' | 'Payment' | 'ERP Sync' | 'Webhook';
+  source: string;
+  destination: string;
+  syncType:
+    | 'Courier Tracking Sync'
+    | 'Credential Test'
+    | 'Pixel Event Test'
+    | 'Order Ingestion'
+    | 'Catalog Export'
+    | 'ERP State Sync'
+    | 'Webhook Delivery';
+  startTime: string;
+  completionTime?: string;
+  recordsProcessed: number;
+  recordsSuccessful: number;
+  recordsFailed: number;
+  status: 'Success' | 'Failed' | 'Pending' | 'Processing';
+  errorMessage?: string;
+  errorDetails?: string;
+  retryPayload?: {
+    kind: 'courier_refresh' | 'courier_test' | 'pixel_test' | 'external_products' | 'erp_ping';
+    orderIds?: number[];
+    courierName?: string;
+    apiKey?: string;
+    baseUrl?: string;
+    platform?: string;
+    pixelId?: string;
+    token?: string;
+  };
+}
+
+// Website Management Extended Domain Types
+export interface ShopLookProductPin {
+  productId: number;
+  roleLabel: string; // e.g. Kurti, Pant, Dupatta, Serum
+  xPercent: number;
+  yPercent: number;
+  defaultSize?: string;
+}
+
+export interface ShopLookItem {
+  id: string;
+  title: string;
+  division: 'Dress' | 'Skincare' | 'Mixed';
+  modelImage: string;
+  description: string;
+  bundlePrice: number;
+  discountPercent: number;
+  sizeOptions: string[];
+  allowIndividualPurchase: boolean;
+  sortOrder: number;
+  status: 'Active' | 'Inactive';
+  products: ShopLookProductPin[];
+}
+
+export interface ShopLookConfig {
+  enabled: boolean;
+  hideUnnecessaryPins: boolean;
+  autoplay: boolean;
+  autoplayIntervalMs: number;
+  items: ShopLookItem[];
+}
+
+export interface WebsiteCollection {
+  id: string;
+  title: string;
+  slug: string;
+  division: 'Dress' | 'Skincare' | 'All';
+  description: string;
+  bannerImage: string;
+  productIds: number[];
+  sortOrder: number;
+  featuredOnHomepage: boolean;
+  status: 'Active' | 'Inactive';
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+}
+
+export interface MembershipTier {
+  id: string;
+  name: string;
+  badgeColor: string;
+  minSpend: number;
+  minOrders: number;
+  skincareDiscountPercent: number;
+  dressDiscountPercent: number;
+  freeDeliveryEnabled: boolean;
+  freeDeliveryThreshold: number;
+  earlyAccessHours: number;
+  birthdayDiscountPercent: number;
+  anniversaryDiscountPercent: number;
+  pointsMultiplier: number;
+  expiryDays: number;
+  benefits: string[];
+  memberOnlyOffersEnabled: boolean;
+  status: 'Active' | 'Inactive';
+}
+
+export interface LoyaltyRuleConfig {
+  enabled: boolean;
+  earnPerAmount: number; // e.g. 1 point per 100 BDT
+  pointsPerUnit: number;
+  redeemValuePerPoint: number; // e.g. 1 BDT per point
+  minPointsToRedeem: number;
+  maxRedeemPercentOfOrder: number;
+  pointsExpiryDays: number;
+}
+
+export type WebsiteOfferCampaignType =
+  | 'Regular Public Offer'
+  | 'Members-Only Offer'
+  | 'Flash Sale'
+  | 'Limited-Time Discount'
+  | 'Percentage Discount'
+  | 'Fixed Discount'
+  | 'Buy One Get One'
+  | 'Bundle Discount'
+  | 'Dress Offer'
+  | 'Skincare Offer'
+  | 'Category Offer'
+  | 'Product Offer'
+  | 'Free Delivery Offer'
+  | 'First-Order Discount'
+  | 'Birthday Campaign'
+  | 'Wedding Anniversary Campaign'
+  | 'New-Member Offer'
+  | 'Special Coupon Campaign'
+  | 'Early Access Campaign';
+
+export interface WebsiteOfferCampaign {
+  id: string;
+  name: string;
+  type: WebsiteOfferCampaignType;
+  bannerImage: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  discountType: 'percentage' | 'fixed' | 'free_delivery' | 'bogo';
+  discountAmount: number;
+  division?: 'All' | 'Dress' | 'Skincare';
+  eligibleCategories: string[];
+  eligibleProductIds: number[];
+  minOrderValue: number;
+  maxDiscount: number;
+  requiresAccount: boolean;
+  eligibleTiers: string[];
+  couponCode?: string;
+  usageLimit: number;
+  perCustomerLimit: number;
+  usedCount: number;
+  status: 'Active' | 'Inactive' | 'Scheduled';
+}
+
+export interface DeliveryAreaRule {
+  id: string;
+  district: string;
+  area: string;
+  zone: 'Inside Dhaka' | 'Sub-Dhaka' | 'Outside Dhaka';
+  charge: number;
+  estimatedTime: string;
+  restricted?: boolean;
+  restrictionNote?: string;
+}
+
+export interface WebsiteDeliveryConfig {
+  insideDhakaCharge: number;
+  subDhakaCharge: number;
+  outsideDhakaCharge: number;
+  freeDeliveryThreshold: number;
+  memberFreeDeliveryEnabled: boolean;
+  estimatedInsideDhaka: string;
+  estimatedOutsideDhaka: string;
+  deliveryInstructions: string;
+  areas: DeliveryAreaRule[];
+}
+
+export interface WebsitePaymentConfig {
+  codEnabled: boolean;
+  bkashEnabled: boolean;
+  nagadEnabled: boolean;
+  rocketEnabled: boolean;
+  bankTransferEnabled: boolean;
+  bkashNumber?: string;
+  nagadNumber?: string;
+  rocketNumber?: string;
+  otpVerificationEnabled?: boolean;
+  otpProviderConfigured?: boolean;
+}
+
+export interface AffiliateConfig {
+  enabled: boolean;
+  commissionType: 'percentage' | 'fixed';
+  commissionValue: number;
+  minOrderAmount: number;
+  requireApproval: boolean;
+  eligibleDivision: 'All' | 'Dress' | 'Skincare';
+  eligibleCategories: string[];
+  eligibleProductIds: number[];
+}
+
+export interface AffiliateCommissionRecord {
+  id: string;
+  affiliateCode: string;
+  affiliateCustomerId: string;
+  affiliateName: string;
+  affiliatePhone: string;
+  orderId: number;
+  orderNumber?: string;
+  orderAmount: number;
+  commissionAmount: number;
+  status: 'Pending' | 'Approved' | 'Paid' | 'Cancelled';
+  createdAt: string;
+  approvedAt?: string;
+  paidAt?: string;
+  cancellationReason?: string;
+}
+
+export interface AffiliatePayoutRecord {
+  id: string;
+  affiliatePhone: string;
+  affiliateName: string;
+  amount: number;
+  method: 'bKash' | 'Nagad' | 'Bank Transfer' | 'Store Credit';
+  referenceId: string;
+  paidAt: string;
+  paidBy: string;
+}
+
+export type WebsiteSupportCategory =
+  | 'Order Support'
+  | 'Product Question'
+  | 'Exchange / Return Inquiry'
+  | 'Payment Inquiry'
+  | 'Complaint'
+  | 'Suggestion';
+
+export interface WebsiteCustomerMessage {
+  id: string;
+  customerId?: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  orderNumber?: string;
+  category: WebsiteSupportCategory;
+  priority: 'Low' | 'Medium' | 'High' | 'Urgent';
+  status: 'Open' | 'In Progress' | 'Resolved' | 'Closed';
+  assignedStaff?: string;
+  subject: string;
+  message: string;
+  replies: { id: string; sender: 'Customer' | 'Staff'; senderName: string; text: string; createdAt: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WebsiteNotificationLog {
+  id: string;
+  customerPhone?: string;
+  customerName?: string;
+  eventType:
+    | 'order_confirmation'
+    | 'order_status'
+    | 'payment_verification'
+    | 'delivery_update'
+    | 'coupon_available'
+    | 'new_offer'
+    | 'birthday_campaign'
+    | 'anniversary_campaign'
+    | 'back_in_stock'
+    | 'wishlist_price_drop'
+    | 'abandoned_cart'
+    | 'membership_update'
+    | 'referral_update'
+    | 'beauty_booking'
+    | 'beauty_reschedule'
+    | 'beauty_cancel';
+  channel: 'website' | 'whatsapp' | 'sms' | 'email';
+  title: string;
+  message: string;
+  status: 'Delivered' | 'Queued' | 'Blocked (No Consent)' | 'External Provider Required';
+  createdAt: string;
+}
+
+export interface WebsiteNotificationSettings {
+  channels: { website: boolean; whatsapp: boolean; sms: boolean; email: boolean };
+  requireMarketingConsent: boolean;
+  triggers: Record<WebsiteNotificationLog['eventType'], boolean>;
+}
+
+export interface SearchQueryLog {
+  id: string;
+  query: string;
+  divisionFilter: 'All' | 'Dress' | 'Skincare';
+  resultCount: number;
+  customerPhone?: string;
+  timestamp: string;
+}
+
+export interface ProductDisplayConfig {
+  showAvailableStock: boolean;
+  showSoldCount: boolean;
+  showWeeklySold: boolean;
+  showRating: boolean;
+  showReviewCount: boolean;
+  showDiscountBadge: boolean;
+  showTrendingBadge: boolean;
+  showBestSellerBadge: boolean;
+  showNewBadge: boolean;
+  showLimitedStockWarning: boolean;
+  limitedStockThreshold: number;
+  showOutOfStockStatus: boolean;
+}
+
+export interface OperationalTaskItem {
+  id: string;
+  title: string;
+  description?: string;
+  assignedTo: string;
+  priority: 'High' | 'Medium' | 'Low';
+  deadline: string;
+  status: 'Todo' | 'In Progress' | 'Completed';
+  orderId?: number | string;
+  orderNumber?: string;
+  createdBy?: string;
+  createdAt?: string;
+}
+
+// Marketing Module Extended Domain Types
+export interface MarketingAutomationStep {
+  id: string;
+  stepType: 'Trigger' | 'Condition' | 'Wait' | 'Action' | 'Branch' | 'End';
+  title: string;
+  configSummary: string;
+  waitHours?: number;
+  conditionRule?: string;
+  actionType?: string;
+}
+
+export interface MarketingAutomation {
+  id: string;
+  name: string;
+  templateKey?: string;
+  description?: string;
+  triggerType:
+    | 'Customer Signed Up'
+    | 'First Order Placed'
+    | 'Order Delivered'
+    | 'Cart Abandoned'
+    | 'Checkout Abandoned'
+    | 'Customer Inactive'
+    | 'Birthday Reached'
+    | 'Anniversary Reached'
+    | 'Joined VIP Tier'
+    | 'Product Back in Stock';
+  channel: 'Email' | 'SMS' | 'WhatsApp' | 'Notification' | 'Multi-Channel';
+  audienceId?: string;
+  promoCode?: string;
+  steps: MarketingAutomationStep[];
+  status: 'Active' | 'Draft' | 'Paused' | 'Failed';
+  enteredCount: number;
+  completedCount: number;
+  inProgressCount: number;
+  failedCount: number;
+  lastTriggeredAt?: string;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingAudienceCondition {
+  id: string;
+  field:
+    | 'orderCount'
+    | 'totalSpent'
+    | 'city'
+    | 'lastOrderDays'
+    | 'source'
+    | 'customerGroup'
+    | 'customerSegment'
+    | 'newsletterSubscribed'
+    | 'abandonedCart'
+    | 'purchasedCategory';
+  operator: 'gte' | 'lte' | 'eq' | 'contains';
+  value: string;
+}
+
+export interface MarketingAudience {
+  id: string;
+  name: string;
+  kind: 'Dynamic' | 'Saved' | 'Campaign';
+  audienceType:
+    | 'All Customers'
+    | 'New Customers'
+    | 'Repeat Customers'
+    | 'VIP Customers'
+    | 'High-Value Customers'
+    | 'Cart Abandoners'
+    | 'Inactive Customers'
+    | 'Category Buyers'
+    | 'Newsletter Subscribers'
+    | 'Campaign Responders';
+  description?: string;
+  matchMode: 'ALL' | 'ANY';
+  conditions: MarketingAudienceCondition[];
+  linkedGroupId?: string;
+  linkedSegmentId?: string;
+  staticPhones?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingEmailCampaign {
+  id: string;
+  name: string;
+  emailType:
+    | 'Newsletter'
+    | 'Product Launch'
+    | 'New Collection'
+    | 'Sale Announcement'
+    | 'Flash Sale Email'
+    | 'Promotional Email'
+    | 'Win-Back Email'
+    | 'VIP Exclusive Email'
+    | 'Holiday / Eid Email'
+    | 'Seasonal Lookbook';
+  subject: string;
+  previewText?: string;
+  senderName: string;
+  senderEmail: string;
+  audienceId?: string;
+  audienceLabel: string;
+  promoCode?: string;
+  featuredProductIds?: number[];
+  htmlBody: string;
+  status: 'Draft' | 'Scheduled' | 'Sent' | 'Failed';
+  scheduledAt?: string;
+  sentAt?: string;
+  recipientCount: number;
+  deliveredCount: number;
+  openCount: number;
+  clickCount: number;
+  bounceCount: number;
+  unsubscribeCount: number;
+  attributedRevenue: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingFormField {
+  id: string;
+  key: 'name' | 'phone' | 'email' | 'custom';
+  label: string;
+  placeholder: string;
+  required: boolean;
+  enabled: boolean;
+}
+
+export interface MarketingForm {
+  id: string;
+  name: string;
+  formType:
+    | 'Newsletter Signup'
+    | 'Popup Discount Form'
+    | 'Welcome Offer Form'
+    | 'Lead Capture Form'
+    | 'Exit Intent Offer'
+    | 'Eid / Sale Waitlist'
+    | 'Pre-order Interest Form'
+    | 'VIP Club Registration'
+    | 'Back-in-Stock Notify Form';
+  title: string;
+  description: string;
+  fields: MarketingFormField[];
+  consentLabel: string;
+  requireConsent: boolean;
+  submitButtonText: string;
+  successMessage: string;
+  displayMode: 'Popup' | 'Inline' | 'Slide-in';
+  displayPages: ('Homepage' | 'Product Page' | 'Category Page' | 'Landing Page')[];
+  delaySeconds: number;
+  triggerExitIntent: boolean;
+  scrollTriggerPercent: number;
+  deviceTarget: 'Both' | 'Desktop' | 'Mobile';
+  promoCodeToReveal?: string;
+  linkedAudienceId?: string;
+  status: 'Active' | 'Draft' | 'Disabled';
+  viewsCount: number;
+  submissionsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingChannelConnection {
+  id: string;
+  channelKey:
+    | 'website_storefront'
+    | 'landing_pages'
+    | 'facebook'
+    | 'instagram'
+    | 'whatsapp'
+    | 'sms'
+    | 'email'
+    | 'meta_pixel'
+    | 'meta_capi'
+    | 'google_ads'
+    | 'ga4'
+    | 'tiktok_pixel'
+    | 'pinterest_catalog';
+  name: string;
+  category: 'Owned' | 'Messaging' | 'Social & Ads' | 'Tracking & Feeds';
+  accountLabel?: string;
+  accountIdOrPixel?: string;
+  status: 'Connected' | 'Not Connected' | 'Integration Pending' | 'Paused';
+  lastSyncAt?: string;
+  notes?: string;
+  logs?: { id: string; timestamp: string; event: string; outcome: 'OK' | 'Pending' | 'Error' }[];
+}
+
+export interface MarketingCalendarReminder {
+  id: string;
+  title: string;
+  category: 'Campaign' | 'Promo Expiry' | 'Email' | 'Automation' | 'Holiday / Eid' | 'Team Task';
+  startDate: string;
+  endDate: string;
+  assignedStaff?: string;
+  channel?: string;
+  reminderMinutesBefore?: number;
+  notes?: string;
+  status: 'Planned' | 'Active' | 'Completed';
+}
+
+export interface SavedMarketingReport {
+  id: string;
+  title: string;
+  reportType: string;
+  dateFrom: string;
+  dateTo: string;
+  channelFilter: string;
+  campaignFilter: string;
+  createdBy: string;
+  createdAt: string;
+  rowCount: number;
+}
+
+// 27. Payments & Finance Extended Types (Chart of Accounts, Journal Entries, Tax, Budget)
+export type FinanceAccountCategory = 'Asset' | 'Liability' | 'Equity' | 'Revenue' | 'Expense';
+
+export interface FinanceAccountRecord {
+  id: string;
+  code: string;
+  name: string;
+  category: FinanceAccountCategory;
+  subType: string;
+  parentAccountId?: string;
+  linkedBankMfsId?: string;
+  normalBalance: 'Debit' | 'Credit';
+  openingBalance: number;
+  description?: string;
+  status: 'Active' | 'Archived';
+  isSystemDefault?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceJournalLine {
+  id: string;
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  description?: string;
+  debit: number;
+  credit: number;
+}
+
+export interface FinanceJournalEntry {
+  id: string;
+  entryNumber: string;
+  date: string;
+  reference?: string;
+  memo: string;
+  sourceType?: 'Manual' | 'Order' | 'Expense' | 'Settlement' | 'Tax' | 'Adjustment';
+  status: 'Draft' | 'Posted' | 'Reversed';
+  lines: FinanceJournalLine[];
+  totalDebit: number;
+  totalCredit: number;
+  createdBy: string;
+  postedAt?: string;
+  reversedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceTaxRule {
+  id: string;
+  name: string;
+  taxCode: string;
+  ratePercent: number;
+  appliesTo: 'All Sales' | 'Website Orders' | 'Showroom POS' | 'Expenses' | 'Purchases';
+  mode: 'Exclusive' | 'Inclusive';
+  registrationBin?: string;
+  status: 'Active' | 'Inactive';
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceTaxRecord {
+  id: string;
+  period: string; // e.g. '2026-11'
+  ruleId?: string;
+  ruleName: string;
+  ratePercent: number;
+  taxableSales: number;
+  taxCollected: number;
+  inputTaxCredit: number;
+  netPayable: number;
+  challanRef?: string;
+  filedAt?: string;
+  status: 'Calculated' | 'Filed' | 'Paid';
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface FinanceBudgetPlan {
+  id: string;
+  title: string;
+  period: string; // e.g. '2026-11' or 'All'
+  budgetType: 'Expense Limit' | 'Revenue Target';
+  category: ExpenseRecord['category'] | 'All Operating Expenses' | 'Sales Revenue';
+  allocatedAmount: number;
+  alertThresholdPercent: number;
+  owner?: string;
+  notes?: string;
+  status: 'Active' | 'Closed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 28. Staff & HR Extended Types (Recruitment, Onboarding, Training, Documents, Self Service, Offboarding)
+export interface HrJobVacancy {
+  id: string;
+  title: string;
+  department: string;
+  targetRole: StaffMember['role'];
+  openings: number;
+  employmentType: 'Full-Time' | 'Part-Time' | 'Contract' | 'Internship';
+  location: string;
+  salaryRange: string;
+  description?: string;
+  postedDate: string;
+  closingDate?: string;
+  status: 'Open' | 'On Hold' | 'Closed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type HrCandidateStage =
+  | 'Applied'
+  | 'Shortlisted'
+  | 'Interview Scheduled'
+  | 'Selected'
+  | 'Rejected'
+  | 'Hired';
+
+export interface HrCandidate {
+  id: string;
+  vacancyId: string;
+  vacancyTitle: string;
+  name: string;
+  phone: string;
+  email: string;
+  experienceYears: number;
+  expectedSalary?: number;
+  cvFileName?: string;
+  cvDataUrl?: string;
+  cvNote?: string;
+  interviewDate?: string;
+  interviewTime?: string;
+  interviewMode?: 'In-Person' | 'Phone' | 'Video';
+  interviewNote?: string;
+  stage: HrCandidateStage;
+  rejectionReason?: string;
+  hiredStaffId?: number;
+  appliedDate: string;
+  updatedAt: string;
+}
+
+export interface HrOnboardingChecklistItem {
+  id: string;
+  label: string;
+  category: 'Joining' | 'Documents' | 'Training' | 'Account Setup';
+  completed: boolean;
+  completedAt?: string;
+}
+
+export interface HrOnboardingRecord {
+  id: string;
+  staffId: number;
+  staffName: string;
+  department: string;
+  assignedRole: StaffMember['role'];
+  joiningDate: string;
+  mentorName?: string;
+  accountSetupCompleted: boolean;
+  documentsVerified: boolean;
+  trainingCompleted: boolean;
+  checklist: HrOnboardingChecklistItem[];
+  status: 'Pending' | 'In Progress' | 'Completed';
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface HrTrainingEnrollment {
+  staffId: number;
+  staffName: string;
+  staffRole: string;
+  progressPercent: number;
+  assessmentScore?: number;
+  completionStatus: 'Assigned' | 'In Progress' | 'Completed';
+  completedAt?: string;
+}
+
+export interface HrTrainingProgram {
+  id: string;
+  title: string;
+  category: 'Sales & Service' | 'ERP & POS' | 'Product & Fabric' | 'Safety & Policy' | 'Leadership';
+  trainer: string;
+  scheduleDate: string;
+  scheduleTime?: string;
+  mode: 'In-Person' | 'Online' | 'Workshop';
+  materialsNote?: string;
+  materialUrl?: string;
+  enrollments: HrTrainingEnrollment[];
+  status: 'Scheduled' | 'In Progress' | 'Completed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type HrDocumentCategory =
+  | 'Identity Document'
+  | 'Appointment Letter'
+  | 'Contract'
+  | 'Certificate'
+  | 'Emergency Contact'
+  | 'Salary Document'
+  | 'Other';
+
+export interface HrEmployeeDocument {
+  id: string;
+  staffId: number;
+  staffName: string;
+  category: HrDocumentCategory;
+  title: string;
+  fileName?: string;
+  fileDataUrl?: string;
+  fileSizeLabel?: string;
+  expiryDate?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyRelation?: string;
+  notes?: string;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+export interface HrProfileUpdateRequest {
+  id: string;
+  staffId: number;
+  staffName: string;
+  field: 'phone' | 'email' | 'name' | 'other';
+  currentValue: string;
+  requestedValue: string;
+  reason?: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface HrStaffNotice {
+  id: string;
+  title: string;
+  message: string;
+  priority: 'Normal' | 'Important' | 'Urgent';
+  audience: 'All Staff' | string;
+  publishedBy: string;
+  publishedAt: string;
+}
+
+export interface HrHolidayItem {
+  id: string;
+  title: string;
+  date: string;
+  type: 'Public Holiday' | 'Festival / Eid' | 'Company Off Day';
+  notes?: string;
+}
+
+export interface HrOffboardingItemReturn {
+  id: string;
+  itemName: string;
+  returned: boolean;
+}
+
+export interface HrOffboardingRecord {
+  id: string;
+  staffId: number;
+  staffName: string;
+  staffRole: string;
+  exitType: 'Resignation' | 'Termination' | 'End of Contract' | 'Mutual';
+  noticeDate: string;
+  exitDate: string;
+  reason: string;
+  exitInterviewDate?: string;
+  exitInterviewNotes?: string;
+  pendingSalary: number;
+  outstandingDues: number;
+  advanceSettlement: number;
+  companyItems: HrOffboardingItemReturn[];
+  accountAccessDisabled: boolean;
+  exitDocumentsIssued: string[];
+  status: 'Notice Period' | 'Exit Interview' | 'Settlement Pending' | 'Completed';
+  updatedAt: string;
+}
+
+// =========================================================================
+// ALVINA BEAUTY PARLOUR DOMAIN TYPES (Separated from Ecommerce Products/Orders)
+// Strictly In-Parlour Services & Appointments Only
+// =========================================================================
+
+export interface BeautyParlourHeaderConfig {
+  enabled: boolean;
+  visibleOnDesktop: boolean;
+  visibleOnTablet: boolean;
+  visibleOnMobile: boolean;
+  labelEn: string;
+  labelBn: string;
+  subtitleEn: string;
+  subtitleBn: string;
+  badgeEn: string;
+  badgeBn: string;
+  coverImage: string;
+  routePath: string;
+}
+
+export interface BeautySubcategoryItem {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameBn: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface BeautyServiceCategory {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameBn: string;
+  descriptionEn: string;
+  descriptionBn: string;
+  image: string;
+  isActive: boolean;
+  sortOrder: number;
+  subcategories: BeautySubcategoryItem[];
+}
+
+export type BeautyPricingMode = 'fixed' | 'starting_from' | 'consultation' | 'variable';
+
+export interface BeautyPriceTier {
+  id: string;
+  labelEn: string;
+  labelBn: string;
+  price: number;
+  originalPrice?: number;
+  durationMinutes: number;
+  staffId?: string;
+}
+
+export interface BeautyService {
+  id: string;
+  slug: string;
+  categoryId: string;
+  categorySlug: string;
+  subcategoryId: string;
+  subcategoryNameEn: string;
+  subcategoryNameBn: string;
+  nameEn: string;
+  nameBn: string;
+  shortDescEn: string;
+  shortDescBn: string;
+  fullDescEn: string;
+  fullDescBn: string;
+  images: string[];
+  videoUrl?: string;
+  benefitsEn: string[];
+  benefitsBn: string[];
+  procedureEn: string[];
+  procedureBn: string[];
+  prepInstructionsEn: string;
+  prepInstructionsBn: string;
+  aftercareEn: string;
+  aftercareBn: string;
+  suitableForEn: string;
+  suitableForBn: string;
+  durationMinutes: number;
+  bufferMinutes: number;
+  pricingMode: BeautyPricingMode;
+  price: number;
+  originalPrice?: number;
+  priceTiers?: BeautyPriceTier[];
+  addonIds: string[];
+  eligibleStaffIds: string[];
+  branchIds: string[];
+  bookingMode: 'instant' | 'request';
+  advancePaymentRequired: boolean;
+  advanceAmountType: 'fixed' | 'percent';
+  advanceAmountValue: number;
+  isPopular?: boolean;
+  isFeatured?: boolean;
+  isNew?: boolean;
+  isOffer?: boolean;
+  offerBadgeEn?: string;
+  offerBadgeBn?: string;
+  isBridal?: boolean;
+  isActive: boolean;
+  rating: number;
+  reviewCount: number;
+  bookingCount: number;
+  relatedServiceIds: string[];
+  seoTitle?: string;
+  seoDescription?: string;
+  createdAt: string;
+}
+
+export interface BeautyServiceAddon {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+  descriptionEn: string;
+  descriptionBn: string;
+  price: number;
+  durationMinutes: number;
+  compatibleCategoryIds: string[];
+  compatibleServiceIds: string[];
+  isActive: boolean;
+}
+
+export interface BeautyPackage {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameBn: string;
+  taglineEn: string;
+  taglineBn: string;
+  descriptionEn: string;
+  descriptionBn: string;
+  image: string;
+  includedServiceIds: string[];
+  compatibleAddonIds: string[];
+  regularPrice: number;
+  packagePrice: number;
+  totalDurationMinutes: number;
+  bufferMinutes: number;
+  branchIds: string[];
+  bookingMode: 'instant' | 'request';
+  advancePaymentRequired: boolean;
+  advanceAmountValue: number;
+  isFeatured?: boolean;
+  isBridal?: boolean;
+  isActive: boolean;
+}
+
+export interface BeautyWeeklyShift {
+  day: number; // 0 = Sun ... 6 = Sat
+  open: string; // HH:mm
+  close: string; // HH:mm
+  breakStart?: string;
+  breakEnd?: string;
+  off?: boolean;
+}
+
+export interface BeautySpecialist {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+  designationEn: string;
+  designationBn: string;
+  photo: string;
+  specializationsEn: string[];
+  specializationsBn: string[];
+  skillsEn: string[];
+  skillsBn: string[];
+  experienceYears: number;
+  bioEn: string;
+  bioBn: string;
+  assignedServiceIds: string[];
+  branchIds: string[];
+  rating: number;
+  reviewCount: number;
+  portfolioImages: string[];
+  workingHours: BeautyWeeklyShift[];
+  unavailableDates: string[]; // YYYY-MM-DD
+  isActive: boolean;
+}
+
+export interface BeautySpecialHoursEntry {
+  date: string; // YYYY-MM-DD
+  open?: string;
+  close?: string;
+  closed: boolean;
+  noteEn?: string;
+  noteBn?: string;
+}
+
+export interface BeautyBlockedSlot {
+  id: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  staffId?: string;
+  reason?: string;
+}
+
+export interface BeautyBranch {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+  code: string;
+  addressEn: string;
+  addressBn: string;
+  areaEn: string;
+  areaBn: string;
+  phone: string;
+  whatsapp: string;
+  mapUrl: string;
+  maxConcurrentBookings: number;
+  openingHours: BeautyWeeklyShift[];
+  holidays: string[]; // YYYY-MM-DD
+  specialHours: BeautySpecialHoursEntry[];
+  blockedSlots: BeautyBlockedSlot[];
+  paymentSettings: {
+    payAtParlourEnabled: boolean;
+    cashEnabled: boolean;
+    advancePaymentEnabled: boolean;
+    fullPaymentEnabled: boolean;
+    bkashEnabled: boolean;
+    nagadEnabled: boolean;
+    rocketEnabled: boolean;
+    bankEnabled: boolean;
+    onlineGatewayConnected: boolean;
+  };
+  rescheduleMinNoticeHours: number;
+  cancelMinNoticeHours: number;
+  cancellationFeePercent: number;
+  depositRefundableBeforeHours: number;
+  isActive: boolean;
+}
+
+export type BeautyBookingStatus =
+  | 'Requested'
+  | 'Confirmed'
+  | 'Checked In'
+  | 'In Progress'
+  | 'Completed'
+  | 'Rejected'
+  | 'Cancelled'
+  | 'Rescheduled'
+  | 'No Show';
+
+export type BeautyBookingPaymentStatus =
+  | 'Pending Payment'
+  | 'Paid'
+  | 'Partially Paid'
+  | 'Refunded';
+
+export interface BeautyBookingStatusHistory {
+  id: string;
+  previousStatus: BeautyBookingStatus | null;
+  newStatus: BeautyBookingStatus;
+  actor: string;
+  actorRole: 'customer' | 'system' | 'staff';
+  timestamp: string;
+  reason?: string;
+  notes?: string;
+}
+
+export interface BeautyBookingPaymentRecord {
+  id: string;
+  method: 'Pay at Parlour' | 'Cash' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank';
+  paymentOption: 'pay_at_parlour' | 'advance' | 'full';
+  amount: number;
+  referenceTrxId?: string;
+  senderNumber?: string;
+  bankName?: string;
+  paidAt?: string;
+  verified: boolean;
+}
+
+export interface BeautyBookingServiceSnapshot {
+  serviceId: string;
+  nameEn: string;
+  nameBn: string;
+  price: number;
+  durationMinutes: number;
+  tierLabelEn?: string;
+  tierLabelBn?: string;
+}
+
+export interface BeautyBookingAddonSnapshot {
+  addonId: string;
+  nameEn: string;
+  nameBn: string;
+  price: number;
+  durationMinutes: number;
+}
+
+export interface BeautyBooking {
+  id: string;
+  bookingNumber: string; // ALV-BK-00001
+  bookingType: 'service' | 'package';
+  serviceLocation: 'in_parlour'; // Strictly in-parlour only
+  branchId: string;
+  branchNameEn: string;
+  branchNameBn: string;
+  serviceIds: string[];
+  serviceSnapshots: BeautyBookingServiceSnapshot[];
+  packageId?: string;
+  packageNameEn?: string;
+  packageNameBn?: string;
+  addonIds: string[];
+  addonSnapshots: BeautyBookingAddonSnapshot[];
+  staffSelectionType: 'preferred' | 'any_available';
+  assignedStaffId?: string;
+  assignedStaffNameEn?: string;
+  assignedStaffNameBn?: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  totalDurationMinutes: number;
+  bufferMinutes: number;
+  subtotal: number;
+  addonTotal: number;
+  discountAmount: number;
+  couponCode?: string;
+  totalAmount: number;
+  advanceRequiredAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  paymentStatus: BeautyBookingPaymentStatus;
+  paymentRecords: BeautyBookingPaymentRecord[];
+  bookingMode: 'instant' | 'request';
+  status: BeautyBookingStatus;
+  statusHistory: BeautyBookingStatusHistory[];
+  customerId?: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  specialNotes?: string;
+  cancellationReason?: string;
+  cancelledAt?: string;
+  refundStatus?: 'None' | 'Eligible Full Refund' | 'Partial After Fee' | 'Non-Refundable After Notice';
+  rescheduledCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type BeautyGalleryCategory =
+  | 'Salon Interior'
+  | 'Services'
+  | 'Treatments'
+  | 'Makeup'
+  | 'Bridal'
+  | 'Hair'
+  | 'Nails'
+  | 'Before & After';
+
+export interface BeautyGalleryItem {
+  id: string;
+  titleEn: string;
+  titleBn: string;
+  category: BeautyGalleryCategory;
+  image: string;
+  beforeImage?: string;
+  afterImage?: string;
+  serviceId?: string;
+  captionEn: string;
+  captionBn: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface BeautyFaqItem {
+  id: string;
+  questionEn: string;
+  questionBn: string;
+  answerEn: string;
+  answerBn: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface BeautyHomepageSectionConfig {
+  id: string;
+  key:
+    | 'hero'
+    | 'categories'
+    | 'popular_services'
+    | 'featured_treatments'
+    | 'packages'
+    | 'special_offers'
+    | 'bridal_services'
+    | 'experts'
+    | 'reviews'
+    | 'before_after'
+    | 'gallery'
+    | 'about'
+    | 'why_choose_us'
+    | 'faq'
+    | 'location_hours'
+    | 'contact';
+  titleEn: string;
+  titleBn: string;
+  isEnabled: boolean;
+  sortOrder: number;
+}
+
+export interface BeautyParlourConfig {
+  headerConfig: BeautyParlourHeaderConfig;
+  heroBadgeEn: string;
+  heroBadgeBn: string;
+  heroTitleEn: string;
+  heroTitleBn: string;
+  heroSubtitleEn: string;
+  heroSubtitleBn: string;
+  heroImage: string;
+  aboutTitleEn: string;
+  aboutTitleBn: string;
+  aboutBodyEn: string;
+  aboutBodyBn: string;
+  whyChooseUs: {
+    id: string;
+    titleEn: string;
+    titleBn: string;
+    descEn: string;
+    descBn: string;
+    icon: 'shield' | 'sparkles' | 'clock' | 'award';
+  }[];
+  homepageSections: BeautyHomepageSectionConfig[];
+  faqs: BeautyFaqItem[];
+}
+
+
+
+
+
+

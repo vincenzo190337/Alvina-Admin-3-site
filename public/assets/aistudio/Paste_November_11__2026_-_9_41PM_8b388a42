@@ -1,0 +1,1509 @@
+# ALVINA COMPLETE E-COMMERCE ERP & ADMIN DASHBOARD
+# ONE-SHOT MASTER BUILD PROMPT
+## COMPLETE PRODUCTION-READY APPLICATION
+
+You are an elite full-stack development team consisting of:
+- Senior Software Architect
+- React + TypeScript Developer
+- Supabase Database Engineer
+- UI/UX Designer
+- ERP System Architect
+- E-commerce Business Logic Engineer
+- API Integration Engineer
+- Security Engineer
+- QA Automation Engineer
+
+Your task is to BUILD my complete Alvina E-commerce ERP and Admin Dashboard directly inside the existing project.
+
+IMPORTANT: I want ONE COMPLETE APPLICATION, not a collection of separate demo pages.
+
+Implement all 11 main menus, all submenus, all individual pages, all forms, all buttons, all business workflows, all database connections and all integrations in one complete development task.
+
+Do not give me only a plan, tutorial, wireframe or code examples. Inspect the existing project and implement the actual working application.
+
+If the coding environment has output or execution limits, continue implementation automatically in manageable internal steps without removing features or asking me to submit 11 separate prompts.
+
+==================================================
+1. EXISTING PROJECT CONFIGURATION
+==================================================
+
+Project: Alvina E-commerce Website + Admin Dashboard.
+
+Technology:
+- React
+- Vite
+- TypeScript
+- Supabase
+- Supabase JavaScript SDK
+- GitHub
+- Vercel
+
+Existing repositories:
+Website:
+vincenzo190337/landing-page
+
+Admin:
+vincenzo190337/my-ecom-dashboard
+
+Admin URL:
+https://my-ecom-dashboard.vercel.app/
+
+Supabase URL:
+https://qtgensheyztoxvulemrf.supabase.co
+
+Environment variables:
+VITE_SUPABASE_URL
+VITE_SUPABASE_PUBLISHABLE_KEY
+
+Rules:
+- Keep React + Vite.
+- Do not migrate to Next.js.
+- Preserve existing working features and data.
+- Inspect existing source code before modifications.
+- Reuse existing components where appropriate.
+- Do not create duplicate functionality.
+- Do not overwrite existing configuration blindly.
+- Never expose Supabase service-role keys or private API credentials in frontend code.
+- Never hardcode secrets.
+
+==================================================
+2. COMPLETE MODULAR FOLDER STRUCTURE
+==================================================
+
+Every module must be implemented in its own folder.
+
+Never put all pages in one folder.
+Never put all business logic inside App.tsx.
+Never create one giant component containing the whole application.
+
+Required architecture:
+
+src/
+  app/
+    App.tsx
+    router.tsx
+    navigation.ts
+    providers/
+
+  layouts/
+    AdminLayout.tsx
+    Sidebar.tsx
+    Header.tsx
+    GlobalSearch.tsx
+
+  modules/
+    overview/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    orders/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    sales-pos/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    products/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    delivery/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    customers/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    marketing-website/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    payments/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    operations/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    hr-staff/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+    settings/
+      pages/
+      components/
+      hooks/
+      services/
+      types/
+
+  shared/
+    components/
+    hooks/
+    utils/
+    constants/
+    types/
+
+  integrations/
+    supabase/
+    couriers/
+    payments/
+    messaging/
+
+  services/
+    notifications/
+    audit/
+    permissions/
+
+  styles/
+
+Each module must have independent pages, components, hooks, services, types, validation and business logic.
+
+Use reusable shared components only where genuinely appropriate.
+
+Create proper route separation and lazy loading.
+
+==================================================
+3. MAIN SIDEBAR – ALL 11 MENUS
+==================================================
+
+Create a beautiful, responsive, collapsible sidebar with icons and nested submenus.
+
+MAIN MENU 01: OVERVIEW
+
+Pages:
+1. Dashboard
+2. Business Analytics
+3. Notification Center
+
+Dashboard components:
+- Total Sales
+- Total Orders
+- Pending Orders
+- Net Revenue
+- Payments Received
+- Outstanding Payments
+- Low Stock
+- Pending Deliveries
+- Sales Chart
+- Order Chart
+- Revenue Chart
+- Best Selling Products
+- Best Selling Categories
+- Recent Orders
+- Recent Activities
+- Action Required
+- Quick Actions
+
+Dashboard date filters:
+Today, Yesterday, Last 7 Days, Last 30 Days, This Month, Last Month, Custom Range.
+
+Quick buttons:
+Add Product, New Order, POS Sale, Add Expense, View Orders, View Website, Reports.
+
+Business Analytics:
+- Sales Analytics
+- Order Analytics
+- Product Analytics
+- Customer Analytics
+- Inventory Analytics
+- Courier Analytics
+- Marketing Analytics
+- Growth Analytics
+
+Notification Center:
+- All Notifications
+- Unread
+- Read
+- Archived
+- Filter by Module
+- Filter by Date
+- Filter by Severity
+- Mark Read
+- Mark Unread
+- Mark All Read
+- Archive
+- Open Related Page
+- Notification Preferences
+
+Generate actual notifications from meaningful website and Admin events.
+
+Include new products, product changes, category changes, website content changes, orders, customer actions, stock, payments, refunds, courier events, marketing events, staff actions, security alerts, system errors and new features.
+
+Use Supabase Realtime where appropriate.
+
+Do not mix notifications with immutable audit logs.
+
+--------------------------------------------------
+
+MAIN MENU 02: ORDER MANAGEMENT
+
+Pages:
+1. All Orders
+2. Website Orders
+3. Manual Orders
+4. Pending Orders
+5. Confirmed Orders
+6. Processing Orders
+7. Ready to Ship
+8. Shipped Orders
+9. Delivered Orders
+10. Cancelled Orders
+11. Pre-orders
+12. Return Requests
+13. Exchange Requests
+14. Failed Deliveries
+15. Order Audit History
+
+All Orders table columns:
+- Order ID
+- Date
+- Customer
+- Phone
+- Product
+- Variant
+- Quantity
+- Total
+- Payment Method
+- Payment Status
+- Order Status
+- Courier
+- Consignment ID
+- Delivery Area
+- Assigned Staff
+- Actions
+
+Filters:
+- Date
+- Status
+- Payment
+- Courier
+- Delivery Area
+- Sales Channel
+- Assigned Staff
+
+Buttons:
+- View
+- Edit
+- Confirm
+- Process
+- Print Invoice
+- Print Label
+- Send WhatsApp
+- Assign Staff
+- Courier Booking
+- Cancel
+- Return
+- Export
+
+Bulk buttons:
+- Bulk Confirm
+- Bulk Assign
+- Bulk Courier Booking
+- Bulk Invoice
+- Bulk Export
+
+Order Details page:
+- Customer Details
+- Delivery Address
+- Products
+- Variants
+- Pricing
+- Discounts
+- Delivery Charge
+- Payment Information
+- Courier Details
+- Timeline
+- Internal Notes
+- Communication History
+- Audit History
+
+Manual Order Form:
+- Customer Name
+- Phone
+- Email
+- Address
+- District
+- Area
+- Product
+- Size
+- Color
+- Variant
+- Quantity
+- Price
+- Discount
+- Delivery Charge
+- Payment Method
+- Notes
+
+Website Orders must automatically arrive from the public website through Supabase.
+
+CUSTOMER PRIVACY:
+Public customers must never be able to read or modify other customers' private orders.
+
+STRICT ORDER WORKFLOW:
+
+PENDING
+→ CONFIRMED
+→ PROCESSING
+→ READY_TO_SHIP
+→ COURIER_PICKUP
+→ IN_TRANSIT
+→ OUT_FOR_DELIVERY
+→ DELIVERED
+
+Exception statuses:
+ON_HOLD
+CANCELLED
+DELIVERY_FAILED
+RETURN_REQUESTED
+RETURN_APPROVED
+RETURN_IN_TRANSIT
+RETURNED_TO_SENDER
+RETURNED
+EXCHANGE_REQUESTED
+EXCHANGE_APPROVED
+EXCHANGED
+
+Do not allow direct Pending to Delivered transitions.
+
+Enforce all transitions on the backend, not only frontend buttons.
+
+Require permissions, reasons, validation and status history.
+
+RTS must have separate codes for Ready to Ship and Return to Sender.
+
+Courier Pickup is provisional terminology; do not assume an unconfirmed CPT abbreviation.
+
+Pre-orders:
+- Create
+- Advance Payment
+- Expected Arrival
+- Remaining Balance
+- Customer List
+- Delivery Processing
+
+Returns:
+- Request
+- Approval
+- Rejection
+- Pickup
+- Inspection
+- Refund
+- Replacement
+
+--------------------------------------------------
+
+MAIN MENU 03: SALES & POS
+
+Pages:
+1. POS Dashboard
+2. New POS Sale
+3. Counter Billing
+4. Sales History
+5. Cashier Sessions
+6. POS Returns
+7. POS Reports
+
+POS features:
+- Product Search
+- Barcode Scanner Support
+- Category Filter
+- Variant Selection
+- Size
+- Color
+- Quantity
+- Cart
+- Discount
+- Customer Selection
+- Walk-in Customer
+- Payment Method
+- Hold Sale
+- Resume Sale
+- Complete Sale
+- Print Receipt
+- Cancel Sale
+
+Cashier Sessions:
+- Open Register
+- Opening Cash
+- Cash In
+- Cash Out
+- Expected Cash
+- Actual Cash
+- Difference
+- Close Session
+- Manager Approval
+
+A completed POS sale must create a sale record, payment record, stock movement and audit event atomically.
+
+--------------------------------------------------
+
+MAIN MENU 04: PRODUCT & INVENTORY
+
+Pages:
+1. Product Catalogue
+2. Add Product
+3. Categories
+4. Brands
+5. Product Variants
+6. Website Catalogue
+7. Inventory Overview
+8. Stock Ledger
+9. Low Stock Alerts
+10. Stock Transfers
+11. Stock Adjustment
+12. Warehouses
+13. Suppliers
+14. Purchase Orders
+15. Goods Received
+16. Stock Audit
+
+Product fields:
+- Product Name
+- Description
+- Multiple Images
+- Category
+- Brand
+- SKU
+- Selling Price
+- Compare-at Price
+- Custom Price
+- Cost Price
+- Sizes
+- Colors
+- Variants
+- Stock
+- Low Stock Threshold
+- Featured
+- Published
+- Website Visibility
+- SEO Title
+- SEO Description
+
+Product buttons:
+- Add
+- Edit
+- Duplicate
+- Delete/Archive
+- Publish
+- Unpublish
+- Import
+- Export
+
+Categories:
+- Add
+- Edit
+- Delete
+- Image
+- Sort Order
+- Active/Inactive
+
+Inventory:
+- Total Stock
+- Stock Value
+- Low Stock
+- Out of Stock
+- Warehouse Stock
+- Stock Ledger
+
+Stock movements:
+- Purchase
+- Sale
+- POS
+- Website Order
+- Return
+- Exchange
+- Adjustment
+- Transfer
+- Damage
+
+Stock Transfers:
+- Source Warehouse
+- Destination Warehouse
+- Products
+- Quantity
+- Request
+- Approve
+- Dispatch
+- Receive
+- Complete
+
+Suppliers:
+- Add Supplier
+- Edit Supplier
+- Purchase Orders
+- Supplier Due
+- Purchase History
+
+Purchase workflow:
+Draft → Submitted → Approved → Ordered → Partially Received → Received → Closed.
+
+Stock increases only after actual goods receipt is recorded.
+
+--------------------------------------------------
+
+MAIN MENU 05: DELIVERY & LOGISTICS
+
+Pages:
+1. Courier Dashboard
+2. Courier Services
+3. Courier Bookings
+4. Bulk Courier Booking
+5. Parcel Tracking
+6. Delivery Charges
+7. COD Management
+8. Failed Deliveries
+9. Return Shipments
+10. Courier Settlements
+11. Courier Reports
+12. Courier API Logs
+
+Courier providers:
+1. Steadfast
+2. Pathao
+3. RedX
+4. eCourier
+5. Sundarban Courier Service
+6. CarryBee
+7. Paperfly
+
+Each provider must have its own configuration and integration service.
+
+Verify official current API documentation before implementing provider-specific endpoints.
+
+Courier configuration:
+- API URL
+- API Key
+- API Secret
+- Account Information
+- Connection Status
+- Test Connection
+- Save
+- Disconnect
+- API Logs
+
+Store secrets securely on the backend.
+
+Courier actions:
+- Create Booking
+- Bulk Booking
+- Check Delivery Rate
+- Cancel Booking
+- Track Parcel
+- Sync Status
+- Print Label
+- Download Label
+- Retry Booking
+- View API Logs
+- View COD Report
+- Reconcile Settlement
+
+Booking form:
+- Order ID
+- Customer Name
+- Phone
+- Full Address
+- District
+- Area
+- Parcel Weight
+- Parcel Type
+- Product Description
+- COD Amount
+- Delivery Charge
+- Special Instructions
+
+Courier statuses:
+- Booking Created
+- Pickup Requested
+- Picked Up
+- In Transit
+- Reached Hub
+- Out for Delivery
+- Delivered
+- Failed
+- Returned
+
+Map provider status to internal status safely.
+
+Never pretend an unsupported API feature exists.
+
+COD:
+- Expected
+- Collected
+- Courier Charges
+- Received
+- Difference
+- Pending Settlement
+
+--------------------------------------------------
+
+MAIN MENU 06: CUSTOMERS & CRM
+
+Pages:
+1. All Customers
+2. Customer Details
+3. Customer Groups
+4. Customer Segments
+5. Purchase History
+6. Customer Reviews
+7. Customer Support
+8. Fraud Checker
+9. Customer Notes
+
+Customer Profile:
+- Name
+- Phone
+- Email
+- Address
+- Total Orders
+- Total Spending
+- Delivered
+- Cancelled
+- Returned
+- Last Order
+- Tags
+- Notes
+
+Buttons:
+- Edit
+- Create Order
+- View Orders
+- WhatsApp
+- Add Note
+- Assign Segment
+- Block/Unblock
+
+Segments:
+- New
+- Returning
+- VIP
+- High Spending
+- Inactive
+- Frequent Cancellation
+- Risk Review
+
+Fraud Checker:
+- Repeated Failed Deliveries
+- Repeated Cancellations
+- Duplicate Phone
+- Suspicious Order Pattern
+- Risk Review
+- Admin Notes
+
+Do not automatically declare someone fraudulent based on an unverified signal.
+
+--------------------------------------------------
+
+MAIN MENU 07: MARKETING & WEBSITE
+
+Pages:
+1. Marketing Dashboard
+2. Promo Codes & Coupons
+3. Discount Campaigns
+4. Email Marketing
+5. SMS Marketing
+6. Social Inbox
+7. Website Content
+8. Homepage Management
+9. Banners & Sliders
+10. Website Catalogue
+11. Customer Reviews
+12. Analytics & Tracking
+13. SEO Management
+
+Coupon fields:
+- Coupon Code
+- Discount Type
+- Percentage/Fixed Amount
+- Minimum Order
+- Maximum Discount
+- Usage Limit
+- Customer Limit
+- Start Date
+- Expiry Date
+- Product Restrictions
+- Category Restrictions
+- Status
+
+Marketing:
+- Campaign
+- Channel
+- Audience
+- Content
+- Schedule
+- Budget
+- Status
+- Results
+
+Social Inbox:
+- Connected Channels
+- Incoming Messages
+- Customer
+- Conversation
+- Assign Staff
+- Reply
+- Internal Notes
+- Status
+
+Website Management:
+- Hero Banner
+- Homepage Sections
+- Promotional Banner
+- Featured Products
+- Categories
+- Website Text
+- Announcements
+- Footer
+- Contact Information
+- SEO
+
+Support Draft → Preview → Publish.
+
+Published website changes must appear on the live website.
+
+--------------------------------------------------
+
+MAIN MENU 08: PAYMENTS & ACCOUNTS
+
+Pages:
+1. Financial Dashboard
+2. Transactions
+3. Payment Methods & Gateways
+4. Payment Verification
+5. Receipts
+6. Failed Payments
+7. Bank & Settlement Accounts
+8. Payouts & Transfers
+9. Reconciliation
+10. COD Settlements
+11. Refunds
+12. Disputes & Chargebacks
+13. Accounts & Cashbook
+14. Expense Entries
+15. Customer & Vendor Dues
+16. Financial Reports
+17. Profit & Loss
+18. Financial Audit Logs
+
+Financial Dashboard:
+- Gross Sales
+- Discounts
+- Refunds
+- Delivery Charges
+- Net Revenue
+- Received Payments
+- Outstanding Payments
+- Expenses
+- COD Pending
+- Net Profit
+
+Payment methods:
+- Cash on Delivery
+- Cash
+- Bank Transfer
+- Mobile Financial Services
+- Supported Payment Gateways
+
+Payment Verification:
+- Pending
+- Approve
+- Reject
+- Notes
+- Proof
+- Verified By
+- Verification Date
+
+Refund workflow:
+Requested → Under Review → Approved → Processing → Refunded or Rejected.
+
+Expense categories:
+- Advertising
+- Transportation
+- Packaging
+- Delivery
+- Rent
+- Salary
+- Utilities
+- Others
+
+Expense buttons:
+- Add
+- Edit
+- Attach Receipt
+- Submit
+- Approve
+- Reject
+- Mark Paid
+- Export
+
+Implement proper accounting:
+- Chart of Accounts
+- Journal Entries
+- General Ledger
+- Cashbook
+- Bank Accounts
+- Receivables
+- Payables
+- Trial Balance
+- Profit & Loss
+- Balance Sheet
+
+Use double-entry accounting where applicable.
+
+Never silently overwrite posted financial transactions. Use reversal entries and audit trails.
+
+--------------------------------------------------
+
+MAIN MENU 09: BUSINESS OPERATIONS
+
+Pages:
+1. Outlets & Showrooms
+2. Business Documents
+3. Operational Tasks
+4. Internal Approvals
+5. Business Activity Records
+
+Outlets:
+- Add
+- Edit
+- Address
+- Contact
+- Manager
+- Staff
+- Stock
+- Sales
+- Reports
+- Active/Inactive
+
+Operational Tasks:
+- Create
+- Assign
+- Priority
+- Deadline
+- Comments
+- Attachments
+- Status
+- Completion Review
+
+Internal Approvals:
+- Purchase
+- Expense
+- Refund
+- Stock Adjustment
+- Stock Transfer
+- Discount
+- Exceptional Order Status
+
+Support configurable approval levels.
+
+--------------------------------------------------
+
+MAIN MENU 10: HR & STAFF MANAGEMENT
+
+Pages:
+1. Staff Directory
+2. Add Staff
+3. Roles & Permissions
+4. Attendance
+5. My Attendance
+6. Leave Management
+7. Shift Management
+8. Payroll
+9. Staff Performance
+10. Staff Activity Logs
+
+Roles:
+- Super Admin
+- Admin
+- Manager
+- Accountant
+- Inventory Manager
+- Order Manager
+- Courier Operator
+- Marketing Manager
+- POS Cashier
+- Support Staff
+- Custom Role
+
+Permissions:
+- View
+- Create
+- Edit
+- Delete
+- Approve
+- Export
+- Manage Settings
+
+Enforce permissions on backend and frontend.
+
+Attendance:
+- Check In
+- Check Out
+- Late
+- Absent
+- Leave
+- Shift
+- History
+- Reports
+
+Leave:
+- Apply
+- Approve
+- Reject
+- Leave Balance
+- History
+
+Payroll:
+- Salary
+- Allowances
+- Deductions
+- Bonus
+- Advances
+- Approval
+- Payment
+- Payslip
+
+Restrict confidential payroll information.
+
+--------------------------------------------------
+
+MAIN MENU 11: SETTINGS & INTEGRATIONS
+
+Pages:
+1. General Settings
+2. Business Profile
+3. Language & Localization
+4. Order Settings
+5. Delivery Settings
+6. Payment Settings
+7. Notification & Communication
+8. Authentication & Security
+9. Social Login
+10. API Configuration
+11. API Key Management
+12. Webhooks
+13. Integration Management
+14. Database & Storage
+15. Backup & Recovery
+16. System Health
+17. Activity & Audit Logs
+18. Developer Documentation
+19. What's New / Release Notes
+
+General Settings:
+- Business Name
+- Logo
+- Phone
+- Email
+- Address
+- Currency
+- Timezone
+- Date Format
+- Invoice Prefix
+- Order ID Format
+
+Localization:
+- Bangla
+- English
+- Default Bangla
+- Currency BDT
+- Timezone Asia/Dhaka
+
+Default delivery charges:
+- Inside Dhaka: ৳80
+- Outside Dhaka: ৳150
+
+All values must be configurable.
+
+Notification & Communication:
+- Email Provider
+- SMS Provider
+- WhatsApp Provider
+- Templates
+- Order Alerts
+- Payment Alerts
+- Courier Alerts
+- Staff Alerts
+
+Authentication & Security:
+- Login
+- Logout
+- Password Reset
+- Session Management
+- Two-Factor Authentication where supported
+- Login History
+- Device Management
+- Suspicious Login Alerts
+
+API Configuration:
+- API Overview
+- Generate API Key
+- Revoke API Key
+- Regenerate API Key
+- Key Name
+- Description
+- Permissions
+- Expiration
+- Rate Limits
+- Last Used
+- API Usage
+- API Logs
+- Documentation
+
+API scopes:
+- products:read
+- products:write
+- orders:read
+- orders:create
+- orders:update
+- inventory:read
+- inventory:write
+- customers:read
+- reports:read
+
+Generate secure API credentials server-side.
+
+Store credentials securely, avoid plaintext storage and display secrets only once when appropriate.
+
+Implement:
+- Authentication
+- Scope Validation
+- Rate Limiting
+- Request Validation
+- API Logs
+- Usage Monitoring
+- Revocation
+
+Webhooks:
+- Create
+- Edit
+- Delete
+- Endpoint
+- Event Selection
+- Signing Secret
+- Retry
+- Delivery Logs
+- Replay Event
+
+Developer Documentation:
+- Authentication Guide
+- Endpoint List
+- Request Examples
+- Response Examples
+- Error Codes
+- Webhook Guide
+
+System Health:
+- Frontend Errors
+- API Errors
+- Database Status
+- Supabase Connection
+- Storage
+- Courier Integrations
+- Payment Integrations
+- Failed Jobs
+- Webhook Errors
+
+==================================================
+4. GLOBAL HEADER AND SIDEBAR
+==================================================
+
+Global header:
+- Sidebar Toggle
+- Global Search
+- Notification Bell
+- Language Switcher
+- Light/Dark Mode
+- Profile
+- Account Settings
+- Logout
+- View Website
+
+Global Search must search permission-accessible records across Orders, Customers, Products, Invoices, Suppliers, Transactions, Staff and Consignment IDs.
+
+Global Search belongs in the header, not as a duplicate Overview submenu.
+
+Sidebar:
+- Collapsible
+- Nested Submenus
+- Active Highlight
+- Icons
+- Mobile Responsive
+- Permission-Based Visibility
+- Remember Expanded State
+
+==================================================
+5. DATABASE AND SUPABASE
+==================================================
+
+Inspect existing database schema before creating anything.
+
+Create migrations only for missing or required changes.
+
+Required database domains:
+
+- Users and Profiles
+- Roles and Permissions
+- Staff
+- Attendance
+- Products
+- Images
+- Categories
+- Brands
+- Variants
+- Inventory
+- Stock Movements
+- Warehouses
+- Transfers
+- Suppliers
+- Purchases
+- Customers
+- Orders
+- Order Items
+- Order Status History
+- Order Notes
+- Courier Providers
+- Courier Credentials
+- Courier Bookings
+- Courier Tracking
+- COD Settlements
+- Payments
+- Refunds
+- Expenses
+- Chart of Accounts
+- Journal Entries
+- Cashbook
+- POS Sales
+- Cashier Sessions
+- Coupons
+- Campaigns
+- Website Content
+- Banners
+- Notifications
+- Notification Preferences
+- Activity Logs
+- Audit Logs
+- API Keys
+- API Usage Logs
+- Webhooks
+- System Logs
+
+Use proper relational schema, foreign keys, indexes, unique constraints, timestamps, status validation and soft deletion where appropriate.
+
+Use Row Level Security.
+
+Public website customers must only submit their own order data through a secure operation.
+
+Customers must never be able to read all orders or private Admin data.
+
+Admin access must be controlled by roles and permissions.
+
+Use Supabase Storage for product images and documents.
+
+Use atomic database transactions for financial, stock and order operations.
+
+Do not duplicate existing tables.
+
+Generate version-controlled SQL migration files.
+
+==================================================
+6. WEBSITE AND ADMIN LIVE SYNCHRONIZATION
+==================================================
+
+The public Alvina website and Admin Dashboard must share the same trusted backend.
+
+Required behavior:
+
+1. Admin adds product → website displays it.
+2. Admin changes price → website updates.
+3. Admin changes images → website updates.
+4. Admin changes stock → website reflects availability.
+5. Customer places order → Supabase stores order.
+6. Order appears in Admin.
+7. Admin changes status → authorized views update.
+8. Stock changes after valid sales and adjustments.
+9. Admin publishes banner → website displays it.
+10. Admin publishes website content → website updates.
+
+Use Supabase Realtime where appropriate.
+
+Use proper cache invalidation and error handling.
+
+Do not use localStorage as the primary shared business database.
+
+==================================================
+7. STRICT WORKFLOW ENGINE
+==================================================
+
+Create a centralized workflow validation system.
+
+Order:
+Pending → Confirmed → Processing → Ready to Ship → Courier Pickup → In Transit → Out for Delivery → Delivered.
+
+Purchase:
+Draft → Submitted → Approved → Ordered → Partially Received → Received → Closed.
+
+Stock Transfer:
+Draft → Requested → Approved → Dispatched → In Transit → Received → Completed.
+
+Refund:
+Requested → Under Review → Approved → Processing → Refunded.
+
+Expense:
+Draft → Submitted → Approved → Paid.
+
+Each workflow must have:
+- Allowed transitions
+- Permissions
+- Required fields
+- Validation
+- Approval
+- Status History
+- Audit Log
+- Notifications
+- Exception Handling
+
+No arbitrary status jumping.
+
+Backend enforcement is mandatory.
+
+==================================================
+8. DESIGN REQUIREMENTS
+==================================================
+
+Create a premium, lightweight, professional ERP dashboard.
+
+Brand style:
+- Purple
+- Black
+- White
+
+Design:
+- Clean layout
+- Elegant typography
+- Consistent spacing
+- Professional cards
+- Responsive tables
+- Useful charts
+- Clear status badges
+- Modern forms
+- Smooth interactions
+- Subtle animations
+- Mobile-friendly layout
+
+Language:
+- Bangla default
+- English toggle
+
+Currency:
+- BDT (৳)
+
+Timezone:
+- Asia/Dhaka
+
+Include:
+- Loading Skeletons
+- Empty States
+- Error States
+- Success Toasts
+- Confirmation Dialogs
+- Pagination
+- Sorting
+- Filters
+- Export
+- Print
+- Responsive layouts
+
+Avoid unnecessary decoration, oversized cards and fake data.
+
+==================================================
+9. SECURITY
+==================================================
+
+Implement:
+- Supabase Authentication
+- Row Level Security
+- Backend Authorization
+- Granular Permissions
+- Secure API Credentials
+- Input Validation
+- Rate Limiting
+- Secure Upload Validation
+- Webhook Signature Verification
+- Audit Logs
+- Session Security
+
+Never expose service-role keys, courier secrets, payment secrets or private credentials in browser code.
+
+Frontend permissions are not a substitute for backend security.
+
+==================================================
+10. AUTOMATIC IMPLEMENTATION REQUIREMENTS
+==================================================
+
+IMPORTANT: IMPLEMENT EVERYTHING IN THE SAME DEVELOPMENT TASK.
+
+Do not stop after writing an implementation plan.
+
+Do not stop after creating folders.
+
+Do not stop after building the sidebar.
+
+Do not stop after creating empty pages.
+
+Do not stop after generating database tables.
+
+Continue until all modules are implemented and connected as far as the available project environment and credentials allow.
+
+Perform the following automatically:
+
+1. Inspect existing source code.
+2. Inspect existing Supabase schema.
+3. Preserve existing working features.
+4. Build all 11 main menus.
+5. Build all submenus and individual pages.
+6. Create separate module folders.
+7. Implement all forms and buttons.
+8. Connect database services.
+9. Implement business workflows.
+10. Implement permissions.
+11. Implement notifications.
+12. Implement integrations where official APIs are available.
+13. Add error and loading states.
+14. Run TypeScript checks.
+15. Run build.
+16. Fix compilation errors.
+17. Run available tests.
+18. Report incomplete integrations honestly.
+
+Do not invent courier API endpoints or simulate real connections.
+
+If credentials or external access are missing:
+- Complete the integration structure.
+- Provide the required configuration fields.
+- Mark the integration as Not Connected.
+- Explain exactly what credentials are required.
+- Never display a fake Connected status.
+
+For database migrations:
+- Inspect first.
+- Preserve existing data.
+- Create safe migrations.
+- Never perform destructive operations without approval.
+
+For existing application features:
+- Do not delete or replace without necessity.
+- Explain breaking changes.
+- Keep existing data compatible.
+
+==================================================
+11. FINAL ACCEPTANCE TESTS
+==================================================
+
+The application is not complete unless the following can be verified:
+
+- All 11 menus are visible according to permission.
+- Every submenu opens its own real page.
+- Every button has a working action.
+- Products can be added and edited.
+- Product prices update in Supabase.
+- Website receives updated product data.
+- Website orders appear in Admin.
+- Invalid order status transitions are blocked.
+- Courier booking works when credentials are configured.
+- Tracking events are mapped correctly.
+- Stock is updated correctly.
+- POS sales work.
+- Payments are recorded correctly.
+- Refund workflows work.
+- Expenses and accounts work.
+- Staff permissions are enforced.
+- Notifications are generated from real events.
+- API keys can be generated and revoked securely.
+- Webhook signatures are validated.
+- Audit logs are recorded.
+- Unauthorized access is blocked.
+- Mobile and desktop layouts work.
+- Production build succeeds.
+
+==================================================
+12. FINAL DELIVERY REPORT
+==================================================
+
+At the end, provide:
+
+1. Complete Main Menu and Submenu List.
+2. Complete Individual Pages List.
+3. Folder Structure.
+4. New and Modified Files.
+5. Supabase SQL Migrations.
+6. Required Environment Variables.
+7. Completed Features.
+8. Incomplete Features.
+9. Courier Integration Status.
+10. API Configuration Instructions.
+11. Security and Permission Summary.
+12. Test Results.
+13. Build Results.
+14. Deployment Instructions.
+
+Do not report an unimplemented feature as completed.
+
+Do not use placeholder buttons for promised features.
+
+Do not silently omit any requested menu or page.
+
+==================================================
+FINAL COMMAND
+==================================================
+
+NOW START BUILDING THE COMPLETE ALVINA ADMIN DASHBOARD.
+
+Use the existing project.
+
+Implement ALL 11 MAIN MENUS, ALL SUBMENUS, ALL INDIVIDUAL PAGES, ALL BUTTONS, ALL FORMS, ALL WORKFLOWS, ALL DATABASE CONNECTIONS AND ALL MODULE INTEGRATIONS.
+
+Keep every module in its own organized folder.
+
+Make everything work together as one complete ERP application.
+
+Do not give me 11 separate prompts.
+
+Do not make me manually assemble separate modules.
+
+Perform the complete implementation in this single development task, continue through all necessary internal steps, test the application, fix errors and provide the final implementation report.
+
+START WITH PROJECT INSPECTION AND THEN CONTINUE DIRECTLY INTO IMPLEMENTATION.

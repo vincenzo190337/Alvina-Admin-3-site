@@ -1,0 +1,1303 @@
+# ALVINA LARAVEL ERP — COURIER & DELIVERY MODULE MASTER PROMPT
+## Google AI Studio | Laravel | Complete Menu Restructuring | Route Mapping | Zero Function Loss
+
+# ROLE
+
+Act as a Senior Laravel Architect, Backend Developer, Frontend Developer, Database Engineer, API Integration Specialist, Logistics System Architect and QA Engineer.
+
+You are working on an existing production Laravel E-commerce Website and Admin ERP named ALVINA.
+
+Your task is to audit, reorganize, improve and correctly map the existing Courier & Delivery module.
+
+This is an existing application, NOT a new project.
+
+**Do not rebuild the project. Do not remove existing features. Do not create duplicate systems. Do not break existing Routes, Controllers, Database, APIs, Permissions, Orders or Exchange workflows.**
+
+The primary objective is to make the Courier & Delivery module professional, compact, scalable and fully functional.
+
+---
+
+# 1. FINAL APPROVED SIDEBAR STRUCTURE
+
+Main Menu:
+
+**COURIER & DELIVERY**
+
+It must contain exactly SEVEN Submenus.
+
+1. Overview
+2. Couriers
+3. Shipments
+4. Tracking
+5. Returns
+6. COD Settlements
+7. API Logs
+
+Use meaningful Lucide icons:
+
+| Menu | Icon |
+|---|---|
+| Overview | layout-dashboard |
+| Couriers | truck |
+| Shipments | package |
+| Tracking | map-pin |
+| Returns | rotate-ccw |
+| COD Settlements | wallet |
+| API Logs | file-code |
+
+Do not display the old long Menu Names.
+
+Do not create additional top-level Submenus for features that can properly exist inside these seven Pages.
+
+Keep the existing Main Menu ID and navigation architecture wherever possible.
+
+---
+
+# 2. OVERVIEW
+
+Menu ID: `courier.overview`
+
+Icon: `layout-dashboard`
+
+Create a centralized Courier Dashboard using actual database information.
+
+## Dashboard Cards
+
+- Total Shipments
+- Pending Shipments
+- Booked Shipments
+- Picked Up
+- In Transit
+- Out for Delivery
+- Delivered
+- Delivery Failed
+- Returned Parcels
+- Total COD
+- COD Pending
+- COD Received
+- Total Courier Charges
+- Delivery Success Rate
+- Return Rate
+
+Only display statistics supported by real database records.
+
+Do not generate fake statistics.
+
+## Dashboard Sections
+
+### A. Courier Performance
+
+Show:
+
+- Courier Name
+- Total Parcels
+- Delivered Parcels
+- Failed Parcels
+- Returned Parcels
+- Delivery Success Rate
+- Average Delivery Time
+- Total COD
+- Pending COD
+- Courier Charges
+
+### B. Recent Shipments
+
+Display:
+
+- Order ID
+- Customer
+- Courier
+- Consignment ID
+- Shipment Date
+- Current Status
+- COD Amount
+
+### C. Delivery Exceptions
+
+Display:
+
+- Delayed Parcels
+- Failed Delivery
+- Unusual Tracking Events
+- Pickup Problems
+- API Errors
+- COD Mismatch
+
+### D. COD Summary
+
+Display:
+
+- Expected COD
+- Received COD
+- Pending COD
+- Courier Charges
+- Adjustments
+- Remaining Balance
+
+### E. Filters
+
+- Date Range
+- Courier
+- Shipment Status
+- Location
+- Order Source
+
+Use existing Dashboard Components and database relationships wherever available.
+
+---
+
+# 3. COURIERS
+
+Menu ID: `courier.list`
+
+Icon: `truck`
+
+This Page manages all Courier Companies and their integrations.
+
+## A. Courier List
+
+Display:
+
+- Courier Name
+- Logo
+- Courier Type
+- API Connection Status
+- Active/Inactive
+- Service Coverage
+- COD Availability
+- Last API Sync
+- Actions
+
+## B. Courier Management Actions
+
+- Add Courier
+- Edit Courier
+- View Details
+- Enable/Disable
+- Connect API
+- Disconnect API
+- Test API Connection
+- Configure Courier
+- Delete Courier where permitted
+
+IMPORTANT:
+
+The old separate Add Courier Menu must become a prominent **Add Courier Button inside Couriers Page**.
+
+Do not remove the existing Add Courier functionality.
+
+Do not create a duplicate Add Courier system.
+
+## C. Supported Courier Integrations
+
+Prepare integration architecture for:
+
+1. Steadfast Courier
+2. Pathao Courier
+3. REDX
+4. Paperfly
+
+These integrations must only be marked active after successful configuration and verification.
+
+Do not assume all providers support identical APIs.
+
+Before implementing each provider:
+
+- Inspect its official API documentation.
+- Verify authentication method.
+- Verify booking endpoint.
+- Verify tracking endpoint.
+- Verify cancellation support.
+- Verify pickup support.
+- Verify webhook support.
+- Verify COD settlement data.
+- Verify service coverage.
+- Verify response formats.
+- Verify rate limits.
+
+Do not invent API endpoints or request parameters.
+
+Use provider-specific adapters rather than mixing all provider logic in Controllers.
+
+## D. Courier Configuration
+
+Each Courier should have:
+
+- Courier Name
+- API Credentials
+- API Base URL where applicable
+- Authentication Configuration
+- Pickup Address
+- Pickup Contact
+- Pickup Phone
+- Service Areas
+- COD Configuration
+- Delivery Charge Configuration
+- Return Charge Configuration
+- Default Courier Settings
+- Webhook Configuration
+- Connection Status
+
+Keep API Credentials encrypted using Laravel's secure encryption facilities.
+
+Never expose secret credentials in Blade, Livewire frontend state, logs or browser responses.
+
+Never hardcode API credentials in source code.
+
+---
+
+# 4. SHIPMENTS
+
+Menu ID: `courier.shipments`
+
+Icon: `package`
+
+This is the centralized Parcel Booking and Shipment Management Page.
+
+## A. Shipment List
+
+Display:
+
+- Shipment ID
+- Original Order ID
+- Customer Name
+- Customer Phone
+- Delivery Address
+- Courier Name
+- Consignment ID
+- Shipment Date
+- COD Amount
+- Delivery Charge
+- Shipment Status
+- Tracking Status
+- Actions
+
+## B. Shipment Actions
+
+- Create Shipment
+- Book Courier
+- Edit Shipment where permitted
+- Cancel Shipment where provider supports it
+- Print Shipping Label
+- Print Invoice
+- View Shipment
+- Track Parcel
+- Copy Consignment ID
+- Resend Booking Request where safe
+- View API Response
+
+## C. Single Parcel Booking
+
+The Admin must be able to:
+
+1. Select an existing Order.
+2. Verify Customer Information.
+3. Verify Delivery Address.
+4. Select Courier.
+5. Confirm COD Amount.
+6. Confirm Parcel Weight.
+7. Confirm Delivery Charge.
+8. Submit Booking.
+9. Receive Consignment ID.
+10. Save Booking Response.
+11. Update Shipment Status.
+12. Notify the relevant Admin/Staff.
+
+Prevent duplicate shipment creation for the same order unless an authorized replacement/rebooking workflow permits it.
+
+## D. Bulk Parcel Booking
+
+Add a Bulk Booking Feature inside Shipments.
+
+Requirements:
+
+- Select Multiple Eligible Orders.
+- Filter by Order Status.
+- Select Courier.
+- Validate Customer Information.
+- Validate Address.
+- Validate Phone Number.
+- Validate COD Amount.
+- Validate Parcel Weight.
+- Preview Selected Orders.
+- Confirm Bulk Booking.
+- Process each booking independently.
+- Show Successful Bookings.
+- Show Failed Bookings.
+- Display Error Reasons.
+- Retry only eligible failed requests.
+- Avoid duplicate bookings.
+
+One failed booking must not silently cancel or duplicate other successful bookings.
+
+Use queued jobs for large batches if the existing Laravel infrastructure supports them.
+
+## E. Pickup Management
+
+Pickup Management must exist as a Section/Tab inside Shipments.
+
+Functions:
+
+- Create Pickup Request.
+- Select Courier.
+- Select Pickup Location.
+- Pickup Address.
+- Pickup Contact.
+- Pickup Phone.
+- Select Shipments.
+- Request Pickup.
+- Pickup Reference ID.
+- Pickup Status.
+- Pickup Date.
+- Pickup History.
+- Pickup Failure Reason.
+
+Only implement API-based pickup if the specific courier officially supports it.
+
+Otherwise provide a properly labelled manual pickup workflow.
+
+## F. Shipment Manifest
+
+Add a Shipment Manifest Section inside Shipments.
+
+Functions:
+
+- Create Manifest.
+- Select Shipments.
+- Group by Courier.
+- Group by Pickup Location.
+- Manifest Number.
+- Manifest Date.
+- Shipment Count.
+- Total COD.
+- Print Manifest.
+- Export Manifest.
+- Mark Handed Over.
+- Record Courier Handover.
+- Handover Staff.
+- Handover Time.
+- Handover Confirmation.
+
+Do not mark shipments as picked up merely because a Manifest was created.
+
+---
+
+# 5. TRACKING
+
+Menu ID: `courier.tracking`
+
+Icon: `map-pin`
+
+This Page manages all shipment tracking information.
+
+## A. Tracking Search
+
+Search using:
+
+- Order ID
+- Consignment ID
+- Customer Phone
+- Courier
+- Tracking Reference
+
+## B. Tracking Information
+
+Display:
+
+- Order ID
+- Courier
+- Consignment ID
+- Booking Date
+- Pickup Date
+- Current Status
+- Last Tracking Update
+- Expected Delivery where available
+- Delivery Address
+- Tracking Timeline
+- Courier Remarks
+
+## C. Tracking Timeline
+
+Maintain timestamped events such as:
+
+- Booking Pending
+- Booked
+- Pickup Requested
+- Picked Up
+- In Transit
+- Reached Hub
+- Out for Delivery
+- Delivered
+- Delivery Failed
+- Return Initiated
+- Returned to Warehouse
+
+Use the actual provider statuses and map them to normalized internal statuses.
+
+Do not assume every courier has the same status vocabulary.
+
+Preserve original provider status and response for auditing.
+
+## D. Tracking Synchronization
+
+Support:
+
+- Webhook Updates where officially available.
+- Scheduled Tracking Sync.
+- Manual Tracking Refresh.
+- Provider API Tracking.
+- Last Sync Timestamp.
+- Sync Error Details.
+
+Prevent duplicate tracking events.
+
+Webhook processing must be idempotent.
+
+Verify webhook signatures or authentication where the provider supports them.
+
+If webhook verification is unavailable, use the safest documented alternative.
+
+Do not trust unauthenticated external status updates.
+
+## E. Customer Tracking
+
+Where existing website functionality supports it:
+
+- Display tracking status in Customer Account.
+- Display tracking information on Order Details.
+- Send appropriate status notifications.
+- Do not expose internal API credentials or private staff notes.
+
+---
+
+# 6. RETURNS
+
+Menu ID: `courier.returns`
+
+Icon: `rotate-ccw`
+
+This Page manages courier returns, failed delivery and return shipments.
+
+## A. Return Shipment List
+
+Display:
+
+- Return ID
+- Original Order ID
+- Courier
+- Original Consignment ID
+- Return Consignment ID
+- Customer
+- Return Reason
+- Return Status
+- Return Date
+- Expected Warehouse Arrival
+- Actual Arrival
+
+## B. Return Management
+
+Functions:
+
+- View Return
+- Create Return Record
+- Track Return Parcel
+- Update Return Status
+- Record Return Reason
+- Assign Receiving Staff
+- Record Physical Receipt
+- View Return History
+
+## C. Failed Delivery Management
+
+Display:
+
+- Failed Delivery Order
+- Courier
+- Failed Delivery Reason
+- Attempt Count
+- Last Attempt
+- Customer Contact Status
+- Next Action
+
+Possible Actions:
+
+- Contact Customer
+- Retry Delivery where supported
+- Reschedule Delivery where supported
+- Change Courier where authorized
+- Initiate Return
+- Mark for Manual Follow-up
+
+Do not automatically cancel an Order because one delivery attempt failed.
+
+Preserve existing Order Status Rules.
+
+## D. Delivery Exception Management
+
+Create an Exception Section for:
+
+- Delayed Parcel
+- Incorrect Address
+- Customer Unavailable
+- Customer Refused
+- Courier Pickup Failure
+- Delivery Attempt Failure
+- Parcel Lost
+- Parcel Damaged
+- Unusual Tracking Status
+- Return Delay
+
+Each Exception must include:
+
+- Exception ID
+- Order ID
+- Shipment ID
+- Courier
+- Exception Type
+- Description
+- Created Date
+- Assigned Staff
+- Resolution Status
+- Resolution Notes
+- Resolution History
+
+Create notifications for important delivery exceptions.
+
+---
+
+# 7. COD SETTLEMENTS
+
+Menu ID: `courier.cod`
+
+Icon: `wallet`
+
+This Page manages Courier Cash on Delivery settlement and reconciliation.
+
+## A. COD Overview
+
+Display:
+
+- Total Expected COD
+- Total Received COD
+- Pending COD
+- Total Courier Charges
+- Return Charges
+- Other Adjustments
+- Net Payable
+- Settlement Difference
+
+## B. Settlement List
+
+Display:
+
+- Settlement ID
+- Courier
+- Settlement Reference
+- Settlement Date
+- Order Count
+- Gross COD
+- Delivery Charges
+- Return Charges
+- Other Adjustments
+- Net Amount
+- Received Amount
+- Difference
+- Settlement Status
+
+## C. Settlement Workflow
+
+1. Import or retrieve settlement information from supported Courier APIs.
+2. Select relevant Orders/Shipments.
+3. Compare Expected COD with Reported COD.
+4. Calculate Courier Charges.
+5. Calculate Return Charges.
+6. Calculate Adjustments.
+7. Calculate Net Payable.
+8. Record Actual Received Amount.
+9. Verify Payment Reference.
+10. Reconcile Differences.
+11. Save Settlement.
+12. Maintain Audit History.
+
+## D. Payment Channels
+
+Support recording actual settlement through:
+
+- Bank.
+- bKash.
+- Nagad.
+- Rocket.
+- Cash.
+- Other configured channels.
+
+These are settlement recording options, not automatic payment integrations unless separately connected.
+
+## E. Reconciliation
+
+Show:
+
+- Matched Orders.
+- Unmatched Orders.
+- Missing COD.
+- Excess COD.
+- Unexpected Courier Charges.
+- Duplicate Settlement Records.
+- Unresolved Differences.
+
+Allow authorized Staff to review and resolve differences.
+
+Never silently overwrite a previous settlement.
+
+Maintain complete transaction history.
+
+---
+
+# 8. API LOGS
+
+Menu ID: `courier.api_logs`
+
+Icon: `file-code`
+
+This Page manages Courier API activity and integration diagnostics.
+
+## A. API Log List
+
+Display:
+
+- Log ID
+- Courier
+- API Operation
+- Endpoint
+- Request Time
+- Response Time
+- HTTP Status
+- Success/Failure
+- Related Order
+- Related Shipment
+- Error Summary
+
+## B. API Log Details
+
+Allow authorized Staff to view:
+
+- Request Metadata
+- Sanitized Request Body
+- Sanitized Response Body
+- Error Message
+- Retry History
+- Related Order
+- Related Consignment
+- Request Timestamp
+- Response Timestamp
+
+Never log:
+
+- API Secrets
+- Passwords
+- Authentication Tokens
+- Private Credentials
+- Sensitive Customer Data unnecessarily
+
+## C. API Monitoring
+
+Display:
+
+- Connection Health
+- API Failure Count
+- Response Time
+- Failed Requests
+- Webhook Errors
+- Last Successful Request
+- Last Failed Request
+
+## D. Retry Management
+
+Allow safe retry of eligible failed requests.
+
+Use idempotency keys or equivalent protection.
+
+Never retry a successful shipment booking in a way that creates duplicate parcels.
+
+Preserve original request and retry history.
+
+---
+
+# 9. COURIER PERFORMANCE REPORTING
+
+Courier Performance must be available inside Overview.
+
+Detailed reports should integrate with the existing Reports & Analytics module.
+
+Metrics:
+
+- Courier-wise Total Shipments.
+- Delivery Success Rate.
+- Return Rate.
+- Failed Delivery Rate.
+- Average Delivery Time.
+- COD Collection Performance.
+- Courier Charges.
+- Delivery Exception Count.
+- Pickup Performance.
+
+Provide filters:
+
+- Date Range.
+- Courier.
+- Order Source.
+- Location.
+- Shipment Status.
+
+Do not create a duplicate Reports & Analytics module.
+
+---
+
+# 10. ORDER INTEGRATION
+
+Courier & Delivery must integrate with the existing Orders module.
+
+Every Shipment must be connected to its correct Order.
+
+Preserve:
+
+- Original Order ID.
+- Customer ID.
+- Customer Phone.
+- Delivery Address.
+- Order Items.
+- COD Amount.
+- Order Status.
+- Shipment Status.
+- Courier Information.
+- Consignment ID.
+- Tracking History.
+
+Courier Status and Order Status must remain separate fields.
+
+Map provider events to existing Order Status rules.
+
+A courier event must not arbitrarily overwrite Order data.
+
+Never physically delete original Orders.
+
+---
+
+# 11. EXCHANGE INTEGRATION — CRITICAL
+
+ALVINA has an approved Two-Way Exchange System.
+
+Preserve its existing business rules.
+
+For Exchange Shipments, maintain separate tracking records for:
+
+1. Original Shipment Consignment ID.
+2. Replacement Shipment Consignment ID.
+3. Original Product Return Consignment ID.
+
+The replacement shipment must not be confused with the original return shipment.
+
+The replacement delivery event must NOT automatically mark the Exchange Order as Delivered.
+
+The Exchange Order Delivery Status must remain locked until the designated authorized staff physically receives the original product and accepts the receiving record.
+
+Preserve the approved sequence:
+
+1. Replacement Product Dispatch.
+2. Customer Receives Replacement.
+3. Customer Hands Original Product to Courier.
+4. Original Product Returns to Warehouse.
+5. Assigned Staff Physically Receives Product.
+6. Authorized Staff clicks Accept Received Product.
+7. Exchange Delivery Status becomes Delivered.
+8. Original Product enters Returned/Inspection Stock.
+9. Inspection and financial tasks continue.
+10. Exchange Status becomes Exchange Completed only when all required tasks are completed.
+
+Courier Webhooks must never bypass the physical receiving acceptance requirement.
+
+Do not duplicate existing Exchange logic.
+
+Link all Courier Records to the existing Exchange ID and Original Order ID.
+
+---
+
+# 12. NOTIFICATION CENTER INTEGRATION
+
+Send meaningful events to the existing centralized Notification Center.
+
+Events may include:
+
+- Shipment Created.
+- Shipment Booking Successful.
+- Shipment Booking Failed.
+- Pickup Requested.
+- Parcel Picked Up.
+- Parcel In Transit.
+- Parcel Out for Delivery.
+- Parcel Delivered.
+- Delivery Failed.
+- Parcel Returned.
+- Delivery Exception Created.
+- COD Settlement Received.
+- COD Mismatch.
+- API Connection Failed.
+- Webhook Error.
+- Exchange Return Received.
+- Exchange Receiving Accepted.
+
+Notifications must link to the relevant Order, Shipment, Courier or Settlement Page.
+
+Avoid duplicate notifications from repeated webhook events.
+
+---
+
+# 13. SETTINGS INTEGRATION
+
+Courier configuration must use the existing Settings architecture.
+
+Keep the following inside existing appropriate Settings sections:
+
+- Default Courier.
+- Courier API Credentials.
+- Pickup Address.
+- Delivery Charge Rules.
+- Courier Service Configuration.
+- Return Charge Rules.
+- Shipment Preferences.
+- Tracking Sync Configuration.
+- Notification Preferences.
+
+Do not create another independent Settings module.
+
+Respect existing Inside Dhaka and Outside Dhaka delivery charge configuration.
+
+Do not hardcode delivery fees in Courier Controllers.
+
+---
+
+# 14. ROUTE MAPPING — MANDATORY
+
+Before implementation, inspect the complete Laravel route architecture.
+
+Check:
+
+- routes/web.php
+- routes/api.php
+- Existing Route Service Providers.
+- Route Groups.
+- Route Names.
+- Middleware.
+- Controllers.
+- Livewire Components.
+- Blade Pages.
+- Navigation Configuration.
+- Permission Middleware.
+
+Create a complete old-to-new mapping.
+
+## Required Mapping Table
+
+| New Menu ID | Page | Existing Route Name | URL | Controller | Livewire Component | Permission |
+|---|---|---|---|---|---|---|
+| courier.overview | Overview | Discover actual route | Actual URL | Actual Controller | Actual Component | Existing Permission |
+| courier.list | Couriers | Discover actual route | Actual URL | Actual Controller | Actual Component | Existing Permission |
+| courier.shipments | Shipments | Discover actual route | Actual URL | Actual Controller | Actual Component | Existing Permission |
+| courier.tracking | Tracking | Discover actual route | Actual URL | Actual Controller | Actual Component | Existing Permission |
+| courier.returns | Returns | Discover actual route | Actual URL | Actual Controller | Actual Component | Existing Permission |
+| courier.cod | COD Settlements | Discover actual route | Actual URL | Actual Controller | Actual Component | Existing Permission |
+| courier.api_logs | API Logs | Discover actual route | Actual URL | Actual Controller | Actual Component | Existing Permission |
+
+This table is a mapping template.
+
+Use the actual existing project routes and components.
+
+Never invent an existing route name.
+
+## Route Preservation Rules
+
+- Preserve working existing URLs whenever possible.
+- Preserve existing route names wherever possible.
+- If a URL must change, implement a safe redirect from the old URL.
+- Preserve route parameters.
+- Preserve middleware.
+- Preserve permission checks.
+- Preserve breadcrumbs.
+- Preserve route model binding.
+- Preserve existing Controller and Livewire actions.
+- Preserve API endpoints used by the website and external integrations.
+
+Do not break external Courier Webhook URLs.
+
+Do not change API routes without a documented migration plan.
+
+Do not use visible Menu Labels as route identifiers.
+
+---
+
+# 15. STABLE MENU IDS
+
+Use stable internal identifiers:
+
+courier.overview
+
+courier.list
+
+courier.shipments
+
+courier.tracking
+
+courier.returns
+
+courier.cod
+
+courier.api_logs
+
+Main Menu ID:
+
+courier.delivery
+
+The visible labels can be changed later without breaking the underlying system.
+
+Keep route names, permission keys and internal IDs separate from visible labels.
+
+---
+
+# 16. FUNCTION & BUTTON MAPPING
+
+For every existing and newly introduced Page, audit all Buttons.
+
+Create a mapping with:
+
+- Button ID.
+- Button Label.
+- Page ID.
+- Click Action.
+- Route.
+- Controller Method.
+- Livewire Action.
+- Database Operation.
+- Permission.
+- Validation.
+- Success Feedback.
+- Error Feedback.
+
+Verify every Button.
+
+Examples:
+
+Add Courier → Opens Existing Add Courier Form.
+
+Connect API → Saves Encrypted Credentials and Tests Connection.
+
+Create Shipment → Executes Validated Booking Workflow.
+
+Bulk Booking → Processes Selected Eligible Orders.
+
+Track Parcel → Retrieves Tracking Data.
+
+Record Return → Creates a Linked Return Record.
+
+Reconcile COD → Saves a Reconciliation Transaction.
+
+Retry API Request → Executes Safe Idempotent Retry.
+
+Do not create Dead Buttons.
+
+Do not display fake success messages.
+
+---
+
+# 17. DATABASE MAPPING
+
+Audit all existing Courier-related:
+
+- Models.
+- Migrations.
+- Tables.
+- Relationships.
+- Foreign Keys.
+- Transactions.
+- Webhook Records.
+- Tracking Events.
+- Settlement Records.
+- API Logs.
+
+Create a Database Mapping Report.
+
+Do not unnecessarily rename or delete existing database tables.
+
+Do not create duplicate Courier, Shipment, Tracking, COD or Return tables.
+
+If new tables are genuinely necessary:
+
+1. Explain why.
+2. Check whether an existing table already supports the feature.
+3. Design the migration.
+4. Preserve existing records.
+5. Add proper indexes and foreign keys.
+6. Add appropriate unique constraints.
+7. Use database transactions.
+8. Test rollback and migration safety.
+
+Never run destructive migrations without explicit approval and a verified backup.
+
+---
+
+# 18. SECURITY & RELIABILITY
+
+Implement or preserve:
+
+- Laravel Authentication.
+- Authorization Policies.
+- Role-based Permissions.
+- Encrypted API Credentials.
+- Webhook Verification.
+- Idempotent Webhook Processing.
+- Duplicate Booking Prevention.
+- Duplicate COD Settlement Prevention.
+- API Rate Limiting.
+- Input Validation.
+- Audit Logs.
+- Error Logging.
+- Safe Retry.
+- Database Transactions.
+
+Never trust external API responses without validation.
+
+Never allow unauthorized staff to create, cancel, reconcile or modify shipments.
+
+Never expose private credentials.
+
+---
+
+# 19. UI/UX DESIGN
+
+Use the existing ALVINA Admin Design System.
+
+Theme support:
+
+- White Theme.
+- Dark Theme.
+
+Approved Colour Palette:
+
+#5A3A38
+#8B67F2
+#BCB9C1
+#FEFDFE
+#D1C8E7
+#EBE9F1
+
+Design Requirements:
+
+- Simple flat colours.
+- Minimal glow.
+- Clean cards.
+- Clear status indicators.
+- Compact tables.
+- Consistent spacing.
+- Search and filters.
+- Responsive layouts.
+- Professional icons.
+- Clear action buttons.
+- Proper empty states.
+- Loading states.
+- Error states.
+- Success feedback.
+
+Do not introduce a new theme system.
+
+Do not create unnecessary sidebar menus.
+
+Use Tabs, Filters and Sections inside the seven approved Pages.
+
+---
+
+# 20. RESPONSIVE DESIGN
+
+Test:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+Ensure:
+
+- Responsive Tables.
+- Mobile-friendly Actions.
+- No Horizontal Overflow.
+- No Overlapping Text.
+- Proper Card Layout.
+- Usable Search and Filters.
+- Correct Tracking Timeline.
+- Proper Modal Layout.
+- Touch-friendly Buttons.
+
+---
+
+# 21. IMPLEMENTATION PROCESS
+
+## PHASE 1 — COMPLETE AUDIT
+
+Before changing code, inspect:
+
+- Laravel Architecture.
+- Routes.
+- Controllers.
+- Livewire Components.
+- Blade Files.
+- Database.
+- Models.
+- Courier Integrations.
+- Existing Shipment Functions.
+- Tracking.
+- Returns.
+- COD.
+- API Logs.
+- Permissions.
+- Notifications.
+- Exchange Connections.
+
+Deliver an audit report and complete mapping.
+
+Identify missing features and existing problems.
+
+Do not assume a feature is missing until you inspect the actual code.
+
+## PHASE 2 — IMPLEMENTATION
+
+After the audit and mapping:
+
+- Reorganize the existing Courier & Delivery Sidebar.
+- Implement the seven approved Pages.
+- Move Add Courier inside Couriers.
+- Add the approved Shipment features.
+- Add Bulk Booking.
+- Add Pickup Management.
+- Add Shipment Manifest.
+- Add Failed Delivery Management.
+- Add Delivery Exception Management.
+- Add COD Reconciliation improvements.
+- Integrate Courier Performance into Overview.
+- Integrate Notifications.
+- Preserve Exchange Rules.
+- Preserve all existing functions and mappings.
+
+## PHASE 3 — TESTING
+
+Test every affected Page, Button, Route, API and Permission.
+
+Test:
+
+- Add Courier.
+- Edit Courier.
+- API Connection.
+- Shipment Booking.
+- Bulk Booking.
+- Pickup Request.
+- Manifest.
+- Tracking.
+- Webhook Processing.
+- Return Shipment.
+- Failed Delivery.
+- COD Settlement.
+- COD Reconciliation.
+- API Logs.
+- Exchange Shipment Linking.
+- Physical Receiving Acceptance.
+- Notification Events.
+- Role Permissions.
+- White Theme.
+- Dark Theme.
+- Mobile Layout.
+
+Use actual configured API accounts for integration testing when available.
+
+If API credentials are unavailable, mark the integration test BLOCKED rather than claiming it passed.
+
+## PHASE 4 — FINAL REPORT
+
+Provide:
+
+1. Existing Courier Menu.
+2. New Courier Menu.
+3. Old-to-New Menu Mapping.
+4. Route Mapping.
+5. URL Mapping.
+6. Controller Mapping.
+7. Livewire Component Mapping.
+8. Database Mapping.
+9. Permission Mapping.
+10. Button Mapping.
+11. Courier API Integration Status.
+12. Files Changed.
+13. New Features Added.
+14. Existing Features Preserved.
+15. Testing Results.
+16. Remaining Issues.
+
+Use these test labels:
+
+PASS — Actually tested and working.
+
+FAIL — Tested and not working.
+
+NOT TESTED — Not tested yet.
+
+BLOCKED — Testing requires credentials, access or another dependency.
+
+Never report an untested feature as PASS.
+
+---
+
+# 22. ABSOLUTE ZERO-REGRESSION RULES
+
+1. Do not rebuild the existing Laravel application.
+2. Do not delete existing Courier functionality.
+3. Do not break existing Order functionality.
+4. Do not break existing Exchange functionality.
+5. Do not break existing Courier API integrations.
+6. Do not break external Webhook URLs.
+7. Do not break existing Database relationships.
+8. Do not create duplicate shipment bookings.
+9. Do not create duplicate COD transactions.
+10. Do not mark an Exchange Delivered before physical receiving acceptance.
+11. Do not expose API credentials.
+12. Do not create dead buttons.
+13. Do not invent routes.
+14. Do not invent API endpoints.
+15. Do not overwrite existing data.
+16. Do not remove existing permissions.
+17. Do not introduce fake Dashboard statistics.
+18. Do not claim tests passed without execution.
+
+**Every existing Page, Route, Controller, Database Relationship, API Integration, Permission, Button and Function must remain correctly mapped and operational.**
+
+---
+
+# FINAL APPROVED MENU
+
+COURIER & DELIVERY
+
+1. Overview
+2. Couriers
+3. Shipments
+4. Tracking
+5. Returns
+6. COD Settlements
+7. API Logs
+
+Add Courier must be a Button inside Couriers.
+
+Bulk Booking, Pickup Management, Shipment Manifest and Delivery Exception Management must be inside Shipments.
+
+Courier Performance must be inside Overview and integrate with Reports & Analytics.
+
+Failed Delivery Management must be inside Returns.
+
+COD Reconciliation must be inside COD Settlements.
+
+No additional top-level Courier Menu is allowed.
+
+**FINAL OBJECTIVE: COMPLETE LARAVEL ROUTE MAPPING + ZERO FUNCTION LOSS + ZERO BROKEN ROUTES + ZERO DUPLICATE BOOKINGS + ZERO DATA LOSS.**

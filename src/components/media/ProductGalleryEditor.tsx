@@ -1,0 +1,420 @@
+import React, { useState } from 'react';
+import {
+  Image as ImageIcon,
+  Upload,
+  Star,
+  Trash2,
+  RotateCw,
+  RotateCcw,
+  Crop,
+  RefreshCw,
+  GripVertical,
+  ArrowLeft,
+  ArrowRight,
+  FolderOpen,
+  X,
+} from 'lucide-react';
+import { MediaRecord, ProductGalleryItem } from '../../types';
+import {
+  cropImageDataUrl,
+  processAndValidateMediaFile,
+  rotateImageDataUrl,
+} from '../../services/media/mediaService';
+import { MediaPickerModal } from './MediaPickerModal';
+import { sounds } from '../../utils/soundEffects';
+
+interface ProductGalleryEditorProps {
+  items: ProductGalleryItem[];
+  onChange: (items: ProductGalleryItem[]) => void;
+}
+
+export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
+  items,
+  onChange,
+}) => {
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
+  const [croppingIndex, setCroppingIndex] = useState<number | null>(null);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const ensureMain = (list: ProductGalleryItem[]): ProductGalleryItem[] => {
+    if (list.length === 0) return [];
+    const hasMain = list.some((i) => i.isMain);
+    if (!hasMain) {
+      return list.map((i, idx) => ({ ...i, isMain: idx === 0 }));
+    }
+    return list;
+  };
+
+  const handleDirectFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setErrorMsg(null);
+    const added: ProductGalleryItem[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const res = await processAndValidateMediaFile(files[i], 'Products');
+      if (res.error) {
+        setErrorMsg(res.error);
+      } else if (res.record) {
+        added.push({
+          id: `pgi-${Date.now()}-${i}`,
+          mediaId: res.record.id,
+          url: res.record.storagePath,
+          altText: res.record.altText,
+          caption: '',
+          isMain: items.length === 0 && added.length === 0,
+        });
+      }
+    }
+    if (added.length > 0) {
+      onChange(ensureMain([...items, ...added]));
+      sounds.playCashRegister();
+    }
+  };
+
+  const handlePickerSelect = (records: MediaRecord[]) => {
+    if (replacingIndex !== null && records[0]) {
+      const rec = records[0];
+      const next = items.map((item, idx) =>
+        idx === replacingIndex
+          ? { ...item, mediaId: rec.id, url: rec.storagePath, altText: item.altText || rec.altText }
+          : item
+      );
+      onChange(ensureMain(next));
+      setReplacingIndex(null);
+      return;
+    }
+
+    const existingUrls = new Set(items.map((i) => i.url));
+    const additions: ProductGalleryItem[] = records
+      .filter((r) => !existingUrls.has(r.storagePath))
+      .map((r, i) => ({
+        id: `pgi-${Date.now()}-${i}`,
+        mediaId: r.id,
+        url: r.storagePath,
+        altText: r.altText,
+        caption: r.caption || '',
+        isMain: items.length === 0 && i === 0,
+      }));
+    if (additions.length > 0) {
+      onChange(ensureMain([...items, ...additions]));
+    }
+  };
+
+  const handleSetMain = (index: number) => {
+    const chosen = items[index];
+    if (!chosen) return;
+    const reordered = [
+      { ...chosen, isMain: true },
+      ...items.filter((_, idx) => idx !== index).map((it) => ({ ...it, isMain: false })),
+    ];
+    onChange(reordered);
+    sounds.playBeep();
+  };
+
+  const handleMove = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= items.length) return;
+    const next = [...items];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    onChange(ensureMain(next));
+  };
+
+  const handleRotate = async (index: number, deg: 90 | -90) => {
+    const target = items[index];
+    if (!target) return;
+    try {
+      const rotatedUrl = await rotateImageDataUrl(target.url, deg);
+      const next = items.map((it, idx) => (idx === index ? { ...it, url: rotatedUrl } : it));
+      onChange(next);
+      sounds.playBeep();
+    } catch {
+      setErrorMsg('রিমোট ইমেজ রোটেট করতে পারা যায়নি — ডিভাইস থেকে আপলোড করা ছবি ব্যবহার করুন।');
+    }
+  };
+
+  const handleCrop = async (index: number, ratio: '1:1' | '4:5' | '16:9') => {
+    const target = items[index];
+    if (!target) return;
+    try {
+      const croppedUrl = await cropImageDataUrl(target.url, ratio);
+      const next = items.map((it, idx) => (idx === index ? { ...it, url: croppedUrl } : it));
+      onChange(next);
+      setCroppingIndex(null);
+      sounds.playCashRegister();
+    } catch {
+      setErrorMsg('ক্রপ অপারেশন ব্যর্থ হয়েছে।');
+    }
+  };
+
+  const handleRemove = (index: number) => {
+    const next = items.filter((_, idx) => idx !== index);
+    onChange(ensureMain(next));
+  };
+
+  return (
+    <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <label className="block text-xs font-bold text-[var(--admin-text)] flex items-center gap-1.5">
+            <ImageIcon className="w-4 h-4 text-[#60A5FA]" />
+            <span>প্রোডাক্ট ইমেজ গ্যালারি ও মিডিয়া এডিটর (Product Gallery Editor)</span>
+          </label>
+          <p className="text-[11px] text-[var(--admin-text-muted)]">
+            ডিভাইস থেকে আপলোড করুন অথবা সেন্ট্রাল মিডিয়া লাইব্রেরি থেকে একাধিক ছবি সিলেক্ট, ক্রপ, রোটেট ও রি-অর্ডার করুন
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setReplacingIndex(null);
+              setIsPickerOpen(true);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Select Images / Media Library</span>
+          </button>
+
+          <label className="px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] text-[var(--admin-soft-text)] border border-[var(--admin-border)] text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <Upload className="w-3.5 h-3.5" />
+            <span>Browse Files</span>
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                handleDirectFiles(e.target.files);
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
+          </label>
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="p-2.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Drag Drop Zone if empty or quick drop */}
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleDirectFiles(e.dataTransfer.files);
+          }
+        }}
+        className="rounded-xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-surface-alt)] p-3"
+      >
+        {items.length === 0 ? (
+          <div className="py-6 text-center text-xs text-[var(--admin-text-muted)]">
+            এখানে ছবি ড্র্যাগ করে ফেলুন অথবা উপরের &ldquo;Select Images / Media Library&rdquo; বাটনে ক্লিক করুন (JPG, PNG, WebP)
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {items.map((item, idx) => (
+              <div
+                key={item.id}
+                draggable
+                onDragStart={() => setDragIdx(idx)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.stopPropagation();
+                  if (dragIdx !== null && dragIdx !== idx) {
+                    handleMove(dragIdx, idx);
+                  }
+                  setDragIdx(null);
+                }}
+                className={`p-2.5 rounded-xl bg-[var(--admin-surface)] border space-y-2 transition-all ${
+                  item.isMain ? 'border-[#2563EB]' : 'border-[var(--admin-border)]'
+                }`}
+              >
+                <div className="relative aspect-square rounded-lg overflow-hidden bg-[#070B12]/70">
+                  <img
+                    src={item.url}
+                    alt={item.altText || `Product preview ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
+                    <span className="p-1 rounded bg-[#070B12]/70 text-[var(--admin-text)] cursor-grab" title="Drag to reorder">
+                      <GripVertical className="w-3 h-3" />
+                    </span>
+                    {item.isMain && (
+                      <span className="px-1.5 py-0.5 rounded bg-[#2563EB] text-white text-[10px] font-bold">
+                        Main Image
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(idx)}
+                    className="absolute top-1.5 right-1.5 p-1 rounded bg-[#070B12]/70 hover:bg-rose-600 text-white cursor-pointer"
+                    title="Remove Image"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+
+                {/* Action Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => handleSetMain(idx)}
+                    className={`px-2 py-1 rounded font-bold flex items-center gap-1 cursor-pointer ${
+                      item.isMain
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)]'
+                    }`}
+                    title="Select Main Image / Thumbnail"
+                  >
+                    <Star className="w-3 h-3" />
+                    <span>{item.isMain ? 'Main' : 'Set Main'}</span>
+                  </button>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleMove(idx, idx - 1)}
+                      disabled={idx === 0}
+                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] disabled:opacity-30 cursor-pointer"
+                      title="Move Left"
+                    >
+                      <ArrowLeft className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMove(idx, idx + 1)}
+                      disabled={idx === items.length - 1}
+                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] disabled:opacity-30 cursor-pointer"
+                      title="Move Right"
+                    >
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRotate(idx, -90)}
+                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)] cursor-pointer"
+                      title="Rotate Left 90°"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRotate(idx, 90)}
+                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)] cursor-pointer"
+                      title="Rotate Right 90°"
+                    >
+                      <RotateCw className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCroppingIndex(idx)}
+                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)] cursor-pointer"
+                      title="Crop Aspect Ratio"
+                    >
+                      <Crop className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplacingIndex(idx);
+                        setIsPickerOpen(true);
+                      }}
+                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-soft-text)] hover:text-[var(--admin-text)] cursor-pointer"
+                      title="Replace Image"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Alt Text & Caption */}
+                <div className="space-y-1 text-[11px]">
+                  <input
+                    type="text"
+                    value={item.altText || ''}
+                    onChange={(e) =>
+                      onChange(
+                        items.map((it, i) => (i === idx ? { ...it, altText: e.target.value } : it))
+                      )
+                    }
+                    placeholder="Alt text (SEO accessibility)..."
+                    className="w-full px-2 py-1 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
+                  />
+                  <input
+                    type="text"
+                    value={item.caption || ''}
+                    onChange={(e) =>
+                      onChange(
+                        items.map((it, i) => (i === idx ? { ...it, caption: e.target.value } : it))
+                      )
+                    }
+                    placeholder="Image caption..."
+                    className="w-full px-2 py-1 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Crop Aspect Ratio Modal */}
+      {croppingIndex !== null && items[croppingIndex] && (
+        <div
+          className="fixed inset-0 z-[75] bg-[#070B12]/70 flex items-center justify-center p-4"
+          onClick={() => setCroppingIndex(null)}
+        >
+          <div
+            className="max-w-sm w-full bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4 text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="font-bold text-[var(--admin-text)] text-sm">Crop Image Aspect Ratio</h4>
+              <button type="button" onClick={() => setCroppingIndex(null)} className="text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <img
+              src={items[croppingIndex].url}
+              alt="Crop Preview"
+              className="w-full h-44 object-contain bg-black rounded-xl"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              {(['1:1', '4:5', '16:9'] as const).map((ratio) => (
+                <button
+                  key={ratio}
+                  type="button"
+                  onClick={() => handleCrop(croppingIndex, ratio)}
+                  className="py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold cursor-pointer"
+                >
+                  Crop {ratio}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Central Media Picker Modal */}
+      <MediaPickerModal
+        isOpen={isPickerOpen}
+        multiple={replacingIndex === null}
+        defaultFolder="Products"
+        selectedUrls={items.map((i) => i.url)}
+        onClose={() => {
+          setIsPickerOpen(false);
+          setReplacingIndex(null);
+        }}
+        onSelect={handlePickerSelect}
+      />
+    </div>
+  );
+};
