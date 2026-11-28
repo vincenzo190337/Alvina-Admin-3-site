@@ -621,7 +621,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onFocus={() => setIsSearchFocused(true)}
                 onBlur={() => setIsSearchFocused(false)}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder={isBn ? 'মেনু বা পেজ খুঁজুন...' : 'Filter 15 menus & routes...'}
+                placeholder={isBn ? 'মেনু বা পেজ খুঁজুন...' : 'Filter 16 menus & routes...'}
                 className="w-full bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl pl-9 pr-7 py-1.5 text-xs text-[var(--admin-text)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[#0F2342]"
               />
               {searchFilter && (
@@ -655,7 +655,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {
                   sectionLabelEn: 'Growth',
                   sectionLabelBn: 'গ্রোথ',
-                  hubs: ['website', 'customers', 'landing-pages', 'marketing']
+                  hubs: ['website', 'beauty-parlour', 'customers', 'landing-pages', 'marketing']
                     .map((id) => MAIN_MENUS.find((h) => h.id === id))
                     .filter((h): h is MainMenuDefinition => Boolean(h)),
                 },
@@ -696,6 +696,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }
               if (hub.id === 'marketing') {
                 return permissionService.hasMarketingPagePermission(userRole, p.id, staffGrantedPermissions);
+              }
+              if (hub.id === 'beauty-parlour') {
+                return permissionService.hasBeautyPagePermission(userRole, p.id, staffGrantedPermissions);
               }
               return true;
             });

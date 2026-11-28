@@ -139,6 +139,16 @@ import {
   HrHolidayItem,
   HrOffboardingRecord,
   IntegrationSyncLog,
+  BeautyParlourConfig,
+  BeautyBranch,
+  BeautyServiceCategory,
+  BeautyService,
+  BeautyServiceAddon,
+  BeautyPackage,
+  BeautySpecialist,
+  BeautyBooking,
+  BeautyBookingStatus,
+  BeautyGalleryItem,
 } from '../types';
 
 import {
@@ -209,6 +219,26 @@ import {
   INITIAL_PRODUCT_DISPLAY_CONFIG,
   INITIAL_NOTIFICATION_SETTINGS,
 } from '../data/initialData';
+import {
+  INITIAL_BEAUTY_BRANCHES,
+  INITIAL_BEAUTY_CATEGORIES,
+  INITIAL_BEAUTY_ADDONS,
+  INITIAL_BEAUTY_SERVICES,
+  INITIAL_BEAUTY_PACKAGES,
+  INITIAL_BEAUTY_SPECIALISTS,
+  INITIAL_BEAUTY_GALLERY,
+  INITIAL_BEAUTY_PARLOUR_CONFIG,
+  INITIAL_BEAUTY_BOOKINGS,
+  INITIAL_BEAUTY_REVIEWS,
+} from '../data/beautyParlourSeed';
+import { BEAUTY_PARLOUR_ROUTE_ALIASES } from './beautyParlourNavigation';
+import {
+  computeAvailableSlots,
+  pickAssignedSpecialist,
+  isValidStatusTransition,
+  timeToMinutes,
+  minutesToTime,
+} from '../services/beauty/slotEngine';
 import { createFreshDemoDataset } from '../data/demoDataset';
 
 import {
@@ -269,6 +299,10 @@ import {
   verifyBankTransferOnServer,
   processAffiliatePayoutOnServer,
   importCustomersBatchOnServer,
+  createAdminBeautyBooking,
+  performAdminBeautyBookingAction,
+  toggleBeautyBranchBlockedSlot,
+  performBeautyReviewAction,
 } from '../services/api/backendSyncService';
 
 export const App: React.FC = () => {
@@ -353,7 +387,7 @@ export const App: React.FC = () => {
     }
   });
 
-  // Routing State (Supports ?page=..., #page, and Browser Back/Forward)
+  // Routing State (Supports ?page=..., #page, /admin/beauty/* paths, and Browser Back/Forward)
   const resolvePageFromUrl = (): string => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -361,6 +395,10 @@ export const App: React.FC = () => {
       if (qPage) return qPage;
       const hash = window.location.hash.replace('#', '').split('?')[0];
       if (hash && !hash.startsWith('preview-')) return hash;
+      const rawPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      if (BEAUTY_PARLOUR_ROUTE_ALIASES[rawPath]) {
+        return BEAUTY_PARLOUR_ROUTE_ALIASES[rawPath];
+      }
       return localStorage.getItem('alvina_current_page') || 'dashboard';
     } catch {
       return 'dashboard';
@@ -500,11 +538,48 @@ export const App: React.FC = () => {
   const [referralRewards, setReferralRewards] = useState<ReferralOrderReward[]>(() =>
     getStoredData('referralRewards', INITIAL_REFERRAL_REWARDS)
   );
-  const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() =>
-    getStoredData('customerReviews', INITIAL_CUSTOMER_REVIEWS)
-  );
+  const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() => {
+    const stored = getStoredData<CustomerReview[]>('customerReviews', INITIAL_CUSTOMER_REVIEWS);
+    const hasBeauty = stored.some(
+      (r) => r.reviewSource === 'beauty_service' || r.division === 'Beauty Parlour' || Boolean(r.beautyServiceId)
+    );
+    if (!hasBeauty) {
+      const existingIds = new Set(stored.map((r) => r.id));
+      return [...INITIAL_BEAUTY_REVIEWS.filter((r) => !existingIds.has(r.id)), ...stored];
+    }
+    return stored;
+  });
   const [homepageSections, setHomepageSections] = useState<HomepageSectionConfig[]>(() =>
     getStoredData('homepageSections', INITIAL_HOMEPAGE_SECTIONS)
+  );
+
+  // Beauty Parlour Domain States (strictly separated from Dress & Skincare e-commerce)
+  const [beautyConfig, setBeautyConfig] = useState<BeautyParlourConfig>(() =>
+    getStoredData('beautyParlourConfig', INITIAL_BEAUTY_PARLOUR_CONFIG)
+  );
+  const [beautyBranches, setBeautyBranches] = useState<BeautyBranch[]>(() =>
+    getStoredData('beautyBranches', INITIAL_BEAUTY_BRANCHES)
+  );
+  const [beautyCategories, setBeautyCategories] = useState<BeautyServiceCategory[]>(() =>
+    getStoredData('beautyServiceCategories', INITIAL_BEAUTY_CATEGORIES)
+  );
+  const [beautyServices, setBeautyServices] = useState<BeautyService[]>(() =>
+    getStoredData('beautyServices', INITIAL_BEAUTY_SERVICES)
+  );
+  const [beautyAddons, setBeautyAddons] = useState<BeautyServiceAddon[]>(() =>
+    getStoredData('beautyAddons', INITIAL_BEAUTY_ADDONS)
+  );
+  const [beautyPackages, setBeautyPackages] = useState<BeautyPackage[]>(() =>
+    getStoredData('beautyPackages', INITIAL_BEAUTY_PACKAGES)
+  );
+  const [beautySpecialists, setBeautySpecialists] = useState<BeautySpecialist[]>(() =>
+    getStoredData('beautySpecialists', INITIAL_BEAUTY_SPECIALISTS)
+  );
+  const [beautyBookings, setBeautyBookings] = useState<BeautyBooking[]>(() =>
+    getStoredData('beautyBookings', INITIAL_BEAUTY_BOOKINGS)
+  );
+  const [beautyGallery, setBeautyGallery] = useState<BeautyGalleryItem[]>(() =>
+    getStoredData('beautyGallery', INITIAL_BEAUTY_GALLERY)
   );
 
   // Extended persisted domain states
@@ -973,6 +1048,15 @@ export const App: React.FC = () => {
     setHrHolidays([]);
     setHrOffboardings([]);
     setIntegrationSyncLogs([]);
+    setBeautyConfig(INITIAL_BEAUTY_PARLOUR_CONFIG);
+    setBeautyBranches(INITIAL_BEAUTY_BRANCHES);
+    setBeautyCategories(INITIAL_BEAUTY_CATEGORIES);
+    setBeautyServices(INITIAL_BEAUTY_SERVICES);
+    setBeautyAddons(INITIAL_BEAUTY_ADDONS);
+    setBeautyPackages(INITIAL_BEAUTY_PACKAGES);
+    setBeautySpecialists(INITIAL_BEAUTY_SPECIALISTS);
+    setBeautyBookings(INITIAL_BEAUTY_BOOKINGS);
+    setBeautyGallery(INITIAL_BEAUTY_GALLERY);
   };
 
   const applyServerSnapshot = (serverData: NonNullable<Awaited<ReturnType<typeof fetchServerState>>>) => {
@@ -1144,8 +1228,19 @@ export const App: React.FC = () => {
       setStoredData('affiliates', serverData.affiliates);
     }
     if (Array.isArray(serverData.customerReviews) && serverData.customerReviews.length > 0) {
-      setCustomerReviews(serverData.customerReviews);
-      setStoredData('customerReviews', serverData.customerReviews);
+      const hasBeauty = serverData.customerReviews.some(
+        (r) => r.reviewSource === 'beauty_service' || r.division === 'Beauty Parlour' || Boolean(r.beautyServiceId)
+      );
+      const mergedReviews = hasBeauty
+        ? serverData.customerReviews
+        : [
+            ...INITIAL_BEAUTY_REVIEWS.filter(
+              (br) => !serverData.customerReviews!.some((sr) => sr.id === br.id)
+            ),
+            ...serverData.customerReviews,
+          ];
+      setCustomerReviews(mergedReviews);
+      setStoredData('customerReviews', mergedReviews);
     }
     if (Array.isArray(serverData.homepageSections) && serverData.homepageSections.length > 0) {
       setHomepageSections(serverData.homepageSections);
@@ -1347,6 +1442,42 @@ export const App: React.FC = () => {
       setHrOffboardings(serverData.hrOffboardings);
       setStoredData('hrOffboardings', serverData.hrOffboardings);
     }
+    if (serverData.beautyParlourConfig) {
+      setBeautyConfig(serverData.beautyParlourConfig);
+      setStoredData('beautyParlourConfig', serverData.beautyParlourConfig);
+    }
+    if (Array.isArray(serverData.beautyBranches) && serverData.beautyBranches.length > 0) {
+      setBeautyBranches(serverData.beautyBranches);
+      setStoredData('beautyBranches', serverData.beautyBranches);
+    }
+    if (Array.isArray(serverData.beautyServiceCategories) && serverData.beautyServiceCategories.length > 0) {
+      setBeautyCategories(serverData.beautyServiceCategories);
+      setStoredData('beautyServiceCategories', serverData.beautyServiceCategories);
+    }
+    if (Array.isArray(serverData.beautyServices) && serverData.beautyServices.length > 0) {
+      setBeautyServices(serverData.beautyServices);
+      setStoredData('beautyServices', serverData.beautyServices);
+    }
+    if (Array.isArray(serverData.beautyAddons) && serverData.beautyAddons.length > 0) {
+      setBeautyAddons(serverData.beautyAddons);
+      setStoredData('beautyAddons', serverData.beautyAddons);
+    }
+    if (Array.isArray(serverData.beautyPackages) && serverData.beautyPackages.length > 0) {
+      setBeautyPackages(serverData.beautyPackages);
+      setStoredData('beautyPackages', serverData.beautyPackages);
+    }
+    if (Array.isArray(serverData.beautySpecialists) && serverData.beautySpecialists.length > 0) {
+      setBeautySpecialists(serverData.beautySpecialists);
+      setStoredData('beautySpecialists', serverData.beautySpecialists);
+    }
+    if (Array.isArray(serverData.beautyBookings) && serverData.beautyBookings.length > 0) {
+      setBeautyBookings(serverData.beautyBookings);
+      setStoredData('beautyBookings', serverData.beautyBookings);
+    }
+    if (Array.isArray(serverData.beautyGallery) && serverData.beautyGallery.length > 0) {
+      setBeautyGallery(serverData.beautyGallery);
+      setStoredData('beautyGallery', serverData.beautyGallery);
+    }
   };
 
   const captureProdSnapshot = () => {
@@ -1419,6 +1550,15 @@ export const App: React.FC = () => {
       hrHolidays,
       hrOffboardings,
       integrationSyncLogs,
+      beautyConfig,
+      beautyBranches,
+      beautyCategories,
+      beautyServices,
+      beautyAddons,
+      beautyPackages,
+      beautySpecialists,
+      beautyBookings,
+      beautyGallery,
     };
   };
 
@@ -1504,6 +1644,15 @@ export const App: React.FC = () => {
         setHrHolidays(snap.hrHolidays || getStoredData('hrHolidays', []));
         setHrOffboardings(snap.hrOffboardings || getStoredData('hrOffboardings', []));
         setIntegrationSyncLogs(snap.integrationSyncLogs || getStoredData('integrationSyncLogs', []));
+        setBeautyConfig(snap.beautyConfig || getStoredData('beautyParlourConfig', INITIAL_BEAUTY_PARLOUR_CONFIG));
+        setBeautyBranches(snap.beautyBranches || getStoredData('beautyBranches', INITIAL_BEAUTY_BRANCHES));
+        setBeautyCategories(snap.beautyCategories || getStoredData('beautyServiceCategories', INITIAL_BEAUTY_CATEGORIES));
+        setBeautyServices(snap.beautyServices || getStoredData('beautyServices', INITIAL_BEAUTY_SERVICES));
+        setBeautyAddons(snap.beautyAddons || getStoredData('beautyAddons', INITIAL_BEAUTY_ADDONS));
+        setBeautyPackages(snap.beautyPackages || getStoredData('beautyPackages', INITIAL_BEAUTY_PACKAGES));
+        setBeautySpecialists(snap.beautySpecialists || getStoredData('beautySpecialists', INITIAL_BEAUTY_SPECIALISTS));
+        setBeautyBookings(snap.beautyBookings || getStoredData('beautyBookings', INITIAL_BEAUTY_BOOKINGS));
+        setBeautyGallery(snap.beautyGallery || getStoredData('beautyGallery', INITIAL_BEAUTY_GALLERY));
       }
       fetchServerState().then((serverData) => {
         if (serverData && !isDemoModeActive()) {
@@ -1594,6 +1743,15 @@ export const App: React.FC = () => {
           affiliateConfig,
           bankMfsAccounts,
           websiteNotificationSettings,
+          beautyParlourConfig: beautyConfig,
+          beautyBranches,
+          beautyServiceCategories: beautyCategories,
+          beautyServices,
+          beautyAddons,
+          beautyPackages,
+          beautySpecialists,
+          beautyBookings,
+          beautyGallery,
         });
       }
     };
@@ -3140,6 +3298,609 @@ export const App: React.FC = () => {
     return { ok: true };
   };
 
+  // Beauty Parlour CRUD & Workflow Handlers
+  const handleSaveBeautyConfig = (next: BeautyParlourConfig) => {
+    setBeautyConfig(next);
+    persistIfReal('beautyParlourConfig', next);
+    syncErpCollectionsToServer({ beautyParlourConfig: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'বিউটি পার্লার সেটিংস সংরক্ষিত হয়েছে।' : 'Beauty Parlour settings saved.');
+  };
+
+  const handleSaveBeautyBranches = (next: BeautyBranch[]) => {
+    setBeautyBranches(next);
+    persistIfReal('beautyBranches', next);
+    syncErpCollectionsToServer({ beautyBranches: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'শাখার তথ্য সংরক্ষিত হয়েছে।' : 'Beauty branches updated.');
+  };
+
+  const handleSaveBeautyCategories = (next: BeautyServiceCategory[]) => {
+    setBeautyCategories(next);
+    persistIfReal('beautyServiceCategories', next);
+    syncErpCollectionsToServer({ beautyServiceCategories: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'সার্ভিস ক্যাটাগরি সংরক্ষিত হয়েছে।' : 'Beauty categories updated.');
+  };
+
+  const handleSaveBeautyServices = (next: BeautyService[]) => {
+    setBeautyServices(next);
+    persistIfReal('beautyServices', next);
+    syncErpCollectionsToServer({ beautyServices: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'বিউটি সার্ভিস সংরক্ষিত হয়েছে।' : 'Beauty services updated.');
+  };
+
+  const handleSaveBeautyAddons = (next: BeautyServiceAddon[]) => {
+    setBeautyAddons(next);
+    persistIfReal('beautyAddons', next);
+    syncErpCollectionsToServer({ beautyAddons: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'সার্ভিস অ্যাড-অন সংরক্ষিত হয়েছে।' : 'Beauty add-ons updated.');
+  };
+
+  const handleSaveBeautyPackages = (next: BeautyPackage[]) => {
+    setBeautyPackages(next);
+    persistIfReal('beautyPackages', next);
+    syncErpCollectionsToServer({ beautyPackages: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'বিউটি প্যাকেজ সংরক্ষিত হয়েছে।' : 'Beauty packages updated.');
+  };
+
+  const handleSaveBeautySpecialists = (next: BeautySpecialist[]) => {
+    setBeautySpecialists(next);
+    persistIfReal('beautySpecialists', next);
+    syncErpCollectionsToServer({ beautySpecialists: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'বিউটি স্পেশালিস্ট তালিকা সংরক্ষিত হয়েছে।' : 'Beauty specialists updated.');
+  };
+
+  const handleSaveBeautyGallery = (next: BeautyGalleryItem[]) => {
+    setBeautyGallery(next);
+    persistIfReal('beautyGallery', next);
+    syncErpCollectionsToServer({ beautyGallery: next }, activeUser.name, activeRole);
+    addToast('success', lang === 'bn' ? 'বিউটি গ্যালারি সংরক্ষিত হয়েছে।' : 'Beauty gallery updated.');
+  };
+
+  const handleCreateBeautyBooking = async (
+    payload: Record<string, any>
+  ): Promise<{ ok: boolean; booking?: BeautyBooking; error?: string }> => {
+    if (String(payload.serviceLocation || 'in_parlour') !== 'in_parlour') {
+      const msg = 'Only In-Parlour appointments are supported. Home service is not permitted.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
+
+    if (!isDemoModeActive()) {
+      const res = await createAdminBeautyBooking(payload);
+      if (res.ok && res.booking) {
+        const next = [res.booking, ...beautyBookings];
+        setBeautyBookings(next);
+        persistIfReal('beautyBookings', next);
+        addToast('success', `Booking ${res.booking.bookingNumber} created.`);
+        return { ok: true, booking: res.booking };
+      }
+      if (res.status === 400 || res.status === 404 || res.status === 409) {
+        addToast('error', res.error || 'Unable to create booking.');
+        return { ok: false, error: res.error };
+      }
+    }
+
+    // Client-side / Demo fallback when server session is unauthenticated or offline
+    const branchId = String(payload.branchId || '').trim();
+    const date = String(payload.date || '').trim();
+    const startTime = String(payload.startTime || '').trim();
+    const customerName = String(payload.customerName || '').trim();
+    const customerPhone = String(payload.customerPhone || '').trim();
+    const branch = beautyBranches.find((b) => b.id === branchId);
+    if (!branch || !branch.isActive) {
+      const msg = 'Selected parlour branch not found or inactive.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
+    if (!date || !startTime || !customerName || customerPhone.length < 10) {
+      const msg = 'Branch, date, time slot, customer name, and mobile number are required.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
+
+    const bookingType: 'service' | 'package' = payload.bookingType === 'package' ? 'package' : 'service';
+    const serviceSnapshots: BeautyBooking['serviceSnapshots'] = [];
+    let baseSubtotal = 0;
+    let totalDuration = 0;
+    let maxBuffer = 0;
+    let advanceRequiredAmount = 0;
+    let pkgRecord: BeautyPackage | undefined;
+    const eligibleUnion = new Set<string>();
+    let resolvedServiceIds: string[] = [];
+
+    if (bookingType === 'package') {
+      pkgRecord = beautyPackages.find((p) => p.id === String(payload.packageId || ''));
+      if (!pkgRecord) {
+        const msg = 'Selected beauty package not found.';
+        addToast('error', msg);
+        return { ok: false, error: msg };
+      }
+      resolvedServiceIds = pkgRecord.includedServiceIds || [];
+      baseSubtotal = Number(pkgRecord.packagePrice || 0);
+      totalDuration = Number(pkgRecord.totalDurationMinutes || 60);
+      maxBuffer = Number(pkgRecord.bufferMinutes || 15);
+      advanceRequiredAmount = pkgRecord.advancePaymentRequired ? Number(pkgRecord.advanceAmountValue || 0) : 0;
+      resolvedServiceIds.forEach((sid) => {
+        const srv = beautyServices.find((s) => s.id === sid);
+        if (srv) {
+          serviceSnapshots.push({
+            serviceId: srv.id,
+            nameEn: srv.nameEn,
+            nameBn: srv.nameBn,
+            price: Number(srv.price || 0),
+            durationMinutes: Number(srv.durationMinutes || 30),
+          });
+          (srv.eligibleStaffIds || []).forEach((stId) => eligibleUnion.add(stId));
+        }
+      });
+    } else {
+      const reqIds: string[] = Array.isArray(payload.serviceIds) ? payload.serviceIds.map(String) : [];
+      const selectedServices = beautyServices.filter((s) => reqIds.includes(s.id));
+      if (selectedServices.length === 0) {
+        const msg = 'Please select at least one valid beauty service.';
+        addToast('error', msg);
+        return { ok: false, error: msg };
+      }
+      resolvedServiceIds = selectedServices.map((s) => s.id);
+      for (const srv of selectedServices) {
+        const unitPrice = Number(srv.price || 0);
+        baseSubtotal += unitPrice;
+        totalDuration += Number(srv.durationMinutes || 30);
+        maxBuffer = Math.max(maxBuffer, Number(srv.bufferMinutes || 0));
+        if (srv.advancePaymentRequired) {
+          advanceRequiredAmount +=
+            srv.advanceAmountType === 'percent'
+              ? Math.round((unitPrice * Number(srv.advanceAmountValue || 0)) / 100)
+              : Number(srv.advanceAmountValue || 0);
+        }
+        serviceSnapshots.push({
+          serviceId: srv.id,
+          nameEn: srv.nameEn,
+          nameBn: srv.nameBn,
+          price: unitPrice,
+          durationMinutes: Number(srv.durationMinutes || 30),
+        });
+        (srv.eligibleStaffIds || []).forEach((stId) => eligibleUnion.add(stId));
+      }
+    }
+
+    const addonIds: string[] = Array.isArray(payload.addonIds) ? payload.addonIds.map(String) : [];
+    const selectedAddons = beautyAddons.filter((a) => addonIds.includes(a.id));
+    const addonSnapshots = selectedAddons.map((a) => ({
+      addonId: a.id,
+      nameEn: a.nameEn,
+      nameBn: a.nameBn,
+      price: Number(a.price || 0),
+      durationMinutes: Number(a.durationMinutes || 0),
+    }));
+    const addonTotal = addonSnapshots.reduce((s, a) => s + a.price, 0);
+    totalDuration = Math.max(15, totalDuration + addonSnapshots.reduce((s, a) => s + a.durationMinutes, 0));
+
+    const staffSelectionType: 'preferred' | 'any_available' =
+      payload.preferredStaffId && payload.preferredStaffId !== 'any' ? 'preferred' : 'any_available';
+    const preferredStaffId = staffSelectionType === 'preferred' ? String(payload.preferredStaffId) : undefined;
+
+    const slotResult = computeAvailableSlots({
+      branch,
+      specialists: beautySpecialists,
+      existingBookings: beautyBookings,
+      date,
+      totalDurationMinutes: totalDuration,
+      bufferMinutes: maxBuffer,
+      eligibleStaffIds: eligibleUnion.size > 0 ? Array.from(eligibleUnion) : undefined,
+      preferredStaffId,
+    });
+    if (slotResult.dateStatus !== 'open') {
+      const msg = slotResult.reason || 'Selected branch date is closed or has no available staff.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
+    const matchedSlot = slotResult.slots.find((s) => s.time === startTime);
+    if (!matchedSlot || !matchedSlot.available || matchedSlot.availableStaffIds.length === 0) {
+      const msg = matchedSlot?.reason || 'Selected time slot conflicts with an existing booking or schedule.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
+    const assignedStaff = pickAssignedSpecialist({
+      availableStaffIds: matchedSlot.availableStaffIds,
+      specialists: beautySpecialists,
+      existingBookings: beautyBookings,
+      date,
+      preferredStaffId,
+    });
+    if (!assignedStaff) {
+      const msg = 'No eligible specialist is free for the chosen slot.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
+
+    const discountAmount = Math.max(0, Number(payload.discountAmount || 0));
+    const totalAmount = Math.max(0, baseSubtotal + addonTotal - discountAmount);
+    const paidAmount = Math.min(totalAmount, Math.max(0, Number(payload.paidAmount || 0)));
+    const remainingAmount = Math.max(0, totalAmount - paidAmount);
+    const paymentStatus: BeautyBooking['paymentStatus'] =
+      paidAmount >= totalAmount && totalAmount > 0
+        ? 'Paid'
+        : paidAmount > 0
+        ? 'Partially Paid'
+        : 'Pending Payment';
+    const safeMethod = (['Pay at Parlour', 'Cash', 'bKash', 'Nagad', 'Rocket', 'Bank'].includes(String(payload.paymentMethod))
+      ? payload.paymentMethod
+      : 'Pay at Parlour') as 'Pay at Parlour' | 'Cash' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank';
+
+    let maxNum = beautyBookings.length;
+    beautyBookings.forEach((b) => {
+      const m = /(\d+)$/.exec(String(b.bookingNumber || ''));
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    });
+    const bookingNumber = `ALV-BK-${String(maxNum + 1).padStart(5, '0')}`;
+    const nowIso = new Date().toISOString();
+    const initialStatus: BeautyBookingStatus = payload.initialStatus === 'Requested' ? 'Requested' : 'Confirmed';
+    const source = (['Website', 'Admin', 'Phone', 'Walk-in'].includes(String(payload.source))
+      ? payload.source
+      : 'Admin') as BeautyBooking['source'];
+
+    const newBooking: BeautyBooking = {
+      id: `bb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      bookingNumber,
+      bookingType,
+      serviceLocation: 'in_parlour',
+      branchId: branch.id,
+      branchNameEn: branch.nameEn,
+      branchNameBn: branch.nameBn,
+      serviceIds: resolvedServiceIds,
+      serviceSnapshots,
+      packageId: pkgRecord?.id,
+      packageNameEn: pkgRecord?.nameEn,
+      packageNameBn: pkgRecord?.nameBn,
+      addonIds: selectedAddons.map((a) => a.id),
+      addonSnapshots,
+      staffSelectionType,
+      assignedStaffId: assignedStaff.id,
+      assignedStaffNameEn: assignedStaff.nameEn,
+      assignedStaffNameBn: assignedStaff.nameBn,
+      date,
+      startTime,
+      endTime: minutesToTime(timeToMinutes(startTime) + totalDuration),
+      totalDurationMinutes: totalDuration,
+      bufferMinutes: maxBuffer,
+      subtotal: baseSubtotal,
+      addonTotal,
+      discountAmount,
+      couponCode: payload.couponCode ? String(payload.couponCode).toUpperCase() : undefined,
+      totalAmount,
+      advanceRequiredAmount,
+      paidAmount,
+      remainingAmount,
+      paymentStatus,
+      paymentRecords:
+        paidAmount > 0
+          ? [
+              {
+                id: `bpay-${Date.now()}`,
+                method: safeMethod,
+                paymentOption: paidAmount >= totalAmount ? 'full' : 'advance',
+                amount: paidAmount,
+                paidAt: nowIso,
+                verified: true,
+              },
+            ]
+          : [],
+      bookingMode: initialStatus === 'Requested' ? 'request' : 'instant',
+      status: initialStatus,
+      source,
+      chairOrRoom: payload.chairOrRoom ? String(payload.chairOrRoom) : undefined,
+      specialNotes: payload.specialNotes ? String(payload.specialNotes) : undefined,
+      adminNote: payload.adminNote ? String(payload.adminNote) : undefined,
+      statusHistory: [
+        {
+          id: `bhist-${Date.now()}`,
+          previousStatus: null,
+          newStatus: initialStatus,
+          actor: activeUser.name,
+          actorRole: 'staff',
+          timestamp: nowIso,
+          reason: `Created via Admin Desk (${source})`,
+        },
+      ],
+      customerId: payload.customerId ? String(payload.customerId) : undefined,
+      customerName,
+      customerPhone,
+      customerEmail: payload.customerEmail ? String(payload.customerEmail) : undefined,
+      rescheduledCount: 0,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const next = [newBooking, ...beautyBookings];
+    setBeautyBookings(next);
+    persistIfReal('beautyBookings', next);
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: newBooking.id,
+      action: 'CREATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `Created in-parlour booking ${bookingNumber} for ${customerName} (${date} ${startTime})`,
+    });
+    notificationService.addNotification({
+      title: `Beauty Booking ${bookingNumber} (${initialStatus})`,
+      message: `${customerName} • ${date} at ${startTime} (${branch.nameEn})`,
+      module: 'system',
+      severity: 'success',
+    });
+    addToast('success', `Booking ${bookingNumber} created.`);
+    return { ok: true, booking: newBooking };
+  };
+
+  const handleBeautyBookingAction = async (
+    bookingId: string,
+    payload: Record<string, any>
+  ): Promise<{ ok: boolean; booking?: BeautyBooking; error?: string }> => {
+    if (!isDemoModeActive()) {
+      const res = await performAdminBeautyBookingAction(bookingId, payload);
+      if (res.ok && res.booking) {
+        const next = beautyBookings.map((b) => (b.id === bookingId ? res.booking! : b));
+        setBeautyBookings(next);
+        persistIfReal('beautyBookings', next);
+        addToast('success', `Booking ${res.booking.bookingNumber} updated.`);
+        return { ok: true, booking: res.booking };
+      }
+      if (res.status === 400 || res.status === 404 || res.status === 409) {
+        addToast('error', res.error || 'Booking action rejected.');
+        return { ok: false, error: res.error };
+      }
+    }
+
+    const idx = beautyBookings.findIndex((b) => b.id === bookingId);
+    if (idx < 0) {
+      const msg = 'Beauty booking not found.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
+    const booking = beautyBookings[idx];
+    const action = String(payload.action || '').trim();
+    const nowIso = new Date().toISOString();
+    const nextBooking: BeautyBooking = { ...booking, updatedAt: nowIso };
+    const history = [...(booking.statusHistory || [])];
+
+    const statusMap: Record<string, BeautyBookingStatus> = {
+      confirm: 'Confirmed',
+      reject: 'Rejected',
+      cancel: 'Cancelled',
+      checkin: 'Checked In',
+      start_service: 'In Progress',
+      complete: 'Completed',
+      no_show: 'No Show',
+    };
+
+    if (action in statusMap) {
+      const target = statusMap[action];
+      if (!isValidStatusTransition(booking.status, target)) {
+        const msg = `Invalid status transition from ${booking.status} to ${target}.`;
+        addToast('error', msg);
+        return { ok: false, error: msg };
+      }
+      nextBooking.status = target;
+      if (action === 'cancel' || action === 'reject') {
+        nextBooking.cancellationReason = payload.reason ? String(payload.reason) : `${action} by admin`;
+        nextBooking.cancelledAt = nowIso;
+      }
+      history.push({
+        id: `bhist-${Date.now()}`,
+        previousStatus: booking.status,
+        newStatus: target,
+        actor: activeUser.name,
+        actorRole: 'staff',
+        timestamp: nowIso,
+        reason: payload.reason ? String(payload.reason) : undefined,
+      });
+    } else if (action === 'reschedule') {
+      if (!isValidStatusTransition(booking.status, 'Rescheduled')) {
+        const msg = `Booking in ${booking.status} status cannot be rescheduled.`;
+        addToast('error', msg);
+        return { ok: false, error: msg };
+      }
+      const newDate = String(payload.date || booking.date);
+      const newStart = String(payload.startTime || booking.startTime);
+      const targetBranchId = String(payload.branchId || booking.branchId);
+      const targetStaffId = payload.staffId ? String(payload.staffId) : booking.assignedStaffId;
+      const branch = beautyBranches.find((b) => b.id === targetBranchId);
+      if (!branch) return { ok: false, error: 'Target branch not found.' };
+      const slotCheck = computeAvailableSlots({
+        branch,
+        specialists: beautySpecialists,
+        existingBookings: beautyBookings,
+        date: newDate,
+        totalDurationMinutes: booking.totalDurationMinutes,
+        bufferMinutes: booking.bufferMinutes,
+        preferredStaffId: targetStaffId && targetStaffId !== 'any' ? targetStaffId : undefined,
+        excludeBookingId: booking.id,
+      });
+      const slot = slotCheck.slots.find((s) => s.time === newStart);
+      if (slotCheck.dateStatus !== 'open' || !slot || !slot.available) {
+        const msg = slot?.reason || slotCheck.reason || 'Selected reschedule slot is unavailable.';
+        addToast('error', msg);
+        return { ok: false, error: msg };
+      }
+      const sp = pickAssignedSpecialist({
+        availableStaffIds: slot.availableStaffIds,
+        specialists: beautySpecialists,
+        existingBookings: beautyBookings,
+        date: newDate,
+        preferredStaffId: targetStaffId,
+      });
+      if (!sp) return { ok: false, error: 'No specialist available for selected slot.' };
+      nextBooking.branchId = branch.id;
+      nextBooking.branchNameEn = branch.nameEn;
+      nextBooking.branchNameBn = branch.nameBn;
+      nextBooking.date = newDate;
+      nextBooking.startTime = newStart;
+      nextBooking.endTime = minutesToTime(timeToMinutes(newStart) + booking.totalDurationMinutes);
+      nextBooking.assignedStaffId = sp.id;
+      nextBooking.assignedStaffNameEn = sp.nameEn;
+      nextBooking.assignedStaffNameBn = sp.nameBn;
+      nextBooking.status = 'Confirmed';
+      nextBooking.rescheduledCount = (booking.rescheduledCount || 0) + 1;
+      history.push({
+        id: `bhist-${Date.now()}`,
+        previousStatus: booking.status,
+        newStatus: 'Confirmed',
+        actor: activeUser.name,
+        actorRole: 'staff',
+        timestamp: nowIso,
+        reason: payload.reason ? String(payload.reason) : `Rescheduled to ${newDate} ${newStart}`,
+      });
+    } else if (action === 'assign_staff' || action === 'assign_branch') {
+      const targetBranchId = String(payload.branchId || booking.branchId);
+      const branch = beautyBranches.find((b) => b.id === targetBranchId);
+      const sp = beautySpecialists.find((s) => s.id === String(payload.staffId || booking.assignedStaffId || ''));
+      if (!branch || !sp) return { ok: false, error: 'Branch or specialist not found.' };
+      nextBooking.branchId = branch.id;
+      nextBooking.branchNameEn = branch.nameEn;
+      nextBooking.branchNameBn = branch.nameBn;
+      nextBooking.assignedStaffId = sp.id;
+      nextBooking.assignedStaffNameEn = sp.nameEn;
+      nextBooking.assignedStaffNameBn = sp.nameBn;
+      history.push({
+        id: `bhist-${Date.now()}`,
+        previousStatus: booking.status,
+        newStatus: booking.status,
+        actor: activeUser.name,
+        actorRole: 'staff',
+        timestamp: nowIso,
+        reason: `Assigned ${sp.nameEn} (${branch.nameEn})`,
+      });
+    } else if (action === 'add_payment') {
+      const amount = Math.max(0, Number(payload.amount || 0));
+      if (amount <= 0) return { ok: false, error: 'Payment amount must be greater than zero.' };
+      const newPaid = Math.min(booking.totalAmount, Number(booking.paidAmount || 0) + amount);
+      const newRem = Math.max(0, booking.totalAmount - newPaid);
+      nextBooking.paidAmount = newPaid;
+      nextBooking.remainingAmount = newRem;
+      nextBooking.paymentStatus = newRem === 0 && booking.totalAmount > 0 ? 'Paid' : 'Partially Paid';
+      nextBooking.paymentRecords = [
+        ...(booking.paymentRecords || []),
+        {
+          id: `bpay-${Date.now()}`,
+          method: (payload.method || 'Cash') as any,
+          paymentOption: newRem === 0 ? 'full' : 'advance',
+          amount,
+          referenceTrxId: payload.referenceTrxId,
+          senderNumber: payload.senderNumber,
+          paidAt: nowIso,
+          verified: true,
+        },
+      ];
+    } else if (action === 'refund') {
+      const refundAmt = Math.max(0, Number(payload.amount || booking.paidAmount || 0));
+      nextBooking.refundAmount = refundAmt;
+      nextBooking.paymentStatus = 'Refunded';
+      nextBooking.refundStatus = refundAmt >= Number(booking.paidAmount || 0) ? 'Eligible Full Refund' : 'Partial After Fee';
+      history.push({
+        id: `bhist-${Date.now()}`,
+        previousStatus: booking.status,
+        newStatus: booking.status,
+        actor: activeUser.name,
+        actorRole: 'staff',
+        timestamp: nowIso,
+        reason: `Refunded ৳${refundAmt}`,
+      });
+    } else if (action === 'update_notes') {
+      if (payload.adminNote !== undefined) nextBooking.adminNote = String(payload.adminNote);
+      if (payload.staffNote !== undefined) nextBooking.staffNote = String(payload.staffNote);
+      if (payload.chairOrRoom !== undefined) nextBooking.chairOrRoom = String(payload.chairOrRoom);
+    }
+
+    nextBooking.statusHistory = history;
+    const next = beautyBookings.map((b) => (b.id === bookingId ? nextBooking : b));
+    setBeautyBookings(next);
+    persistIfReal('beautyBookings', next);
+    addToast('success', `Booking ${nextBooking.bookingNumber} updated.`);
+    return { ok: true, booking: nextBooking };
+  };
+
+  const handleToggleBeautyBlockedSlot = async (
+    payload: Record<string, any>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!isDemoModeActive()) {
+      const res = await toggleBeautyBranchBlockedSlot(payload);
+      if (res.ok && res.branch) {
+        const next = beautyBranches.map((b) => (b.id === res.branch!.id ? res.branch! : b));
+        setBeautyBranches(next);
+        persistIfReal('beautyBranches', next);
+        addToast('success', payload.op === 'unblock' ? 'Slot unblocked.' : 'Slot blocked.');
+        return { ok: true };
+      }
+      if (res.status === 400 || res.status === 404) {
+        addToast('error', res.error || 'Failed to update blocked slot.');
+        return { ok: false, error: res.error };
+      }
+    }
+
+    const branchId = String(payload.branchId || '').trim();
+    const branch = beautyBranches.find((b) => b.id === branchId);
+    if (!branch) return { ok: false, error: 'Branch not found.' };
+    const blocked = [...(branch.blockedSlots || [])];
+    const nextBlocked =
+      payload.op === 'unblock'
+        ? blocked.filter((s) => s.id !== String(payload.blockId || ''))
+        : [
+            {
+              id: `blk-${Date.now()}`,
+              date: String(payload.date || ''),
+              startTime: String(payload.startTime || ''),
+              endTime: String(payload.endTime || ''),
+              staffId: payload.staffId ? String(payload.staffId) : undefined,
+              reason: payload.reason ? String(payload.reason) : 'Admin blocked slot',
+            },
+            ...blocked,
+          ];
+    const nextBranches = beautyBranches.map((b) => (b.id === branchId ? { ...b, blockedSlots: nextBlocked } : b));
+    setBeautyBranches(nextBranches);
+    persistIfReal('beautyBranches', nextBranches);
+    addToast('success', payload.op === 'unblock' ? 'Slot unblocked.' : 'Slot blocked.');
+    return { ok: true };
+  };
+
+  const handleBeautyReviewAction = async (
+    reviewId: string,
+    payload: { action: 'approve' | 'reject' | 'hide' | 'reply' | 'report' | 'delete'; reply?: string }
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!isDemoModeActive()) {
+      const res = await performBeautyReviewAction(reviewId, payload);
+      if (res.ok) {
+        const next =
+          payload.action === 'delete'
+            ? customerReviews.filter((r) => r.id !== reviewId)
+            : customerReviews.map((r) => (r.id === reviewId && res.review ? res.review : r));
+        setCustomerReviews(next);
+        persistIfReal('customerReviews', next);
+        addToast('success', 'Review updated.');
+        return { ok: true };
+      }
+      if (res.status === 400 || res.status === 404) {
+        addToast('error', res.error || 'Review action failed.');
+        return { ok: false, error: res.error };
+      }
+    }
+
+    const next =
+      payload.action === 'delete'
+        ? customerReviews.filter((r) => r.id !== reviewId)
+        : customerReviews.map((r) => {
+            if (r.id !== reviewId) return r;
+            if (payload.action === 'approve') return { ...r, status: 'Approved' as const };
+            if (payload.action === 'reject') return { ...r, status: 'Rejected' as const };
+            if (payload.action === 'hide') return { ...r, status: 'Hidden' as const };
+            if (payload.action === 'reply') return { ...r, reply: String(payload.reply || '').trim() };
+            if (payload.action === 'report') return { ...r, reportedCount: Number(r.reportedCount || 0) + 1 };
+            return r;
+          });
+    setCustomerReviews(next);
+    persistIfReal('customerReviews', next);
+    addToast('success', 'Review updated.');
+    return { ok: true };
+  };
+
   // Courier Handlers
   const handleSaveCourier = (c: CourierServiceType) => {
     const exists = couriers.some((item) => item.id === c.id);
@@ -3708,6 +4469,15 @@ export const App: React.FC = () => {
       reconciliations,
       customers,
       coupons,
+      beautyConfig,
+      beautyBranches,
+      beautyCategories,
+      beautyServices,
+      beautyAddons,
+      beautyPackages,
+      beautySpecialists,
+      beautyBookings,
+      beautyGallery,
       timestamp: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -3728,6 +4498,15 @@ export const App: React.FC = () => {
         if (parsed.products) setProducts(parsed.products);
         if (parsed.orders) setOrders(parsed.orders);
         if (parsed.config) setConfig(parsed.config);
+        if (parsed.beautyConfig) setBeautyConfig(parsed.beautyConfig);
+        if (Array.isArray(parsed.beautyBranches)) setBeautyBranches(parsed.beautyBranches);
+        if (Array.isArray(parsed.beautyCategories)) setBeautyCategories(parsed.beautyCategories);
+        if (Array.isArray(parsed.beautyServices)) setBeautyServices(parsed.beautyServices);
+        if (Array.isArray(parsed.beautyAddons)) setBeautyAddons(parsed.beautyAddons);
+        if (Array.isArray(parsed.beautyPackages)) setBeautyPackages(parsed.beautyPackages);
+        if (Array.isArray(parsed.beautySpecialists)) setBeautySpecialists(parsed.beautySpecialists);
+        if (Array.isArray(parsed.beautyBookings)) setBeautyBookings(parsed.beautyBookings);
+        if (Array.isArray(parsed.beautyGallery)) setBeautyGallery(parsed.beautyGallery);
         addToast('success', getToastMessage('backup_restored', lang));
       } catch {
         addToast('error', getToastMessage('backup_invalid', lang));
@@ -4344,6 +5123,27 @@ export const App: React.FC = () => {
           persistIfReal('coupons', next);
           syncErpCollectionsToServer({ coupons: next }, activeUser.name, activeRole);
         }}
+        beautyConfig={beautyConfig}
+        beautyBranches={beautyBranches}
+        beautyCategories={beautyCategories}
+        beautyServices={beautyServices}
+        beautyAddons={beautyAddons}
+        beautyPackages={beautyPackages}
+        beautySpecialists={beautySpecialists}
+        beautyBookings={beautyBookings}
+        beautyGallery={beautyGallery}
+        onSaveBeautyConfig={handleSaveBeautyConfig}
+        onSaveBeautyBranches={handleSaveBeautyBranches}
+        onSaveBeautyCategories={handleSaveBeautyCategories}
+        onSaveBeautyServices={handleSaveBeautyServices}
+        onSaveBeautyAddons={handleSaveBeautyAddons}
+        onSaveBeautyPackages={handleSaveBeautyPackages}
+        onSaveBeautySpecialists={handleSaveBeautySpecialists}
+        onSaveBeautyGallery={handleSaveBeautyGallery}
+        onCreateBeautyBooking={handleCreateBeautyBooking}
+        onBeautyBookingAction={handleBeautyBookingAction}
+        onToggleBeautyBlockedSlot={handleToggleBeautyBlockedSlot}
+        onBeautyReviewAction={handleBeautyReviewAction}
       />
 
       {/* Global Toast Notifications */}

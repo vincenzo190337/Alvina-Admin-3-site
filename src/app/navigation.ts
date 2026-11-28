@@ -19,10 +19,15 @@ import {
   COURIER_DELIVERY_MENU_PAGES,
   COURIER_DELIVERY_STABLE_ALIASES,
 } from './courierDeliveryNavigation';
+import {
+  BEAUTY_PARLOUR_MENU_PAGES,
+  BEAUTY_PARLOUR_ROUTE_ALIASES,
+} from './beautyParlourNavigation';
 
 export type MainMenuId =
   | 'overview'
   | 'website'
+  | 'beauty-parlour'
   | 'orders'
   | 'sales-pos'
   | 'products'
@@ -67,6 +72,8 @@ export interface MainMenuDefinition {
 export const ROUTE_ALIASES: Record<string, string> = {
   // Overview
   live_activity: 'live_activity_summary',
+  // Beauty Parlour
+  ...BEAUTY_PARLOUR_ROUTE_ALIASES,
   // Website (includes moved Website Cart Products, Website Customers, Feedback & Stable Dot Aliases)
   ...WEBSITE_STABLE_ROUTE_ALIASES,
   websites: 'website_overview',
@@ -285,6 +292,15 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     pages: WEBSITE_MENU_PAGES,
   },
   {
+    id: 'beauty-parlour',
+    order: 3,
+    titleEn: 'Beauty Parlour',
+    titleBn: 'বিউটি পার্লার',
+    iconName: 'Sparkles',
+    colorClass: 'text-rose-600',
+    pages: BEAUTY_PARLOUR_MENU_PAGES,
+  },
+  {
     id: 'orders',
     order: 3,
     titleEn: 'Orders',
@@ -474,6 +490,7 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
       { id: 'report_marketing_roi', titleEn: 'Marketing Report', titleBn: 'মার্কেটিং রিপোর্ট', iconName: 'Megaphone', keywords: ['campaigns', 'roi'] },
       { id: 'report_expense', titleEn: 'Financial Report', titleBn: 'ফাইন্যান্স রিপোর্ট', iconName: 'Wallet', keywords: ['expense', 'cashflow'] },
       { id: 'report_staff_performance', titleEn: 'Staff Performance Report', titleBn: 'স্টাফ রিপোর্ট', iconName: 'UsersRound', keywords: ['staff', 'kpi'] },
+      { id: 'report_beauty_parlour', titleEn: 'Beauty Parlour Report', titleBn: 'বিউটি পার্লার রিপোর্ট', iconName: 'Sparkles', keywords: ['beauty', 'parlour', 'bookings', 'salon', 'services'] },
     ],
   },
   {

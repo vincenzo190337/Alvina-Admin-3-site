@@ -27,6 +27,7 @@ import {
   fetchBeautyParlourBootstrap,
   fetchMyBeautyBookings,
 } from '../../../services/api/backendSyncService';
+import { getStoredData } from '../../../utils/storage';
 import { useAlvinaWebsite } from '../AlvinaWebsiteContext';
 
 export type BeautySubView =
@@ -139,15 +140,19 @@ export const BeautyParlourProvider: React.FC<{
   const { userProfile, isLoggedIn, language, showToast } = useAlvinaWebsite();
 
   const [loading, setLoading] = useState<boolean>(true);
-  const [config, setConfig] = useState<BeautyParlourConfig>(INITIAL_BEAUTY_PARLOUR_CONFIG);
-  const [branches, setBranches] = useState<BeautyBranch[]>(INITIAL_BEAUTY_BRANCHES);
-  const [categories, setCategories] = useState<BeautyServiceCategory[]>(INITIAL_BEAUTY_CATEGORIES);
-  const [services, setServices] = useState<BeautyService[]>(INITIAL_BEAUTY_SERVICES);
-  const [addons, setAddons] = useState<BeautyServiceAddon[]>(INITIAL_BEAUTY_ADDONS);
-  const [packages, setPackages] = useState<BeautyPackage[]>(INITIAL_BEAUTY_PACKAGES);
-  const [specialists, setSpecialists] = useState<BeautySpecialist[]>(INITIAL_BEAUTY_SPECIALISTS);
-  const [gallery, setGallery] = useState<BeautyGalleryItem[]>(INITIAL_BEAUTY_GALLERY);
-  const [reviews, setReviews] = useState<CustomerReview[]>(INITIAL_BEAUTY_REVIEWS);
+  const [config, setConfig] = useState<BeautyParlourConfig>(() => getStoredData('beautyParlourConfig', INITIAL_BEAUTY_PARLOUR_CONFIG));
+  const [branches, setBranches] = useState<BeautyBranch[]>(() => getStoredData('beautyBranches', INITIAL_BEAUTY_BRANCHES).filter((b) => b.isActive));
+  const [categories, setCategories] = useState<BeautyServiceCategory[]>(() => getStoredData('beautyServiceCategories', INITIAL_BEAUTY_CATEGORIES).filter((c) => c.isActive));
+  const [services, setServices] = useState<BeautyService[]>(() => getStoredData('beautyServices', INITIAL_BEAUTY_SERVICES).filter((s) => s.isActive && s.status !== 'Draft' && s.status !== 'Disabled'));
+  const [addons, setAddons] = useState<BeautyServiceAddon[]>(() => getStoredData('beautyAddons', INITIAL_BEAUTY_ADDONS).filter((a) => a.isActive));
+  const [packages, setPackages] = useState<BeautyPackage[]>(() => getStoredData('beautyPackages', INITIAL_BEAUTY_PACKAGES).filter((p) => p.isActive && p.status !== 'Draft' && p.status !== 'Expired'));
+  const [specialists, setSpecialists] = useState<BeautySpecialist[]>(() => getStoredData('beautySpecialists', INITIAL_BEAUTY_SPECIALISTS).filter((sp) => sp.isActive));
+  const [gallery, setGallery] = useState<BeautyGalleryItem[]>(() => getStoredData('beautyGallery', INITIAL_BEAUTY_GALLERY).filter((g) => g.isActive));
+  const [reviews, setReviews] = useState<CustomerReview[]>(() => {
+    const stored = getStoredData<CustomerReview[]>('customerReviews', []);
+    const beautyRevs = stored.filter((r) => (r.reviewSource === 'beauty_service' || r.division === 'Beauty Parlour') && r.status === 'Approved');
+    return beautyRevs.length > 0 ? beautyRevs : INITIAL_BEAUTY_REVIEWS;
+  });
   const [promos, setPromos] = useState<any[]>([]);
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [paymentAccounts, setPaymentAccounts] = useState<BeautyParlourBootstrapPayload['paymentAccounts']>([]);

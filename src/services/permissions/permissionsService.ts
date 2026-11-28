@@ -103,7 +103,37 @@ export type GranularPermission =
   | 'marketing.channels.manage'
   | 'marketing.analytics.view'
   | 'marketing.calendar.manage'
-  | 'marketing.reports.export';
+  | 'marketing.reports.export'
+  | 'beauty.overview.view'
+  | 'beauty.services.view'
+  | 'beauty.services.create'
+  | 'beauty.services.edit'
+  | 'beauty.services.delete'
+  | 'beauty.categories.manage'
+  | 'beauty.packages.manage'
+  | 'beauty.bookings.view'
+  | 'beauty.bookings.create'
+  | 'beauty.bookings.confirm'
+  | 'beauty.bookings.reject'
+  | 'beauty.bookings.reschedule'
+  | 'beauty.bookings.cancel'
+  | 'beauty.bookings.checkin'
+  | 'beauty.bookings.complete'
+  | 'beauty.bookings.no_show'
+  | 'beauty.bookings.assign_staff'
+  | 'beauty.bookings.payment'
+  | 'beauty.bookings.refund'
+  | 'beauty.calendar.view'
+  | 'beauty.calendar.manage_slots'
+  | 'beauty.staff.view'
+  | 'beauty.staff.manage'
+  | 'beauty.branches.view'
+  | 'beauty.branches.manage'
+  | 'beauty.reviews.manage'
+  | 'beauty.gallery.manage'
+  | 'beauty.offers.manage'
+  | 'beauty.settings.manage'
+  | 'beauty.reports.view';
 
 export const EXCHANGE_PERMISSION_KEYS = [
   'exchange.view',
@@ -168,6 +198,39 @@ export const MARKETING_PERMISSION_KEYS = [
   'marketing.reports.export',
 ] as const;
 
+export const BEAUTY_PERMISSION_KEYS = [
+  'beauty.overview.view',
+  'beauty.services.view',
+  'beauty.services.create',
+  'beauty.services.edit',
+  'beauty.services.delete',
+  'beauty.categories.manage',
+  'beauty.packages.manage',
+  'beauty.bookings.view',
+  'beauty.bookings.create',
+  'beauty.bookings.confirm',
+  'beauty.bookings.reject',
+  'beauty.bookings.reschedule',
+  'beauty.bookings.cancel',
+  'beauty.bookings.checkin',
+  'beauty.bookings.complete',
+  'beauty.bookings.no_show',
+  'beauty.bookings.assign_staff',
+  'beauty.bookings.payment',
+  'beauty.bookings.refund',
+  'beauty.calendar.view',
+  'beauty.calendar.manage_slots',
+  'beauty.staff.view',
+  'beauty.staff.manage',
+  'beauty.branches.view',
+  'beauty.branches.manage',
+  'beauty.reviews.manage',
+  'beauty.gallery.manage',
+  'beauty.offers.manage',
+  'beauty.settings.manage',
+  'beauty.reports.view',
+] as const;
+
 export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   'orders.update_status',
   'orders.override_status',
@@ -183,6 +246,7 @@ export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   ...CRM_PERMISSION_KEYS,
   ...LANDING_PERMISSION_KEYS,
   ...MARKETING_PERMISSION_KEYS,
+  ...BEAUTY_PERMISSION_KEYS,
   'payments.manage',
   'cashier.approve_deposit',
   'staff.manage',
@@ -272,11 +336,42 @@ export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string
   'marketing.analytics.view': { en: 'Marketing: View Marketing Analytics', bn: 'মার্কেটিং: অ্যানালিটিক্স দেখা' },
   'marketing.calendar.manage': { en: 'Marketing: Manage Marketing Calendar', bn: 'মার্কেটিং: মার্কেটিং ক্যালেন্ডার' },
   'marketing.reports.export': { en: 'Marketing: View & Export Marketing Reports', bn: 'মার্কেটিং: রিপোর্ট ও এক্সপোর্ট' },
+  'beauty.overview.view': { en: 'Beauty: View Dashboard Overview', bn: 'বিউটি: ওভারভিউ দেখা' },
+  'beauty.services.view': { en: 'Beauty: View Services', bn: 'বিউটি: সেবাসমূহ দেখা' },
+  'beauty.services.create': { en: 'Beauty: Create Services', bn: 'বিউটি: নতুন সেবা তৈরি' },
+  'beauty.services.edit': { en: 'Beauty: Edit Services', bn: 'বিউটি: সেবা এডিট' },
+  'beauty.services.delete': { en: 'Beauty: Delete Services', bn: 'বিউটি: সেবা ডিলিট' },
+  'beauty.categories.manage': { en: 'Beauty: Manage Categories & Subcategories', bn: 'বিউটি: ক্যাটাগরি ম্যানেজমেন্ট' },
+  'beauty.packages.manage': { en: 'Beauty: Manage Packages', bn: 'বিউটি: প্যাকেজ ম্যানেজমেন্ট' },
+  'beauty.bookings.view': { en: 'Beauty: View Bookings', bn: 'বিউটি: বুকিং দেখা' },
+  'beauty.bookings.create': { en: 'Beauty: Create In-Parlour Bookings', bn: 'বিউটি: ইন-পার্লার বুকিং তৈরি' },
+  'beauty.bookings.confirm': { en: 'Beauty: Confirm Bookings', bn: 'বিউটি: বুকিং কনফার্ম' },
+  'beauty.bookings.reject': { en: 'Beauty: Reject Bookings', bn: 'বিউটি: বুকিং রিজেক্ট' },
+  'beauty.bookings.reschedule': { en: 'Beauty: Reschedule Bookings', bn: 'বিউটি: বুকিং রিশিডিউল' },
+  'beauty.bookings.cancel': { en: 'Beauty: Cancel Bookings', bn: 'বিউটি: বুকিং বাতিল' },
+  'beauty.bookings.checkin': { en: 'Beauty: Check In Guests', bn: 'বিউটি: গেস্ট চেক-ইন' },
+  'beauty.bookings.complete': { en: 'Beauty: Complete Appointments', bn: 'বিউটি: সেবা সম্পন্ন করা' },
+  'beauty.bookings.no_show': { en: 'Beauty: Mark No Show', bn: 'বিউটি: নো-শো মার্ক করা' },
+  'beauty.bookings.assign_staff': { en: 'Beauty: Assign Staff & Branch', bn: 'বিউটি: স্টাফ ও শাখা অ্যাসাইন' },
+  'beauty.bookings.payment': { en: 'Beauty: Collect Booking Payment', bn: 'বিউটি: বুকিং পেমেন্ট গ্রহণ' },
+  'beauty.bookings.refund': { en: 'Beauty: Process Booking Refunds', bn: 'বিউটি: বুকিং রিফান্ড' },
+  'beauty.calendar.view': { en: 'Beauty: View Booking Calendar', bn: 'বিউটি: বুকিং ক্যালেন্ডার দেখা' },
+  'beauty.calendar.manage_slots': { en: 'Beauty: Block & Manage Calendar Slots', bn: 'বিউটি: স্লট ব্লক ও ম্যানেজমেন্ট' },
+  'beauty.staff.view': { en: 'Beauty: View Specialists & Schedules', bn: 'বিউটি: বিশেষজ্ঞ ও শিডিউল দেখা' },
+  'beauty.staff.manage': { en: 'Beauty: Manage Specialists & Schedules', bn: 'বিউটি: বিশেষজ্ঞ ও শিডিউল ম্যানেজ' },
+  'beauty.branches.view': { en: 'Beauty: View Parlour Branches', bn: 'বিউটি: পার্লার শাখা দেখা' },
+  'beauty.branches.manage': { en: 'Beauty: Manage Branches, Hours & Holidays', bn: 'বিউটি: শাখা ও সময়সূচী ম্যানেজ' },
+  'beauty.reviews.manage': { en: 'Beauty: Moderate Service Reviews', bn: 'বিউটি: সার্ভিস রিভিউ মডারেশন' },
+  'beauty.gallery.manage': { en: 'Beauty: Manage Salon Gallery', bn: 'বিউটি: গ্যালারি ম্যানেজমেন্ট' },
+  'beauty.offers.manage': { en: 'Beauty: Manage Parlour Offers', bn: 'বিউটি: অফার ম্যানেজমেন্ট' },
+  'beauty.settings.manage': { en: 'Beauty: Manage Parlour Settings & Policies', bn: 'বিউটি: সেটিংস ও পলিসি ম্যানেজ' },
+  'beauty.reports.view': { en: 'Beauty: View & Export Beauty Reports', bn: 'বিউটি: রিপোর্ট দেখা ও এক্সপোর্ট' },
 };
 
 export type AppModule =
   | 'overview'
   | 'website'
+  | 'beauty-parlour'
   | 'orders'
   | 'sales-pos'
   | 'products'
@@ -305,6 +400,7 @@ export interface RoleDefinition {
 const ALL_MODULES: AppModule[] = [
   'overview',
   'website',
+  'beauty-parlour',
   'orders',
   'sales-pos',
   'products',
@@ -356,6 +452,7 @@ const STANDARD_ADMIN_PERMISSIONS: GranularPermission[] = [
   ...CRM_PERMISSION_KEYS,
   ...LANDING_PERMISSION_KEYS,
   ...MARKETING_PERMISSION_KEYS,
+  ...BEAUTY_PERMISSION_KEYS,
   'payments.manage',
   'cashier.approve_deposit',
   'staff.manage',
@@ -390,6 +487,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
     allowedModules: [
       'overview',
       'website',
+      'beauty-parlour',
       'orders',
       'sales-pos',
       'products',
@@ -447,6 +545,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'landing_pages.campaigns.manage',
       'landing_pages.seo.manage',
       ...MARKETING_PERMISSION_KEYS,
+      ...BEAUTY_PERMISSION_KEYS.filter((p) => p !== 'beauty.services.delete' && p !== 'beauty.settings.manage'),
       'payments.manage',
       'cashier.approve_deposit',
       'staff.manage',
@@ -455,9 +554,9 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
   Accountant: {
     name: 'Accountant',
     description: 'Financial ledger, bank/MFS accounts, settlements, reconciliation and P&L reports.',
-    allowedModules: ['overview', 'orders', 'payments', 'reports', 'notifications'],
+    allowedModules: ['overview', 'beauty-parlour', 'orders', 'payments', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
-    granularPermissions: ['view_website', 'exchange.view', 'payments.manage'],
+    granularPermissions: ['view_website', 'exchange.view', 'payments.manage', 'beauty.overview.view', 'beauty.bookings.view', 'beauty.bookings.payment', 'beauty.reports.view'],
   },
   'Inventory Manager': {
     name: 'Inventory Manager',
@@ -512,7 +611,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
   'Marketing Manager': {
     name: 'Marketing Manager',
     description: 'Drafts, SEO, promotional banners, landing templates, CRM campaigns & media uploads.',
-    allowedModules: ['overview', 'website', 'landing-pages', 'marketing', 'customers', 'reports', 'notifications'],
+    allowedModules: ['overview', 'website', 'beauty-parlour', 'landing-pages', 'marketing', 'customers', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'export'],
     granularPermissions: [
       'view_website',
@@ -546,20 +645,37 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'customer_reviews.manage',
       'customer_discounts.manage',
       'customer_referrals.manage',
+      'beauty.overview.view',
+      'beauty.services.view',
+      'beauty.gallery.manage',
+      'beauty.offers.manage',
+      'beauty.reviews.manage',
       ...MARKETING_PERMISSION_KEYS,
     ],
   },
   'POS Cashier': {
     name: 'POS Cashier',
     description: 'Showroom counter billing, cashier shift sessions, showroom exchange and receipt printing.',
-    allowedModules: ['overview', 'sales-pos', 'orders', 'products', 'notifications'],
+    allowedModules: ['overview', 'beauty-parlour', 'sales-pos', 'orders', 'products', 'notifications'],
     allowedActions: ['view', 'create'],
-    granularPermissions: ['view_website', 'orders.approve', 'preorders.create', 'exchange.view', 'exchange.create'],
+    granularPermissions: [
+      'view_website',
+      'orders.approve',
+      'preorders.create',
+      'exchange.view',
+      'exchange.create',
+      'beauty.bookings.view',
+      'beauty.bookings.create',
+      'beauty.bookings.checkin',
+      'beauty.bookings.complete',
+      'beauty.bookings.payment',
+      'beauty.calendar.view',
+    ],
   },
   'Support Staff': {
     name: 'Support Staff',
     description: 'Customer profiles, notes, exchange requests and order tracking assistance.',
-    allowedModules: ['overview', 'orders', 'customers', 'notifications'],
+    allowedModules: ['overview', 'beauty-parlour', 'orders', 'customers', 'notifications'],
     allowedActions: ['view', 'create', 'edit'],
     granularPermissions: [
       'view_website',
@@ -572,6 +688,11 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'customer_fraud.view',
       'exchange.view',
       'exchange.create',
+      'beauty.bookings.view',
+      'beauty.bookings.confirm',
+      'beauty.bookings.reschedule',
+      'beauty.calendar.view',
+      'beauty.reviews.manage',
     ],
   },
   'Custom Role': {
@@ -793,6 +914,31 @@ export class PermissionService {
     };
     const required = map[canonical];
     if (!required) return this.hasPermission(userRole, 'marketing.view', staffGrantedPermissions);
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
+  hasBeautyPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const canonical = resolveCanonicalPageId(pageId);
+    const map: Record<string, GranularPermission[]> = {
+      beauty_overview: ['beauty.overview.view', 'beauty.reports.view', 'beauty.bookings.view'],
+      beauty_services: ['beauty.services.view', 'beauty.services.create', 'beauty.services.edit'],
+      beauty_categories: ['beauty.categories.manage', 'beauty.services.view'],
+      beauty_packages: ['beauty.packages.manage', 'beauty.services.view'],
+      beauty_bookings: ['beauty.bookings.view', 'beauty.bookings.create'],
+      beauty_calendar: ['beauty.calendar.view', 'beauty.calendar.manage_slots', 'beauty.bookings.view'],
+      beauty_staff: ['beauty.staff.view', 'beauty.staff.manage'],
+      beauty_branches: ['beauty.branches.view', 'beauty.branches.manage'],
+      beauty_reviews: ['beauty.reviews.manage'],
+      beauty_gallery_offers: ['beauty.gallery.manage', 'beauty.offers.manage'],
+      beauty_settings: ['beauty.settings.manage'],
+    };
+    const required = map[canonical];
+    if (!required) return this.hasPermission(userRole, 'beauty.overview.view', staffGrantedPermissions);
     return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
   }
 

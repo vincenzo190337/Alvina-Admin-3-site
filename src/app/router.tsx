@@ -16,8 +16,14 @@ import { OperationsRouter } from '../modules/operations/pages/OperationsRouter';
 import { HrStaffRouter } from '../modules/hr-staff/pages/HrStaffRouter';
 import { ReportsRouter } from '../modules/reports/pages/ReportsRouter';
 import { SettingsRouter } from '../modules/settings/pages/SettingsRouter';
+import { BeautyParlourRouter } from '../modules/beauty-parlour/pages/BeautyParlourRouter';
 import { AppModule, permissionService, UserRole } from '../services/permissions/permissionsService';
 import { resolveCanonicalPageId } from './navigation';
+import {
+  BEAUTY_PARLOUR_CANONICAL_PAGE_IDS,
+  BEAUTY_PARLOUR_ROUTE_ALIASES,
+} from './beautyParlourNavigation';
+import { INITIAL_BEAUTY_PARLOUR_CONFIG } from '../data/beautyParlourSeed';
 import {
   WEBSITE_GROUP_ROUTE_IDS,
   getWebsiteGroupForPage,
@@ -130,6 +136,15 @@ import {
   HrStaffNotice,
   HrHolidayItem,
   HrOffboardingRecord,
+  BeautyParlourConfig,
+  BeautyBranch,
+  BeautyServiceCategory,
+  BeautyService,
+  BeautyServiceAddon,
+  BeautyPackage,
+  BeautySpecialist,
+  BeautyBooking,
+  BeautyGalleryItem,
 } from '../types';
 
 export interface AppRouterProps {
@@ -467,6 +482,32 @@ export interface AppRouterProps {
   onRestoreJSON: (file: File) => void;
   onClearNotifications?: () => void;
 
+  // Beauty Parlour Domain State & Mutators
+  beautyConfig?: BeautyParlourConfig;
+  beautyBranches?: BeautyBranch[];
+  beautyCategories?: BeautyServiceCategory[];
+  beautyServices?: BeautyService[];
+  beautyAddons?: BeautyServiceAddon[];
+  beautyPackages?: BeautyPackage[];
+  beautySpecialists?: BeautySpecialist[];
+  beautyBookings?: BeautyBooking[];
+  beautyGallery?: BeautyGalleryItem[];
+  onSaveBeautyConfig?: (next: BeautyParlourConfig) => void;
+  onSaveBeautyBranches?: (next: BeautyBranch[]) => void;
+  onSaveBeautyCategories?: (next: BeautyServiceCategory[]) => void;
+  onSaveBeautyServices?: (next: BeautyService[]) => void;
+  onSaveBeautyAddons?: (next: BeautyServiceAddon[]) => void;
+  onSaveBeautyPackages?: (next: BeautyPackage[]) => void;
+  onSaveBeautySpecialists?: (next: BeautySpecialist[]) => void;
+  onSaveBeautyGallery?: (next: BeautyGalleryItem[]) => void;
+  onCreateBeautyBooking?: (payload: Record<string, any>) => Promise<{ ok: boolean; booking?: BeautyBooking; error?: string }>;
+  onBeautyBookingAction?: (bookingId: string, payload: Record<string, any>) => Promise<{ ok: boolean; booking?: BeautyBooking; error?: string }>;
+  onToggleBeautyBlockedSlot?: (payload: Record<string, any>) => Promise<{ ok: boolean; error?: string }>;
+  onBeautyReviewAction?: (
+    reviewId: string,
+    payload: { action: 'approve' | 'reject' | 'hide' | 'reply' | 'report' | 'delete'; reply?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
+
   // Selected entities for editing
   orderToEdit?: Order | null;
   onCancelOrderEdit?: () => void;
@@ -478,6 +519,11 @@ const OVERVIEW_PAGES = [
   'live_activity_summary',
   'live_activity',
   'notification_center',
+];
+
+const BEAUTY_PARLOUR_PAGES = [
+  ...BEAUTY_PARLOUR_CANONICAL_PAGE_IDS,
+  ...Object.keys(BEAUTY_PARLOUR_ROUTE_ALIASES),
 ];
 
 const WEBSITE_PAGES = [
@@ -838,6 +884,7 @@ const REPORTS_PAGES = [
   'report_profit_loss',
   'report_return_exchange',
   'report_staff_performance',
+  'report_beauty_parlour',
 ];
 
 const INTEGRATION_PAGES = [
@@ -880,6 +927,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
     const pageId = resolveCanonicalPageId(rawId);
     if (pageId === 'notification_center' || rawId === 'notification_center') return 'notifications';
     if (OVERVIEW_PAGES.includes(pageId) || OVERVIEW_PAGES.includes(rawId)) return 'overview';
+    if (BEAUTY_PARLOUR_PAGES.includes(pageId) || BEAUTY_PARLOUR_PAGES.includes(rawId)) return 'beauty-parlour';
     if (REPORTS_PAGES.includes(pageId) || REPORTS_PAGES.includes(rawId)) return 'reports';
     if (ORDER_PAGES.includes(pageId) || ORDER_PAGES.includes(rawId)) return 'orders';
     if (POS_PAGES.includes(pageId) || POS_PAGES.includes(rawId)) return 'sales-pos';
@@ -911,6 +959,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
       )
     : (permissionService.canAccessPage(userRole, canonicalPage, props.staffAllowedPages) ||
         permissionService.canAccessPage(userRole, currentPage, props.staffAllowedPages)) &&
+      (resolvedModule !== 'beauty-parlour' ||
+        permissionService.hasBeautyPagePermission(userRole, canonicalPage, props.staffGrantedPermissions)) &&
       (resolvedModule !== 'customers' ||
         permissionService.hasCrmPagePermission(userRole, canonicalPage, props.staffGrantedPermissions)) &&
       (resolvedModule !== 'landing-pages' ||
@@ -992,8 +1042,60 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         exchanges={props.exchanges}
         staff={props.staff}
         settlements={props.settlements}
+        beautyBookings={props.beautyBookings}
+        beautyServices={props.beautyServices}
+        beautyCategories={props.beautyCategories}
+        beautyPackages={props.beautyPackages}
+        beautyBranches={props.beautyBranches}
+        beautySpecialists={props.beautySpecialists}
         onNavigate={props.onNavigate}
         lang={props.lang}
+      />
+    );
+  }
+
+  // BEAUTY PARLOUR MODULE
+  if (BEAUTY_PARLOUR_PAGES.includes(currentPage) || BEAUTY_PARLOUR_PAGES.includes(canonicalPage)) {
+    const noop = () => {};
+    const noopAsync = async () => ({ ok: false, error: 'Handler not bound' });
+    return (
+      <BeautyParlourRouter
+        pageId={canonicalPage}
+        onNavigate={props.onNavigate}
+        lang={props.lang}
+        userRole={String(userRole)}
+        staffGrantedPermissions={props.staffGrantedPermissions}
+        beautyConfig={props.beautyConfig || INITIAL_BEAUTY_PARLOUR_CONFIG}
+        beautyBranches={props.beautyBranches || []}
+        beautyCategories={props.beautyCategories || []}
+        beautyServices={props.beautyServices || []}
+        beautyAddons={props.beautyAddons || []}
+        beautyPackages={props.beautyPackages || []}
+        beautySpecialists={props.beautySpecialists || []}
+        beautyBookings={props.beautyBookings || []}
+        beautyGallery={props.beautyGallery || []}
+        hrStaff={props.staff}
+        customers={props.customers}
+        customerReviews={props.customerReviews || []}
+        offerCampaigns={props.offerCampaigns || []}
+        coupons={props.coupons}
+        bankMfsAccounts={props.bankMfsAccounts}
+        onSaveBeautyConfig={props.onSaveBeautyConfig || noop}
+        onSaveBeautyBranches={props.onSaveBeautyBranches || noop}
+        onSaveBeautyCategories={props.onSaveBeautyCategories || noop}
+        onSaveBeautyServices={props.onSaveBeautyServices || noop}
+        onSaveBeautyAddons={props.onSaveBeautyAddons || noop}
+        onSaveBeautyPackages={props.onSaveBeautyPackages || noop}
+        onSaveBeautySpecialists={props.onSaveBeautySpecialists || noop}
+        onSaveBeautyGallery={props.onSaveBeautyGallery || noop}
+        onCreateBeautyBooking={props.onCreateBeautyBooking || noopAsync}
+        onBeautyBookingAction={props.onBeautyBookingAction || noopAsync}
+        onToggleBeautyBlockedSlot={props.onToggleBeautyBlockedSlot || noopAsync}
+        onBeautyReviewAction={props.onBeautyReviewAction || noopAsync}
+        onSaveOfferCampaigns={props.onSaveOfferCampaigns}
+        onSaveCoupon={props.onSaveCoupon}
+        onSaveCouponsBatch={props.onSaveCouponsBatch}
+        onNotify={props.onNotify}
       />
     );
   }

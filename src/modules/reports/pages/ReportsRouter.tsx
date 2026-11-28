@@ -24,6 +24,12 @@ import {
   CustomerImportBatch,
   ReferralCustomerRecord,
   ReferralOrderReward,
+  BeautyBooking,
+  BeautyBranch,
+  BeautyPackage,
+  BeautyService,
+  BeautyServiceCategory,
+  BeautySpecialist,
 } from '../../../types';
 import {
   BarChart3,
@@ -40,6 +46,7 @@ import {
   RotateCcw,
   Award,
   Wallet,
+  Sparkles,
 } from 'lucide-react';
 import {
   computeUnifiedCustomerRecords,
@@ -47,6 +54,11 @@ import {
   exportRowsToCsv,
   exportRowsToXlsx,
 } from '../../customers/utils/crmUtils';
+import {
+  computeBeautyOverviewAnalytics,
+  filterBookingsByRange,
+  BeautyDateRangePreset,
+} from '../../beauty-parlour/utils/beautyMetrics';
 
 interface ReportsRouterProps {
   pageId: string;
@@ -68,6 +80,12 @@ interface ReportsRouterProps {
   exchanges?: ExchangeRecord[];
   staff?: StaffMember[];
   settlements?: CodSettlement[];
+  beautyBookings?: BeautyBooking[];
+  beautyServices?: BeautyService[];
+  beautyCategories?: BeautyServiceCategory[];
+  beautyPackages?: BeautyPackage[];
+  beautyBranches?: BeautyBranch[];
+  beautySpecialists?: BeautySpecialist[];
   onNavigate: (pageId: string) => void;
   lang?: 'en' | 'bn';
 }
@@ -81,6 +99,15 @@ type CustomerReportSubTab =
   | 'delivery_risk'
   | 'reviews_referrals'
   | 'import_audit';
+type BeautyReportSubTab =
+  | 'summary'
+  | 'service_revenue'
+  | 'category_revenue'
+  | 'package_revenue'
+  | 'branch_revenue'
+  | 'staff_performance'
+  | 'cancellations_retention'
+  | 'reviews';
 
 export const ReportsRouter: React.FC<ReportsRouterProps> = ({
   pageId,
@@ -102,6 +129,12 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
   exchanges = [],
   staff = [],
   settlements = [],
+  beautyBookings = [],
+  beautyServices = [],
+  beautyCategories = [],
+  beautyPackages = [],
+  beautyBranches = [],
+  beautySpecialists = [],
   onNavigate,
   lang = 'en',
 }) => {
@@ -109,6 +142,7 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
   const [dateRange, setDateRange] = useState<DateRangeKey>('all');
   const [search, setSearch] = useState('');
   const [customerSubTab, setCustomerSubTab] = useState<CustomerReportSubTab>('summary');
+  const [beautySubTab, setBeautySubTab] = useState<BeautyReportSubTab>('summary');
 
   const reportTabs = [
     { id: 'reports_overview', en: 'Overview', bn: 'রিপোর্ট ওভারভিউ', icon: BarChart3 },
@@ -127,6 +161,7 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
     { id: 'report_profit_loss', en: 'Profit & Loss', bn: 'লাভ-ক্ষতি', icon: BarChart3 },
     { id: 'report_return_exchange', en: 'Return & Exchange', bn: 'রিটার্ন ও এক্সচেঞ্জ', icon: RotateCcw },
     { id: 'report_staff_performance', en: 'Staff KPI', bn: 'স্টাফ কেপিআই', icon: Award },
+    { id: 'report_beauty_parlour', en: 'Beauty Parlour', bn: 'বিউটি পার্লার', icon: Sparkles },
   ];
 
   const activeReport = reportTabs.find((t) => t.id === pageId) ? pageId : 'reports_overview';
@@ -820,6 +855,232 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
               discount: `৳${Number(o.discount || 0).toLocaleString()}`,
               total: `৳${Number(o.total || 0).toLocaleString()}`,
             }));
+    } else if (activeReport === 'report_beauty_parlour') {
+      const rangePreset: BeautyDateRangePreset = dateRange === 'all' ? 'all' : dateRange;
+      const filteredBeauty = filterBookingsByRange(beautyBookings, rangePreset);
+      const summary = computeBeautyOverviewAnalytics({
+        allBookings: beautyBookings,
+        filteredBookings: filteredBeauty,
+        services: beautyServices,
+        categories: beautyCategories,
+        packages: beautyPackages,
+        branches: beautyBranches,
+        specialists: beautySpecialists,
+        reviews: customerReviews,
+      });
+
+      if (beautySubTab === 'summary') {
+        cards = [
+          { label: isBn ? 'মোট বিউটি বুকিং' : 'Total Beauty Bookings', value: String(summary.totalBookings) },
+          { label: isBn ? 'মোট বিউটি আয়' : 'Total Beauty Revenue', value: `৳${summary.totalRevenue.toLocaleString()}`, tone: 'text-emerald-400' },
+          { label: isBn ? 'অগ্রিম ও বকেয়া' : 'Advance / Outstanding', value: `৳${summary.advancePayments.toLocaleString()} / ৳${summary.outstandingPayments.toLocaleString()}`, tone: 'text-[#EC4899]' },
+          { label: isBn ? 'সম্পন্ন ও গড় রেটিং' : 'Completed / Avg Rating', value: `${summary.completedBookings} · ${summary.avgRating} ★`, tone: 'text-amber-400' },
+        ];
+        cols = [
+          { key: 'bookingNumber', label: isBn ? 'বুকিং #' : 'Booking #' },
+          { key: 'date', label: isBn ? 'তারিখ ও সময়' : 'Date & Slot' },
+          { key: 'customer', label: isBn ? 'কাস্টমার' : 'Customer' },
+          { key: 'services', label: isBn ? 'সার্ভিস / প্যাকেজ' : 'Service / Package' },
+          { key: 'branch', label: isBn ? 'শাখা ও স্পেশালিস্ট' : 'Branch & Specialist' },
+          { key: 'status', label: isBn ? 'বুকিং স্ট্যাটাস' : 'Booking Status' },
+          { key: 'payment', label: isBn ? 'পেমেন্ট' : 'Payment' },
+          { key: 'amount', label: isBn ? 'মোট (৳)' : 'Amount (BDT)', align: 'right' },
+        ];
+        dataRows = filteredBeauty.map((b) => ({
+          bookingNumber: b.bookingNumber,
+          date: `${b.date} ${b.startTime}`,
+          customer: `${b.customerName} (${b.customerPhone})`,
+          services:
+            b.bookingType === 'package' && b.packageNameEn
+              ? b.packageNameEn
+              : (b.serviceSnapshots || []).map((s) => s.nameEn).join(', ') || 'Service',
+          branch: `${b.branchNameEn} · ${b.assignedStaffNameEn || 'Any'}`,
+          status: b.status,
+          payment: `${b.paymentStatus} (Paid ৳${Number(b.paidAmount || 0).toLocaleString()})`,
+          amount: `৳${Number(b.totalAmount || 0).toLocaleString()}`,
+        }));
+      } else if (beautySubTab === 'service_revenue') {
+        const totalSrvRev = summary.revenueByService.reduce((s, r) => s + r.revenue, 0);
+        cards = [
+          { label: isBn ? 'মোট সার্ভিস' : 'Total Services', value: String(summary.totalServices) },
+          { label: isBn ? 'সক্রিয় সার্ভিস' : 'Active Services', value: String(summary.activeServices), tone: 'text-[#EC4899]' },
+          { label: isBn ? 'সার্ভিস আয়' : 'Service Revenue', value: `৳${totalSrvRev.toLocaleString()}`, tone: 'text-emerald-400' },
+          { label: isBn ? 'টপ সার্ভিস' : 'Top Service', value: summary.revenueByService[0]?.name || '—' },
+        ];
+        cols = [
+          { key: 'name', label: isBn ? 'সার্ভিসের নাম' : 'Beauty Service' },
+          { key: 'bookings', label: isBn ? 'বুকিং সংখ্যা' : 'Bookings', align: 'right' },
+          { key: 'rating', label: isBn ? 'রেটিং' : 'Rating', align: 'right' },
+          { key: 'revenue', label: isBn ? 'মোট আয়' : 'Revenue', align: 'right' },
+        ];
+        dataRows = summary.revenueByService.map((r) => {
+          const srvRating = Number(beautyServices.find((s) => s.id === r.id)?.rating || 5);
+          return {
+            name: r.name,
+            bookings: r.bookings,
+            rating: `${srvRating.toFixed(1)} ★`,
+            revenue: `৳${r.revenue.toLocaleString()}`,
+          };
+        });
+      } else if (beautySubTab === 'category_revenue') {
+        const totalCatRev = summary.revenueByCategory.reduce((s, r) => s + r.revenue, 0);
+        cards = [
+          { label: isBn ? 'মোট ক্যাটাগরি' : 'Service Categories', value: String(beautyCategories.length) },
+          { label: isBn ? 'ক্যাটাগরি আয়' : 'Category Revenue', value: `৳${totalCatRev.toLocaleString()}`, tone: 'text-emerald-400' },
+          { label: isBn ? 'শীর্ষ ক্যাটাগরি' : 'Top Category', value: summary.revenueByCategory[0]?.name || '—', tone: 'text-[#EC4899]' },
+          { label: isBn ? 'মোট বুকিং' : 'Bookings Count', value: String(summary.totalBookings) },
+        ];
+        cols = [
+          { key: 'name', label: isBn ? 'ক্যাটাগরি' : 'Category' },
+          { key: 'bookings', label: isBn ? 'বুকিং' : 'Bookings', align: 'right' },
+          { key: 'revenue', label: isBn ? 'আয় (৳)' : 'Revenue (BDT)', align: 'right' },
+        ];
+        dataRows = summary.revenueByCategory.map((c) => ({
+          name: c.name,
+          bookings: c.bookings,
+          revenue: `৳${c.revenue.toLocaleString()}`,
+        }));
+      } else if (beautySubTab === 'package_revenue') {
+        const pkgBookings = filteredBeauty.filter(
+          (b) => b.bookingType === 'package' && !['Cancelled', 'Rejected'].includes(b.status)
+        );
+        const pkgMap = new Map<string, { name: string; bookings: number; price: number; revenue: number; paid: number }>();
+        beautyPackages.forEach((p) =>
+          pkgMap.set(p.id, { name: p.nameEn, bookings: 0, price: Number(p.packagePrice || 0), revenue: 0, paid: 0 })
+        );
+        pkgBookings.forEach((b) => {
+          const pid = b.packageId || 'custom';
+          const cur = pkgMap.get(pid) || {
+            name: b.packageNameEn || 'Beauty Package',
+            bookings: 0,
+            price: Number(b.totalAmount || 0),
+            revenue: 0,
+            paid: 0,
+          };
+          cur.bookings += 1;
+          cur.revenue += Number(b.totalAmount || 0);
+          cur.paid += Number(b.paidAmount || 0);
+          pkgMap.set(pid, cur);
+        });
+        const pkgList = Array.from(pkgMap.values()).sort((a, b) => b.revenue - a.revenue);
+        const totalPkgRev = pkgBookings.reduce((s, b) => s + Number(b.totalAmount || 0), 0);
+        cards = [
+          { label: isBn ? 'সক্রিয় প্যাকেজ' : 'Active Packages', value: String(summary.totalPackages) },
+          { label: isBn ? 'প্যাকেজ বুকিং' : 'Package Bookings', value: String(pkgBookings.length), tone: 'text-[#EC4899]' },
+          { label: isBn ? 'প্যাকেজ আয়' : 'Package Revenue', value: `৳${totalPkgRev.toLocaleString()}`, tone: 'text-emerald-400' },
+          { label: isBn ? 'শীর্ষ প্যাকেজ' : 'Top Package', value: pkgList[0]?.name || '—' },
+        ];
+        cols = [
+          { key: 'name', label: isBn ? 'প্যাকেজ' : 'Beauty Package' },
+          { key: 'price', label: isBn ? 'প্যাকেজ মূল্য' : 'Package Price', align: 'right' },
+          { key: 'bookings', label: isBn ? 'বুকিং' : 'Bookings', align: 'right' },
+          { key: 'paid', label: isBn ? 'প্রাপ্ত টাকা' : 'Collected', align: 'right' },
+          { key: 'revenue', label: isBn ? 'মোট আয়' : 'Revenue', align: 'right' },
+        ];
+        dataRows = pkgList.map((p) => ({
+          name: p.name,
+          price: `৳${p.price.toLocaleString()}`,
+          bookings: p.bookings,
+          paid: `৳${p.paid.toLocaleString()}`,
+          revenue: `৳${p.revenue.toLocaleString()}`,
+        }));
+      } else if (beautySubTab === 'branch_revenue') {
+        cards = [
+          { label: isBn ? 'মোট শাখা' : 'Parlour Branches', value: String(beautyBranches.length) },
+          { label: isBn ? 'সক্রিয় শাখা' : 'Active Branches', value: String(beautyBranches.filter((b) => b.isActive).length), tone: 'text-[#EC4899]' },
+          { label: isBn ? 'শাখা মোট আয়' : 'Total Branch Revenue', value: `৳${summary.totalRevenue.toLocaleString()}`, tone: 'text-emerald-400' },
+          { label: isBn ? 'শীর্ষ শাখা' : 'Top Branch', value: summary.revenueByBranch[0]?.name || '—' },
+        ];
+        cols = [
+          { key: 'name', label: isBn ? 'শাখা' : 'Branch Name' },
+          { key: 'bookings', label: isBn ? 'বুকিং' : 'Bookings', align: 'right' },
+          { key: 'completed', label: isBn ? 'সম্পন্ন' : 'Completed', align: 'right' },
+          { key: 'revenue', label: isBn ? 'মোট আয়' : 'Revenue', align: 'right' },
+        ];
+        dataRows = summary.revenueByBranch.map((br) => ({
+          name: br.name,
+          bookings: br.bookings,
+          completed: br.completed,
+          revenue: `৳${br.revenue.toLocaleString()}`,
+        }));
+      } else if (beautySubTab === 'staff_performance') {
+        cards = [
+          { label: isBn ? 'বিউটি স্পেশালিস্ট' : 'Beauty Specialists', value: String(beautySpecialists.length) },
+          { label: isBn ? 'সক্রিয় স্পেশালিস্ট' : 'Active Specialists', value: String(beautySpecialists.filter((s) => s.isActive).length), tone: 'text-[#EC4899]' },
+          { label: isBn ? 'টপ স্পেশালিস্ট' : 'Top Specialist', value: summary.staffPerformance[0]?.name || '—', tone: 'text-emerald-400' },
+          { label: isBn ? 'সম্পন্ন অ্যাপয়েন্টমেন্ট' : 'Completed Sessions', value: String(summary.completedBookings) },
+        ];
+        cols = [
+          { key: 'name', label: isBn ? 'স্পেশালিস্ট' : 'Specialist' },
+          { key: 'bookings', label: isBn ? 'মোট বুকিং' : 'Bookings', align: 'right' },
+          { key: 'completed', label: isBn ? 'সম্পন্ন' : 'Completed', align: 'right' },
+          { key: 'cancelled', label: isBn ? 'বাতিল/নো-শো' : 'Cancel / No-Show', align: 'right' },
+          { key: 'rating', label: isBn ? 'রেটিং' : 'Rating', align: 'right' },
+          { key: 'revenue', label: isBn ? 'মোট আয়' : 'Revenue', align: 'right' },
+        ];
+        dataRows = summary.staffPerformance.map((sp) => ({
+          name: sp.name,
+          bookings: sp.bookings,
+          completed: sp.completed,
+          cancelled: sp.cancelled,
+          rating: `${sp.rating.toFixed(1)} ★`,
+          revenue: `৳${sp.revenue.toLocaleString()}`,
+        }));
+      } else if (beautySubTab === 'cancellations_retention') {
+        cards = [
+          { label: isBn ? 'রিটেনশন হার' : 'Customer Retention', value: `${summary.retentionRate}%`, tone: 'text-emerald-400' },
+          { label: isBn ? 'রিটার্নিং কাস্টমার' : 'Returning / Total Customers', value: `${summary.returningCustomers} / ${summary.totalCustomers}`, tone: 'text-[#EC4899]' },
+          { label: isBn ? 'বাতিলের হার' : 'Cancellation Rate', value: `${summary.cancellationRate}% (${summary.cancelledBookings})`, tone: 'text-rose-400' },
+          { label: isBn ? 'নো-শো হার' : 'No-Show Rate', value: `${summary.noShowRate}% (${summary.noShowBookings})`, tone: 'text-amber-400' },
+        ];
+        cols = [
+          { key: 'bookingNumber', label: isBn ? 'বুকিং #' : 'Booking #' },
+          { key: 'date', label: isBn ? 'তারিখ' : 'Date' },
+          { key: 'customer', label: isBn ? 'কাস্টমার' : 'Customer' },
+          { key: 'branch', label: isBn ? 'শাখা' : 'Branch' },
+          { key: 'status', label: isBn ? 'অবস্থা' : 'Status' },
+          { key: 'reason', label: isBn ? 'কারণ' : 'Reason' },
+          { key: 'amount', label: isBn ? 'মূল্য' : 'Value', align: 'right' },
+        ];
+        dataRows = filteredBeauty
+          .filter((b) => ['Cancelled', 'Rejected', 'No Show'].includes(b.status))
+          .map((b) => ({
+            bookingNumber: b.bookingNumber,
+            date: `${b.date} ${b.startTime}`,
+            customer: `${b.customerName} (${b.customerPhone})`,
+            branch: b.branchNameEn,
+            status: b.status,
+            reason: b.cancellationReason || '—',
+            amount: `৳${Number(b.totalAmount || 0).toLocaleString()}`,
+          }));
+      } else {
+        // reviews
+        const beautyRevs = customerReviews.filter(
+          (r) => r.reviewSource === 'beauty_service' || r.division === 'Beauty Parlour' || Boolean(r.beautyServiceId)
+        );
+        const approvedCount = beautyRevs.filter((r) => r.status === 'Approved').length;
+        const pendingCount = beautyRevs.filter((r) => r.status === 'Pending').length;
+        cards = [
+          { label: isBn ? 'মোট সার্ভিস রিভিউ' : 'Beauty Service Reviews', value: String(beautyRevs.length) },
+          { label: isBn ? 'গড় রেটিং' : 'Average Rating', value: `${summary.avgRating} ★`, tone: 'text-amber-400' },
+          { label: isBn ? 'অনুমোদিত রিভিউ' : 'Approved', value: String(approvedCount), tone: 'text-emerald-400' },
+          { label: isBn ? 'পেন্ডিং রিভিউ' : 'Pending Moderation', value: String(pendingCount), tone: 'text-[#EC4899]' },
+        ];
+        cols = [
+          { key: 'customer', label: isBn ? 'কাস্টমার' : 'Customer' },
+          { key: 'service', label: isBn ? 'সার্ভিস' : 'Service' },
+          { key: 'rating', label: isBn ? 'রেটিং' : 'Rating', align: 'right' },
+          { key: 'comment', label: isBn ? 'মন্তব্য' : 'Review Comment' },
+          { key: 'status', label: isBn ? 'স্ট্যাটাস' : 'Status' },
+        ];
+        dataRows = beautyRevs.map((r) => ({
+          customer: r.customerName,
+          service: r.beautyServiceName || r.productName || 'Beauty Service',
+          rating: `${r.rating} ★`,
+          comment: r.comment.slice(0, 70),
+          status: r.status,
+        }));
+      }
     } else {
       // report_staff_performance
       const rowsStaff = staff.map((s) => {
@@ -866,6 +1127,8 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
   }, [
     activeReport,
     customerSubTab,
+    beautySubTab,
+    dateRange,
     filteredOrders,
     products,
     expenses,
@@ -884,6 +1147,12 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
     exchanges,
     staff,
     settlements,
+    beautyBookings,
+    beautyServices,
+    beautyCategories,
+    beautyPackages,
+    beautyBranches,
+    beautySpecialists,
     search,
     isBn,
   ]);
@@ -1030,6 +1299,44 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
             {isBn
               ? 'দ্রষ্টব্য: ইম্পোর্টেড কাস্টমারের পূর্ববর্তী বাইরের অর্ডার/খরচ সম্পূর্ণ আলাদা রাখা হয়েছে এবং ALVINA বিক্রয়, CLV, AOV বা VIP হিসাবে গণ্য হয় না।'
               : 'Isolation Rule Active: Imported external order counts & historical spend are strictly isolated and never pollute ALVINA Sales, CLV, AOV, or VIP metrics.'}
+          </p>
+        </div>
+      )}
+
+      {/* Beauty Parlour Report Sub-Tabs */}
+      {activeReport === 'report_beauty_parlour' && (
+        <div className="bg-[var(--admin-surface-alt)] p-3 rounded-2xl border border-[var(--admin-border)] flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'summary', label: isBn ? 'সারাংশ' : 'Summary' },
+                { id: 'service_revenue', label: isBn ? 'সার্ভিস আয়' : 'Service Revenue' },
+                { id: 'category_revenue', label: isBn ? 'ক্যাটাগরি আয়' : 'Category Revenue' },
+                { id: 'package_revenue', label: isBn ? 'প্যাকেজ আয়' : 'Package Revenue' },
+                { id: 'branch_revenue', label: isBn ? 'শাখা আয়' : 'Branch Revenue' },
+                { id: 'staff_performance', label: isBn ? 'স্পেশালিস্ট পারফরম্যান্স' : 'Staff Performance' },
+                { id: 'cancellations_retention', label: isBn ? 'বাতিল ও রিটেনশন' : 'Cancellations & Retention' },
+                { id: 'reviews', label: isBn ? 'সার্ভিস রিভিউ' : 'Reviews' },
+              ] as const
+            ).map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setBeautySubTab(sub.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                  beautySubTab === sub.id
+                    ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                    : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-[var(--admin-text-muted)]">
+            {isBn
+              ? 'বিউটি পার্লার আইসোলেশন: এই রিপোর্টের সমস্ত বুকিং, আয় এবং সার্ভিস মেট্রিক্স Dress ও Skincare ই-কমার্স অর্ডার/পণ্য থেকে সম্পূর্ণ আলাদা।'
+              : 'Beauty Parlour Isolation Active: Service bookings, packages, and salon revenue are tracked independently from Dress & Skincare e-commerce orders and inventory.'}
           </p>
         </div>
       )}

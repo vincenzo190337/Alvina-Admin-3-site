@@ -4979,9 +4979,15 @@ async function startServer() {
           .filter((sc: any) => sc.isActive)
           .sort((a: any, b: any) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)),
       }));
-    const services = (db.beautyServices || []).filter((s: any) => s.isActive);
+    const services = (db.beautyServices || []).filter((s: any) => s.isActive && s.status !== 'Draft' && s.status !== 'Disabled');
     const addons = (db.beautyAddons || []).filter((a: any) => a.isActive);
-    const packages = (db.beautyPackages || []).filter((p: any) => p.isActive);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const packages = (db.beautyPackages || []).filter((p: any) => {
+      if (!p.isActive || p.status === 'Draft' || p.status === 'Expired') return false;
+      if (p.startDate && p.startDate > todayIso) return false;
+      if (p.endDate && p.endDate < todayIso) return false;
+      return true;
+    });
     const specialists = (db.beautySpecialists || [])
       .filter((sp: any) => sp.isActive)
       .map(sanitizeSpecialistPublic);
@@ -5881,6 +5887,606 @@ async function startServer() {
       return;
     }
     res.status(201).json({ ok: true, review: txResult.review });
+  });
+
+  // ── ADMIN BEAUTY PARLOUR ENDPOINTS (Audited & Slot-Conflict Validated) ──
+  app.post('/api/admin/beauty/bookings/create', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+
+    const body = sanitizeDeep(req.body || {}, false);
+    const serviceLocation = String(body.serviceLocation || 'in_parlour').trim();
+    if (serviceLocation !== 'in_parlour') {
+      res.status(400).json({ error: 'Only In-Parlour appointments are supported. Home service is prohibited.' });
+      return;
+    }
+
+    const bookingType: 'service' | 'package' = body.bookingType === 'package' ? 'package' : 'service';
+    const branchId = String(body.branchId || '').trim();
+    const date = String(body.date || '').trim();
+    const startTime = String(body.startTime || '').trim();
+    const customerName = String(body.customerName || '').trim();
+    const customerPhone = normalizeBdPhoneLast11(String(body.customerPhone || ''));
+    const customerEmail = body.customerEmail ? String(body.customerEmail).trim() : undefined;
+    const customerId = body.customerId ? String(body.customerId).trim() : undefined;
+    const staffSelectionType: 'preferred' | 'any_available' =
+      body.preferredStaffId && body.preferredStaffId !== 'any' ? 'preferred' : 'any_available';
+    const preferredStaffId =
+      body.preferredStaffId && body.preferredStaffId !== 'any' ? String(body.preferredStaffId).trim() : undefined;
+    const addonIds: string[] = Array.isArray(body.addonIds) ? body.addonIds.map(String) : [];
+    const source: 'Website' | 'Admin' | 'Phone' | 'Walk-in' =
+      ['Website', 'Admin', 'Phone', 'Walk-in'].includes(String(body.source)) ? body.source : 'Admin';
+    const chairOrRoom = body.chairOrRoom ? String(body.chairOrRoom).trim().slice(0, 60) : undefined;
+    const specialNotes = body.specialNotes ? String(body.specialNotes).trim().slice(0, 500) : undefined;
+    const adminNote = body.adminNote ? String(body.adminNote).trim().slice(0, 500) : undefined;
+    const discountAmount = Math.max(0, Number(body.discountAmount || 0));
+    const couponCode = body.couponCode ? String(body.couponCode).trim().toUpperCase() : undefined;
+    const paidAmountInput = Math.max(0, Number(body.paidAmount || 0));
+    const paymentMethod = String(body.paymentMethod || 'Pay at Parlour').trim();
+    const safeMethod = (['Pay at Parlour', 'Cash', 'bKash', 'Nagad', 'Rocket', 'Bank'].includes(paymentMethod)
+      ? paymentMethod
+      : 'Pay at Parlour') as 'Pay at Parlour' | 'Cash' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank';
+
+    if (!branchId || !date || !startTime || !customerName || customerPhone.length < 10) {
+      res.status(400).json({ error: 'Branch, date, time slot, customer name, and mobile number are required.' });
+      return;
+    }
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db.beautyBookings)) db.beautyBookings = [];
+      const branch = (db.beautyBranches || []).find((b: any) => b.id === branchId);
+      if (!branch || !branch.isActive) {
+        return { status: 404, error: 'Selected parlour branch not found or inactive.' };
+      }
+
+      const serviceSnapshots: any[] = [];
+      let baseSubtotal = 0;
+      let totalDuration = 0;
+      let maxBuffer = 0;
+      let bookingMode: 'instant' | 'request' = body.initialStatus === 'Requested' ? 'request' : 'instant';
+      let advanceRequiredAmount = 0;
+      let pkgRecord: any = null;
+      const eligibleUnion = new Set<string>();
+      let resolvedServiceIds: string[] = [];
+
+      if (bookingType === 'package') {
+        const pkgId = String(body.packageId || '').trim();
+        pkgRecord = (db.beautyPackages || []).find((p: any) => p.id === pkgId);
+        if (!pkgRecord) return { status: 404, error: 'Selected beauty package not found.' };
+        resolvedServiceIds = Array.isArray(pkgRecord.includedServiceIds) ? pkgRecord.includedServiceIds : [];
+        baseSubtotal = Number(pkgRecord.packagePrice || 0);
+        totalDuration = Number(pkgRecord.totalDurationMinutes || 60);
+        maxBuffer = Number(pkgRecord.bufferMinutes || 15);
+        advanceRequiredAmount = pkgRecord.advancePaymentRequired ? Number(pkgRecord.advanceAmountValue || 0) : 0;
+        resolvedServiceIds.forEach((sid) => {
+          const srv = (db.beautyServices || []).find((s: any) => s.id === sid);
+          if (srv) {
+            serviceSnapshots.push({
+              serviceId: srv.id,
+              nameEn: srv.nameEn,
+              nameBn: srv.nameBn,
+              price: Number(srv.price || 0),
+              durationMinutes: Number(srv.durationMinutes || 30),
+            });
+            (srv.eligibleStaffIds || []).forEach((stId: string) => eligibleUnion.add(stId));
+          }
+        });
+      } else {
+        const reqIds: string[] = Array.isArray(body.serviceIds) ? body.serviceIds.map(String) : [];
+        const selectedServices = (db.beautyServices || []).filter((s: any) => reqIds.includes(s.id));
+        if (selectedServices.length === 0) {
+          return { status: 400, error: 'Please select at least one valid beauty service.' };
+        }
+        resolvedServiceIds = selectedServices.map((s: any) => s.id);
+        for (const srv of selectedServices) {
+          const unitPrice = Number(srv.price || 0);
+          const unitDuration = Number(srv.durationMinutes || 30);
+          baseSubtotal += unitPrice;
+          totalDuration += unitDuration;
+          maxBuffer = Math.max(maxBuffer, Number(srv.bufferMinutes || 0));
+          if (srv.advancePaymentRequired) {
+            advanceRequiredAmount +=
+              srv.advanceAmountType === 'percent'
+                ? Math.round((unitPrice * Number(srv.advanceAmountValue || 0)) / 100)
+                : Number(srv.advanceAmountValue || 0);
+          }
+          serviceSnapshots.push({
+            serviceId: srv.id,
+            nameEn: srv.nameEn,
+            nameBn: srv.nameBn,
+            price: unitPrice,
+            durationMinutes: unitDuration,
+          });
+          (srv.eligibleStaffIds || []).forEach((stId: string) => eligibleUnion.add(stId));
+        }
+      }
+
+      const selectedAddons = (db.beautyAddons || []).filter((a: any) => addonIds.includes(a.id));
+      const addonSnapshots = selectedAddons.map((a: any) => ({
+        addonId: a.id,
+        nameEn: a.nameEn,
+        nameBn: a.nameBn,
+        price: Number(a.price || 0),
+        durationMinutes: Number(a.durationMinutes || 0),
+      }));
+      const addonTotal = addonSnapshots.reduce((sum: number, a: any) => sum + Number(a.price || 0), 0);
+      totalDuration += addonSnapshots.reduce((sum: number, a: any) => sum + Number(a.durationMinutes || 0), 0);
+      totalDuration = Math.max(15, totalDuration);
+
+      const slotResult = computeAvailableSlots({
+        branch,
+        specialists: db.beautySpecialists || [],
+        existingBookings: db.beautyBookings || [],
+        date,
+        totalDurationMinutes: totalDuration,
+        bufferMinutes: maxBuffer,
+        eligibleStaffIds: eligibleUnion.size > 0 ? Array.from(eligibleUnion) : undefined,
+        preferredStaffId: staffSelectionType === 'preferred' ? preferredStaffId : undefined,
+      });
+
+      if (slotResult.dateStatus !== 'open') {
+        return { status: 409, error: slotResult.reason || 'Selected branch date is closed or has no available staff.' };
+      }
+
+      const matchedSlot = slotResult.slots.find((s) => s.time === startTime);
+      if (!matchedSlot || !matchedSlot.available || matchedSlot.availableStaffIds.length === 0) {
+        return { status: 409, error: matchedSlot?.reason || 'Selected time slot conflicts with an existing booking or schedule.' };
+      }
+
+      const assignedStaff = pickAssignedSpecialist({
+        availableStaffIds: matchedSlot.availableStaffIds,
+        specialists: db.beautySpecialists || [],
+        existingBookings: db.beautyBookings || [],
+        date,
+        preferredStaffId: staffSelectionType === 'preferred' ? preferredStaffId : undefined,
+      });
+      if (!assignedStaff) {
+        return { status: 409, error: 'No eligible specialist is free for the chosen slot.' };
+      }
+
+      const endTime = minutesToTime(timeToMinutes(startTime) + totalDuration);
+      const totalAmount = Math.max(0, baseSubtotal + addonTotal - discountAmount);
+      const paidAmount = Math.min(totalAmount, paidAmountInput);
+      const remainingAmount = Math.max(0, totalAmount - paidAmount);
+      const paymentStatus =
+        paidAmount >= totalAmount && totalAmount > 0
+          ? 'Paid'
+          : paidAmount > 0
+          ? 'Partially Paid'
+          : 'Pending Payment';
+
+      let maxNum = db.beautyBookings.length;
+      db.beautyBookings.forEach((b: any) => {
+        const m = /(\d+)$/.exec(String(b.bookingNumber || ''));
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      });
+      const bookingNumber = `ALV-BK-${String(maxNum + 1).padStart(5, '0')}`;
+      const nowIso = new Date().toISOString();
+      const initialStatus = body.initialStatus === 'Requested' ? 'Requested' : 'Confirmed';
+
+      const newBooking = {
+        id: `bb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        bookingNumber,
+        bookingType,
+        serviceLocation: 'in_parlour' as const,
+        branchId: branch.id,
+        branchNameEn: branch.nameEn,
+        branchNameBn: branch.nameBn,
+        serviceIds: resolvedServiceIds,
+        serviceSnapshots,
+        packageId: pkgRecord?.id,
+        packageNameEn: pkgRecord?.nameEn,
+        packageNameBn: pkgRecord?.nameBn,
+        addonIds: selectedAddons.map((a: any) => a.id),
+        addonSnapshots,
+        staffSelectionType,
+        assignedStaffId: assignedStaff.id,
+        assignedStaffNameEn: assignedStaff.nameEn,
+        assignedStaffNameBn: assignedStaff.nameBn,
+        date,
+        startTime,
+        endTime,
+        totalDurationMinutes: totalDuration,
+        bufferMinutes: maxBuffer,
+        subtotal: baseSubtotal,
+        addonTotal,
+        discountAmount,
+        couponCode,
+        totalAmount,
+        advanceRequiredAmount,
+        paidAmount,
+        remainingAmount,
+        paymentStatus,
+        paymentRecords:
+          paidAmount > 0
+            ? [
+                {
+                  id: `bpay-${Date.now()}`,
+                  method: safeMethod,
+                  paymentOption: paidAmount >= totalAmount ? 'full' : 'advance',
+                  amount: paidAmount,
+                  paidAt: nowIso,
+                  verified: true,
+                },
+              ]
+            : [],
+        bookingMode,
+        status: initialStatus,
+        source,
+        chairOrRoom,
+        specialNotes,
+        adminNote,
+        statusHistory: [
+          {
+            id: `bhist-${Date.now()}`,
+            previousStatus: null,
+            newStatus: initialStatus,
+            actor: authUser.name,
+            actorRole: 'staff' as const,
+            timestamp: nowIso,
+            reason: `Created via Admin Desk (${source})`,
+          },
+        ],
+        customerId,
+        customerName,
+        customerPhone,
+        customerEmail,
+        rescheduledCount: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      db.beautyBookings.unshift(newBooking);
+      if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+      db.auditLogs.unshift({
+        id: `srv-audit-${Date.now()}`,
+        entityType: 'beauty_booking',
+        entityId: newBooking.id,
+        action: 'CREATE',
+        userName: authUser.name,
+        role: authUser.role,
+        details: `Created in-parlour booking ${bookingNumber} for ${customerName} (${date} ${startTime} at ${branch.nameEn})`,
+        timestamp: nowIso,
+      });
+      pushServerNotification(db, {
+        type: 'website',
+        title: `Beauty Booking ${bookingNumber} (${initialStatus})`,
+        message: `${customerName} • ${date} at ${startTime} (${branch.nameEn})`,
+        linkPage: 'beauty_bookings',
+      });
+
+      return { status: 201, booking: newBooking };
+    });
+
+    if (txResult.status !== 201) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.status(201).json({ ok: true, booking: txResult.booking });
+  });
+
+  app.post('/api/admin/beauty/bookings/:id/action', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+
+    const bookingId = String(req.params.id || '').trim();
+    const body = sanitizeDeep(req.body || {}, false);
+    const action = String(body.action || '').trim();
+    const nowIso = new Date().toISOString();
+
+    const txResult = await withTransaction((db) => {
+      const idx = (db.beautyBookings || []).findIndex((b: any) => b.id === bookingId);
+      if (idx < 0) return { status: 404, error: 'Beauty booking not found.' };
+      const booking = db.beautyBookings[idx];
+      let nextBooking = { ...booking, updatedAt: nowIso };
+      const history = Array.isArray(booking.statusHistory) ? [...booking.statusHistory] : [];
+
+      const statusActionMap: Record<string, any> = {
+        confirm: 'Confirmed',
+        reject: 'Rejected',
+        cancel: 'Cancelled',
+        checkin: 'Checked In',
+        start_service: 'In Progress',
+        complete: 'Completed',
+        no_show: 'No Show',
+      };
+
+      if (action in statusActionMap) {
+        const targetStatus = statusActionMap[action];
+        if (!isValidStatusTransition(booking.status, targetStatus)) {
+          return { status: 400, error: `Invalid status transition from ${booking.status} to ${targetStatus}.` };
+        }
+        nextBooking.status = targetStatus;
+        if (action === 'cancel' || action === 'reject') {
+          nextBooking.cancellationReason = body.reason ? String(body.reason).slice(0, 300) : `${action} by admin`;
+          nextBooking.cancelledAt = nowIso;
+        }
+        history.push({
+          id: `bhist-${Date.now()}`,
+          previousStatus: booking.status,
+          newStatus: targetStatus,
+          actor: authUser.name,
+          actorRole: 'staff',
+          timestamp: nowIso,
+          reason: body.reason ? String(body.reason).slice(0, 300) : undefined,
+        });
+      } else if (action === 'reschedule') {
+        if (!isValidStatusTransition(booking.status, 'Rescheduled')) {
+          return { status: 400, error: `Booking in ${booking.status} status cannot be rescheduled.` };
+        }
+        const newDate = String(body.date || booking.date).trim();
+        const newStart = String(body.startTime || booking.startTime).trim();
+        const targetBranchId = String(body.branchId || booking.branchId).trim();
+        const targetStaffId = body.staffId ? String(body.staffId).trim() : booking.assignedStaffId;
+        const branch = (db.beautyBranches || []).find((b: any) => b.id === targetBranchId);
+        if (!branch) return { status: 404, error: 'Target branch not found.' };
+
+        const slotCheck = computeAvailableSlots({
+          branch,
+          specialists: db.beautySpecialists || [],
+          existingBookings: db.beautyBookings || [],
+          date: newDate,
+          totalDurationMinutes: Number(booking.totalDurationMinutes || 60),
+          bufferMinutes: Number(booking.bufferMinutes || 0),
+          preferredStaffId: targetStaffId && targetStaffId !== 'any' ? targetStaffId : undefined,
+          excludeBookingId: booking.id,
+        });
+        if (slotCheck.dateStatus !== 'open') {
+          return { status: 409, error: slotCheck.reason || 'Selected branch date is closed.' };
+        }
+        const slot = slotCheck.slots.find((s) => s.time === newStart);
+        if (!slot || !slot.available || slot.availableStaffIds.length === 0) {
+          return { status: 409, error: slot?.reason || 'Selected reschedule time slot is unavailable.' };
+        }
+        const staff = pickAssignedSpecialist({
+          availableStaffIds: slot.availableStaffIds,
+          specialists: db.beautySpecialists || [],
+          existingBookings: db.beautyBookings || [],
+          date: newDate,
+          preferredStaffId: targetStaffId,
+        });
+        if (!staff) return { status: 409, error: 'No specialist available for selected slot.' };
+
+        nextBooking.branchId = branch.id;
+        nextBooking.branchNameEn = branch.nameEn;
+        nextBooking.branchNameBn = branch.nameBn;
+        nextBooking.date = newDate;
+        nextBooking.startTime = newStart;
+        nextBooking.endTime = minutesToTime(timeToMinutes(newStart) + Number(booking.totalDurationMinutes || 60));
+        nextBooking.assignedStaffId = staff.id;
+        nextBooking.assignedStaffNameEn = staff.nameEn;
+        nextBooking.assignedStaffNameBn = staff.nameBn;
+        nextBooking.status = 'Confirmed';
+        nextBooking.rescheduledCount = Number(booking.rescheduledCount || 0) + 1;
+        history.push(
+          {
+            id: `bhist-${Date.now()}-1`,
+            previousStatus: booking.status,
+            newStatus: 'Rescheduled',
+            actor: authUser.name,
+            actorRole: 'staff',
+            timestamp: nowIso,
+            reason: body.reason ? String(body.reason).slice(0, 300) : `Rescheduled to ${newDate} ${newStart}`,
+          },
+          {
+            id: `bhist-${Date.now()}-2`,
+            previousStatus: 'Rescheduled',
+            newStatus: 'Confirmed',
+            actor: authUser.name,
+            actorRole: 'staff',
+            timestamp: nowIso,
+          },
+        );
+      } else if (action === 'assign_staff' || action === 'assign_branch') {
+        const targetBranchId = String(body.branchId || booking.branchId).trim();
+        const branch = (db.beautyBranches || []).find((b: any) => b.id === targetBranchId);
+        if (!branch) return { status: 404, error: 'Branch not found.' };
+        const staffId = String(body.staffId || booking.assignedStaffId || '').trim();
+        const staff = (db.beautySpecialists || []).find((sp: any) => sp.id === staffId);
+        if (!staff) return { status: 404, error: 'Specialist not found.' };
+
+        const slotCheck = computeAvailableSlots({
+          branch,
+          specialists: db.beautySpecialists || [],
+          existingBookings: db.beautyBookings || [],
+          date: booking.date,
+          totalDurationMinutes: Number(booking.totalDurationMinutes || 60),
+          bufferMinutes: Number(booking.bufferMinutes || 0),
+          preferredStaffId: staff.id,
+          excludeBookingId: booking.id,
+        });
+        const matched = slotCheck.slots.find((s) => s.time === booking.startTime);
+        if (slotCheck.dateStatus === 'open' && matched && !matched.available) {
+          return { status: 409, error: matched.reason || 'Chosen specialist is unavailable at this appointment slot.' };
+        }
+        nextBooking.branchId = branch.id;
+        nextBooking.branchNameEn = branch.nameEn;
+        nextBooking.branchNameBn = branch.nameBn;
+        nextBooking.assignedStaffId = staff.id;
+        nextBooking.assignedStaffNameEn = staff.nameEn;
+        nextBooking.assignedStaffNameBn = staff.nameBn;
+        history.push({
+          id: `bhist-${Date.now()}`,
+          previousStatus: booking.status,
+          newStatus: booking.status,
+          actor: authUser.name,
+          actorRole: 'staff',
+          timestamp: nowIso,
+          reason: `Assigned ${staff.nameEn} (${branch.nameEn})`,
+        });
+      } else if (action === 'add_payment') {
+        const amount = Math.max(0, Number(body.amount || 0));
+        if (amount <= 0) return { status: 400, error: 'Payment amount must be greater than zero.' };
+        const method = ['Pay at Parlour', 'Cash', 'bKash', 'Nagad', 'Rocket', 'Bank'].includes(String(body.method))
+          ? body.method
+          : 'Cash';
+        const prevPaid = Number(booking.paidAmount || 0);
+        const total = Number(booking.totalAmount || 0);
+        const newPaid = Math.min(total, prevPaid + amount);
+        const newRemaining = Math.max(0, total - newPaid);
+        nextBooking.paidAmount = newPaid;
+        nextBooking.remainingAmount = newRemaining;
+        nextBooking.paymentStatus = newRemaining === 0 && total > 0 ? 'Paid' : newPaid > 0 ? 'Partially Paid' : 'Pending Payment';
+        nextBooking.paymentRecords = [
+          ...(booking.paymentRecords || []),
+          {
+            id: `bpay-${Date.now()}`,
+            method,
+            paymentOption: newRemaining === 0 ? 'full' : 'advance',
+            amount,
+            referenceTrxId: body.referenceTrxId ? String(body.referenceTrxId).trim() : undefined,
+            senderNumber: body.senderNumber ? String(body.senderNumber).trim() : undefined,
+            paidAt: nowIso,
+            verified: true,
+          },
+        ];
+      } else if (action === 'refund') {
+        const refundAmt = Math.max(0, Number(body.amount || booking.paidAmount || 0));
+        nextBooking.refundAmount = refundAmt;
+        nextBooking.paymentStatus = 'Refunded';
+        nextBooking.refundStatus = refundAmt >= Number(booking.paidAmount || 0) ? 'Eligible Full Refund' : 'Partial After Fee';
+        history.push({
+          id: `bhist-${Date.now()}`,
+          previousStatus: booking.status,
+          newStatus: booking.status,
+          actor: authUser.name,
+          actorRole: 'staff',
+          timestamp: nowIso,
+          reason: `Refund processed: ৳${refundAmt} (${body.reason || 'Admin refund'})`,
+        });
+      } else if (action === 'update_notes') {
+        if (body.adminNote !== undefined) nextBooking.adminNote = String(body.adminNote).slice(0, 500);
+        if (body.staffNote !== undefined) nextBooking.staffNote = String(body.staffNote).slice(0, 500);
+        if (body.chairOrRoom !== undefined) nextBooking.chairOrRoom = String(body.chairOrRoom).slice(0, 60);
+      } else {
+        return { status: 400, error: 'Unsupported beauty booking action.' };
+      }
+
+      nextBooking.statusHistory = history;
+      db.beautyBookings[idx] = nextBooking;
+
+      if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+      db.auditLogs.unshift({
+        id: `srv-audit-${Date.now()}`,
+        entityType: 'beauty_booking',
+        entityId: booking.id,
+        action: action.toUpperCase(),
+        userName: authUser.name,
+        role: authUser.role,
+        details: `Booking ${booking.bookingNumber} action ${action} -> status ${nextBooking.status}`,
+        timestamp: nowIso,
+      });
+
+      return { status: 200, booking: nextBooking };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, booking: txResult.booking });
+  });
+
+  app.post('/api/admin/beauty/branches/slot-block', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const body = sanitizeDeep(req.body || {}, false);
+    const branchId = String(body.branchId || '').trim();
+    const op = body.op === 'unblock' ? 'unblock' : 'block';
+
+    const txResult = await withTransaction((db) => {
+      const idx = (db.beautyBranches || []).findIndex((b: any) => b.id === branchId);
+      if (idx < 0) return { status: 404, error: 'Branch not found.' };
+      const branch = { ...db.beautyBranches[idx] };
+      const blockedSlots = Array.isArray(branch.blockedSlots) ? [...branch.blockedSlots] : [];
+
+      if (op === 'unblock') {
+        const blockId = String(body.blockId || '').trim();
+        branch.blockedSlots = blockedSlots.filter((s: any) => s.id !== blockId);
+      } else {
+        const date = String(body.date || '').trim();
+        const startTime = String(body.startTime || '').trim();
+        const endTime = String(body.endTime || '').trim();
+        if (!date || !startTime || !endTime) {
+          return { status: 400, error: 'Date, start time, and end time are required.' };
+        }
+        blockedSlots.unshift({
+          id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          date,
+          startTime,
+          endTime,
+          staffId: body.staffId ? String(body.staffId).trim() : undefined,
+          reason: body.reason ? String(body.reason).trim().slice(0, 120) : 'Admin blocked slot',
+        });
+        branch.blockedSlots = blockedSlots;
+      }
+
+      db.beautyBranches[idx] = branch;
+      if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+      db.auditLogs.unshift({
+        id: `srv-audit-${Date.now()}`,
+        entityType: 'beauty_branch',
+        entityId: branch.id,
+        action: op.toUpperCase(),
+        userName: authUser.name,
+        role: authUser.role,
+        details: `${op === 'block' ? 'Blocked' : 'Unblocked'} calendar slot at ${branch.nameEn}`,
+        timestamp: new Date().toISOString(),
+      });
+      return { status: 200, branch };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, branch: txResult.branch });
+  });
+
+  app.post('/api/admin/beauty/reviews/:id/action', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const reviewId = String(req.params.id || '').trim();
+    const body = sanitizeDeep(req.body || {}, false);
+    const action = String(body.action || '').trim();
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db.customerReviews)) db.customerReviews = [];
+      const idx = db.customerReviews.findIndex((r: any) => r.id === reviewId);
+      if (idx < 0) return { status: 404, error: 'Review not found.' };
+      const rev = { ...db.customerReviews[idx] };
+
+      if (action === 'delete') {
+        db.customerReviews.splice(idx, 1);
+      } else {
+        if (action === 'approve') rev.status = 'Approved';
+        else if (action === 'reject') rev.status = 'Rejected';
+        else if (action === 'hide') rev.status = 'Hidden';
+        else if (action === 'reply') rev.reply = String(body.reply || '').trim().slice(0, 800);
+        else if (action === 'report') rev.reportedCount = Number(rev.reportedCount || 0) + 1;
+        else return { status: 400, error: 'Unsupported review action.' };
+        db.customerReviews[idx] = rev;
+      }
+
+      if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+      db.auditLogs.unshift({
+        id: `srv-audit-${Date.now()}`,
+        entityType: 'beauty_review',
+        entityId: reviewId,
+        action: action.toUpperCase(),
+        userName: authUser.name,
+        role: authUser.role,
+        details: `Beauty review ${reviewId}: ${action}`,
+        timestamp: new Date().toISOString(),
+      });
+      return { status: 200, review: action === 'delete' ? null : rev };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, review: txResult.review });
   });
 
   // Mount Vite in dev mode or serve production static bundle

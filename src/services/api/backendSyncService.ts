@@ -233,6 +233,15 @@ export interface ServerBootstrapPayload {
   hrOffboardings?: HrOffboardingRecord[];
   webhooks?: ApiWebhook[];
   integrationSyncLogs?: IntegrationSyncLog[];
+  beautyParlourConfig?: BeautyParlourConfig;
+  beautyBranches?: BeautyBranch[];
+  beautyServiceCategories?: BeautyServiceCategory[];
+  beautyServices?: BeautyService[];
+  beautyAddons?: BeautyServiceAddon[];
+  beautyPackages?: BeautyPackage[];
+  beautySpecialists?: BeautySpecialist[];
+  beautyBookings?: BeautyBooking[];
+  beautyGallery?: BeautyGalleryItem[];
 }
 
 let inMemorySessionToken: string | null = null;
@@ -1385,6 +1394,39 @@ export async function submitBeautyServiceReview(payload: {
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Unable to submit review.' };
   }
+}
+
+export async function createAdminBeautyBooking(payload: Record<string, any>): Promise<{
+  ok: boolean;
+  booking?: BeautyBooking;
+  status?: number;
+  error?: string;
+}> {
+  const res = await postSecure('/api/admin/beauty/bookings/create', payload);
+  return { ok: res.ok, booking: res.data?.booking, status: res.status, error: res.error };
+}
+
+export async function performAdminBeautyBookingAction(
+  bookingId: string,
+  payload: Record<string, any>,
+): Promise<{ ok: boolean; booking?: BeautyBooking; status?: number; error?: string }> {
+  const res = await postSecure(`/api/admin/beauty/bookings/${encodeURIComponent(bookingId)}/action`, payload);
+  return { ok: res.ok, booking: res.data?.booking, status: res.status, error: res.error };
+}
+
+export async function toggleBeautyBranchBlockedSlot(
+  payload: Record<string, any>,
+): Promise<{ ok: boolean; branch?: BeautyBranch; status?: number; error?: string }> {
+  const res = await postSecure('/api/admin/beauty/branches/slot-block', payload);
+  return { ok: res.ok, branch: res.data?.branch, status: res.status, error: res.error };
+}
+
+export async function performBeautyReviewAction(
+  reviewId: string,
+  payload: { action: 'approve' | 'reject' | 'hide' | 'reply' | 'report' | 'delete'; reply?: string },
+): Promise<{ ok: boolean; review?: CustomerReview | null; status?: number; error?: string }> {
+  const res = await postSecure(`/api/admin/beauty/reviews/${encodeURIComponent(reviewId)}/action`, payload);
+  return { ok: res.ok, review: res.data?.review, status: res.status, error: res.error };
 }
 
 

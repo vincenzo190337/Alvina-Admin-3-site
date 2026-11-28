@@ -3738,6 +3738,8 @@ export interface BeautySubcategoryItem {
   slug: string;
   nameEn: string;
   nameBn: string;
+  descriptionEn?: string;
+  descriptionBn?: string;
   isActive: boolean;
   sortOrder: number;
 }
@@ -3750,6 +3752,10 @@ export interface BeautyServiceCategory {
   descriptionEn: string;
   descriptionBn: string;
   image: string;
+  iconName?: string;
+  isFeatured?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
   isActive: boolean;
   sortOrder: number;
   subcategories: BeautySubcategoryItem[];
@@ -3793,6 +3799,8 @@ export interface BeautyService {
   aftercareBn: string;
   suitableForEn: string;
   suitableForBn: string;
+  importantNotesEn?: string;
+  importantNotesBn?: string;
   durationMinutes: number;
   bufferMinutes: number;
   pricingMode: BeautyPricingMode;
@@ -3813,6 +3821,8 @@ export interface BeautyService {
   offerBadgeEn?: string;
   offerBadgeBn?: string;
   isBridal?: boolean;
+  status?: 'Active' | 'Draft' | 'Disabled';
+  sortOrder?: number;
   isActive: boolean;
   rating: number;
   reviewCount: number;
@@ -3820,6 +3830,7 @@ export interface BeautyService {
   relatedServiceIds: string[];
   seoTitle?: string;
   seoDescription?: string;
+  seoImage?: string;
   createdAt: string;
 }
 
@@ -3856,6 +3867,9 @@ export interface BeautyPackage {
   bookingMode: 'instant' | 'request';
   advancePaymentRequired: boolean;
   advanceAmountValue: number;
+  status?: 'Active' | 'Draft' | 'Expired';
+  startDate?: string;
+  endDate?: string;
   isFeatured?: boolean;
   isBridal?: boolean;
   isActive: boolean;
@@ -3872,10 +3886,14 @@ export interface BeautyWeeklyShift {
 
 export interface BeautySpecialist {
   id: string;
+  hrStaffId?: number;
   nameEn: string;
   nameBn: string;
   designationEn: string;
   designationBn: string;
+  roleTitle?: string;
+  phone?: string;
+  email?: string;
   photo: string;
   specializationsEn: string[];
   specializationsBn: string[];
@@ -3891,6 +3909,10 @@ export interface BeautySpecialist {
   portfolioImages: string[];
   workingHours: BeautyWeeklyShift[];
   unavailableDates: string[]; // YYYY-MM-DD
+  holidays?: string[]; // YYYY-MM-DD
+  availabilityStatus?: 'Available' | 'Busy' | 'On Leave';
+  commissionPercent?: number;
+  isBookingEnabled?: boolean;
   isActive: boolean;
 }
 
@@ -3921,9 +3943,15 @@ export interface BeautyBranch {
   addressBn: string;
   areaEn: string;
   areaBn: string;
+  city?: string;
   phone: string;
   whatsapp: string;
   mapUrl: string;
+  descriptionEn?: string;
+  descriptionBn?: string;
+  images?: string[];
+  availableServiceIds?: string[];
+  assignedStaffIds?: string[];
   maxConcurrentBookings: number;
   openingHours: BeautyWeeklyShift[];
   holidays: string[]; // YYYY-MM-DD
@@ -4047,6 +4075,12 @@ export interface BeautyBooking {
   customerPhone: string;
   customerEmail?: string;
   specialNotes?: string;
+  adminNote?: string;
+  staffNote?: string;
+  chairOrRoom?: string;
+  source?: 'Website' | 'Admin' | 'Phone' | 'Walk-in';
+  discountReason?: string;
+  refundAmount?: number;
   cancellationReason?: string;
   cancelledAt?: string;
   refundStatus?: 'None' | 'Eligible Full Refund' | 'Partial After Fee' | 'Non-Refundable After Notice';
@@ -4117,6 +4151,12 @@ export interface BeautyHomepageSectionConfig {
 
 export interface BeautyParlourConfig {
   headerConfig: BeautyParlourHeaderConfig;
+  parlourNameEn?: string;
+  parlourNameBn?: string;
+  logo?: string;
+  phone?: string;
+  email?: string;
+  defaultBranchId?: string;
   heroBadgeEn: string;
   heroBadgeBn: string;
   heroTitleEn: string;
@@ -4138,6 +4178,56 @@ export interface BeautyParlourConfig {
   }[];
   homepageSections: BeautyHomepageSectionConfig[];
   faqs: BeautyFaqItem[];
+  bookingPolicy?: {
+    instantBookingEnabled: boolean;
+    requestBookingEnabled: boolean;
+    requireBookingApproval: boolean;
+    defaultAdvanceType: 'fixed' | 'percent';
+    defaultAdvanceValue: number;
+    minAdvancePaymentAmount: number;
+    slotDurationMinutes: number;
+    bufferTimeMinutes: number;
+    maxBookingsPerSlot: number;
+    maxAdvanceBookingDays: number;
+    minBookingNoticeHours: number;
+    customerDailyBookingLimit: number;
+    rescheduleAllowed: boolean;
+    rescheduleMinNoticeHours: number;
+    cancelAllowed: boolean;
+    cancelMinNoticeHours: number;
+    cancellationFeePercent: number;
+    depositRefundableBeforeHours: number;
+    noShowPolicyEn: string;
+    noShowPolicyBn: string;
+  };
+  notificationSettings?: {
+    onBookingCreated: boolean;
+    onBookingConfirmed: boolean;
+    onBookingCancelled: boolean;
+    onBookingRescheduled: boolean;
+    onBookingCompleted: boolean;
+    onReviewSubmitted: boolean;
+    channels: {
+      website: boolean;
+      sms: boolean;
+      email: boolean;
+      whatsapp: boolean;
+    };
+    reminder24hEnabled: boolean;
+    reminder2hEnabled: boolean;
+    customReminderHours?: number;
+  };
+  paymentSettings?: {
+    payAtParlourEnabled: boolean;
+    cashEnabled: boolean;
+    advancePaymentEnabled: boolean;
+    fullPaymentEnabled: boolean;
+    bkashEnabled: boolean;
+    nagadEnabled: boolean;
+    rocketEnabled: boolean;
+    bankEnabled: boolean;
+    onlineGatewayEnabled: boolean;
+  };
 }
 
 
