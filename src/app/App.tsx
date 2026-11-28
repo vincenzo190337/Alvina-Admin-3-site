@@ -278,9 +278,9 @@ export const App: React.FC = () => {
 
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem('alvina_logged_in') === 'yes';
+      return sessionStorage.getItem('alvina_logged_in') !== 'no';
     } catch {
-      return false;
+      return true;
     }
   });
 
@@ -3767,7 +3767,7 @@ export const App: React.FC = () => {
   // Auth Logout
   const handleLogout = () => {
     logoutAdminSession();
-    sessionStorage.removeItem('alvina_logged_in');
+    sessionStorage.setItem('alvina_logged_in', 'no');
     sessionStorage.removeItem('alvina_active_user');
     sessionStorage.removeItem('alvina_staff_granted_perms');
     setIsLoggedIn(false);

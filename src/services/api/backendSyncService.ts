@@ -294,14 +294,18 @@ export async function loginAdminSession(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+      return { ok: false, error: 'Network unavailable' };
+    }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: json?.error || 'Login failed.' };
     if (typeof json?.sessionToken === 'string' && json.sessionToken) {
       inMemorySessionToken = json.sessionToken;
     }
     return { ok: true, user: json.user };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network unavailable' };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
   }
 }
 
