@@ -247,13 +247,13 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
   const upcomingBookings = useMemo(
     () =>
       myBookings.filter((b) =>
-        ['Pending', 'Confirmed', 'Rescheduled', 'Checked-in', 'In Service'].includes(b.status),
+        ['Requested', 'Confirmed', 'Rescheduled', 'Checked In', 'In Progress'].includes(b.status),
       ),
     [myBookings],
   );
 
   const historyBookings = useMemo(
-    () => myBookings.filter((b) => ['Completed', 'Cancelled', 'No-show'].includes(b.status)),
+    () => myBookings.filter((b) => ['Completed', 'Cancelled', 'Rejected', 'No Show'].includes(b.status)),
     [myBookings],
   );
 
@@ -305,7 +305,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
       date: rescheduleDate,
       startTime: rescheduleSelectedTime,
       customerPhone: rescheduleTarget.customerPhone,
-      customerId: userProfile?.id,
+      customerId: userProfile?.uid,
       reason: rescheduleReason.trim() || undefined,
     });
     setRescheduleBusy(false);
@@ -329,7 +329,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
     setCancelBusy(true);
     const res = await cancelBeautyBooking(cancelTarget.id, {
       customerPhone: cancelTarget.customerPhone,
-      customerId: userProfile?.id,
+      customerId: userProfile?.uid,
       reason: cancelReason.trim() || undefined,
     });
     setCancelBusy(false);
@@ -379,7 +379,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
       <div className="space-y-3">
         {list.map((bk) => {
           const branch = beautyBranches.find((br) => br.id === bk.branchId);
-          const canModify = ['Pending', 'Confirmed', 'Rescheduled'].includes(bk.status);
+          const canModify = ['Requested', 'Confirmed', 'Rescheduled'].includes(bk.status);
           const isReschedulingThis = rescheduleTarget?.id === bk.id;
           const isCancellingThis = cancelTarget?.id === bk.id;
 
@@ -399,7 +399,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                     bk.status === 'Completed'
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                      : bk.status === 'Cancelled' || bk.status === 'No-show'
+                      : bk.status === 'Cancelled' || bk.status === 'No Show' || bk.status === 'Rejected'
                       ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                       : 'bg-[#C86D7E]/15 text-[#C86D7E] dark:text-[#D8A0A8]'
                   }`}
@@ -625,8 +625,8 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                   </p>
                   <p className="text-[11px] opacity-80">
                     {isBn
-                      ? `বাতিলকরণ নীতি: অ্যাপয়েন্টমেন্টের কমপক্ষে ${branch?.cancellationNoticeHours ?? 12} ঘণ্টা আগে বাতিল করলে সম্পূর্ণ অগ্রিম রিফান্ডযোগ্য।`
-                      : `Policy notice: Free cancellation up to ${branch?.cancellationNoticeHours ?? 12}h before your appointment.`}
+                      ? `বাতিলকরণ নীতি: অ্যাপয়েন্টমেন্টের কমপক্ষে ${branch?.cancelMinNoticeHours ?? 12} ঘণ্টা আগে বাতিল করলে সম্পূর্ণ অগ্রিম রিফান্ডযোগ্য।`
+                      : `Policy notice: Free cancellation up to ${branch?.cancelMinNoticeHours ?? 12}h before your appointment.`}
                   </p>
                   <input
                     type="text"
@@ -1299,7 +1299,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                             beautyServiceId: chosenServiceId,
                             beautyBookingId: chosenBooking.id,
                             beautyBookingNumber: chosenBooking.bookingNumber,
-                            customerId: userProfile?.id,
+                            customerId: userProfile?.uid,
                             customerPhone: userProfile?.phone || chosenBooking.customerPhone,
                             customerName: userProfile?.displayName || chosenBooking.customerName,
                             rating: beautyRevRating,
@@ -1414,7 +1414,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                       {isBn ? 'সাম্প্রতিক পার্লার রিভিউ' : 'Verified Parlour Reviews'}
                     </p>
                     {beautyReviews
-                      .filter((r) => !userProfile?.id || r.customerId === userProfile.id || r.customerName === userProfile.displayName)
+                      .filter((r) => !userProfile?.uid || r.customerId === userProfile.uid || r.customerName === userProfile.displayName)
                       .slice(0, 6)
                       .map((rev) => (
                         <div key={rev.id} className="p-3.5 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] space-y-1">

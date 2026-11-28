@@ -82,9 +82,7 @@ export const BeautyServiceDetailsView: React.FC = () => {
   const containingPackages = packages.filter(
     (pkg) => pkg.isActive && pkg.includedServiceIds.includes(service.id),
   );
-  const serviceReviews = reviews.filter(
-    (r) => r.beautyServiceId === service.id || r.productId === service.id,
-  );
+  const serviceReviews = reviews.filter((r) => r.beautyServiceId === service.id);
   const relatedServices = services.filter((s) => service.relatedServiceIds.includes(s.id));
   const favorited = isFavoriteService(service.id);
 

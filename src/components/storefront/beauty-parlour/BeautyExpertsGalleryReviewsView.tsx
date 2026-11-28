@@ -380,7 +380,7 @@ export const BeautyReviewsView: React.FC = () => {
 
   const [bookingRef, setBookingRef] = useState<string>('');
   const [selectedServiceId, setSelectedServiceId] = useState<string>(services[0]?.id || '');
-  const [customerName, setCustomerName] = useState<string>(userProfile?.name || '');
+  const [customerName, setCustomerName] = useState<string>(userProfile?.displayName || '');
   const [customerPhone, setCustomerPhone] = useState<string>(userProfile?.phone || '');
   const [rating, setRating] = useState<number>(5);
   const [title, setTitle] = useState<string>('');
@@ -416,7 +416,7 @@ export const BeautyReviewsView: React.FC = () => {
     const res = await submitBeautyServiceReview({
       beautyServiceId: selectedServiceId,
       beautyBookingNumber: bookingRef.trim(),
-      customerId: isLoggedIn ? userProfile?.id : undefined,
+      customerId: isLoggedIn ? userProfile?.uid : undefined,
       customerPhone: customerPhone.trim() || userProfile?.phone,
       customerName: customerName.trim(),
       rating,

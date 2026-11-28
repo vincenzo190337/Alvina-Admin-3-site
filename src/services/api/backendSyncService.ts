@@ -235,6 +235,16 @@ export interface ServerBootstrapPayload {
   integrationSyncLogs?: IntegrationSyncLog[];
 }
 
+let inMemorySessionToken: string | null = null;
+
+function buildAdminHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  if (inMemorySessionToken) {
+    headers['X-Alvina-Session'] = inMemorySessionToken;
+  }
+  return headers;
+}
+
 async function postSecure<T = any>(
   url: string,
   body: Record<string, any>,
@@ -249,10 +259,10 @@ async function postSecure<T = any>(
       fetch(url, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: {
+        headers: buildAdminHeaders({
           'Content-Type': 'application/json',
           'X-CSRF-Token': token,
-        },
+        }),
         body: JSON.stringify(body),
       });
 
@@ -286,6 +296,9 @@ export async function loginAdminSession(
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: json?.error || 'Login failed.' };
+    if (typeof json?.sessionToken === 'string' && json.sessionToken) {
+      inMemorySessionToken = json.sessionToken;
+    }
     return { ok: true, user: json.user };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network unavailable' };
@@ -293,6 +306,7 @@ export async function loginAdminSession(
 }
 
 export async function logoutAdminSession(): Promise<void> {
+  inMemorySessionToken = null;
   try {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
   } catch {
@@ -302,7 +316,10 @@ export async function logoutAdminSession(): Promise<void> {
 
 export async function fetchCurrentSessionUser(): Promise<ServerSessionUser | null> {
   try {
-    const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    const res = await fetch('/api/auth/me', {
+      credentials: 'same-origin',
+      headers: buildAdminHeaders(),
+    });
     if (!res.ok) return null;
     const json = await res.json();
     return json?.user || null;
@@ -313,7 +330,10 @@ export async function fetchCurrentSessionUser(): Promise<ServerSessionUser | nul
 
 export async function fetchServerState(): Promise<ServerBootstrapPayload | null> {
   try {
-    const res = await fetch('/api/state', { credentials: 'same-origin' });
+    const res = await fetch('/api/state', {
+      credentials: 'same-origin',
+      headers: buildAdminHeaders(),
+    });
     if (!res.ok) return null;
     return (await res.json()) as ServerBootstrapPayload;
   } catch {
@@ -966,7 +986,10 @@ export async function fetchExternalApiLogsFromServer(): Promise<{
   errorLogs: ApiErrorLogEntry[];
 }> {
   try {
-    const res = await fetch('/api/external/logs', { credentials: 'same-origin' });
+    const res = await fetch('/api/external/logs', {
+      credentials: 'same-origin',
+      headers: buildAdminHeaders(),
+    });
     if (!res.ok) return { connections: [], requestLogs: [], errorLogs: [] };
     return await res.json();
   } catch {
@@ -1085,7 +1108,10 @@ export async function fetchSystemDiagnostics(): Promise<{
     return { ok: false, error: 'Demo mode uses local browser metrics' };
   }
   try {
-    const res = await fetch('/api/system/diagnostics', { credentials: 'same-origin' });
+    const res = await fetch('/api/system/diagnostics', {
+      credentials: 'same-origin',
+      headers: buildAdminHeaders(),
+    });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       return { ok: false, error: json?.error || `HTTP ${res.status}` };

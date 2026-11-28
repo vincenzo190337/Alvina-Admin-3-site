@@ -116,7 +116,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
   const [startTime, setStartTime] = useState<string>('');
 
   // Guest / Customer info (pre-filled cleanly when signed in)
-  const [customerName, setCustomerName] = useState<string>(userProfile?.name || '');
+  const [customerName, setCustomerName] = useState<string>(userProfile?.displayName || '');
   const [customerPhone, setCustomerPhone] = useState<string>(userProfile?.phone || '');
   const [customerEmail, setCustomerEmail] = useState<string>(userProfile?.email || '');
   const [specialNotes, setSpecialNotes] = useState<string>('');
@@ -156,7 +156,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
 
   useEffect(() => {
     if (userProfile) {
-      if (!customerName && userProfile.name) setCustomerName(userProfile.name);
+      if (!customerName && userProfile.displayName) setCustomerName(userProfile.displayName);
       if (!customerPhone && userProfile.phone) setCustomerPhone(userProfile.phone);
       if (!customerEmail && userProfile.email) setCustomerEmail(userProfile.email);
     }
@@ -352,7 +352,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
         body: JSON.stringify({
           code,
           subtotal: pricingSummary.baseSubtotal + pricingSummary.addonTotal,
-          customerId: userProfile?.id,
+          customerId: userProfile?.uid,
           customerPhone,
         }),
       });
@@ -418,7 +418,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
       preferredStaffId: staffSelectionType === 'preferred' ? preferredStaffId : undefined,
       date,
       startTime,
-      customerId: isLoggedIn ? userProfile?.id : undefined,
+      customerId: isLoggedIn ? userProfile?.uid : undefined,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       customerEmail: customerEmail.trim() || undefined,

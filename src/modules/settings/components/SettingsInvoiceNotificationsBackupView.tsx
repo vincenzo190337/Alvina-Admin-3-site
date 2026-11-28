@@ -568,6 +568,9 @@ export const NotificationSettingsView: React.FC<NotificationSettingsViewProps> =
           abandoned_cart: true,
           membership_update: true,
           referral_update: true,
+          beauty_booking: true,
+          beauty_reschedule: true,
+          beauty_cancel: true,
         },
       }
   );

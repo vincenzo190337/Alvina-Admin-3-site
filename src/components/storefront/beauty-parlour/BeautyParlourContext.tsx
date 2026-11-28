@@ -169,7 +169,7 @@ export const BeautyParlourProvider: React.FC<{
   const [myBookings, setMyBookings] = useState<BeautyBooking[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState<boolean>(false);
 
-  const favoritesStorageKey = `${FAVORITES_STORAGE_PREFIX}${isLoggedIn && userProfile?.id ? userProfile.id : 'guest'}`;
+  const favoritesStorageKey = `${FAVORITES_STORAGE_PREFIX}${isLoggedIn && userProfile?.uid ? userProfile.uid : 'guest'}`;
   const [favoriteServiceIds, setFavoriteServiceIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(favoritesStorageKey);
@@ -265,10 +265,10 @@ export const BeautyParlourProvider: React.FC<{
         }
 
         const merged = new Map<string, BeautyBooking>();
-        if (isLoggedIn && (userProfile?.phone || userProfile?.id)) {
+        if (isLoggedIn && (userProfile?.phone || userProfile?.uid)) {
           const res = await fetchMyBeautyBookings({
             phone: userProfile.phone,
-            customerId: userProfile.id,
+            customerId: userProfile.uid,
           });
           if (res.ok) {
             res.bookings.forEach((b) => merged.set(b.id, b));
@@ -300,7 +300,7 @@ export const BeautyParlourProvider: React.FC<{
         setBookingsLoading(false);
       }
     },
-    [isLoggedIn, userProfile?.id, userProfile?.phone],
+    [isLoggedIn, userProfile?.uid, userProfile?.phone],
   );
 
   useEffect(() => {

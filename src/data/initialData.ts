@@ -2187,6 +2187,9 @@ export const INITIAL_NOTIFICATION_SETTINGS: WebsiteNotificationSettings = {
     abandoned_cart: false,
     membership_update: true,
     referral_update: true,
+    beauty_booking: true,
+    beauty_reschedule: true,
+    beauty_cancel: true,
   },
 };
 

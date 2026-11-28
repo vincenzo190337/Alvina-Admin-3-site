@@ -2161,7 +2161,7 @@ export const INITIAL_BEAUTY_BOOKINGS: BeautyBooking[] = [
 export const INITIAL_BEAUTY_REVIEWS: CustomerReview[] = [
   {
     id: 'brev-1',
-    productId: 'srv-nikah-bridal',
+    productId: 0,
     productName: 'ALVINA Signature Nikah & Wedding Bridal Suite',
     productSlug: 'signature-nikah-bridal-couture',
     division: 'Beauty Parlour',
@@ -2187,7 +2187,7 @@ export const INITIAL_BEAUTY_REVIEWS: CustomerReview[] = [
   },
   {
     id: 'brev-2',
-    productId: 'srv-hydra-glow',
+    productId: 0,
     productName: 'ALVINA Clinical Hydra Glow Facial',
     productSlug: 'clinical-hydra-facial-glow',
     division: 'Beauty Parlour',
@@ -2213,7 +2213,7 @@ export const INITIAL_BEAUTY_REVIEWS: CustomerReview[] = [
   },
   {
     id: 'brev-3',
-    productId: 'srv-keratin-infusion',
+    productId: 0,
     productName: 'Formaldehyde-Free Botanical Keratin Smoothing',
     productSlug: 'botanical-keratin-smoothing-treatment',
     division: 'Beauty Parlour',
@@ -2239,7 +2239,7 @@ export const INITIAL_BEAUTY_REVIEWS: CustomerReview[] = [
   },
   {
     id: 'brev-4',
-    productId: 'srv-gel-polish-manicure',
+    productId: 0,
     productName: 'Smoked Rose & French Gloss Gel Manicure',
     productSlug: 'french-smoked-rose-gel-manicure',
     division: 'Beauty Parlour',

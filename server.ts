@@ -6,6 +6,7 @@ import { createServer as createViteServer } from 'vite';
 import {
   INITIAL_AFFILIATE_CONFIG,
   INITIAL_BANK_MFS_ACCOUNTS,
+  INITIAL_CONFIG,
   INITIAL_DELIVERY_CONFIG,
   INITIAL_HOMEPAGE_SECTIONS,
   INITIAL_LOYALTY_RULES,
@@ -15,6 +16,7 @@ import {
   INITIAL_PAYMENT_CONFIG,
   INITIAL_PRODUCT_DISPLAY_CONFIG,
   INITIAL_SHOP_LOOK_CONFIG,
+  INITIAL_STAFF,
   INITIAL_WEBSITE_COLLECTIONS,
 } from './src/data/initialData.ts';
 import {
@@ -456,12 +458,15 @@ async function readDb(): Promise<DbSchema> {
     if (!hasBeautyReviews) {
       merged.customerReviews = [...INITIAL_BEAUTY_REVIEWS, ...(merged.customerReviews || [])];
     }
+    ensureInitialAdminRecords(merged);
     return merged;
   } catch {
-    return {
+    const fresh: DbSchema = {
       ...DEFAULT_DB,
       customerReviews: [...INITIAL_BEAUTY_REVIEWS, ...(DEFAULT_DB.customerReviews || [])],
     };
+    ensureInitialAdminRecords(fresh);
+    return fresh;
   }
 }
 
@@ -548,6 +553,66 @@ function hashPasswordScrypt(password: string): string {
   return `scrypt:${salt}:${hash}`;
 }
 
+const SEEDED_INITIAL_CONFIG = {
+  ...INITIAL_CONFIG,
+  user: 'admin',
+  password: hashPasswordScrypt('admin123'),
+};
+
+const SEEDED_INITIAL_STAFF = INITIAL_STAFF.map((s) => ({
+  ...s,
+  password: s.password ? hashPasswordScrypt(String(s.password)) : undefined,
+}));
+
+function ensureInitialAdminRecords(db: DbSchema): void {
+  if (!db.config || typeof db.config !== 'object') {
+    db.config = { ...SEEDED_INITIAL_CONFIG };
+  } else {
+    const user = String(db.config.user || '').trim() || 'admin';
+    const rawPass = db.config.password ? String(db.config.password) : '';
+    const hashedPass = rawPass
+      ? (rawPass.startsWith('scrypt:') ? rawPass : hashPasswordScrypt(rawPass))
+      : hashPasswordScrypt('admin123');
+    db.config = {
+      ...INITIAL_CONFIG,
+      ...db.config,
+      user,
+      password: hashedPass,
+    };
+  }
+
+  if (!Array.isArray(db.staff) || db.staff.length === 0) {
+    db.staff = SEEDED_INITIAL_STAFF.map((s) => ({ ...s }));
+  } else {
+    let seenPrimarySuperAdmin = false;
+    db.staff = db.staff
+      .filter((s: any) => {
+        if (s?.role === 'Super Admin') {
+          if (seenPrimarySuperAdmin && Number(s.id) !== 701) return false;
+          seenPrimarySuperAdmin = true;
+        }
+        return true;
+      })
+      .map((s: any) => {
+        const nextPass =
+          s.password && !String(s.password).startsWith('scrypt:')
+            ? hashPasswordScrypt(String(s.password))
+            : s.password;
+        if (Number(s.id) === 701 || (s.role === 'Super Admin' && !db.staff.some((x: any) => Number(x.id) === 701))) {
+          return {
+            ...s,
+            role: 'Super Admin',
+            status: 'Active',
+            isActiveStatus: true,
+            isVerified: true,
+            password: nextPass,
+          };
+        }
+        return nextPass !== s.password ? { ...s, password: nextPass } : s;
+      });
+  }
+}
+
 function verifyPasswordAgainstStored(plain: string, stored: string): boolean {
   if (!plain || !stored) return false;
   if (stored.startsWith('scrypt:')) {
@@ -596,9 +661,36 @@ function parseCookies(req: express.Request): Record<string, string> {
   return map;
 }
 
+function isHttpsRequest(req: express.Request): boolean {
+  if (req.secure) return true;
+  const proto = String(req.header('x-forwarded-proto') || '').toLowerCase();
+  return proto.split(',').some((p) => p.trim() === 'https');
+}
+
+function getSessionCookieOptions(req: express.Request, maxAge?: number): express.CookieOptions {
+  const https = isHttpsRequest(req);
+  const opts: Record<string, any> = {
+    httpOnly: true,
+    sameSite: https ? 'none' : 'lax',
+    secure: https,
+    path: '/',
+  };
+  if (https) {
+    opts.partitioned = true;
+  }
+  if (typeof maxAge === 'number') {
+    opts.maxAge = maxAge;
+  }
+  return opts as express.CookieOptions;
+}
+
 function getSessionUser(req: express.Request): VerifiedSessionUser | null {
   const cookies = parseCookies(req);
-  return verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+  const fromCookie = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+  if (fromCookie) return fromCookie;
+  const fromHeader = req.header('x-alvina-session');
+  if (fromHeader) return verifySessionToken(fromHeader.trim());
+  return null;
 }
 
 function requireVerifiedAdmin(req: express.Request, res: express.Response): VerifiedSessionUser | null {
@@ -784,7 +876,11 @@ function stripPrivateProductFields(product: any) {
 }
 
 async function startServer() {
+  await withTransaction((db) => {
+    ensureInitialAdminRecords(db);
+  });
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '20mb' }));
 
   // 1. Health & Security Token
@@ -815,14 +911,19 @@ async function startServer() {
     let matchedUser: VerifiedSessionUser | null = null;
     const exp = Date.now() + 1000 * 60 * 60 * 24 * 7;
 
-    // 1. Check staff directory (if seeded)
-    const activeStaff = (db.staff || []).find(
-      (s: any) =>
-        s.status === 'Active' &&
-        (String(s.email || '').toLowerCase() === identifier ||
-          String(s.phone || '').toLowerCase() === identifier ||
-          String(s.name || '').toLowerCase() === identifier) &&
-        verifyPasswordAgainstStored(pass, String(s.password || ''))
+    // 1. Check staff directory (falling back to initial staff accounts when server DB has not been seeded yet)
+    const staffPool = Array.isArray(db.staff) && db.staff.length > 0 ? db.staff : SEEDED_INITIAL_STAFF;
+    const activeStaff = staffPool.find(
+      (s: any) => {
+        const isActive =
+          String(s.status || '').trim().toLowerCase() === 'active' ||
+          (!s.status && s.isActiveStatus !== false);
+        if (!isActive) return false;
+        const emailMatch = String(s.email || '').trim().toLowerCase() === identifier;
+        const phoneMatch = String(s.phone || '').trim().toLowerCase() === identifier;
+        const nameMatch = String(s.name || '').trim().toLowerCase() === identifier;
+        return (emailMatch || phoneMatch || nameMatch) && verifyPasswordAgainstStored(pass, String(s.password || ''));
+      }
     );
 
     if (activeStaff) {
@@ -837,24 +938,42 @@ async function startServer() {
       };
     } else {
       // 2. Check master config credentials
-      const cfgUser = String(db.config?.user || 'admin').toLowerCase();
-      const cfgPass = String(db.config?.password || 'admin123');
-      if (identifier === cfgUser && verifyPasswordAgainstStored(pass, cfgPass)) {
+      const cfgUser = String(db.config?.user || INITIAL_CONFIG.user || 'admin').trim().toLowerCase();
+      const cfgPass = String(db.config?.password || INITIAL_CONFIG.password || 'admin123');
+      const primarySuperAdmin = staffPool.find(
+        (s: any) => Number(s.id) === 701 || String(s.role || '').trim() === 'Super Admin'
+      );
+      const primaryActive =
+        !primarySuperAdmin ||
+        String(primarySuperAdmin.status || '').trim().toLowerCase() === 'active' ||
+        (!primarySuperAdmin.status && primarySuperAdmin.isActiveStatus !== false);
+
+      if (primaryActive && identifier === cfgUser && verifyPasswordAgainstStored(pass, cfgPass)) {
         matchedUser = {
-          id: 701,
-          name: 'Super Admin',
-          email: 'superadmin@alvinawomen.com',
+          id: primarySuperAdmin?.id ?? 701,
+          name: primarySuperAdmin?.name || 'Super Admin',
+          email: primarySuperAdmin?.email || 'superadmin@alvinawomen.com',
           role: 'Super Admin',
-          grantedPermissions: [],
+          grantedPermissions: Array.isArray(primarySuperAdmin?.grantedPermissions)
+            ? primarySuperAdmin.grantedPermissions
+            : [],
+          allowedPageIds: Array.isArray(primarySuperAdmin?.allowedPageIds)
+            ? primarySuperAdmin.allowedPageIds
+            : undefined,
           exp,
         };
-      } else if (identifier === 'superadmin' && pass === 'superadmin123') {
+      } else if (primaryActive && cfgUser !== 'superadmin' && identifier === 'superadmin' && pass === 'superadmin123') {
         matchedUser = {
-          id: 701,
-          name: 'Super Admin',
-          email: 'superadmin@alvinawomen.com',
+          id: primarySuperAdmin?.id ?? 701,
+          name: primarySuperAdmin?.name || 'Super Admin',
+          email: primarySuperAdmin?.email || 'superadmin@alvinawomen.com',
           role: 'Super Admin',
-          grantedPermissions: [],
+          grantedPermissions: Array.isArray(primarySuperAdmin?.grantedPermissions)
+            ? primarySuperAdmin.grantedPermissions
+            : [],
+          allowedPageIds: Array.isArray(primarySuperAdmin?.allowedPageIds)
+            ? primarySuperAdmin.allowedPageIds
+            : undefined,
           exp,
         };
       }
@@ -866,17 +985,12 @@ async function startServer() {
     }
 
     const token = signSessionToken(matchedUser);
-    res.cookie(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 1000 * 60 * 60 * 24 * 7,
-    });
-    res.json({ ok: true, user: matchedUser });
+    res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+    res.json({ ok: true, user: matchedUser, sessionToken: token });
   });
 
-  app.post('/api/auth/logout', (_req, res) => {
-    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+  app.post('/api/auth/logout', (req, res) => {
+    res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
     res.json({ ok: true });
   });
 
@@ -884,7 +998,7 @@ async function startServer() {
   app.get('/api/state', async (req, res) => {
     const db = await readDb();
     const sessionUser = getSessionUser(req);
-    const safeConfig = db.config ? { ...db.config, password: '' } : null;
+    const safeConfig = db.config && db.config.user ? { ...db.config, password: '' } : null;
     const safeCustomers = (db.registeredCustomers || []).map(({ password: _p, ...c }: any) => c);
     const safeStaff = (db.staff || []).map(({ password: _p, ...s }: any) => s);
     const safeTokens = (db.apiTokens || []).map((t: any) => ({
@@ -1083,7 +1197,17 @@ async function startServer() {
       if (db.landings.length === 0 && Array.isArray(landings) && landings.length > 0) db.landings = landings;
       if (db.exchanges.length === 0 && Array.isArray(exchanges) && exchanges.length > 0) db.exchanges = exchanges;
       if (!db.websiteCms && websiteCms) db.websiteCms = websiteCms;
-      if (!db.config && config) db.config = config;
+      if (config && typeof config === 'object' && (!db.config || !db.config.user || !db.config.password)) {
+        const seededPass = config.password
+          ? (String(config.password).startsWith('scrypt:') ? String(config.password) : hashPasswordScrypt(String(config.password)))
+          : hashPasswordScrypt(INITIAL_CONFIG.password);
+        db.config = {
+          ...(db.config || {}),
+          ...config,
+          user: config.user || INITIAL_CONFIG.user,
+          password: seededPass,
+        };
+      }
       if (db.stores.length === 0 && Array.isArray(stores) && stores.length > 0) db.stores = stores;
       if (db.preorders.length === 0 && Array.isArray(preorders) && preorders.length > 0) db.preorders = preorders;
       if ((db.couriers || []).length === 0 && Array.isArray(couriers) && couriers.length > 0) db.couriers = couriers;
@@ -1237,10 +1361,19 @@ async function startServer() {
     await withTransaction((db) => {
       for (const k of Object.keys(cleanPatch)) {
         if (!allowedKeys.has(k)) continue;
-        if (k === 'config' && db.config && cleanPatch.config) {
+        if (k === 'config' && cleanPatch.config && typeof cleanPatch.config === 'object') {
           const incomingCfg = { ...cleanPatch.config };
-          if (!incomingCfg.password) incomingCfg.password = db.config.password;
-          db.config = incomingCfg;
+          if (incomingCfg.password) {
+            incomingCfg.password = String(incomingCfg.password).startsWith('scrypt:')
+              ? String(incomingCfg.password)
+              : hashPasswordScrypt(String(incomingCfg.password));
+          } else {
+            incomingCfg.password = db.config?.password || hashPasswordScrypt(INITIAL_CONFIG.password);
+          }
+          if (!incomingCfg.user) {
+            incomingCfg.user = db.config?.user || INITIAL_CONFIG.user;
+          }
+          db.config = { ...(db.config || {}), ...incomingCfg };
         } else if (k === 'staff' && Array.isArray(cleanPatch.staff)) {
           const existingMap = new Map((db.staff || []).map((s: any) => [Number(s.id), s]));
           db.staff = cleanPatch.staff.map((s: any) => {

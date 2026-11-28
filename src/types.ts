@@ -522,6 +522,9 @@ export interface CustomerReview {
   helpfulCount?: number;
   featured?: boolean;
   reportedCount?: number;
+  productSlug?: string;
+  customerId?: string;
+  title?: string;
   division?: 'Dress' | 'Skincare' | 'Beauty Parlour';
   reviewSource?: 'ecommerce_product' | 'beauty_service';
   beautyServiceId?: string;

@@ -4,7 +4,7 @@
  * and renders AdminLayout with the central AppRouter.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { AppRouter } from './router';
 import { LoginView } from '../views/LoginView';
@@ -1034,10 +1034,11 @@ export const App: React.FC = () => {
       setInspections(serverData.inspections);
       setStoredData('exchangeInspections', serverData.inspections);
     }
-    if (serverData.exchangePolicy || Array.isArray(serverData.exchangePolicyAudits)) {
+    if (serverData.config?.user || serverData.exchangePolicy || Array.isArray(serverData.exchangePolicyAudits)) {
       setConfig((prev) => {
         const nextCfg: SystemConfig = {
           ...prev,
+          user: serverData.config?.user || prev.user,
           exchangePolicy: serverData.exchangePolicy || prev.exchangePolicy,
           exchangePolicyAudits: serverData.exchangePolicyAudits || prev.exchangePolicyAudits,
         };
@@ -1519,6 +1520,8 @@ export const App: React.FC = () => {
     addToast('info', lang === 'bn' ? 'ডেমো ডাটা রিসেট হয়েছে।' : 'Fresh Demo sample data reloaded.');
   };
 
+  const bootstrapPromiseRef = useRef<Promise<void> | null>(null);
+
   // Express Persistent Server DB Hydration, Cookie Auth & Website CMS Sync
   useEffect(() => {
     let mounted = true;
@@ -1549,13 +1552,25 @@ export const App: React.FC = () => {
         applyDemoDataset();
         return;
       }
-      if (serverData && Array.isArray(serverData.products) && serverData.products.length > 0) {
+      const needsFullSeed = !serverData || !Array.isArray(serverData.products) || serverData.products.length === 0;
+      const missingConfig = !serverData?.config?.user;
+      const missingStaff = !Array.isArray(serverData?.staff) || serverData.staff.length === 0;
+
+      if (!needsFullSeed) {
         applyServerSnapshot(serverData);
+        if (missingConfig || missingStaff) {
+          await seedServerStateIfEmpty({
+            ...(missingConfig ? { config } : {}),
+            ...(missingStaff ? { staff } : {}),
+          });
+        }
       } else {
         await seedServerStateIfEmpty({
           products,
           orders,
           customers,
+          staff,
+          config,
           landings,
           exchanges,
           coupons,
@@ -1582,7 +1597,7 @@ export const App: React.FC = () => {
         });
       }
     };
-    bootstrapServer();
+    bootstrapPromiseRef.current = bootstrapServer();
 
     const unsubCms = subscribeWebsiteCms((nextCms) => {
       if (!isDemoModeActive()) {
@@ -3882,6 +3897,9 @@ export const App: React.FC = () => {
       <LoginView
         lang={lang}
         onLogin={async (userInput, pass) => {
+          if (bootstrapPromiseRef.current) {
+            await bootstrapPromiseRef.current.catch(() => undefined);
+          }
           const clean = userInput.trim();
           const serverRes = await loginAdminSession(clean, pass);
           if (serverRes.ok && serverRes.user) {
@@ -4216,6 +4234,7 @@ export const App: React.FC = () => {
         onSaveConfig={(next) => {
           setConfig(next);
           persistIfReal('config', next);
+          syncErpCollectionsToServer({ config: next }, activeUser.name, activeRole);
           addToast('success', getToastMessage('config_saved', lang));
         }}
         onSaveWebsite={handleSaveWebsite}
@@ -4274,6 +4293,7 @@ export const App: React.FC = () => {
           const next = { ...config, user, password: pass };
           setConfig(next);
           persistIfReal('config', next);
+          syncErpCollectionsToServer({ config: next }, activeUser.name, activeRole);
           addToast('success', getToastMessage('credentials_updated', lang));
           return true;
         }}
