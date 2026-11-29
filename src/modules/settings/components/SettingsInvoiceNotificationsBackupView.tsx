@@ -13,7 +13,11 @@ import {
 } from '../../../types';
 import { INITIAL_CONFIG } from '../../../data/initialData';
 import { notificationService, NotificationPreferences } from '../../../services/notifications/notificationsService';
-import { sounds } from '../../../utils/soundEffects';
+import {
+  sounds,
+  NOTIFICATION_SOUND_PRESETS,
+  SoundPreferencesSnapshot,
+} from '../../../utils/soundEffects';
 import { SettingsView } from '../../../views/SettingsView';
 import { SettingsPanelShell } from './SettingsPanelShell';
 import {
@@ -538,6 +542,8 @@ export const NotificationSettingsView: React.FC<NotificationSettingsViewProps> =
   const isBn = lang === 'bn';
   const [activeTab, setActiveTab] = useState<'events' | 'channels' | 'rules'>('events');
   const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences>(() => notificationService.getPreferences());
+  const [soundState, setSoundState] = useState<SoundPreferencesSnapshot>(() => sounds.getSnapshot());
+  useEffect(() => sounds.subscribe(setSoundState), []);
   const [rules, setRules] = useState<NonNullable<SystemConfig['notificationRules']>>(() => ({
     ...DEFAULT_NOTIFICATION_RULES,
     ...(config.notificationRules || {}),
@@ -769,13 +775,40 @@ export const NotificationSettingsView: React.FC<NotificationSettingsViewProps> =
               <button
                 type="button"
                 onClick={() => {
-                  sounds.playNotice();
-                  onNotify?.('info', isBn ? 'টেস্ট সাউন্ড বাজানো হয়েছে' : 'Played test notification chime');
+                  sounds.previewNotificationSound(soundState.selectedSound);
+                  onNotify?.('info', isBn ? 'নির্বাচিত সাউন্ড বাজানো হয়েছে' : 'Played selected notification tone');
                 }}
                 className="px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-semibold text-[var(--admin-text)] cursor-pointer"
               >
-                {isBn ? 'সাউন্ড টেস্ট করুন' : 'Test Sound Chime'}
+                {isBn ? 'সাউন্ড টেস্ট করুন' : 'Test Selected Tone'}
               </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              {NOTIFICATION_SOUND_PRESETS.map((preset, idx) => {
+                const isSelected = soundState.selectedSound === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      sounds.previewNotificationSound(preset.id);
+                      setNotifPrefs((prev) => ({ ...prev, soundAlerts: true }));
+                      setRules((prev) => ({ ...prev, soundMuted: false }));
+                      setDirty(true);
+                    }}
+                    className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#0F2342] border-[#0F2342] text-white keep-white font-bold'
+                        : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text)] hover:border-[#2563EB]'
+                    }`}
+                  >
+                    <div className="text-xs truncate">{idx + 1}. {isBn ? preset.labelBn : preset.labelEn}</div>
+                    <div className={`text-[10px] truncate mt-0.5 ${isSelected ? 'text-white/80 keep-white' : 'text-[var(--admin-text-muted)]'}`}>
+                      {isBn ? preset.descBn : preset.descEn}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
               <label className="flex items-center gap-2 cursor-pointer">

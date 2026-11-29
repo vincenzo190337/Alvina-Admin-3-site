@@ -377,6 +377,7 @@ export type AppModule =
   | 'orders'
   | 'sales-pos'
   | 'products'
+  | 'purchase'
   | 'customers'
   | 'delivery'
   | 'landing-pages'
@@ -408,6 +409,7 @@ const ALL_MODULES: AppModule[] = [
   'orders',
   'sales-pos',
   'products',
+  'purchase',
   'customers',
   'delivery',
   'landing-pages',
@@ -497,6 +499,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'orders',
       'sales-pos',
       'products',
+      'purchase',
       'customers',
       'delivery',
       'landing-pages',
@@ -560,14 +563,14 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
   Accountant: {
     name: 'Accountant',
     description: 'Financial ledger, bank/MFS accounts, settlements, reconciliation and P&L reports.',
-    allowedModules: ['overview', 'beauty-parlour', 'orders', 'payments', 'reports', 'notifications'],
+    allowedModules: ['overview', 'beauty-parlour', 'orders', 'purchase', 'payments', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
     granularPermissions: ['view_website', 'exchange.view', 'payments.manage', 'beauty.overview.view', 'beauty.bookings.view', 'beauty.bookings.payment', 'beauty.reports.view'],
   },
   'Inventory Manager': {
     name: 'Inventory Manager',
     description: 'Product stock control, warehouse transfers, batch adjustments & returned stock inspection.',
-    allowedModules: ['overview', 'dress', 'skincare', 'products', 'reports', 'notifications'],
+    allowedModules: ['overview', 'dress', 'skincare', 'products', 'purchase', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
     granularPermissions: [
       'view_website',

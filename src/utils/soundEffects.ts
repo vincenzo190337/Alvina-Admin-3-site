@@ -375,62 +375,30 @@ class SoundManager {
     }
   }
 
-  // Barcode Scanner Beep Sound
+  // Action / Feedback Sound (strictly plays the user's selected sound)
   public playBeep() {
-    const ctx = this.getContext();
-    if (!ctx) return;
-    try {
-      this.playTone(ctx, 1760, 0, 0.08, 'sine', 0.12);
-    } catch {
-      // ignore
-    }
+    this.playPresetSound(this.selectedSound, false);
   }
 
-  // Cash Register "Ching-Ching!" Success Sound
+  // Cash / Order Success Sound (strictly plays the user's selected sound)
   public playCashRegister() {
-    const ctx = this.getContext();
-    if (!ctx) return;
-    try {
-      this.playTone(ctx, 987.77, 0, 0.35, 'triangle', 0.24);
-      this.playTone(ctx, 1975.53, 0.09, 0.46, 'sine', 0.28);
-      this.playTone(ctx, 2637.02, 0.15, 0.45, 'triangle', 0.14);
-    } catch {
-      // ignore
-    }
+    this.playPresetSound(this.selectedSound, false);
   }
 
-  // Distinct Celebratory Sound for Website Orders
+  // Website Order Sound (strictly plays the user's selected sound)
   public playWebsiteOrderSound() {
     const now = Date.now();
     if (now - this.lastOrderSoundAt < 400) return;
     this.lastOrderSoundAt = now;
-    const ctx = this.getContext(true);
-    if (!ctx) return;
-    try {
-      // Distinct 4-note celebratory boutique order fanfare
-      this.playTone(ctx, 783.99, 0, 0.2, 'triangle', 0.2); // G5
-      this.playTone(ctx, 987.77, 0.09, 0.22, 'triangle', 0.22); // B5
-      this.playTone(ctx, 1174.66, 0.18, 0.26, 'sine', 0.24); // D6
-      this.playTone(ctx, 1567.98, 0.27, 0.48, 'sine', 0.26); // G6
-    } catch {
-      // ignore
-    }
+    this.playPresetSound(this.selectedSound, true);
   }
 
-  // Distinct Soft Bubble/Drop Sound for Website Add-to-Cart Actions
+  // Website Add-to-Cart Sound (strictly plays the user's selected sound)
   public playWebsiteCartSound() {
     const now = Date.now();
     if (now - this.lastCartSoundAt < 250) return;
     this.lastCartSoundAt = now;
-    const ctx = this.getContext(true);
-    if (!ctx) return;
-    try {
-      // Distinct light crisp cart-drop double tone (clearly different from website order fanfare)
-      this.playTone(ctx, 523.25, 0, 0.09, 'sine', 0.18, 698.46); // C5 -> F5 pop
-      this.playTone(ctx, 1046.5, 0.08, 0.18, 'triangle', 0.17); // C6 crisp chime
-    } catch {
-      // ignore
-    }
+    this.playPresetSound(this.selectedSound, true);
   }
 
   // Notification / Alert Tone (uses whichever of the 5 presets user selected)
@@ -439,15 +407,15 @@ class SoundManager {
   }
 
   public playSuccess() {
-    this.playCashRegister();
+    this.playPresetSound(this.selectedSound, false);
   }
 
   public playCash() {
-    this.playCashRegister();
+    this.playPresetSound(this.selectedSound, false);
   }
 
   public playError() {
-    this.playNotice();
+    this.playPresetSound(this.selectedSound, false);
   }
 }
 

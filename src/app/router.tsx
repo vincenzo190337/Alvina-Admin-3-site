@@ -522,6 +522,7 @@ export interface AppRouterProps {
 const OVERVIEW_PAGES = [
   'dashboard',
   'business_analytics',
+  'sales_analytics',
   'live_activity_summary',
   'live_activity',
   'notification_center',
@@ -649,7 +650,6 @@ const ORDER_PAGES = [
   'exchange_requests',
   'exchange',
   'order_sources',
-  'personal_delivery',
   'deleted_orders',
   'order_audit_history',
   'pending_orders',
@@ -658,7 +658,9 @@ const ORDER_PAGES = [
   'ready_to_ship',
   'shipped_orders',
   'delivered_orders',
+  'hold_orders',
   'cancelled_orders',
+  'returned_orders',
   'failed_deliveries',
 ];
 
@@ -685,6 +687,7 @@ const POS_PAGES = [
   'showroom_sessions',
   'cash_handover',
   'pos_cash_handover',
+  'showroom_inventory',
   'stock_requests',
   'showroom_stock_requests',
   'pos_stock_requests',
@@ -726,12 +729,20 @@ const PRODUCT_PAGES = [
   'stockAudit',
   'price_history',
   'priceHistory',
-  'suppliers',
-  'inventory.suppliers',
+];
+
+const PURCHASE_PAGES = [
   'purchase_orders',
   'inventory.purchase_orders',
+  'purchase.orders',
   'goods_received',
   'inventory.receiving',
+  'purchase.receiving',
+  'purchase_list',
+  'purchase.list',
+  'suppliers',
+  'inventory.suppliers',
+  'purchase.suppliers',
 ];
 
 const CUSTOMER_PAGES = [
@@ -772,6 +783,8 @@ const DELIVERY_PAGES = [
   'courier.shipments',
   'courier_tracking',
   'courier.tracking',
+  'personal_delivery',
+  'courier.personal_delivery',
   'courier_returns',
   'courier.returns',
   'courier_cod',
@@ -928,18 +941,23 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
   const { currentPage, userRole = 'Admin' } = props;
   const canonicalPage = resolveCanonicalPageId(currentPage);
 
-  // Route-level RBAC module verification mapped to the 15 main menus
+  // Route-level RBAC module verification mapped to the active main menus
   const getModuleForPage = (rawId: string): AppModule => {
     const pageId = resolveCanonicalPageId(rawId);
     if (pageId === 'notification_center' || rawId === 'notification_center') return 'notifications';
     if (OVERVIEW_PAGES.includes(pageId) || OVERVIEW_PAGES.includes(rawId)) return 'overview';
-    if (DRESS_PAGE_IDS.includes(pageId) || DRESS_PAGE_IDS.includes(rawId)) return 'dress';
-    if (SKINCARE_PAGE_IDS.includes(pageId) || SKINCARE_PAGE_IDS.includes(rawId)) return 'skincare';
+    if (DRESS_PAGE_IDS.includes(pageId) || DRESS_PAGE_IDS.includes(rawId)) {
+      return permissionService.canAccessModule(userRole, 'products') ? 'products' : 'dress';
+    }
+    if (SKINCARE_PAGE_IDS.includes(pageId) || SKINCARE_PAGE_IDS.includes(rawId)) {
+      return permissionService.canAccessModule(userRole, 'products') ? 'products' : 'skincare';
+    }
     if (BEAUTY_PARLOUR_PAGES.includes(pageId) || BEAUTY_PARLOUR_PAGES.includes(rawId)) return 'beauty-parlour';
     if (REPORTS_PAGES.includes(pageId) || REPORTS_PAGES.includes(rawId)) return 'reports';
     if (ORDER_PAGES.includes(pageId) || ORDER_PAGES.includes(rawId)) return 'orders';
     if (POS_PAGES.includes(pageId) || POS_PAGES.includes(rawId)) return 'sales-pos';
     if (PRODUCT_PAGES.includes(pageId) || PRODUCT_PAGES.includes(rawId)) return 'products';
+    if (PURCHASE_PAGES.includes(pageId) || PURCHASE_PAGES.includes(rawId)) return 'purchase';
     if (CUSTOMER_PAGES.includes(pageId) || CUSTOMER_PAGES.includes(rawId)) return 'customers';
     if (DELIVERY_PAGES.includes(pageId) || DELIVERY_PAGES.includes(rawId)) return 'delivery';
     if (LANDING_PAGES.includes(pageId) || LANDING_PAGES.includes(rawId)) return 'landing-pages';
@@ -1253,11 +1271,20 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
     );
   }
 
-  // 5. PRODUCTS, INVENTORY & PURCHASES
-  if (PRODUCT_PAGES.includes(currentPage) || PRODUCT_PAGES.includes(canonicalPage)) {
+  // 5 & 6. PRODUCTS, INVENTORY & PURCHASE
+  if (
+    PRODUCT_PAGES.includes(currentPage) ||
+    PRODUCT_PAGES.includes(canonicalPage) ||
+    PURCHASE_PAGES.includes(currentPage) ||
+    PURCHASE_PAGES.includes(canonicalPage)
+  ) {
     return (
       <ProductsRouter
-        pageId={PRODUCT_PAGES.includes(currentPage) ? currentPage : canonicalPage}
+        pageId={
+          PRODUCT_PAGES.includes(currentPage) || PURCHASE_PAGES.includes(currentPage)
+            ? currentPage
+            : canonicalPage
+        }
         products={props.products}
         categories={props.dynamicCategories}
         brands={props.brands}
@@ -1325,6 +1352,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSaveSettlement={props.onSaveSettlement}
         onSaveOrder={props.onSaveOrder}
         onUpdateOrderStatus={props.onUpdateOrderStatus}
+        onSaveDeliveryMen={props.onSaveDeliveryMen}
         onSaveConfig={props.onSaveConfig}
         onNotify={props.onNotify}
         onNavigate={props.onNavigate}

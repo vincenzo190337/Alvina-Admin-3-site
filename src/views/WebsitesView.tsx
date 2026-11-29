@@ -10,15 +10,9 @@ import {
   CheckCircle2,
   FileText,
   Upload,
-  ShieldCheck,
-  Check,
-  Download,
-  Copy,
-  Sparkles,
-  Code,
+  Server,
 } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
-import { CodeExportModal } from '../components/CodeExportModal';
 
 interface WebsitesViewProps {
   websites: Website[];
@@ -124,13 +118,8 @@ export const WebsitesView: React.FC<WebsitesViewProps> = ({
     setIsFormOpen(false);
   };
 
-  const [isWpModalOpen, setIsWpModalOpen] = useState(false);
-
   return (
     <div className="space-y-5">
-      {/* WordPress Export Modal */}
-      {isWpModalOpen && <CodeExportModal onClose={() => setIsWpModalOpen(false)} />}
-
       {/* Top action */}
       <div className="p-4 sm:p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -138,16 +127,9 @@ export const WebsitesView: React.FC<WebsitesViewProps> = ({
             <Globe className="w-5 h-5 text-[#60A5FA]" />
             <h2 className="text-base font-bold text-[var(--admin-text)]">ওয়েবসাইট ও ডোমেইন পোর্টাল তালিকা</h2>
           </div>
-          <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">মার্চেন্টদের সাথে যুক্ত ই-কমার্স ডোমেইন ও কাস্টম স্টোরফ্রন্ট</p>
+          <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">Laravel API-যুক্ত ই-কমার্স ডোমেইন ও কাস্টম স্টোরফ্রন্ট পোর্টাল</p>
         </div>
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => setIsWpModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--admin-surface)] text-[var(--admin-soft-text)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] transition-colors shadow-sm cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-[#60A5FA]" />
-            <span>WordPress HTML কোড</span>
-          </button>
           <button
             onClick={() => setIsFormOpen(!isFormOpen)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-md cursor-pointer"
@@ -158,36 +140,24 @@ export const WebsitesView: React.FC<WebsitesViewProps> = ({
         </div>
       </div>
 
-      {/* WordPress Integration Featured Banner */}
+      {/* Laravel Storefront & API Integration Banner */}
       <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[var(--admin-surface)] via-[var(--admin-soft-bg)] to-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <Server className="w-4 h-4 text-[#2563EB]" />
             <h3 className="text-sm font-bold text-[var(--admin-text)]">
-              WordPress-এ সম্পূর্ণ আলভিনা স্টোর ও ক্যাশ অন ডেলিভারি ফর্ম যুক্ত করুন
+              Laravel স্টোরফ্রন্ট ও একক ডাটাবেজ API সিঙ্ক সক্রিয়
             </h3>
           </div>
-          <p className="text-xs text-[var(--admin-text)] leading-relaxed max-w-2xl">
-            কোনো প্লাগইন ছাড়া যেকোনো ওয়ার্ডপ্রেস পেইজে <strong>Custom HTML</strong> বা <strong>Elementor HTML</strong> উইজেটে ১-ক্লিকে যোগ করুন। প্রোডাক্ট ক্যাটালগ ও অর্ডার সরাসরি সুপাবেজ ডাটাবেজের সাথে লাইভ সিঙ্ক থাকবে।
+          <p className="text-xs text-[var(--admin-text-muted)] leading-relaxed max-w-2xl">
+            ALVINA ওয়েবসাইট ও অ্যাডমিন ড্যাশবোর্ড সরাসরি Laravel REST API ও একক ডাটাবেজের সাথে যুক্ত। অর্ডার, প্রোডাক্ট, স্টক, কাস্টমার এবং কুরিয়ার স্ট্যাটাস রিয়েল-টাইম সিঙ্ক হয়।
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => setIsWpModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
-          >
-            <Code className="w-4 h-4" />
-            <span>WordPress কোড ও ফাইল দেখুন</span>
-          </button>
-          <a
-            href="/alvina-wordpress-store.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[var(--admin-surface-alt)] text-[var(--admin-text)] hover:text-[var(--admin-text)] border border-[var(--admin-border)] flex items-center gap-1"
-          >
-            <ExternalLink className="w-4 h-4" />
-            <span>প্রিভিউ</span>
-          </a>
+          <span className="px-3 py-2 rounded-xl text-xs font-mono font-bold bg-[var(--admin-surface-alt)] text-emerald-500 border border-[var(--admin-border)]">
+            Laravel API Connected
+          </span>
         </div>
       </div>
 

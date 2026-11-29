@@ -19,6 +19,7 @@ export interface CourierDeliveryNavItem extends NavPageItem {
     | 'courier.list'
     | 'courier.shipments'
     | 'courier.tracking'
+    | 'courier.personal_delivery'
     | 'courier.returns'
     | 'courier.cod'
     | 'courier.api_logs';
@@ -88,6 +89,20 @@ export const COURIER_DELIVERY_MENU_PAGES: CourierDeliveryNavItem[] = [
     keywords: ['track', 'timeline', 'webhook', 'sync', 'consignment'],
   },
   {
+    stableId: 'courier.personal_delivery',
+    id: 'personal_delivery',
+    titleEn: 'Personal Delivery',
+    titleBn: 'পার্সোনাল ডেলিভারি',
+    iconName: 'Bike',
+    routeName: 'courier.personal_delivery',
+    url: '/courier/personal-delivery',
+    componentName: 'DeliveryRouter -> PersonalDeliveryView',
+    permission: 'delivery.shipments.manage',
+    breadcrumbEn: ['Courier & Delivery', 'Personal Delivery'],
+    breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'পার্সোনাল ডেলিভারি'],
+    keywords: ['rider', 'deliveryman', 'personal', 'bike', 'parcel'],
+  },
+  {
     stableId: 'courier.returns',
     id: 'courier_returns',
     titleEn: 'Returns',
@@ -138,6 +153,7 @@ export const COURIER_DELIVERY_STABLE_ALIASES: Record<string, string> = {
   'courier.list': 'courier_list',
   'courier.shipments': 'courier_shipments',
   'courier.tracking': 'courier_tracking',
+  'courier.personal_delivery': 'personal_delivery',
   'courier.returns': 'courier_returns',
   'courier.cod': 'courier_cod',
   'courier.api_logs': 'courier_api_logs',

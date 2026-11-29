@@ -19,7 +19,7 @@ interface SuppliersWarehousesViewProps {
   onUpdateWarehouse?: (w: Warehouse) => void;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   initialTab?: 'suppliers' | 'purchases' | 'warehouses';
-  pageMode?: 'all' | 'locations' | 'suppliers' | 'purchases' | 'receiving';
+  pageMode?: 'all' | 'locations' | 'suppliers' | 'purchases' | 'purchase_list' | 'receiving';
   lang?: 'en' | 'bn';
 }
 
@@ -47,6 +47,7 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
   const [notice, setNotice] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [locationTypeFilter, setLocationTypeFilter] = useState<'all' | 'warehouses' | 'showrooms'>('all');
   const [supplierSearch, setSupplierSearch] = useState('');
+  const [poSearch, setPoSearch] = useState('');
   const [poStatusFilter, setPoStatusFilter] = useState<'All' | 'Ordered' | 'In Transit' | 'Received'>('All');
   const [printPoTarget, setPrintPoTarget] = useState<PurchaseOrder | null>(null);
   const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | null>(null);
@@ -116,12 +117,19 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
   }, [suppliers, supplierSearch]);
 
   const filteredPurchases = useMemo(() => {
-    if (pageMode === 'receiving') {
-      return purchases;
-    }
-    if (poStatusFilter === 'All') return purchases;
-    return purchases.filter((p) => p.status === poStatusFilter);
-  }, [purchases, poStatusFilter, pageMode]);
+    const q = poSearch.trim().toLowerCase();
+    const base =
+      pageMode === 'receiving' || poStatusFilter === 'All'
+        ? purchases
+        : purchases.filter((p) => p.status === poStatusFilter);
+    if (!q) return base;
+    return base.filter(
+      (p) =>
+        p.invoiceNo.toLowerCase().includes(q) ||
+        p.supplierName.toLowerCase().includes(q) ||
+        p.itemName.toLowerCase().includes(q)
+    );
+  }, [purchases, poStatusFilter, poSearch, pageMode]);
 
   const filteredWarehouses = useMemo(() => {
     if (locationTypeFilter === 'warehouses') {
@@ -265,7 +273,9 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
             )}
             <span>
               {pageMode === 'receiving'
-                ? isBn ? 'স্টক রিসিভিং (GRN)' : 'Stock Receiving (GRN)'
+                ? isBn ? 'পারচেজ রিসিভিং (GRN)' : 'Purchase Receiving (GRN)'
+                : pageMode === 'purchase_list'
+                ? isBn ? 'পারচেজ তালিকা' : 'Purchase List'
                 : pageMode === 'purchases'
                 ? isBn ? 'পারচেজ অর্ডার' : 'Purchase Orders'
                 : tab === 'purchases'
@@ -284,6 +294,10 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
               ? isBn
                 ? 'পারচেজ অর্ডারের বিপরীতে পণ্য গ্রহণ করুন — ডুপ্লিকেট রিসিভিং প্রতিরোধ সক্রিয়'
                 : 'Verify and receive ordered purchase stock with duplicate receiving protection'
+              : pageMode === 'purchase_list'
+              ? isBn
+                ? 'সকল পারচেজ অর্ডার, মোট ক্রয় মূল্য, পরিশোধ ও বাকি হিসাবের পূর্ণ তালিকা'
+                : 'Complete purchase ledger with invoice search, payment status, and due tracking'
               : isBn
               ? 'ফ্যাব্রিক ও এক্সেসরিজ সাপ্লায়ার, পারচেজ অর্ডার এবং শোরুম স্টক হাব'
               : 'Manage fabric suppliers, purchase orders, GRN receiving, and storage locations'}
@@ -657,15 +671,56 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
 
       {tab === 'purchases' && (
         <div className="space-y-5">
+          {pageMode === 'purchase_list' && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3.5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'মোট পারচেজ' : 'Total Purchase Orders'}</div>
+                <div className="text-xl font-bold font-mono tabular-nums text-[var(--admin-text)] mt-1">
+                  {purchases.length}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'মোট ক্রয় মূল্য' : 'Total Purchase Value'}</div>
+                <div className="text-xl font-bold font-mono tabular-nums text-[#60A5FA] mt-1">
+                  ৳{purchases.reduce((s, p) => s + Number(p.totalCost || 0), 0).toLocaleString()}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'মোট পরিশোধিত' : 'Total Paid'}</div>
+                <div className="text-xl font-bold font-mono tabular-nums text-emerald-500 mt-1">
+                  ৳{purchases.reduce((s, p) => s + Number(p.paidAmount || 0), 0).toLocaleString()}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'মোট বাকি' : 'Total Payable Due'}</div>
+                <div className="text-xl font-bold font-mono tabular-nums text-rose-500 mt-1">
+                  ৳{purchases.reduce((s, p) => s + Number(p.dueAmount || 0), 0).toLocaleString()}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Purchase Orders & GRN */}
           <div className="rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] shadow-sm overflow-hidden">
             <div className="p-4 border-b border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-bold text-[var(--admin-text)] text-sm">
                 {pageMode === 'receiving'
                   ? isBn ? 'স্টক রিসিভিং কিউ ও ইতিহাস (GRN)' : 'Purchase Stock Receiving Queue & History (GRN)'
+                  : pageMode === 'purchase_list'
+                  ? isBn ? 'সম্পূর্ণ পারচেজ তালিকা' : 'Complete Purchase List'
                   : isBn ? 'পারচেজ অর্ডার তালিকা' : 'Purchase Orders'}
               </h3>
               <div className="flex items-center gap-2 flex-wrap">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={poSearch}
+                    onChange={(e) => setPoSearch(e.target.value)}
+                    placeholder={isBn ? 'PO, সাপ্লায়ার বা আইটেম...' : 'Search PO, supplier, item...'}
+                    className="pl-8 pr-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs text-[var(--admin-text)] outline-none w-48"
+                  />
+                </div>
                 {pageMode !== 'receiving' && (
                   <div className="flex items-center gap-1 bg-[var(--admin-surface)] p-1 rounded-xl border border-[var(--admin-border)] text-[11px]">
                     {(['All', 'Ordered', 'In Transit', 'Received'] as const).map((st) => (

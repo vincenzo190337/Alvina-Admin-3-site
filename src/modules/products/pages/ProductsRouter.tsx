@@ -213,8 +213,12 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
   const [catBrandTab, setCatBrandTab] = useState<'categories' | 'brands'>(() =>
     pageId === 'brands' ? 'brands' : 'categories'
   );
-  const [variantsSubTab, setVariantsSubTab] = useState<'variants' | 'attributes'>(() =>
-    pageId === 'product_attributes' ? 'attributes' : 'variants'
+  const [variantsSubTab, setVariantsSubTab] = useState<'variants' | 'attributes' | 'size_guides'>(() =>
+    pageId === 'product_attributes'
+      ? 'attributes'
+      : pageId === 'size_guide_management' || pageId === 'products.size_guides'
+      ? 'size_guides'
+      : 'variants'
   );
   const [overviewSubTab, setOverviewSubTab] = useState<'summary' | 'audit'>(() =>
     pageId === 'stock_audit' || pageId === 'stockAudit' ? 'audit' : 'summary'
@@ -229,7 +233,9 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
 
   useEffect(() => {
     if (pageId === 'product_attributes') setVariantsSubTab('attributes');
-    else if (pageId === 'product_variants' || pageId === 'variants' || pageId === 'bundles') {
+    else if (pageId === 'size_guide_management' || pageId === 'products.size_guides') {
+      setVariantsSubTab('size_guides');
+    } else if (pageId === 'product_variants' || pageId === 'variants' || pageId === 'bundles') {
       setVariantsSubTab('variants');
     }
   }, [pageId]);
@@ -532,8 +538,8 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
     );
   }
 
-  // Variants & Sizes (Includes Variants/Bundles + Reusable Sizes & Attributes Taxonomy)
-  if (effectivePageId === 'product_variants') {
+  // Variants & Sizes (Includes Variants/Bundles + Sizes & Attributes + Embedded Size Guides)
+  if (effectivePageId === 'product_variants' || effectivePageId === 'size_guide_management') {
     const saveAttrs = (next: ProductAttributeGroup[]) => {
       setAttrGroups(next);
       try {
@@ -559,10 +565,100 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
       onNotify?.('success', isBn ? 'নতুন অ্যাট্রিবিউট গ্রুপ যোগ হয়েছে।' : 'Product attribute group added.');
     };
 
+    const saveGuides = (next: SizeGuideEntry[]) => {
+      if (onSaveSizeGuides) {
+        onSaveSizeGuides(next);
+      } else {
+        setLocalSizeGuides(next);
+      }
+    };
+
+    const currentGuide =
+      activeSizeGuides.find((g) => g.id === selectedGuideId) || activeSizeGuides[0];
+    const currentRows = currentGuide?.rows || currentGuide?.measurements || [];
+
+    const updateCurrentGuide = (patch: Partial<SizeGuideEntry>) => {
+      if (!currentGuide) return;
+      const updated: SizeGuideEntry = {
+        ...currentGuide,
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      };
+      if (patch.title !== undefined && patch.name === undefined) updated.name = patch.title;
+      if (patch.rows !== undefined && patch.measurements === undefined) updated.measurements = patch.rows;
+      saveGuides(activeSizeGuides.map((g) => (g.id === currentGuide.id ? updated : g)));
+    };
+
+    const updateMeasurementCell = (
+      idx: number,
+      field: 'size' | 'chest' | 'waist' | 'hip' | 'length' | 'note',
+      val: string
+    ) => {
+      const nextRows = currentRows.map((r, i) => (i === idx ? { ...r, [field]: val } : r));
+      updateCurrentGuide({ rows: nextRows, measurements: nextRows });
+    };
+
+    const handleCreateGuide = () => {
+      const id = `SG-${Date.now().toString().slice(-5)}`;
+      const newGuide: SizeGuideEntry = {
+        id,
+        title: `Boutique Size Chart ${activeSizeGuides.length + 1}`,
+        name: `Boutique Size Chart ${activeSizeGuides.length + 1}`,
+        category: 'Anarkali',
+        unit: 'inches',
+        showOnWebsite: true,
+        internalNotes: '',
+        rows: [
+          { size: '36', chest: '36"', waist: '32"', hip: '38"', length: '42"', note: 'Small' },
+          { size: '38', chest: '38"', waist: '34"', hip: '40"', length: '43"', note: 'Medium' },
+          { size: '40', chest: '40"', waist: '36"', hip: '42"', length: '44"', note: 'Large' },
+        ],
+        measurements: [
+          { size: '36', chest: '36"', waist: '32"', hip: '38"', length: '42"', note: 'Small' },
+          { size: '38', chest: '38"', waist: '34"', hip: '40"', length: '43"', note: 'Medium' },
+          { size: '40', chest: '40"', waist: '36"', hip: '42"', length: '44"', note: 'Large' },
+        ],
+        updatedAt: new Date().toISOString(),
+      };
+      saveGuides([...activeSizeGuides, newGuide]);
+      setSelectedGuideId(id);
+      onNotify?.('success', isBn ? 'নতুন সাইজ গাইড তৈরি হয়েছে।' : 'New Size Guide created.');
+    };
+
+    const handleSaveAndSyncGuides = (syncCms = false) => {
+      saveGuides([...activeSizeGuides]);
+      if (syncCms && currentGuide) {
+        const cms = getWebsiteCmsState();
+        const visibleGuides = activeSizeGuides.filter((g) => g.showOnWebsite);
+        const markdownTable = visibleGuides
+          .map((g) => {
+            const gRows = g.rows || g.measurements || [];
+            return [
+              `${g.title || g.name || 'Size Chart'} (${g.category} · ${g.unit || 'inches'})`,
+              'Size | Chest | Waist | Hip | Length | Fit Note',
+              ...gRows.map((r) => `${r.size} | ${r.chest} | ${r.waist} | ${r.hip} | ${r.length} | ${r.note || ''}`),
+            ].join('\n');
+          })
+          .join('\n\n');
+        const nextPages = (cms.pages || []).map((pg) =>
+          pg.type === 'Size Guide'
+            ? { ...pg, contentEn: markdownTable, contentBn: markdownTable, updatedAt: new Date().toISOString().slice(0, 10) }
+            : pg
+        );
+        saveWebsiteCmsState({ ...cms, pages: nextPages });
+      }
+      onNotify?.(
+        'success',
+        syncCms
+          ? isBn ? 'সাইজ গাইড সেভ ও ওয়েবসাইটে সিঙ্ক হয়েছে।' : 'Size Guides saved & synced to Website (internal notes excluded).'
+          : isBn ? 'সাইজ গাইড সেভ করা হয়েছে।' : 'Size Guides saved.'
+      );
+    };
+
     return (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
-          <div className="flex items-center gap-1.5 bg-[var(--admin-surface)] p-1 rounded-xl border border-[var(--admin-border)] text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 bg-[var(--admin-surface)] p-1 rounded-xl border border-[var(--admin-border)] text-xs">
             <button
               type="button"
               onClick={() => setVariantsSubTab('variants')}
@@ -587,15 +683,19 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
               <Ruler className="w-3.5 h-3.5" />
               <span>{isBn ? 'সাইজ সিস্টেম ও অ্যাট্রিবিউট' : 'Sizes & Attributes'} ({attrGroups.length})</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setVariantsSubTab('size_guides')}
+              className={`px-4 py-2 rounded-lg font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                variantsSubTab === 'size_guides'
+                  ? 'bg-[#0F2342] text-white shadow-sm'
+                  : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
+              }`}
+            >
+              <Ruler className="w-3.5 h-3.5" />
+              <span>{isBn ? 'সাইজ গাইড' : 'Size Guides'} ({activeSizeGuides.length})</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('size_guide_management')}
-            className="px-3.5 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] text-xs font-semibold hover:bg-[#0F2342] hover:text-white cursor-pointer inline-flex items-center gap-1.5"
-          >
-            <Ruler className="w-3.5 h-3.5" />
-            <span>{isBn ? 'সাইজ গাইড খুলুন' : 'Open Size Guides'}</span>
-          </button>
         </div>
 
         {variantsSubTab === 'variants' ? (
@@ -617,7 +717,7 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
             initialTab={pageId === 'bundles' ? 'bundles' : 'variants'}
             lang={lang}
           />
-        ) : (
+        ) : variantsSubTab === 'attributes' ? (
           <div className="space-y-6">
             <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -685,6 +785,220 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
                 </div>
               ))}
             </div>
+          </div>
+        ) : null}
+
+        {variantsSubTab === 'size_guides' && (
+          <div className="space-y-6">
+            <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-[var(--admin-text)] flex items-center gap-2">
+                  <Ruler className="w-5 h-5 text-[#2563EB]" />
+                  <span>{isBn ? 'বুটিক সাইজ গাইড ম্যানেজমেন্ট' : 'Size Guide Management'}</span>
+                </h2>
+                <p className="text-xs text-[var(--admin-text-muted)]">
+                  {isBn
+                    ? 'মাপ এডিট করুন, ওয়েবসাইটে দৃশ্যমানতা নিয়ন্ত্রণ করুন এবং অভ্যন্তরীণ নোট আলাদাভাবে রাখুন'
+                    : 'Manage size charts, toggle Website visibility, and keep Admin-only internal notes separate'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCreateGuide}
+                  className="px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isBn ? 'নতুন গাইড' : 'New Guide'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveAndSyncGuides(false)}
+                  className="px-3.5 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{isBn ? 'সেভ করুন' : 'Save'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveAndSyncGuides(true)}
+                  className="px-4 py-2 rounded-xl bg-[#0F2342] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#173461] cursor-pointer"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>{isBn ? 'ওয়েবসাইটে সিঙ্ক' : 'Sync to Website'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activeSizeGuides.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setSelectedGuideId(g.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-2 ${
+                    currentGuide?.id === g.id
+                      ? 'bg-[#0F2342] text-white border-[#2563EB]'
+                      : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text)] border-[var(--admin-border)]'
+                  }`}
+                >
+                  <span>{g.title || g.name}</span>
+                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${g.showOnWebsite ? 'bg-emerald-500/20 text-emerald-200' : 'bg-black/20 opacity-75'}`}>
+                    {g.showOnWebsite ? 'Web ON' : 'Hidden'}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {currentGuide && (
+              <div className="space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+                  <div className="md:col-span-2">
+                    <label className="block font-semibold text-[var(--admin-text)] mb-1">{isBn ? 'গাইড শিরোনাম' : 'Guide Title'}</label>
+                    <input
+                      value={currentGuide.title || currentGuide.name || ''}
+                      onChange={(e) => updateCurrentGuide({ title: e.target.value, name: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[var(--admin-text)] mb-1">{isBn ? 'ক্যাটাগরি' : 'Category'}</label>
+                    <input
+                      value={currentGuide.category}
+                      onChange={(e) => updateCurrentGuide({ category: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[var(--admin-text)] mb-1">{isBn ? 'একক (Unit)' : 'Unit'}</label>
+                    <select
+                      value={currentGuide.unit || 'inches'}
+                      onChange={(e) => updateCurrentGuide({ unit: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
+                    >
+                      <option value="inches">Inches (in)</option>
+                      <option value="cm">Centimeters (cm)</option>
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-2 flex items-center justify-between p-3 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                    <div>
+                      <div className="font-bold text-[var(--admin-text)]">{isBn ? 'ওয়েবসাইটে দেখান' : 'Show on Website'}</div>
+                      <div className="text-[11px] text-[var(--admin-text-muted)]">
+                        {isBn ? 'চালু থাকলে কাস্টমার প্রোডাক্ট পেজে এই চার্ট দেখবে' : 'Controls public visibility on storefront product & size guide pages'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={currentGuide.showOnWebsite}
+                      onClick={() => updateCurrentGuide({ showOnWebsite: !currentGuide.showOnWebsite })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
+                        currentGuide.showOnWebsite ? 'bg-[#2563EB]' : 'bg-[var(--admin-border)]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          currentGuide.showOnWebsite ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block font-semibold text-[var(--admin-text)] mb-1">
+                      {isBn ? 'অভ্যন্তরীণ নোট (শুধুমাত্র অ্যাডমিন — ওয়েবসাইটে দেখাবে না)' : 'Internal Notes (Admin-Only — Hidden from Storefront)'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={currentGuide.internalNotes ?? currentGuide.note ?? ''}
+                      onChange={(e) => updateCurrentGuide({ internalNotes: e.target.value })}
+                      placeholder={isBn ? 'টেলর বা প্যাটার্ন টলারেন্স নোট...' : 'Internal tailoring / pattern notes...'}
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[var(--admin-border)] flex items-center justify-between text-xs">
+                    <span className="font-bold text-[var(--admin-text)]">
+                      {isBn ? 'মেজারমেন্ট সারণি' : 'Measurements Table'} ({currentRows.length} {isBn ? 'সাইজ' : 'sizes'})
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextRows = [...currentRows, { size: '48', chest: '48"', waist: '44"', hip: '50"', length: '45"', note: '4XL' }];
+                          updateCurrentGuide({ rows: nextRows, measurements: nextRows });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#0F2342] text-white font-bold cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{isBn ? 'রো যোগ' : 'Add Row'}</span>
+                      </button>
+                      {activeSizeGuides.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const remaining = activeSizeGuides.filter((g) => g.id !== currentGuide.id);
+                            saveGuides(remaining);
+                            setSelectedGuideId(remaining[0]?.id || '');
+                            onNotify?.('info', isBn ? 'সাইজ গাইড মুছে ফেলা হয়েছে।' : 'Size guide deleted.');
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-[var(--admin-error-bg)] font-bold cursor-pointer"
+                        >
+                          {isBn ? 'গাইড মুছুন' : 'Delete Guide'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-[var(--admin-surface)] border-b border-[var(--admin-border)] text-[var(--admin-text-muted)]">
+                          <th className="p-3">{isBn ? 'সাইজ' : 'Size'}</th>
+                          <th className="p-3">{isBn ? 'বুক (Chest)' : 'Chest'}</th>
+                          <th className="p-3">{isBn ? 'কোমর (Waist)' : 'Waist'}</th>
+                          <th className="p-3">{isBn ? 'হিপ (Hip)' : 'Hip'}</th>
+                          <th className="p-3">{isBn ? 'লং (Length)' : 'Length'}</th>
+                          <th className="p-3">{isBn ? 'ফিট নোট' : 'Fit Note'}</th>
+                          <th className="p-3 text-right">{isBn ? 'অপসারণ' : 'Remove'}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--admin-border)]">
+                        {currentRows.map((row, idx) => (
+                          <tr key={idx} className="hover:bg-[var(--admin-soft-bg)]">
+                            {(['size', 'chest', 'waist', 'hip', 'length', 'note'] as const).map((field) => (
+                              <td key={field} className="p-2">
+                                <input
+                                  value={row[field] || ''}
+                                  onChange={(e) => updateMeasurementCell(idx, field, e.target.value)}
+                                  className={`px-2 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none focus:border-[#2563EB] ${
+                                    field === 'note' ? 'w-full min-w-[140px]' : 'w-20 font-mono tabular-nums'
+                                  }`}
+                                />
+                              </td>
+                            ))}
+                            <td className="p-2 text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const nextRows = currentRows.filter((_, i) => i !== idx);
+                                  updateCurrentGuide({ rows: nextRows, measurements: nextRows });
+                                }}
+                                className="p-1.5 rounded-lg text-rose-400 hover:bg-[var(--admin-error-bg)] cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -2009,314 +2323,6 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
     );
   }
 
-  // Size Guide Management (Unified SizeGuideEntry CRUD with Show on Website toggle vs Admin-only Internal Notes)
-  if (effectivePageId === 'size_guide_management') {
-    const saveGuides = (next: SizeGuideEntry[]) => {
-      if (onSaveSizeGuides) {
-        onSaveSizeGuides(next);
-      } else {
-        setLocalSizeGuides(next);
-      }
-    };
-
-    const currentGuide =
-      activeSizeGuides.find((g) => g.id === selectedGuideId) || activeSizeGuides[0];
-    const currentRows = currentGuide?.rows || currentGuide?.measurements || [];
-
-    const updateCurrentGuide = (patch: Partial<SizeGuideEntry>) => {
-      if (!currentGuide) return;
-      const updated: SizeGuideEntry = {
-        ...currentGuide,
-        ...patch,
-        updatedAt: new Date().toISOString(),
-      };
-      if (patch.title !== undefined && patch.name === undefined) updated.name = patch.title;
-      if (patch.rows !== undefined && patch.measurements === undefined) updated.measurements = patch.rows;
-      saveGuides(activeSizeGuides.map((g) => (g.id === currentGuide.id ? updated : g)));
-    };
-
-    const updateMeasurementCell = (
-      idx: number,
-      field: 'size' | 'chest' | 'waist' | 'hip' | 'length' | 'note',
-      val: string
-    ) => {
-      const nextRows = currentRows.map((r, i) => (i === idx ? { ...r, [field]: val } : r));
-      updateCurrentGuide({ rows: nextRows, measurements: nextRows });
-    };
-
-    const handleCreateGuide = () => {
-      const id = `SG-${Date.now().toString().slice(-5)}`;
-      const newGuide: SizeGuideEntry = {
-        id,
-        title: `Boutique Size Chart ${activeSizeGuides.length + 1}`,
-        name: `Boutique Size Chart ${activeSizeGuides.length + 1}`,
-        category: 'Anarkali',
-        unit: 'inches',
-        showOnWebsite: true,
-        internalNotes: '',
-        rows: [
-          { size: '36', chest: '36"', waist: '32"', hip: '38"', length: '42"', note: 'Small' },
-          { size: '38', chest: '38"', waist: '34"', hip: '40"', length: '43"', note: 'Medium' },
-          { size: '40', chest: '40"', waist: '36"', hip: '42"', length: '44"', note: 'Large' },
-        ],
-        measurements: [
-          { size: '36', chest: '36"', waist: '32"', hip: '38"', length: '42"', note: 'Small' },
-          { size: '38', chest: '38"', waist: '34"', hip: '40"', length: '43"', note: 'Medium' },
-          { size: '40', chest: '40"', waist: '36"', hip: '42"', length: '44"', note: 'Large' },
-        ],
-        updatedAt: new Date().toISOString(),
-      };
-      saveGuides([...activeSizeGuides, newGuide]);
-      setSelectedGuideId(id);
-      onNotify?.('success', isBn ? 'নতুন সাইজ গাইড তৈরি হয়েছে।' : 'New Size Guide created.');
-    };
-
-    const handleSaveAndSync = (syncCms = false) => {
-      saveGuides([...activeSizeGuides]);
-      if (syncCms && currentGuide) {
-        const cms = getWebsiteCmsState();
-        const visibleGuides = activeSizeGuides.filter((g) => g.showOnWebsite);
-        const markdownTable = visibleGuides
-          .map((g) => {
-            const gRows = g.rows || g.measurements || [];
-            return [
-              `${g.title || g.name || 'Size Chart'} (${g.category} · ${g.unit || 'inches'})`,
-              'Size | Chest | Waist | Hip | Length | Fit Note',
-              ...gRows.map((r) => `${r.size} | ${r.chest} | ${r.waist} | ${r.hip} | ${r.length} | ${r.note || ''}`),
-            ].join('\n');
-          })
-          .join('\n\n');
-        const nextPages = (cms.pages || []).map((pg) =>
-          pg.type === 'Size Guide'
-            ? { ...pg, contentEn: markdownTable, contentBn: markdownTable, updatedAt: new Date().toISOString().slice(0, 10) }
-            : pg
-        );
-        saveWebsiteCmsState({ ...cms, pages: nextPages });
-      }
-      onNotify?.(
-        'success',
-        syncCms
-          ? isBn ? 'সাইজ গাইড সেভ ও ওয়েবসাইটে সিঙ্ক হয়েছে।' : 'Size Guides saved & synced to Website (internal notes excluded).'
-          : isBn ? 'সাইজ গাইড সেভ করা হয়েছে।' : 'Size Guides saved.'
-      );
-    };
-
-    return (
-      <div className="space-y-6">
-        <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold text-[var(--admin-text)] flex items-center gap-2">
-              <Ruler className="w-5 h-5 text-[#2563EB]" />
-              <span>{isBn ? 'বুটিক সাইজ গাইড ম্যানেজমেন্ট' : 'Size Guide Management'}</span>
-            </h2>
-            <p className="text-xs text-[var(--admin-text-muted)]">
-              {isBn
-                ? 'মাপ এডিট করুন, ওয়েবসাইটে দৃশ্যমানতা নিয়ন্ত্রণ করুন এবং অভ্যন্তরীণ নোট আলাদাভাবে রাখুন'
-                : 'Manage size charts, toggle Website visibility, and keep Admin-only internal notes separate'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCreateGuide}
-              className="px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{isBn ? 'নতুন গাইড' : 'New Guide'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSaveAndSync(false)}
-              className="px-3.5 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{isBn ? 'সেভ করুন' : 'Save'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSaveAndSync(true)}
-              className="px-4 py-2 rounded-xl bg-[#0F2342] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#173461] cursor-pointer"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>{isBn ? 'ওয়েবসাইটে সিঙ্ক' : 'Sync to Website'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Size guide tabs */}
-        <div className="flex flex-wrap items-center gap-2">
-          {activeSizeGuides.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => setSelectedGuideId(g.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-2 ${
-                currentGuide?.id === g.id
-                  ? 'bg-[#0F2342] text-white border-[#2563EB]'
-                  : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text)] border-[var(--admin-border)]'
-              }`}
-            >
-              <span>{g.title || g.name}</span>
-              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${g.showOnWebsite ? 'bg-emerald-500/20 text-emerald-200' : 'bg-black/20 opacity-75'}`}>
-                {g.showOnWebsite ? 'Web ON' : 'Hidden'}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {currentGuide && (
-          <div className="space-y-4">
-            <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
-              <div className="md:col-span-2">
-                <label className="block font-semibold text-[var(--admin-text)] mb-1">{isBn ? 'গাইড শিরোনাম' : 'Guide Title'}</label>
-                <input
-                  value={currentGuide.title || currentGuide.name || ''}
-                  onChange={(e) => updateCurrentGuide({ title: e.target.value, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-[var(--admin-text)] mb-1">{isBn ? 'ক্যাটাগরি' : 'Category'}</label>
-                <input
-                  value={currentGuide.category}
-                  onChange={(e) => updateCurrentGuide({ category: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-[var(--admin-text)] mb-1">{isBn ? 'একক (Unit)' : 'Unit'}</label>
-                <select
-                  value={currentGuide.unit || 'inches'}
-                  onChange={(e) => updateCurrentGuide({ unit: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-                >
-                  <option value="inches">Inches (in)</option>
-                  <option value="cm">Centimeters (cm)</option>
-                </select>
-              </div>
-
-              <div className="md:col-span-2 flex items-center justify-between p-3 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
-                <div>
-                  <div className="font-bold text-[var(--admin-text)]">{isBn ? 'ওয়েবসাইটে দেখান' : 'Show on Website'}</div>
-                  <div className="text-[11px] text-[var(--admin-text-muted)]">
-                    {isBn ? 'চালু থাকলে কাস্টমার প্রোডাক্ট পেজে এই চার্ট দেখবে' : 'Controls public visibility on storefront product & size guide pages'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={currentGuide.showOnWebsite}
-                  onClick={() => updateCurrentGuide({ showOnWebsite: !currentGuide.showOnWebsite })}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                    currentGuide.showOnWebsite ? 'bg-[#2563EB]' : 'bg-[var(--admin-border)]'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      currentGuide.showOnWebsite ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                  {isBn ? 'অভ্যন্তরীণ নোট (শুধুমাত্র অ্যাডমিন — ওয়েবসাইটে দেখাবে না)' : 'Internal Notes (Admin-Only — Hidden from Storefront)'}
-                </label>
-                <textarea
-                  rows={2}
-                  value={currentGuide.internalNotes ?? currentGuide.note ?? ''}
-                  onChange={(e) => updateCurrentGuide({ internalNotes: e.target.value })}
-                  placeholder={isBn ? 'টেলর বা প্যাটার্ন টলারেন্স নোট...' : 'Internal tailoring / pattern notes...'}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none resize-none"
-                />
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] overflow-hidden">
-              <div className="px-4 py-3 border-b border-[var(--admin-border)] flex items-center justify-between text-xs">
-                <span className="font-bold text-[var(--admin-text)]">
-                  {isBn ? 'মেজারমেন্ট সারণি' : 'Measurements Table'} ({currentRows.length} {isBn ? 'সাইজ' : 'sizes'})
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextRows = [...currentRows, { size: '48', chest: '48"', waist: '44"', hip: '50"', length: '45"', note: '4XL' }];
-                      updateCurrentGuide({ rows: nextRows, measurements: nextRows });
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-[#0F2342] text-white font-bold cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{isBn ? 'রো যোগ' : 'Add Row'}</span>
-                  </button>
-                  {activeSizeGuides.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const remaining = activeSizeGuides.filter((g) => g.id !== currentGuide.id);
-                        saveGuides(remaining);
-                        setSelectedGuideId(remaining[0]?.id || '');
-                        onNotify?.('info', isBn ? 'সাইজ গাইড মুছে ফেলা হয়েছে।' : 'Size guide deleted.');
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-[var(--admin-error-bg)] font-bold cursor-pointer"
-                    >
-                      {isBn ? 'গাইড মুছুন' : 'Delete Guide'}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-[var(--admin-surface)] border-b border-[var(--admin-border)] text-[var(--admin-text-muted)]">
-                      <th className="p-3">{isBn ? 'সাইজ' : 'Size'}</th>
-                      <th className="p-3">{isBn ? 'বুক (Chest)' : 'Chest'}</th>
-                      <th className="p-3">{isBn ? 'কোমর (Waist)' : 'Waist'}</th>
-                      <th className="p-3">{isBn ? 'হিপ (Hip)' : 'Hip'}</th>
-                      <th className="p-3">{isBn ? 'লং (Length)' : 'Length'}</th>
-                      <th className="p-3">{isBn ? 'ফিট নোট' : 'Fit Note'}</th>
-                      <th className="p-3 text-right">{isBn ? 'অপসারণ' : 'Remove'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--admin-border)]">
-                    {currentRows.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-[var(--admin-soft-bg)]">
-                        {(['size', 'chest', 'waist', 'hip', 'length', 'note'] as const).map((field) => (
-                          <td key={field} className="p-2">
-                            <input
-                              value={row[field] || ''}
-                              onChange={(e) => updateMeasurementCell(idx, field, e.target.value)}
-                              className={`px-2 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none focus:border-[#2563EB] ${
-                                field === 'note' ? 'w-full min-w-[140px]' : 'w-20 font-mono tabular-nums'
-                              }`}
-                            />
-                          </td>
-                        ))}
-                        <td className="p-2 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const nextRows = currentRows.filter((_, i) => i !== idx);
-                              updateCurrentGuide({ rows: nextRows, measurements: nextRows });
-                            }}
-                            className="p-1.5 rounded-lg text-rose-400 hover:bg-[var(--admin-error-bg)] cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
   // Stock Audit & Price History
   if (pageId === 'stock_audit' || pageId === 'stockAudit' || pageId === 'price_history' || pageId === 'priceHistory') {
     return (
@@ -2370,11 +2376,12 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
     );
   }
 
-  // Warehouses, Suppliers, Purchase Orders & GRN + Returned Exchange Quarantine Inspection
+  // Warehouses, Suppliers, Purchase Orders, Purchase List & GRN + Returned Exchange Quarantine Inspection
   if (
     effectivePageId === 'warehouses' ||
     effectivePageId === 'suppliers' ||
     effectivePageId === 'purchase_orders' ||
+    effectivePageId === 'purchase_list' ||
     effectivePageId === 'goods_received'
   ) {
     const canInspect = permissionService.hasExchangePermission(userRole, 'exchange.inspect_returned_product');
@@ -2593,12 +2600,16 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
               ? 'suppliers'
               : effectivePageId === 'purchase_orders'
               ? 'purchases'
+              : effectivePageId === 'purchase_list'
+              ? 'purchase_list'
               : 'receiving'
           }
           initialTab={
             effectivePageId === 'warehouses'
               ? 'warehouses'
-              : effectivePageId === 'purchase_orders' || effectivePageId === 'goods_received'
+              : effectivePageId === 'purchase_orders' ||
+                effectivePageId === 'purchase_list' ||
+                effectivePageId === 'goods_received'
               ? 'purchases'
               : 'suppliers'
           }

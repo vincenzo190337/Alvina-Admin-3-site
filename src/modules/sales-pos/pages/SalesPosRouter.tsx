@@ -42,8 +42,11 @@ import {
   XCircle,
   Trash2,
   PackageCheck,
+  Sparkles,
+  Shirt,
 } from 'lucide-react';
 import { InvoiceModal } from '../../../components/InvoiceModal';
+import { getProductDivision } from '../../../views/website/helpers';
 
 const HELD_BILLS_STORAGE_KEY = 'alvina_pos_held_bills';
 
@@ -142,6 +145,10 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
   // Showroom Customers state (§15.3)
   const [showroomCustSearch, setShowroomCustSearch] = useState('');
   const [selectedShowroomCustKey, setSelectedShowroomCustKey] = useState<string | null>(null);
+
+  // Showroom Inventory division filter & search
+  const [showroomInvDivision, setShowroomInvDivision] = useState<'All' | 'Dress' | 'Skincare'>('All');
+  const [showroomInvSearch, setShowroomInvSearch] = useState('');
 
   // Cashier Sessions Modals (§16)
   const [isOpeningModal, setIsOpeningModal] = useState(false);
@@ -2585,6 +2592,253 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
             <div className="text-[11px] text-[var(--admin-text-muted)] mt-1">
               {isBn ? 'স্টক রিকোয়েস্ট দেখুন →' : 'Review showroom stock requests →'}
             </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Showroom Inventory (with Dress & Skincare option buttons)
+  if (pageId === 'showroom_inventory') {
+    const dressItems = products.filter((p) => getProductDivision(p) === 'Dress');
+    const skincareItems = products.filter((p) => getProductDivision(p) === 'Skincare');
+
+    const divisionFiltered = products.filter((p) => {
+      if (showroomInvDivision !== 'All' && getProductDivision(p) !== showroomInvDivision) return false;
+      const q = showroomInvSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q)
+      );
+    });
+
+    const totalStockUnits = divisionFiltered.reduce((sum, p) => sum + Number(p.stock || 0), 0);
+    const lowStockCount = divisionFiltered.filter((p) => Number(p.stock || 0) <= 5).length;
+
+    return (
+      <div className="space-y-6">
+        <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-[var(--admin-text)] flex items-center gap-2">
+              <Package className="w-5 h-5 text-[#2563EB]" />
+              <span>{isBn ? 'শোরুম ইনভেন্টরি (ড্রেস ও স্কিনকেয়ার)' : 'Showroom Inventory'}</span>
+            </h2>
+            <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">
+              {isBn
+                ? 'ড্রেস এবং স্কিনকেয়ার অপশন বাটন দিয়ে শোরুমের স্টক আলাদাভাবে দেখুন'
+                : 'Inspect live showroom stock across Dress and Skincare divisions'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Dress & Skincare Option Buttons */}
+            <div className="flex items-center gap-1.5 bg-[var(--admin-surface)] p-1 rounded-xl border border-[var(--admin-border)] text-xs">
+              <button
+                type="button"
+                onClick={() => setShowroomInvDivision('All')}
+                className={`px-3.5 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
+                  showroomInvDivision === 'All'
+                    ? 'bg-[#0F2342] text-white keep-white shadow-sm'
+                    : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
+                }`}
+              >
+                {isBn ? 'সকল' : 'All'} ({products.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowroomInvDivision('Dress')}
+                className={`px-3.5 py-1.5 rounded-lg font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  showroomInvDivision === 'Dress'
+                    ? 'bg-[#0F2342] text-white keep-white shadow-sm'
+                    : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
+                }`}
+              >
+                <Shirt className="w-3.5 h-3.5" />
+                <span>{isBn ? 'ড্রেস' : 'Dress'} ({dressItems.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowroomInvDivision('Skincare')}
+                className={`px-3.5 py-1.5 rounded-lg font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  showroomInvDivision === 'Skincare'
+                    ? 'bg-[#0F2342] text-white keep-white shadow-sm'
+                    : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isBn ? 'স্কিনকেয়ার' : 'Skincare'} ({skincareItems.length})</span>
+              </button>
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={showroomInvSearch}
+                onChange={(e) => setShowroomInvSearch(e.target.value)}
+                placeholder={isBn ? 'নাম, SKU বা ক্যাটাগরি...' : 'Search name, SKU, category...'}
+                className="pl-8 pr-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs text-[var(--admin-text)] outline-none w-52"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('stock_requests')}
+              className="px-3.5 py-2 rounded-xl bg-[#0F2342] hover:bg-[#173461] text-white keep-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <PackageCheck className="w-3.5 h-3.5" />
+              <span>{isBn ? 'স্টক রিকোয়েস্ট' : 'Request Stock'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Summary KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-xs text-[var(--admin-text-muted)]">
+              {isBn ? 'মোট পণ্য (SKU)' : 'Matching SKUs'}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-[var(--admin-text)] mt-1">
+              {divisionFiltered.length}
+            </div>
+          </div>
+          <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-xs text-[var(--admin-text-muted)]">
+              {isBn ? 'মোট স্টক ইউনিট' : 'Available Stock Units'}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-500 mt-1">
+              {totalStockUnits.toLocaleString()} pcs
+            </div>
+          </div>
+          <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-xs text-[var(--admin-text-muted)]">
+              {isBn ? 'লো স্টক সতর্কতা (≤ ৫)' : 'Low Stock Items (≤ 5)'}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-amber-500 mt-1">
+              {lowStockCount}
+            </div>
+          </div>
+        </div>
+
+        {/* Inventory Table */}
+        <div className="rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-[var(--admin-surface)] border-b border-[var(--admin-border)] text-[var(--admin-text-muted)] uppercase text-[10px] tracking-wider font-bold">
+                  <th className="p-3.5">{isBn ? 'পণ্য ও SKU' : 'Product & SKU'}</th>
+                  <th className="p-3.5">{isBn ? 'বিভাগ' : 'Division'}</th>
+                  <th className="p-3.5">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                  <th className="p-3.5">{isBn ? 'সাইজ ব্রেকডাউন' : 'Sizes / Variants'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'মূল্য (৳)' : 'Price'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'স্টক' : 'Stock'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'অ্যাকশন' : 'Action'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {divisionFiltered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-10 text-center text-[var(--admin-text-muted)]">
+                      {isBn ? 'কোনো পণ্য পাওয়া যায়নি' : 'No showroom inventory items match the selected filter'}
+                    </td>
+                  </tr>
+                ) : (
+                  divisionFiltered.map((p) => {
+                    const div = getProductDivision(p);
+                    const activePrice = p.offer > 0 && p.offer < p.price ? p.offer : p.price;
+                    const designEntries = (p.designs || []).filter((d) => Number(d.quantity) > 0);
+                    const sizeList = (p.selectedSizes && p.selectedSizes.length > 0 ? p.selectedSizes : p.sizes) || [];
+                    return (
+                      <tr key={p.id} className="hover:bg-[var(--admin-soft-bg)] transition-colors">
+                        <td className="p-3.5">
+                          <div className="flex items-center gap-3">
+                            {p.image ? (
+                              <img src={p.image} alt={p.name} className="w-10 h-10 rounded-lg object-cover border border-[var(--admin-border)] shrink-0" />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] flex items-center justify-center shrink-0">
+                                <Package className="w-4 h-4 text-[var(--admin-text-muted)]" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-bold text-[var(--admin-text)] truncate max-w-[240px]">{p.name}</div>
+                              <div className="text-[11px] font-mono text-[#2563EB]">{p.sku}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-3.5">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              div === 'Skincare'
+                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
+                                : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/30'
+                            }`}
+                          >
+                            {div}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-[var(--admin-soft-text)]">{p.category}</td>
+                        <td className="p-3.5">
+                          {designEntries.length > 0 ? (
+                            <div className="flex flex-wrap gap-1 max-w-[220px]">
+                              {designEntries.slice(0, 5).map((d) => (
+                                <span key={d.designName} className="px-1.5 py-0.5 rounded bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[10px] font-mono">
+                                  {d.designName}: {d.quantity}
+                                </span>
+                              ))}
+                              {designEntries.length > 5 && (
+                                <span className="text-[10px] text-[var(--admin-text-muted)]">+{designEntries.length - 5}</span>
+                              )}
+                            </div>
+                          ) : sizeList.length > 0 ? (
+                            <div className="flex flex-wrap gap-1 max-w-[220px]">
+                              {sizeList.slice(0, 6).map((sz) => (
+                                <span key={sz} className="px-1.5 py-0.5 rounded bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[10px] font-mono">
+                                  {sz}
+                                </span>
+                              ))}
+                              {sizeList.length > 6 && (
+                                <span className="text-[10px] text-[var(--admin-text-muted)]">+{sizeList.length - 6}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-[var(--admin-text-muted)]">
+                              {p.volume || 'Standard'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3.5 text-right font-mono font-bold text-[var(--admin-text)] tabular-nums">
+                          ৳{Number(activePrice || 0).toLocaleString()}
+                        </td>
+                        <td className="p-3.5 text-right font-mono tabular-nums">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                              Number(p.stock || 0) <= 0
+                                ? 'bg-rose-500/15 text-rose-500'
+                                : Number(p.stock || 0) <= 5
+                                ? 'bg-amber-500/15 text-amber-500'
+                                : 'bg-emerald-500/15 text-emerald-500'
+                            }`}
+                          >
+                            {p.stock} pcs
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('new_sale')}
+                            className="px-2.5 py-1 rounded-lg bg-[#0F2342] text-white keep-white text-[11px] font-semibold cursor-pointer"
+                          >
+                            {isBn ? 'POS-এ খুলুন' : 'Bill in POS'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

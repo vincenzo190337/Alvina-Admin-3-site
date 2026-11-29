@@ -292,6 +292,7 @@ export const OverviewRouter: React.FC<OverviewRouterProps> = ({
         products={products}
         crmCustomers={customers}
         couriers={couriers}
+        approvals={approvals}
         onNavigate={onNavigate as any}
         onSelectOrderForInvoice={(order) => {
           if (onOpenOrderModal) {

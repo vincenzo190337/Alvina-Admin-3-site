@@ -42,6 +42,7 @@ import { CourierShipmentsView } from '../../../views/courier/CourierShipmentsVie
 import { CourierTrackingView } from '../../../views/courier/CourierTrackingView';
 import { CourierReturnsView } from '../../../views/courier/CourierReturnsView';
 import { CourierApiLogsView } from '../../../views/courier/CourierApiLogsView';
+import { PersonalDeliveryView } from '../../../views/PersonalDeliveryView';
 
 interface DeliveryRouterProps {
   pageId: string;
@@ -62,8 +63,9 @@ interface DeliveryRouterProps {
   onSaveConfig: (cfg: SystemConfig) => void;
   onSaveOrder?: (order: Order) => void;
   onUpdateOrderStatus?: (orderId: number, status: OrderStatus) => void;
+  onSaveDeliveryMen?: (next: PersonalDeliveryMan[]) => void;
   onNavigate: (pageId: string) => void;
-  onNotify?: (type: 'success' | 'error' | 'info', message: string) => void;
+  onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   lang?: 'en' | 'bn';
 }
 
@@ -84,6 +86,8 @@ export const DeliveryRouter: React.FC<DeliveryRouterProps> = ({
   onSaveSettlement,
   onSaveConfig,
   onSaveOrder,
+  onUpdateOrderStatus,
+  onSaveDeliveryMen,
   onNavigate,
   onNotify,
   lang = 'en',
@@ -199,6 +203,22 @@ export const DeliveryRouter: React.FC<DeliveryRouterProps> = ({
         onRefreshData={refreshData}
         onSaveOrder={onSaveOrder}
         onNotify={onNotify}
+        lang={lang}
+      />
+    );
+  }
+
+  // Personal Delivery Riders & Parcels (moved from Orders to Courier & Delivery)
+  if (pageId === 'personal_delivery') {
+    return (
+      <PersonalDeliveryView
+        orders={orders}
+        deliveryMen={deliveryMen}
+        config={config}
+        onSaveOrder={(ord) => onSaveOrder?.(ord)}
+        onUpdateStatus={(id, st) => onUpdateOrderStatus?.(id, st as OrderStatus)}
+        onSaveDeliveryMen={onSaveDeliveryMen}
+        onNotify={(type, msg) => onNotify?.(type, msg)}
         lang={lang}
       />
     );

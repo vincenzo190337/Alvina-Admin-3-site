@@ -7,6 +7,7 @@ import {
   Product,
   CrmCustomer,
   CourierService,
+  ApprovalRequest,
   ORDER_PIPELINE_ROW_1,
   ORDER_PIPELINE_ROW_2,
 } from '../types';
@@ -28,9 +29,14 @@ import {
   Phone,
   MessageSquare,
   Award,
+  Activity,
+  BarChart3,
+  ArrowRight,
+  ShieldCheck,
 } from 'lucide-react';
 import { checkCustomerFraud, normalizeBdPhone } from '../utils/fraudChecker';
 import { normalizeOrderStatus } from '../services/workflow';
+import { auditService } from '../services/audit/auditService';
 import { WhatsAppChatModal } from '../components/WhatsAppChatModal';
 import { Language } from '../types';
 
@@ -40,6 +46,7 @@ interface DashboardViewProps {
   products?: Product[];
   crmCustomers?: CrmCustomer[];
   couriers?: CourierService[];
+  approvals?: ApprovalRequest[];
   onNavigate: (page: PageId) => void;
   onSelectOrderForInvoice: (order: Order) => void;
   onUpdateOrderStatus: (orderId: number, newStatus: OrderStatus, reason?: string) => void;
@@ -54,12 +61,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   products = [],
   crmCustomers = [],
   couriers = [],
+  approvals = [],
   onNavigate,
   onSelectOrderForInvoice,
   onUpdateOrderStatus,
   lang = 'en',
 }) => {
   const isBn = lang === 'bn';
+
+  // Dashboard Summary Switcher (Sales Analytics vs Live Activity Summary)
+  const [activeSummaryTab, setActiveSummaryTab] = useState<'sales_analytics' | 'live_activity' | null>(null);
 
   // Live Dashboard Filter states
   const [timeframe, setTimeframe] = useState<'all' | 'today' | 'tomorrow' | '7days' | '30days'>('all');
@@ -169,8 +180,231 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const recentOrders = filteredDashboardOrders.slice(0, 8);
 
+  // Real metrics for Dashboard Summary Buttons (Sales Analytics & Live Activity Summary)
+  const averageOrderValue = totalOrders > 0 ? Math.round(totalSalesAll / totalOrders) : 0;
+  const deliveredCount = timeframeOrders.filter((o) => normalizeOrderStatus(o.status) === 'Delivered').length;
+  const deliveryRatePct = totalOrders > 0 ? Math.round((deliveredCount / totalOrders) * 100) : 0;
+  const channelBreakdown = Object.entries(
+    activeOrders.reduce<Record<string, { count: number; revenue: number }>>((acc, ord) => {
+      const ch = ord.source || 'Direct';
+      if (!acc[ch]) acc[ch] = { count: 0, revenue: 0 };
+      acc[ch].count += 1;
+      acc[ch].revenue += Number(ord.total || 0);
+      return acc;
+    }, {})
+  )
+    .sort((a, b) => b[1].revenue - a[1].revenue)
+    .slice(0, 4);
+
+  const lowStockWatch = products.filter((p) => Number(p.stock || 0) <= 5);
+  const pendingApprovalQueue = approvals.filter((a) => a.status === 'Pending');
+  const recentAuditEntries = auditService.getLogs(5);
+
   return (
     <div className="space-y-6">
+
+      {/* 0. SALES ANALYTICS & LIVE ACTIVITY SUMMARY TOGGLE BUTTONS */}
+      <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-[var(--admin-text)]">
+              {isBn ? 'ড্যাশবোর্ড কুইক সামারি ভিউ' : 'Dashboard Summary Switcher'}
+            </h2>
+            <p className="text-[11px] text-[var(--admin-text-muted)]">
+              {isBn
+                ? 'সেলস অ্যানালিটিক্স অথবা লাইভ অ্যাক্টিভিটি বাটনে ক্লিক করে সরাসরি সামারি দেখুন'
+                : 'Click either button below to inspect its live summary directly inside Dashboard'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setActiveSummaryTab((prev) => (prev === 'sales_analytics' ? null : 'sales_analytics'))
+              }
+              className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+                activeSummaryTab === 'sales_analytics'
+                  ? 'bg-[#0F2342] text-white keep-white border-[#0F2342] shadow-sm'
+                  : 'bg-[var(--admin-surface)] text-[var(--admin-text)] border-[var(--admin-border)] hover:bg-[var(--admin-soft-bg)]'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span>{isBn ? 'সেলস অ্যানালিটিক্স' : 'Sales Analytics'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveSummaryTab((prev) => (prev === 'live_activity' ? null : 'live_activity'))
+              }
+              className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+                activeSummaryTab === 'live_activity'
+                  ? 'bg-[#0F2342] text-white keep-white border-[#0F2342] shadow-sm'
+                  : 'bg-[var(--admin-surface)] text-[var(--admin-text)] border-[var(--admin-border)] hover:bg-[var(--admin-soft-bg)]'
+              }`}
+            >
+              <Activity className="w-4 h-4" />
+              <span>{isBn ? 'লাইভ অ্যাক্টিভিটি সামারি' : 'Live Activity Summary'}</span>
+              {pendingApprovalQueue.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-500">
+                  {pendingApprovalQueue.length}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {activeSummaryTab === 'sales_analytics' && (
+          <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--admin-border)]">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#2563EB]" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text)]">
+                  {isBn ? 'সেলস অ্যানালিটিক্স সামারি' : 'Sales Analytics Summary'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('business_analytics' as PageId)}
+                className="text-xs font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>{isBn ? 'পূর্ণাঙ্গ অ্যানালিটিক্স খুলুন' : 'Open Full Sales Analytics'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'মোট বুকড সেলস' : 'Total Booked Sales'}</div>
+                <div className="text-lg font-bold font-mono tabular-nums text-[var(--admin-text)] mt-1">
+                  ৳{totalSalesAll.toLocaleString()}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'ডেলিভার্ড আয়' : 'Delivered Revenue'}</div>
+                <div className="text-lg font-bold font-mono tabular-nums text-emerald-500 mt-1">
+                  ৳{deliveredSales.toLocaleString()}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'গড় অর্ডার মূল্য (AOV)' : 'Avg Order Value'}</div>
+                <div className="text-lg font-bold font-mono tabular-nums text-[var(--admin-text)] mt-1">
+                  ৳{averageOrderValue.toLocaleString()}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'ডেলিভারি সাকসেস রেট' : 'Delivery Rate'}</div>
+                <div className="text-lg font-bold font-mono tabular-nums text-[#2563EB] mt-1">
+                  {deliveryRatePct}% ({deliveredCount}/{totalOrders})
+                </div>
+              </div>
+            </div>
+
+            {channelBreakdown.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                {channelBreakdown.map(([chName, stat]) => (
+                  <div key={chName} className="px-3 py-2 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between text-xs">
+                    <div>
+                      <div className="font-semibold text-[var(--admin-text)]">{chName}</div>
+                      <div className="text-[10px] text-[var(--admin-text-muted)]">{stat.count} orders</div>
+                    </div>
+                    <div className="font-mono font-bold text-[var(--admin-text)]">
+                      ৳{stat.revenue.toLocaleString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeSummaryTab === 'live_activity' && (
+          <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--admin-border)]">
+              <div className="flex items-center gap-2">
+                <Activity className="w-4 h-4 text-emerald-500" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text)]">
+                  {isBn ? 'লাইভ অ্যাক্টিভিটি সামারি' : 'Live Activity Summary'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('live_activity_summary' as PageId)}
+                className="text-xs font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>{isBn ? 'পূর্ণাঙ্গ লাইভ ফিড দেখুন' : 'Open Full Live Activity'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+                <div className="flex items-center justify-between font-bold text-[var(--admin-text)]">
+                  <span className="flex items-center gap-1.5">
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <span>{isBn ? 'সাম্প্রতিক অর্ডার' : 'Latest Orders'}</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">{activeOrders.length}</span>
+                </div>
+                <div className="space-y-1.5">
+                  {activeOrders.slice(0, 4).map((o) => (
+                    <div key={o.id} className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="truncate text-[var(--admin-text)]">#{o.orderNumber || o.id} · {o.customer}</span>
+                      <span className="font-mono font-semibold text-emerald-500 shrink-0">৳{Number(o.total || 0).toLocaleString()}</span>
+                    </div>
+                  ))}
+                  {activeOrders.length === 0 && (
+                    <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'কোনো অর্ডার নেই' : 'No recent orders'}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+                <div className="flex items-center justify-between font-bold text-[var(--admin-text)]">
+                  <span className="flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5 text-amber-500" />
+                    <span>{isBn ? 'লো স্টক সতর্কতা (≤ ৫)' : 'Low Stock Watchlist (≤ 5)'}</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-amber-500">{lowStockWatch.length}</span>
+                </div>
+                <div className="space-y-1.5">
+                  {lowStockWatch.slice(0, 4).map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="truncate text-[var(--admin-text)]">{p.name}</span>
+                      <span className="font-mono font-bold text-amber-500 shrink-0">{p.stock} pcs</span>
+                    </div>
+                  ))}
+                  {lowStockWatch.length === 0 && (
+                    <div className="text-[11px] text-emerald-500">{isBn ? 'সব পণ্যের স্টক স্বাভাবিক' : 'All SKUs healthy'}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+                <div className="flex items-center justify-between font-bold text-[var(--admin-text)]">
+                  <span className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-sky-500" />
+                    <span>{isBn ? 'অডিট ও অনুমোদন' : 'Audit & Approvals'}</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">{pendingApprovalQueue.length} pending</span>
+                </div>
+                <div className="space-y-1.5">
+                  {recentAuditEntries.slice(0, 4).map((ev) => (
+                    <div key={ev.id} className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="truncate text-[var(--admin-text)]">{ev.entityType} #{ev.entityId} · {ev.action}</span>
+                      <span className="font-mono text-[10px] text-[var(--admin-text-muted)] shrink-0">
+                        {new Date(ev.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                  ))}
+                  {recentAuditEntries.length === 0 && (
+                    <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'কোনো অডিট লগ নেই' : 'No recent audit events'}</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* 1. QUICK OPERATIONAL SHORTCUTS (Non-duplicated with Header) */}
       <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">

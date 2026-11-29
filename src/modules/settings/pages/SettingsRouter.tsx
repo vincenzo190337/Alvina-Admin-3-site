@@ -304,7 +304,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({
   ]);
   const [copiedTokenId, setCopiedTokenId] = useState<string | null>(null);
   const [connName, setConnName] = useState('');
-  const [connPlatform, setConnPlatform] = useState('WooCommerce / Custom');
+  const [connPlatform, setConnPlatform] = useState('Laravel Storefront / API');
   const [connUrl, setConnUrl] = useState('https://shop.example.com');
   const [connApiKey, setConnApiKey] = useState('');
   const [apiTesterResult, setApiTesterResult] = useState<string | null>(null);
@@ -1644,8 +1644,8 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({
               onChange={(e) => setConnPlatform(e.target.value)}
               className="px-3 py-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
             >
-              <option value="WooCommerce / Custom">WooCommerce / Custom</option>
-              <option value="Shopify Webhook">Shopify Webhook</option>
+              <option value="Laravel Storefront / API">Laravel Storefront / API</option>
+              <option value="Laravel Sanctum Webhook">Laravel Sanctum Webhook</option>
               <option value="Next.js Storefront">Next.js Storefront</option>
               <option value="Mobile App (iOS/Android)">Mobile App (iOS/Android)</option>
             </select>

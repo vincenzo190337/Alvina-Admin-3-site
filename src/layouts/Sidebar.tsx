@@ -147,14 +147,12 @@ import {
 } from 'lucide-react';
 import { MAIN_MENUS, MainMenuDefinition, resolveCanonicalPageId } from '../app/navigation';
 import {
-  WEBSITE_GROUPS,
-  WebsiteGroupId,
+  WEBSITE_SIDEBAR_FLAT_ITEMS,
+  WEBSITE_EDITOR_GROUP,
   getWebsiteGroupForPage,
   isWebsiteGroupRoute,
 } from '../app/websiteNavigation';
 import {
-  PRODUCTS_INVENTORY_GROUPS,
-  ProductInventoryGroupId,
   getProductsInventoryGroupForPage,
 } from '../app/productsInventoryNavigation';
 import { Language, SidebarMode } from '../types';
@@ -352,52 +350,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (isWebsiteGroupRoute(currentPage) || getWebsiteGroupForPage(currentPage) || getWebsiteGroupForPage(canonicalPage)) {
       return 'website';
     }
+    if (getProductsInventoryGroupForPage(currentPage) || getProductsInventoryGroupForPage(canonicalPage)) {
+      return 'products';
+    }
     const currentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
     return currentHub ? currentHub.id : 'overview';
   });
 
-  const [activeWebsiteGroupId, setActiveWebsiteGroupId] = useState<WebsiteGroupId | null>(() => {
+  const [isWebsiteEditorExpanded, setIsWebsiteEditorExpanded] = useState<boolean>(() => {
     const grp = getWebsiteGroupForPage(currentPage) || getWebsiteGroupForPage(canonicalPage);
-    return grp ? grp.groupId : 'overview';
+    return grp?.groupId === 'website_editor';
   });
-
-  const [expandedProductGroups, setExpandedProductGroups] = useState<
-    Record<ProductInventoryGroupId, boolean>
-  >(() => {
-    const activePiGrp =
-      getProductsInventoryGroupForPage(currentPage) ||
-      getProductsInventoryGroupForPage(canonicalPage);
-    try {
-      const saved = localStorage.getItem('alvina_sidebar_pi_groups_v1');
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<Record<ProductInventoryGroupId, boolean>>;
-        return {
-          'products.group':
-            activePiGrp?.groupId === 'products.group' ? true : Boolean(parsed['products.group'] ?? true),
-          'inventory.group':
-            activePiGrp?.groupId === 'inventory.group' ? true : Boolean(parsed['inventory.group'] ?? false),
-        };
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return {
-      'products.group': activePiGrp ? activePiGrp.groupId === 'products.group' : true,
-      'inventory.group': activePiGrp ? activePiGrp.groupId === 'inventory.group' : false,
-    };
-  });
-
-  const toggleProductInventoryGroup = (groupId: ProductInventoryGroupId) => {
-    setExpandedProductGroups((prev) => {
-      const next = { ...prev, [groupId]: !prev[groupId] };
-      try {
-        localStorage.setItem('alvina_sidebar_pi_groups_v1', JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
 
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -434,7 +397,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const websiteGrp = getWebsiteGroupForPage(currentPage) || getWebsiteGroupForPage(canonicalPage);
     if (websiteGrp) {
       if (activeHubId !== 'website') setActiveHubId('website');
-      if (activeWebsiteGroupId !== websiteGrp.groupId) setActiveWebsiteGroupId(websiteGrp.groupId);
+      if (websiteGrp.groupId === 'website_editor') setIsWebsiteEditorExpanded(true);
       return;
     }
     const piGrp =
@@ -442,21 +405,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       getProductsInventoryGroupForPage(canonicalPage);
     if (piGrp) {
       if (activeHubId !== 'products') setActiveHubId('products');
-      setExpandedProductGroups((prev) => {
-        if (prev[piGrp.groupId]) return prev;
-        const next = { ...prev, [piGrp.groupId]: true };
-        try {
-          localStorage.setItem('alvina_sidebar_pi_groups_v1', JSON.stringify(next));
-        } catch {
-          // ignore storage errors
-        }
-        return next;
-      });
       return;
     }
     const parentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
-    if (parentHub && !parentHub.isStandalone && parentHub.id !== activeHubId) {
-      setActiveHubId(parentHub.id);
+    if (parentHub) {
+      if (parentHub.isStandalone) {
+        if (activeHubId !== parentHub.id) setActiveHubId(parentHub.id);
+      } else if (parentHub.id !== activeHubId) {
+        setActiveHubId(parentHub.id);
+      }
     }
   }, [canonicalPage, currentPage]);
 
@@ -525,7 +482,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const isPageInHub = (hub: MainMenuDefinition) => {
-    if (hub.id === 'website' && (isWebsiteGroupRoute(currentPage) || Boolean(getWebsiteGroupForPage(currentPage)))) {
+    if (hub.id === 'overview') {
+      return ['dashboard', 'business_analytics', 'live_activity_summary', 'live_activity', 'sales_analytics'].includes(
+        canonicalPage
+      ) || ['dashboard', 'business_analytics', 'live_activity_summary', 'live_activity', 'sales_analytics'].includes(
+        currentPage
+      );
+    }
+    if (
+      hub.id === 'website' &&
+      (isWebsiteGroupRoute(currentPage) ||
+        Boolean(getWebsiteGroupForPage(currentPage)) ||
+        Boolean(getWebsiteGroupForPage(canonicalPage)))
+    ) {
+      return true;
+    }
+    if (
+      hub.id === 'products' &&
+      Boolean(getProductsInventoryGroupForPage(currentPage) || getProductsInventoryGroupForPage(canonicalPage))
+    ) {
       return true;
     }
     return hub.pages.some((p) => p.id === canonicalPage || p.id === currentPage);
@@ -621,7 +596,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onFocus={() => setIsSearchFocused(true)}
                 onBlur={() => setIsSearchFocused(false)}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder={isBn ? 'মেনু বা পেজ খুঁজুন...' : 'Filter 16 menus & routes...'}
+                placeholder={isBn ? 'মেনু বা পেজ খুঁজুন...' : 'Filter 13 menus & routes...'}
                 className="w-full bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl pl-9 pr-7 py-1.5 text-xs text-[var(--admin-text)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[#0F2342]"
               />
               {searchFilter && (
@@ -638,7 +613,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        {/* Scrollable 15-Menu Navigation */}
+        {/* Scrollable 13-Menu Navigation */}
         <nav
           style={{ backgroundColor: 'var(--admin-sidebar, #FFFFFF)' }}
           className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-1.5 custom-scrollbar"
@@ -648,21 +623,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {
                   sectionLabelEn: 'Operations',
                   sectionLabelBn: 'অপারেশনস',
-                  hubs: ['overview', 'orders', 'sales-pos', 'products', 'delivery']
+                  hubs: ['overview', 'orders', 'website', 'sales-pos', 'products', 'purchase', 'delivery']
                     .map((id) => MAIN_MENUS.find((h) => h.id === id))
                     .filter((h): h is MainMenuDefinition => Boolean(h)),
                 },
                 {
-                  sectionLabelEn: 'Growth',
-                  sectionLabelBn: 'গ্রোথ',
-                  hubs: ['website', 'dress', 'skincare', 'beauty-parlour', 'customers', 'landing-pages', 'marketing']
+                  sectionLabelEn: 'Customers & Insights',
+                  sectionLabelBn: 'কাস্টমার ও বিশ্লেষণ',
+                  hubs: ['customers', 'reports', 'payments']
                     .map((id) => MAIN_MENUS.find((h) => h.id === id))
                     .filter((h): h is MainMenuDefinition => Boolean(h)),
                 },
                 {
-                  sectionLabelEn: 'Business Control',
-                  sectionLabelBn: 'বিজনেস কন্ট্রোল',
-                  hubs: ['payments', 'hr-staff', 'reports', 'notifications', 'integrations', 'settings']
+                  sectionLabelEn: 'Administration',
+                  sectionLabelBn: 'অ্যাডমিনিস্ট্রেশন',
+                  hubs: ['hr-staff', 'integrations', 'settings']
                     .map((id) => MAIN_MENUS.find((h) => h.id === id))
                     .filter((h): h is MainMenuDefinition => Boolean(h)),
                 },
@@ -686,18 +661,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             const moduleKey = hub.id as AppModule;
             if (!permissionService.canAccessModule(userRole, moduleKey)) return null;
 
+            const hubIdStr = hub.id as string;
             const accessiblePages = hub.pages.filter((p) => {
               if (!permissionService.canAccessPage(userRole, p.id, staffAllowedPages)) return false;
-              if (hub.id === 'customers') {
+              if (hubIdStr === 'customers') {
                 return permissionService.hasCrmPagePermission(userRole, p.id, staffGrantedPermissions);
               }
-              if (hub.id === 'landing-pages') {
+              if (hubIdStr === 'landing-pages') {
                 return permissionService.hasLandingPagePermission(userRole, p.id, staffGrantedPermissions);
               }
-              if (hub.id === 'marketing') {
+              if (hubIdStr === 'marketing') {
                 return permissionService.hasMarketingPagePermission(userRole, p.id, staffGrantedPermissions);
               }
-              if (hub.id === 'beauty-parlour') {
+              if (hubIdStr === 'beauty-parlour') {
                 return permissionService.hasBeautyPagePermission(userRole, p.id, staffGrantedPermissions);
               }
               return true;
@@ -721,9 +697,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             const isCurrentInHub = isPageInHub(hub);
             const isHubAnimating = animatingHub?.id === hub.id;
 
-            // Standalone Item (Menu 13: Notifications - opens Notification Center directly)
+            // Standalone Item (e.g., Dashboard - opens Dashboard directly without sidebar submenus)
             if (hub.isStandalone) {
-              const targetPageId = hub.standalonePageId || hub.pages[0].id;
+              const targetPageId = hub.standalonePageId || hub.pages[0]?.id || 'dashboard';
               return (
                 <button
                   key={hub.id}
@@ -732,6 +708,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   data-nav-active={isCurrentInHub ? 'true' : 'false'}
                   onClick={() => {
                     triggerNavSlide('hub', hub.id);
+                    setActiveHubId(hub.id);
                     window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
                     onNavigate(targetPageId);
                     if (window.innerWidth < 1024) onClose();
@@ -751,7 +728,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </span>
                     )}
                   </div>
-                  {isExpanded && unreadNotificationsCount > 0 && (
+                  {isExpanded && hubIdStr === 'notifications' && unreadNotificationsCount > 0 && (
                     <span className="alvina-nav-badge px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-[var(--admin-surface-alt)] text-[var(--admin-text)] border border-[var(--admin-border)]">
                       {unreadNotificationsCount}
                     </span>
@@ -830,239 +807,133 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {isExpanded && isHubExpanded && hub.id === 'website' && (
                   <div
                     style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
-                    className="p-1.5 space-y-1 border-t border-[var(--admin-border)]"
+                    className="p-1.5 space-y-0.5 border-t border-[var(--admin-border)]"
                   >
-                    {WEBSITE_GROUPS.map((grp) => {
-                      const accessibleGroupItems = grp.items.filter((item) =>
-                        permissionService.canAccessPage(userRole, item.id, staffAllowedPages)
+                    {WEBSITE_SIDEBAR_FLAT_ITEMS.filter((item) => {
+                      if (!permissionService.canAccessPage(userRole, item.id, staffAllowedPages)) return false;
+                      if (!filterText) return true;
+                      return (
+                        item.titleEn.toLowerCase().includes(filterText) ||
+                        item.titleBn.toLowerCase().includes(filterText) ||
+                        hub.titleEn.toLowerCase().includes(filterText) ||
+                        hub.titleBn.toLowerCase().includes(filterText) ||
+                        (item.keywords && item.keywords.some((k) => k.toLowerCase().includes(filterText)))
                       );
-                      if (accessibleGroupItems.length === 0) return null;
+                    }).map((item) => {
+                      const isActive =
+                        canonicalPage === item.id ||
+                        currentPage === item.id ||
+                        currentPage === item.stableId;
+                      const isSubAnimating = animatingPage?.id === item.id;
+                      const displayTitle =
+                        item.id === 'website_overview'
+                          ? isBn
+                            ? 'ওভারভিউ'
+                            : 'Overview'
+                          : isBn
+                          ? item.titleBn
+                          : item.titleEn;
 
-                      const matchingGroupItems = accessibleGroupItems.filter((item) => {
-                        if (!filterText) return true;
-                        return (
-                          item.titleEn.toLowerCase().includes(filterText) ||
-                          item.titleBn.toLowerCase().includes(filterText) ||
-                          grp.titleEn.toLowerCase().includes(filterText) ||
-                          grp.titleBn.toLowerCase().includes(filterText) ||
-                          hub.titleEn.toLowerCase().includes(filterText) ||
-                          hub.titleBn.toLowerCase().includes(filterText) ||
-                          (item.keywords && item.keywords.some((k) => k.toLowerCase().includes(filterText)))
-                        );
-                      });
-
-                      if (filterText && matchingGroupItems.length === 0) return null;
-
-                      // Overview is a direct single menu item (no nested "Website Overview" child menu)
-                      if (grp.groupId === 'overview') {
-                        const overviewItem = matchingGroupItems[0] || accessibleGroupItems[0];
-                        const isOverviewActive =
-                          canonicalPage === overviewItem.id ||
-                          currentPage === overviewItem.id ||
-                          currentPage === grp.groupRouteId;
-                        const isOverviewAnim = animatingPage?.id === overviewItem.id;
-                        return (
-                          <button
-                            key={grp.groupId}
-                            type="button"
-                            data-nav-item="submenu"
-                            data-nav-active={isOverviewActive ? 'true' : 'false'}
-                            title={isBn ? grp.titleBn : grp.titleEn}
-                            onClick={() => {
-                              triggerNavSlide('page', overviewItem.id);
-                              window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
-                              onNavigate(overviewItem.id);
-                              if (window.innerWidth < 1024) onClose();
-                            }}
-                            className={`alvina-nav-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold tracking-wide transition-colors text-left cursor-pointer border border-transparent ${
-                              isOverviewAnim ? 'alvina-nav-slide-right' : ''
-                            }`}
-                          >
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          data-nav-item="submenu"
+                          data-nav-active={isActive ? 'true' : 'false'}
+                          title={displayTitle}
+                          onClick={() => {
+                            triggerNavSlide('page', item.id);
+                            window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
+                            onNavigate(item.id);
+                            if (window.innerWidth < 1024) onClose();
+                          }}
+                          className={`alvina-nav-btn w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer border border-transparent ${
+                            isSubAnimating ? 'alvina-nav-slide-right' : ''
+                          } ${isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'}`}
+                        >
+                          <span className="shrink-0 pl-1">
                             {getMenuIcon(
-                              grp.iconName,
-                              isOverviewActive ? '' : 'text-[var(--admin-text-muted)]',
+                              item.iconName || 'Globe',
+                              isActive ? '' : 'text-[var(--admin-text-muted)]',
                               'w-3.5 h-3.5'
                             )}
-                            <span className="truncate">
-                              {isBn ? grp.titleBn : grp.titleEn}
-                            </span>
-                          </button>
-                        );
-                      }
-
-                      const currentWebsiteGrp = getWebsiteGroupForPage(currentPage) || getWebsiteGroupForPage(canonicalPage);
-                      const isGroupCurrent = currentWebsiteGrp?.groupId === grp.groupId;
-                      const isGroupExpanded = filterText ? true : activeWebsiteGroupId === grp.groupId;
-                      const isGrpAnimating = animatingHub?.id === `wgrp-${grp.groupId}`;
-
-                      return (
-                        <div
-                          key={grp.groupId}
-                          className={`rounded-xl border transition-colors ${
-                            isGroupCurrent
-                              ? 'border-[var(--admin-border)] bg-[var(--admin-surface-alt)]'
-                              : 'border-transparent bg-transparent'
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            data-nav-item="website-group"
-                            data-nav-active="false"
-                            aria-expanded={isGroupExpanded}
-                            onClick={() => {
-                              triggerNavSlide('hub', `wgrp-${grp.groupId}`);
-                              setActiveWebsiteGroupId((prev) =>
-                                prev === grp.groupId ? null : grp.groupId
-                              );
-                            }}
-                            title={isBn ? grp.titleBn : grp.titleEn}
-                            className={`alvina-nav-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold tracking-wide transition-colors text-left cursor-pointer border border-transparent ${
-                              isGrpAnimating ? 'alvina-nav-slide-right' : ''
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 min-w-0">
-                              {getMenuIcon(
-                                grp.iconName,
-                                isGroupCurrent ? 'text-[var(--admin-text)]' : 'text-[var(--admin-text-muted)]',
-                                'w-3.5 h-3.5'
-                              )}
-                              <span className="truncate">
-                                {isBn ? grp.titleBn : grp.titleEn}
-                              </span>
-                            </span>
-                            {isGroupExpanded ? (
-                              <ChevronDown className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
-                            ) : (
-                              <ChevronRight className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
-                            )}
-                          </button>
-
-                          {isGroupExpanded && (
-                            <div className="pl-2.5 pr-1 pb-1 pt-0.5 space-y-0.5">
-                              {matchingGroupItems.map((page) => {
-                                const isActive = canonicalPage === page.id || currentPage === page.id;
-                                const isSubAnimating = animatingPage?.id === page.id;
-                                return (
-                                  <button
-                                    key={page.id}
-                                    type="button"
-                                    data-nav-item="submenu"
-                                    data-nav-active={isActive ? 'true' : 'false'}
-                                    title={isBn ? page.titleBn : page.titleEn}
-                                    onClick={() => {
-                                      triggerNavSlide('page', page.id);
-                                      window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
-                                      onNavigate(page.id);
-                                      if (window.innerWidth < 1024) onClose();
-                                    }}
-                                    className={`alvina-nav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer border border-transparent ${
-                                      isSubAnimating ? 'alvina-nav-slide-right' : ''
-                                    } ${
-                                      isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'
-                                    }`}
-                                  >
-                                    <span className="shrink-0">
-                                      {getMenuIcon(
-                                        page.iconName || 'Settings',
-                                        isActive ? '' : 'text-[var(--admin-text-muted)]',
-                                        'w-3.5 h-3.5'
-                                      )}
-                                    </span>
-                                    <span className="truncate">
-                                      {isBn ? page.titleBn : page.titleEn}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
+                          </span>
+                          <span className="truncate">{displayTitle}</span>
+                        </button>
                       );
                     })}
-                  </div>
-                )}
 
-                {isExpanded && isHubExpanded && hub.id === 'products' && (
-                  <div
-                    style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
-                    className="p-1.5 space-y-1 border-t border-[var(--admin-border)]"
-                  >
-                    {PRODUCTS_INVENTORY_GROUPS.map((grp) => {
-                      const accessibleGroupItems = grp.items.filter((item) =>
+                    {/* Single Collapsible Group inside Website: Website Editor */}
+                    {(() => {
+                      const editorGroup = WEBSITE_EDITOR_GROUP;
+                      if (!editorGroup) return null;
+                      const accessibleEditorItems = editorGroup.items.filter((item) =>
                         permissionService.canAccessPage(userRole, item.id, staffAllowedPages)
                       );
-                      if (accessibleGroupItems.length === 0) return null;
+                      if (accessibleEditorItems.length === 0) return null;
 
-                      const matchingGroupItems = accessibleGroupItems.filter((item) => {
+                      const matchingEditorItems = accessibleEditorItems.filter((item) => {
                         if (!filterText) return true;
                         return (
                           item.titleEn.toLowerCase().includes(filterText) ||
                           item.titleBn.toLowerCase().includes(filterText) ||
-                          grp.titleEn.toLowerCase().includes(filterText) ||
-                          grp.titleBn.toLowerCase().includes(filterText) ||
+                          editorGroup.titleEn.toLowerCase().includes(filterText) ||
+                          editorGroup.titleBn.toLowerCase().includes(filterText) ||
                           hub.titleEn.toLowerCase().includes(filterText) ||
                           hub.titleBn.toLowerCase().includes(filterText) ||
                           (item.keywords && item.keywords.some((k) => k.toLowerCase().includes(filterText)))
                         );
                       });
+                      if (filterText && matchingEditorItems.length === 0) return null;
 
-                      if (filterText && matchingGroupItems.length === 0) return null;
+                        const currentWebsiteGrp =
+                          getWebsiteGroupForPage(currentPage) || getWebsiteGroupForPage(canonicalPage);
+                        const isEditorCurrent = currentWebsiteGrp?.groupId === 'website_editor';
+                        const isEditorExpanded = filterText ? true : isWebsiteEditorExpanded;
+                        const isEditorAnimating = animatingHub?.id === 'wgrp-website_editor';
 
-                      const currentPiGrp =
-                        getProductsInventoryGroupForPage(currentPage) ||
-                        getProductsInventoryGroupForPage(canonicalPage);
-                      const isGroupCurrent = currentPiGrp?.groupId === grp.groupId;
-                      const isGroupExpanded = filterText ? true : Boolean(expandedProductGroups[grp.groupId]);
-                      const isGrpAnimating = animatingHub?.id === `pigrp-${grp.groupId}`;
-
-                      return (
-                        <div
-                          key={grp.groupId}
-                          className={`rounded-xl border transition-colors ${
-                            isGroupCurrent
-                              ? 'border-[var(--admin-border)] bg-[var(--admin-surface-alt)]'
-                              : 'border-transparent bg-transparent'
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            data-nav-item="products-group"
-                            data-nav-active="false"
-                            aria-expanded={isGroupExpanded}
-                            onClick={() => {
-                              triggerNavSlide('hub', `pigrp-${grp.groupId}`);
-                              toggleProductInventoryGroup(grp.groupId);
-                            }}
-                            title={isBn ? grp.titleBn : grp.titleEn}
-                            className={`alvina-nav-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold tracking-wide uppercase transition-colors text-left cursor-pointer border border-transparent focus-visible:outline-2 focus-visible:outline-[#F472B6] ${
-                              isGrpAnimating ? 'alvina-nav-slide-right' : ''
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 min-w-0">
-                              {getMenuIcon(
-                                grp.iconName,
-                                isGroupCurrent ? 'text-[var(--admin-text)]' : 'text-[var(--admin-text-muted)]',
-                                'w-3.5 h-3.5'
-                              )}
-                              <span className="truncate">
-                                {isBn ? grp.titleBn : grp.titleEn}
-                              </span>
-                            </span>
-                            <ChevronRight
-                              className={`w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0 transition-transform duration-200 ${
-                                isGroupExpanded ? 'rotate-90' : 'rotate-0'
-                              }`}
-                            />
-                          </button>
-
+                        return (
                           <div
-                            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                              isGroupExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                            className={`mt-1 rounded-xl border transition-colors ${
+                              isEditorCurrent
+                                ? 'border-[var(--admin-border)] bg-[var(--admin-surface-alt)]'
+                                : 'border-[var(--admin-border)]/50 bg-transparent'
                             }`}
                           >
-                            <div className="overflow-hidden">
+                            <button
+                              type="button"
+                              data-nav-item="website-group"
+                              data-nav-active="false"
+                              aria-expanded={isEditorExpanded}
+                              onClick={() => {
+                                triggerNavSlide('hub', 'wgrp-website_editor');
+                                setIsWebsiteEditorExpanded((prev) => !prev);
+                              }}
+                              title={isBn ? editorGroup.titleBn : editorGroup.titleEn}
+                              className={`alvina-nav-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold tracking-wide transition-colors text-left cursor-pointer border border-transparent ${
+                                isEditorAnimating ? 'alvina-nav-slide-right' : ''
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                {getMenuIcon(
+                                  editorGroup.iconName,
+                                  isEditorCurrent ? 'text-[var(--admin-text)]' : 'text-[var(--admin-text-muted)]',
+                                  'w-3.5 h-3.5'
+                                )}
+                                <span className="truncate">
+                                  {isBn ? editorGroup.titleBn : editorGroup.titleEn}
+                                </span>
+                              </span>
+                              {isEditorExpanded ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
+                              )}
+                            </button>
+
+                            {isEditorExpanded && (
                               <div className="pl-2.5 pr-1 pb-1 pt-0.5 space-y-0.5">
-                                {matchingGroupItems.map((page) => {
+                                {matchingEditorItems.map((page) => {
                                   const isActive =
                                     canonicalPage === page.id ||
                                     currentPage === page.id ||
@@ -1089,7 +960,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     >
                                       <span className="shrink-0">
                                         {getMenuIcon(
-                                          page.iconName || 'Package',
+                                          page.iconName || 'Settings',
                                           isActive ? '' : 'text-[var(--admin-text-muted)]',
                                           'w-3.5 h-3.5'
                                         )}
@@ -1101,15 +972,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                   );
                                 })}
                               </div>
-                            </div>
+                            )}
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })()}
                   </div>
                 )}
 
-                {isExpanded && isHubExpanded && hub.id !== 'website' && hub.id !== 'products' && (
+                {isExpanded && isHubExpanded && hub.id !== 'website' && (
                   <div
                     style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
                     className="p-1 space-y-0.5 border-t border-[var(--admin-border)]"
@@ -1124,7 +994,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         currentPage === (page as { stableId?: string }).stableId;
                       const isSubAnimating = animatingPage?.id === page.id;
                       const prevGroup = idx > 0 ? listArr[idx - 1].groupEn : undefined;
-                      const showGroupHeader = Boolean(page.groupEn && page.groupEn !== prevGroup);
+                      const showGroupHeader = Boolean(
+                        hub.id !== 'products' && page.groupEn && page.groupEn !== prevGroup
+                      );
 
                       return (
                         <React.Fragment key={page.id}>

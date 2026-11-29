@@ -7,13 +7,13 @@
 import {
   WEBSITE_GROUPS,
   WEBSITE_MENU_PAGES,
+  WEBSITE_SIDEBAR_MENU_PAGES,
   WEBSITE_STABLE_ROUTE_ALIASES,
   getWebsiteGroupForPage,
 } from './websiteNavigation';
 import {
   PRODUCTS_INVENTORY_MENU_PAGES,
   PRODUCTS_INVENTORY_STABLE_ALIASES,
-  getProductsInventoryGroupForPage,
 } from './productsInventoryNavigation';
 import {
   COURIER_DELIVERY_MENU_PAGES,
@@ -31,21 +31,16 @@ import {
 
 export type MainMenuId =
   | 'overview'
-  | 'website'
-  | 'dress'
-  | 'skincare'
-  | 'beauty-parlour'
   | 'orders'
+  | 'website'
   | 'sales-pos'
   | 'products'
+  | 'purchase'
   | 'delivery'
   | 'customers'
-  | 'landing-pages'
-  | 'marketing'
+  | 'reports'
   | 'payments'
   | 'hr-staff'
-  | 'reports'
-  | 'notifications'
   | 'integrations'
   | 'settings';
 
@@ -78,6 +73,8 @@ export interface MainMenuDefinition {
  */
 export const ROUTE_ALIASES: Record<string, string> = {
   // Overview
+  overview: 'dashboard',
+  sales_analytics: 'business_analytics',
   live_activity: 'live_activity_summary',
   // Beauty Parlour
   ...BEAUTY_PARLOUR_ROUTE_ALIASES,
@@ -120,7 +117,9 @@ export const ROUTE_ALIASES: Record<string, string> = {
   ready_to_ship: 'all_orders',
   shipped_orders: 'all_orders',
   delivered_orders: 'all_orders',
+  hold_orders: 'all_orders',
   cancelled_orders: 'all_orders',
+  returned_orders: 'all_orders',
   failed_deliveries: 'all_orders',
   // Showroom Sales / POS
   pos: 'new_sale',
@@ -243,7 +242,16 @@ export const ROUTE_ALIASES: Record<string, string> = {
   // Reports
   report_return_exchange: 'report_profit_loss',
   report_cod_collection: 'report_courier_performance',
+  // Purchase Module aliases
+  purchase: 'purchase_orders',
+  'purchase.orders': 'purchase_orders',
+  'purchase.receiving': 'goods_received',
+  'purchase.list': 'purchase_list',
+  'purchase.suppliers': 'suppliers',
   // Integrations & Settings
+  integrations: 'integration_management',
+  settings: 'general_settings',
+  returns: 'return_requests',
   payment_methods_gateways: 'payment_settings',
   payment_gateways: 'payment_settings',
   supabase: 'system_health',
@@ -285,51 +293,15 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     titleBn: 'ড্যাশবোর্ড',
     iconName: 'LayoutDashboard',
     colorClass: 'text-[#0F2342]',
+    isStandalone: true,
+    standalonePageId: 'dashboard',
     pages: [
-      { id: 'dashboard', titleEn: 'Dashboard', titleBn: 'ড্যাশবোর্ড', iconName: 'LayoutDashboard', keywords: ['kpi', 'overview', 'dashboard'] },
-      { id: 'business_analytics', titleEn: 'Sales Analytics', titleBn: 'সেলস অ্যানালিটিক্স', iconName: 'TrendingUp', keywords: ['sales', 'revenue', 'charts'] },
-      { id: 'live_activity_summary', titleEn: 'Live Activity Summary', titleBn: 'লাইভ অ্যাক্টিভিটি সামারি', iconName: 'Activity', keywords: ['activity', 'live', 'stream'] },
+      { id: 'dashboard', titleEn: 'Dashboard', titleBn: 'ড্যাশবোর্ড', iconName: 'LayoutDashboard', keywords: ['kpi', 'overview', 'dashboard', 'sales', 'analytics', 'live', 'activity'] },
     ],
   },
   {
-    id: 'website',
-    order: 2,
-    titleEn: 'Website',
-    titleBn: 'ওয়েবসাইট',
-    iconName: 'Globe',
-    colorClass: 'text-[#EC4899]',
-    pages: WEBSITE_MENU_PAGES,
-  },
-  {
-    id: 'dress',
-    order: 3,
-    titleEn: 'Dress',
-    titleBn: 'ড্রেস',
-    iconName: 'ShoppingBag',
-    colorClass: 'text-[#C86D7E]',
-    pages: DRESS_MENU_PAGES,
-  },
-  {
-    id: 'skincare',
-    order: 4,
-    titleEn: 'Skincare',
-    titleBn: 'স্কিনকেয়ার',
-    iconName: 'Sparkles',
-    colorClass: 'text-emerald-600',
-    pages: SKINCARE_MENU_PAGES,
-  },
-  {
-    id: 'beauty-parlour',
-    order: 5,
-    titleEn: 'Beauty Parlour',
-    titleBn: 'বিউটি পার্লার',
-    iconName: 'Sparkles',
-    colorClass: 'text-rose-600',
-    pages: BEAUTY_PARLOUR_MENU_PAGES,
-  },
-  {
     id: 'orders',
-    order: 3,
+    order: 2,
     titleEn: 'Orders',
     titleBn: 'অর্ডারসমূহ',
     iconName: 'ShoppingCart',
@@ -340,10 +312,18 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
       { id: 'exchange_requests', titleEn: 'Exchange', titleBn: 'এক্সচেঞ্জ', iconName: 'Repeat2', keywords: ['exchange', 'two-way', 'receiving', 'swap'] },
       { id: 'preorders', titleEn: 'Preorders', titleBn: 'প্রি-অর্ডার', iconName: 'Clock', keywords: ['preorder', 'advance'] },
       { id: 'order_sources', titleEn: 'Order Sources', titleBn: 'অর্ডার সোর্স', iconName: 'Share2', keywords: ['facebook', 'whatsapp', 'instagram'] },
-      { id: 'personal_delivery', titleEn: 'Personal Delivery', titleBn: 'পার্সোনাল ডেলিভারি', iconName: 'Bike', keywords: ['rider', 'deliveryman'] },
       { id: 'deleted_orders', titleEn: 'Deleted Orders', titleBn: 'ডিলিট করা অর্ডার', iconName: 'Trash2', keywords: ['trash', 'restore', 'deleted'] },
       { id: 'order_audit_history', titleEn: 'Order History', titleBn: 'অর্ডার হিস্টোরি', iconName: 'History', keywords: ['audit', 'log', 'timeline'] },
     ],
+  },
+  {
+    id: 'website',
+    order: 3,
+    titleEn: 'Website',
+    titleBn: 'ওয়েবসাইট',
+    iconName: 'Globe',
+    colorClass: 'text-[#EC4899]',
+    pages: WEBSITE_SIDEBAR_MENU_PAGES,
   },
   {
     id: 'sales-pos',
@@ -360,6 +340,7 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
       { id: 'pos_returns', titleEn: 'Returns & Exchanges', titleBn: 'রিটার্ন ও এক্সচেঞ্জ', iconName: 'Undo2', keywords: ['return', 'exchange'] },
       { id: 'cashier_sessions', titleEn: 'Sessions', titleBn: 'সেশনস', iconName: 'KeyRound', keywords: ['shift', 'opening', 'closing', 'sessions'] },
       { id: 'cash_handover', titleEn: 'Cash Handover', titleBn: 'ক্যাশ হ্যান্ডওভার', iconName: 'Banknote', keywords: ['deposit', 'handover', 'approval'] },
+      { id: 'showroom_inventory', titleEn: 'Inventory', titleBn: 'ইনভেন্টরি', iconName: 'Boxes', keywords: ['inventory', 'dress', 'skincare', 'stock', 'showroom'] },
       { id: 'stock_requests', titleEn: 'Stock Requests', titleBn: 'স্টক রিকোয়েস্ট', iconName: 'PackageCheck', keywords: ['stock', 'request', 'transfer', 'showroom'] },
     ],
   },
@@ -373,8 +354,22 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     pages: PRODUCTS_INVENTORY_MENU_PAGES,
   },
   {
-    id: 'delivery',
+    id: 'purchase',
     order: 6,
+    titleEn: 'Purchase',
+    titleBn: 'পারচেজ',
+    iconName: 'ClipboardList',
+    colorClass: 'text-amber-600',
+    pages: [
+      { id: 'purchase_orders', titleEn: 'Purchase Order', titleBn: 'পারচেজ অর্ডার', iconName: 'ClipboardList', keywords: ['po', 'purchase', 'order', 'create'] },
+      { id: 'goods_received', titleEn: 'Purchase Receiving', titleBn: 'পারচেজ রিসিভিং', iconName: 'PackageCheck', keywords: ['grn', 'receiving', 'inspection'] },
+      { id: 'purchase_list', titleEn: 'Purchase List', titleBn: 'পারচেজ তালিকা', iconName: 'ListOrdered', keywords: ['list', 'history', 'po list', 'purchases'] },
+      { id: 'suppliers', titleEn: 'Supplier', titleBn: 'সাপ্লায়ার', iconName: 'Users', keywords: ['suppliers', 'vendors', 'mills', 'due'] },
+    ],
+  },
+  {
+    id: 'delivery',
+    order: 7,
     titleEn: 'Courier & Delivery',
     titleBn: 'কুরিয়ার ও ডেলিভারি',
     iconName: 'Truck',
@@ -383,7 +378,7 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
   },
   {
     id: 'customers',
-    order: 7,
+    order: 8,
     titleEn: 'Customers & CRM',
     titleBn: 'কাস্টমার ও সিআরএম',
     iconName: 'Users',
@@ -403,41 +398,28 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     ],
   },
   {
-    id: 'landing-pages',
-    order: 8,
-    titleEn: 'Landing Pages',
-    titleBn: 'ল্যান্ডিং পেজ',
-    iconName: 'PanelsTopLeft',
-    colorClass: 'text-[#EC4899]',
-    pages: [
-      { id: 'all_landing_pages', titleEn: 'All Pages', titleBn: 'সকল পেজ', iconName: 'Files', keywords: ['all pages', 'funnels', 'campaigns', 'redirects'] },
-      { id: 'create_landing_page', titleEn: 'Create Page', titleBn: 'নতুন পেজ', iconName: 'FilePlus', keywords: ['create', 'slug', 'blank'] },
-      { id: 'import_landing_page', titleEn: 'Import', titleBn: 'ইমপোর্ট', iconName: 'Upload', keywords: ['import', 'zip', 'json', 'html'] },
-      { id: 'landing_templates', titleEn: 'Templates', titleBn: 'টেমপ্লেট', iconName: 'LayoutTemplate', keywords: ['templates', 'library', 'fashion'] },
-      { id: 'visual_builder', titleEn: 'Page Builder', titleBn: 'পেজ বিল্ডার', iconName: 'PenTool', keywords: ['builder', 'blocks', 'drag'] },
-      { id: 'landing_analytics', titleEn: 'Analytics', titleBn: 'অ্যানালিটিক্স', iconName: 'LineChart', keywords: ['analytics', 'conversion', 'funnel', 'ab test'] },
-    ],
-  },
-  {
-    id: 'marketing',
+    id: 'reports',
     order: 9,
-    titleEn: 'Marketing',
-    titleBn: 'মার্কেটিং',
-    iconName: 'Megaphone',
-    colorClass: 'text-amber-600',
+    titleEn: 'Reports & Analytics',
+    titleBn: 'রিপোর্ট ও অ্যানালিটিক্স',
+    iconName: 'ChartNoAxesCombined',
+    colorClass: 'text-[#0F2342]',
     pages: [
-      { id: 'marketing_dashboard', titleEn: 'Overview', titleBn: 'ওভারভিউ', iconName: 'LayoutDashboard', keywords: ['roas', 'overview', 'dashboard'] },
-      { id: 'discount_campaigns', titleEn: 'Campaigns', titleBn: 'ক্যাম্পেইন', iconName: 'Sparkles', keywords: ['flash', 'sale', 'gift', 'loyalty', 'campaigns', 'eid', 'launch'] },
-      { id: 'promo_codes_coupons', titleEn: 'Promo Codes', titleBn: 'প্রমো কোড', iconName: 'Ticket', keywords: ['coupons', 'vouchers', 'promo'] },
-      { id: 'marketing_automations', titleEn: 'Automations', titleBn: 'অটোমেশন', iconName: 'Workflow', keywords: ['automation', 'workflow', 'abandoned', 'trigger'] },
-      { id: 'marketing_audiences', titleEn: 'Audiences', titleBn: 'অডিয়েন্স', iconName: 'UsersRound', keywords: ['audience', 'targeting', 'segments', 'vip'] },
-      { id: 'marketing_newsletter', titleEn: 'Email', titleBn: 'ইমেইল', iconName: 'Mail', keywords: ['email', 'newsletter', 'subscribers', 'broadcast'] },
-      { id: 'marketing_referrals', titleEn: 'Referrals', titleBn: 'রেফারেল', iconName: 'Share2', keywords: ['referrals', 'affiliates'] },
-      { id: 'marketing_forms', titleEn: 'Forms', titleBn: 'ফর্ম', iconName: 'FormInput', keywords: ['forms', 'popup', 'signup', 'lead capture'] },
-      { id: 'marketing_channels', titleEn: 'Ads & Channels', titleBn: 'অ্যাড ও চ্যানেল', iconName: 'ChartNoAxesCombined', keywords: ['ads', 'channels', 'pixel', 'utm', 'meta', 'google'] },
-      { id: 'marketing_analytics', titleEn: 'Analytics', titleBn: 'অ্যানালিটিক্স', iconName: 'LineChart', keywords: ['attribution', 'roi', 'funnel', 'analytics'] },
-      { id: 'marketing_calendar', titleEn: 'Calendar', titleBn: 'ক্যালেন্ডার', iconName: 'CalendarDays', keywords: ['calendar', 'schedule', 'planner', 'eid'] },
-      { id: 'marketing_reports', titleEn: 'Reports', titleBn: 'রিপোর্ট', iconName: 'FileChartColumn', keywords: ['performance', 'reports', 'export'] },
+      { id: 'reports_overview', titleEn: 'Business Overview Report', titleBn: 'বিজনেস ওভারভিউ রিপোর্ট', iconName: 'ChartNoAxesCombined', keywords: ['executive', 'summary'] },
+      { id: 'report_sales', titleEn: 'Sales Report', titleBn: 'সেলস রিপোর্ট', iconName: 'TrendingUp', keywords: ['sales', 'revenue'] },
+      { id: 'report_profit_loss', titleEn: 'Profit & Loss Report', titleBn: 'লাভ-ক্ষতি রিপোর্ট', iconName: 'Scale', keywords: ['pnl', 'margin'] },
+      { id: 'report_website_vs_manual', titleEn: 'Order Report', titleBn: 'অর্ডার রিপোর্ট', iconName: 'ShoppingCart', keywords: ['orders', 'channel'] },
+      { id: 'report_product_performance', titleEn: 'Product Report', titleBn: 'পণ্য রিপোর্ট', iconName: 'Package', keywords: ['top_sku', 'products'] },
+      { id: 'report_inventory_valuation', titleEn: 'Inventory Report', titleBn: 'ইনভেন্টরি রিপোর্ট', iconName: 'Boxes', keywords: ['stock', 'valuation'] },
+      { id: 'report_courier_performance', titleEn: 'Courier Report', titleBn: 'কুরিয়ার রিপোর্ট', iconName: 'Truck', keywords: ['courier', 'cod'] },
+      { id: 'report_showroom_sales', titleEn: 'POS Report', titleBn: 'পিওএস রিপোর্ট', iconName: 'Store', keywords: ['showroom', 'counter'] },
+      { id: 'report_customer_vip', titleEn: 'Customer Report', titleBn: 'কাস্টমার রিপোর্ট', iconName: 'Users', keywords: ['vip', 'retention'] },
+      { id: 'report_referrals', titleEn: 'Referral Report', titleBn: 'রেফারেল রিপোর্ট', iconName: 'GitBranch', keywords: ['referrals', 'rewards'] },
+      { id: 'report_landing_conversion', titleEn: 'Landing Page Report', titleBn: 'ল্যান্ডিং পেজ রিপোর্ট', iconName: 'PanelsTopLeft', keywords: ['conversion', 'funnel'] },
+      { id: 'report_marketing_roi', titleEn: 'Marketing Report', titleBn: 'মার্কেটিং রিপোর্ট', iconName: 'Megaphone', keywords: ['campaigns', 'roi'] },
+      { id: 'report_expense', titleEn: 'Financial Report', titleBn: 'ফাইন্যান্স রিপোর্ট', iconName: 'Wallet', keywords: ['expense', 'cashflow'] },
+      { id: 'report_staff_performance', titleEn: 'Staff Performance Report', titleBn: 'স্টাফ রিপোর্ট', iconName: 'UsersRound', keywords: ['staff', 'kpi'] },
+      { id: 'report_beauty_parlour', titleEn: 'Beauty Parlour Report', titleBn: 'বিউটি পার্লার রিপোর্ট', iconName: 'Sparkles', keywords: ['beauty', 'parlour', 'bookings', 'salon', 'services'] },
     ],
   },
   {
@@ -496,46 +478,8 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     ],
   },
   {
-    id: 'reports',
-    order: 12,
-    titleEn: 'Reports & Analytics',
-    titleBn: 'রিপোর্ট ও অ্যানালিটিক্স',
-    iconName: 'ChartNoAxesCombined',
-    colorClass: 'text-[#0F2342]',
-    pages: [
-      { id: 'reports_overview', titleEn: 'Business Overview Report', titleBn: 'বিজনেস ওভারভিউ রিপোর্ট', iconName: 'ChartNoAxesCombined', keywords: ['executive', 'summary'] },
-      { id: 'report_sales', titleEn: 'Sales Report', titleBn: 'সেলস রিপোর্ট', iconName: 'TrendingUp', keywords: ['sales', 'revenue'] },
-      { id: 'report_profit_loss', titleEn: 'Profit & Loss Report', titleBn: 'লাভ-ক্ষতি রিপোর্ট', iconName: 'Scale', keywords: ['pnl', 'margin'] },
-      { id: 'report_website_vs_manual', titleEn: 'Order Report', titleBn: 'অর্ডার রিপোর্ট', iconName: 'ShoppingCart', keywords: ['orders', 'channel'] },
-      { id: 'report_product_performance', titleEn: 'Product Report', titleBn: 'পণ্য রিপোর্ট', iconName: 'Package', keywords: ['top_sku', 'products'] },
-      { id: 'report_inventory_valuation', titleEn: 'Inventory Report', titleBn: 'ইনভেন্টরি রিপোর্ট', iconName: 'Boxes', keywords: ['stock', 'valuation'] },
-      { id: 'report_courier_performance', titleEn: 'Courier Report', titleBn: 'কুরিয়ার রিপোর্ট', iconName: 'Truck', keywords: ['courier', 'cod'] },
-      { id: 'report_showroom_sales', titleEn: 'POS Report', titleBn: 'পিওএস রিপোর্ট', iconName: 'Store', keywords: ['showroom', 'counter'] },
-      { id: 'report_customer_vip', titleEn: 'Customer Report', titleBn: 'কাস্টমার রিপোর্ট', iconName: 'Users', keywords: ['vip', 'retention'] },
-      { id: 'report_referrals', titleEn: 'Referral Report', titleBn: 'রেফারেল রিপোর্ট', iconName: 'GitBranch', keywords: ['referrals', 'rewards'] },
-      { id: 'report_landing_conversion', titleEn: 'Landing Page Report', titleBn: 'ল্যান্ডিং পেজ রিপোর্ট', iconName: 'PanelsTopLeft', keywords: ['conversion', 'funnel'] },
-      { id: 'report_marketing_roi', titleEn: 'Marketing Report', titleBn: 'মার্কেটিং রিপোর্ট', iconName: 'Megaphone', keywords: ['campaigns', 'roi'] },
-      { id: 'report_expense', titleEn: 'Financial Report', titleBn: 'ফাইন্যান্স রিপোর্ট', iconName: 'Wallet', keywords: ['expense', 'cashflow'] },
-      { id: 'report_staff_performance', titleEn: 'Staff Performance Report', titleBn: 'স্টাফ রিপোর্ট', iconName: 'UsersRound', keywords: ['staff', 'kpi'] },
-      { id: 'report_beauty_parlour', titleEn: 'Beauty Parlour Report', titleBn: 'বিউটি পার্লার রিপোর্ট', iconName: 'Sparkles', keywords: ['beauty', 'parlour', 'bookings', 'salon', 'services'] },
-    ],
-  },
-  {
-    id: 'notifications',
-    order: 13,
-    titleEn: 'Notifications',
-    titleBn: 'নোটিফিকেশন',
-    iconName: 'Bell',
-    colorClass: 'text-rose-600',
-    isStandalone: true,
-    standalonePageId: 'notification_center',
-    pages: [
-      { id: 'notification_center', titleEn: 'Notifications', titleBn: 'নোটিফিকেশন', iconName: 'Bell', keywords: ['alerts', 'inbox'] },
-    ],
-  },
-  {
     id: 'integrations',
-    order: 14,
+    order: 12,
     titleEn: 'API & Integrations',
     titleBn: 'এপিআই ও ইন্টিগ্রেশন',
     iconName: 'Plug',
@@ -554,7 +498,7 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
   },
   {
     id: 'settings',
-    order: 15,
+    order: 13,
     titleEn: 'Settings',
     titleBn: 'সেটিংস',
     iconName: 'Settings',
@@ -597,29 +541,113 @@ export function getBreadcrumbMeta(pageId: string, lang: 'en' | 'bn' = 'en'): {
   for (const hub of MAIN_MENUS) {
     const found = hub.pages.find((p) => p.id === canonical || p.id === pageId);
     if (found) {
-      const websiteGroup = hub.id === 'website' ? getWebsiteGroupForPage(found.id) : undefined;
-      const productInventoryGroup =
-        hub.id === 'products' ? getProductsInventoryGroupForPage(found.id) : undefined;
+      const websiteGroup =
+        hub.id === 'website' ? getWebsiteGroupForPage(found.id) : undefined;
       return {
         hubId: hub.id,
         hubTitle: lang === 'bn' ? hub.titleBn : hub.titleEn,
         pageTitle: lang === 'bn' ? found.titleBn : found.titleEn,
-        groupTitle: websiteGroup
-          ? lang === 'bn'
-            ? websiteGroup.titleBn
-            : websiteGroup.titleEn
-          : productInventoryGroup
-          ? lang === 'bn'
-            ? productInventoryGroup.titleBn
-            : productInventoryGroup.titleEn
-          : undefined,
-        groupRouteId: websiteGroup?.groupRouteId,
+        groupTitle:
+          websiteGroup && websiteGroup.groupId === 'website_editor'
+            ? lang === 'bn'
+              ? websiteGroup.titleBn
+              : websiteGroup.titleEn
+            : undefined,
+        groupRouteId:
+          websiteGroup && websiteGroup.groupId === 'website_editor'
+            ? websiteGroup.groupRouteId
+            : undefined,
       };
     }
   }
+
+  // Deep-link / standalone sub-views inside Dashboard
+  if (canonical === 'business_analytics' || pageId === 'business_analytics' || pageId === 'sales_analytics') {
+    return {
+      hubId: 'overview',
+      hubTitle: lang === 'bn' ? 'ড্যাশবোর্ড' : 'Dashboard',
+      pageTitle: lang === 'bn' ? 'সেলস অ্যানালিটিক্স' : 'Sales Analytics',
+    };
+  }
+  if (canonical === 'live_activity_summary' || pageId === 'live_activity_summary' || pageId === 'live_activity') {
+    return {
+      hubId: 'overview',
+      hubTitle: lang === 'bn' ? 'ড্যাশবোর্ড' : 'Dashboard',
+      pageTitle: lang === 'bn' ? 'লাইভ অ্যাক্টিভিটি সামারি' : 'Live Activity Summary',
+    };
+  }
+  if (canonical === 'notification_center' || pageId === 'notification_center') {
+    return {
+      hubId: 'overview',
+      hubTitle: lang === 'bn' ? 'ড্যাশবোর্ড' : 'Dashboard',
+      pageTitle: lang === 'bn' ? 'নোটিফিকেশন সেন্টার' : 'Notification Center',
+    };
+  }
+
+  // Hidden / deep-link Website items (Subscribers, Notifications, Payment & Delivery)
+  const webHidden = WEBSITE_MENU_PAGES.find((p) => p.id === canonical || p.id === pageId);
+  if (webHidden) {
+    return {
+      hubId: 'website',
+      hubTitle: lang === 'bn' ? 'ওয়েবসাইট' : 'Website',
+      pageTitle: lang === 'bn' ? webHidden.titleBn : webHidden.titleEn,
+    };
+  }
+
+  // Dress & Skincare Division deep-links
+  const dressMatch = DRESS_MENU_PAGES.find((p) => p.id === canonical || p.id === pageId);
+  if (dressMatch) {
+    return {
+      hubId: 'products',
+      hubTitle: lang === 'bn' ? 'পণ্য ও ইনভেন্টরি' : 'Products & Inventory',
+      pageTitle: lang === 'bn' ? dressMatch.titleBn : dressMatch.titleEn,
+    };
+  }
+  const skincareMatch = SKINCARE_MENU_PAGES.find((p) => p.id === canonical || p.id === pageId);
+  if (skincareMatch) {
+    return {
+      hubId: 'products',
+      hubTitle: lang === 'bn' ? 'পণ্য ও ইনভেন্টরি' : 'Products & Inventory',
+      pageTitle: lang === 'bn' ? skincareMatch.titleBn : skincareMatch.titleEn,
+    };
+  }
+
+  // Beauty Parlour deep-links
+  const beautyMatch = BEAUTY_PARLOUR_MENU_PAGES.find((p) => p.id === canonical || p.id === pageId);
+  if (beautyMatch) {
+    return {
+      hubId: 'overview',
+      hubTitle: lang === 'bn' ? 'বিউটি পার্লার' : 'Beauty Parlour',
+      pageTitle: lang === 'bn' ? beautyMatch.titleBn : beautyMatch.titleEn,
+    };
+  }
+
+  // Hidden Products & Orders deep links (e.g. size_guide_management, return_requests, product_catalogue)
+  if (canonical === 'product_catalogue' || pageId === 'product_catalogue') {
+    return {
+      hubId: 'products',
+      hubTitle: lang === 'bn' ? 'পণ্য ও ইনভেন্টরি' : 'Products & Inventory',
+      pageTitle: lang === 'bn' ? 'সকল পণ্য তালিকা' : 'Product Catalogue',
+    };
+  }
+  if (canonical === 'size_guide_management' || pageId === 'size_guide_management') {
+    return {
+      hubId: 'products',
+      hubTitle: lang === 'bn' ? 'পণ্য ও ইনভেন্টরি' : 'Products & Inventory',
+      pageTitle: lang === 'bn' ? 'সাইজ গাইড' : 'Size Guides',
+    };
+  }
+  if (canonical === 'return_requests' || pageId === 'return_requests') {
+    return {
+      hubId: 'orders',
+      hubTitle: lang === 'bn' ? 'অর্ডারসমূহ' : 'Orders',
+      pageTitle: lang === 'bn' ? 'রিটার্ন রিকোয়েস্ট' : 'Return Requests',
+    };
+  }
+
   return {
     hubId: 'overview',
-    hubTitle: lang === 'bn' ? 'ওভারভিউ' : 'Overview',
-    pageTitle: pageId,
+    hubTitle: lang === 'bn' ? 'ড্যাশবোর্ড' : 'Dashboard',
+    pageTitle: pageId.replace(/[_.-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
   };
 }

@@ -112,7 +112,7 @@ export const IntegrationConnectionsView: React.FC<IntegrationConnectionsViewProp
   // Add External Storefront Connection
   const [showAddExternal, setShowAddExternal] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newPlatform, setNewPlatform] = useState('WooCommerce / Custom');
+  const [newPlatform, setNewPlatform] = useState('Laravel Storefront / API');
   const [newBaseUrl, setNewBaseUrl] = useState('');
   const [newApiKey, setNewApiKey] = useState('');
 
@@ -722,8 +722,8 @@ export const IntegrationConnectionsView: React.FC<IntegrationConnectionsViewProp
         <form onSubmit={handleAddExternalConnection} className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
           <input type="text" required placeholder="Connection Name *" value={newName} onChange={(e) => setNewName(e.target.value)} className="px-3 py-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)]" />
           <select value={newPlatform} onChange={(e) => setNewPlatform(e.target.value)} className="px-3 py-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)]">
-            <option value="WooCommerce / Custom">WooCommerce / Custom</option>
-            <option value="Shopify Webhook">Shopify Webhook</option>
+            <option value="Laravel Storefront / API">Laravel Storefront / API</option>
+            <option value="Laravel Sanctum Webhook">Laravel Sanctum Webhook</option>
             <option value="Next.js Storefront">Next.js Storefront</option>
             <option value="Mobile App (iOS/Android)">Mobile App (iOS/Android)</option>
           </select>

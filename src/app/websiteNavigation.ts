@@ -578,6 +578,26 @@ export const WEBSITE_GROUPS: WebsiteGroupDefinition[] = [
 
 export const WEBSITE_MENU_PAGES: WebsiteNavItem[] = WEBSITE_GROUPS.flatMap((g) => g.items);
 
+/** Excluded from Website sidebar menu per navigation specification (Subscribers, Notifications, Payment & Delivery). */
+export const WEBSITE_EXCLUDED_SIDEBAR_IDS = [
+  'website_newsletter',
+  'website_notifications',
+  'website_payments_delivery',
+] as const;
+
+export const WEBSITE_SIDEBAR_FLAT_ITEMS: WebsiteNavItem[] = WEBSITE_GROUPS.filter(
+  (g) => g.groupId !== 'website_editor' && g.groupId !== 'communication_services'
+).flatMap((g) => g.items);
+
+export const WEBSITE_EDITOR_GROUP: WebsiteGroupDefinition | undefined = WEBSITE_GROUPS.find(
+  (g) => g.groupId === 'website_editor'
+);
+
+export const WEBSITE_SIDEBAR_MENU_PAGES: WebsiteNavItem[] = [
+  ...WEBSITE_SIDEBAR_FLAT_ITEMS,
+  ...(WEBSITE_EDITOR_GROUP?.items || []),
+];
+
 export const WEBSITE_GROUP_ROUTE_IDS: WebsiteGroupRouteId[] = WEBSITE_GROUPS.map((g) => g.groupRouteId);
 
 export const WEBSITE_STABLE_ROUTE_ALIASES: Record<string, string> = {
