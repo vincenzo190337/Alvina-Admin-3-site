@@ -371,6 +371,8 @@ export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string
 export type AppModule =
   | 'overview'
   | 'website'
+  | 'dress'
+  | 'skincare'
   | 'beauty-parlour'
   | 'orders'
   | 'sales-pos'
@@ -400,6 +402,8 @@ export interface RoleDefinition {
 const ALL_MODULES: AppModule[] = [
   'overview',
   'website',
+  'dress',
+  'skincare',
   'beauty-parlour',
   'orders',
   'sales-pos',
@@ -487,6 +491,8 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
     allowedModules: [
       'overview',
       'website',
+      'dress',
+      'skincare',
       'beauty-parlour',
       'orders',
       'sales-pos',
@@ -561,7 +567,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
   'Inventory Manager': {
     name: 'Inventory Manager',
     description: 'Product stock control, warehouse transfers, batch adjustments & returned stock inspection.',
-    allowedModules: ['overview', 'products', 'reports', 'notifications'],
+    allowedModules: ['overview', 'dress', 'skincare', 'products', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
     granularPermissions: [
       'view_website',
@@ -611,7 +617,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
   'Marketing Manager': {
     name: 'Marketing Manager',
     description: 'Drafts, SEO, promotional banners, landing templates, CRM campaigns & media uploads.',
-    allowedModules: ['overview', 'website', 'beauty-parlour', 'landing-pages', 'marketing', 'customers', 'reports', 'notifications'],
+    allowedModules: ['overview', 'website', 'dress', 'skincare', 'beauty-parlour', 'landing-pages', 'marketing', 'customers', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'export'],
     granularPermissions: [
       'view_website',

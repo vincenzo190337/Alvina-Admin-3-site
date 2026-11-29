@@ -23,10 +23,17 @@ import {
   BEAUTY_PARLOUR_MENU_PAGES,
   BEAUTY_PARLOUR_ROUTE_ALIASES,
 } from './beautyParlourNavigation';
+import {
+  DRESS_MENU_PAGES,
+  SKINCARE_MENU_PAGES,
+  DRESS_SKINCARE_ROUTE_ALIASES,
+} from './divisionNavigation';
 
 export type MainMenuId =
   | 'overview'
   | 'website'
+  | 'dress'
+  | 'skincare'
   | 'beauty-parlour'
   | 'orders'
   | 'sales-pos'
@@ -74,6 +81,8 @@ export const ROUTE_ALIASES: Record<string, string> = {
   live_activity: 'live_activity_summary',
   // Beauty Parlour
   ...BEAUTY_PARLOUR_ROUTE_ALIASES,
+  // Dress & Skincare
+  ...DRESS_SKINCARE_ROUTE_ALIASES,
   // Website (includes moved Website Cart Products, Website Customers, Feedback & Stable Dot Aliases)
   ...WEBSITE_STABLE_ROUTE_ALIASES,
   websites: 'website_overview',
@@ -292,8 +301,26 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     pages: WEBSITE_MENU_PAGES,
   },
   {
-    id: 'beauty-parlour',
+    id: 'dress',
     order: 3,
+    titleEn: 'Dress',
+    titleBn: 'ড্রেস',
+    iconName: 'ShoppingBag',
+    colorClass: 'text-[#C86D7E]',
+    pages: DRESS_MENU_PAGES,
+  },
+  {
+    id: 'skincare',
+    order: 4,
+    titleEn: 'Skincare',
+    titleBn: 'স্কিনকেয়ার',
+    iconName: 'Sparkles',
+    colorClass: 'text-emerald-600',
+    pages: SKINCARE_MENU_PAGES,
+  },
+  {
+    id: 'beauty-parlour',
+    order: 5,
     titleEn: 'Beauty Parlour',
     titleBn: 'বিউটি পার্লার',
     iconName: 'Sparkles',

@@ -272,6 +272,11 @@ interface AlvinaWebsiteContextValue {
   displayConfig: ProductDisplayConfig;
   lookbookSettings: { enabled: boolean; looks: LookBundle[] };
   heroBannerOverride: PromotionalBannerItem | null;
+  heroBannerOverrides: {
+    dress: PromotionalBannerItem | null;
+    skincare: PromotionalBannerItem | null;
+  };
+  promotionalBanners: PromotionalBannerItem[];
   activeOffers: OfferBanner[];
   activeCoupons: StoreCoupon[];
   cart: CartItem[];
@@ -768,11 +773,39 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     [erpShopLookConfig, catalog]
   );
 
-  const heroBannerOverride = useMemo(
+  const heroBannerOverrides = useMemo(() => {
+    const active = [...erpPromotionalBanners]
+      .filter((b) => b.isActive)
+      .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+
+    const dressHero =
+      active.find((b) => b.placement === 'hero_banner' && b.targetPage === 'dress') ||
+      active.find(
+        (b) =>
+          b.placement === 'hero_banner' &&
+          (!b.targetPage || b.targetPage === 'all' || b.targetPage === 'home')
+      ) ||
+      active.find((b) => b.targetPage === 'dress') ||
+      null;
+
+    const skincareHero =
+      active.find((b) => b.placement === 'hero_banner' && b.targetPage === 'skincare') ||
+      active.find((b) => b.targetPage === 'skincare') ||
+      null;
+
+    return {
+      dress: dressHero,
+      skincare: skincareHero,
+    };
+  }, [erpPromotionalBanners]);
+
+  const heroBannerOverride = heroBannerOverrides.dress;
+
+  const activePromotionalBanners = useMemo(
     () =>
-      erpPromotionalBanners.find(
-        (b) => b.isActive && b.placement === 'hero_banner'
-      ) || null,
+      [...erpPromotionalBanners]
+        .filter((b) => b.isActive)
+        .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999)),
     [erpPromotionalBanners]
   );
 
@@ -2027,6 +2060,8 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     displayConfig,
     lookbookSettings,
     heroBannerOverride,
+    heroBannerOverrides,
+    promotionalBanners: activePromotionalBanners,
     activeOffers,
     activeCoupons,
     cart: vault.cart,

@@ -1796,6 +1796,16 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                 <option value="hero_banner">Hero Promo Card</option>
                 <option value="page_offer">Page Offer Slot</option>
               </select>
+              <select
+                value={promoBannerForm.targetPage || 'all'}
+                onChange={(e) => setPromoBannerForm((p) => ({ ...p, targetPage: e.target.value }))}
+                className="px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)]"
+              >
+                <option value="all">{isBn ? 'সব পেজ (All)' : 'Target: All Pages'}</option>
+                <option value="dress">{isBn ? 'ড্রেস পেজ (Dress)' : 'Target: Dress Page'}</option>
+                <option value="skincare">{isBn ? 'স্কিনকেয়ার পেজ (Skincare)' : 'Target: Skincare Page'}</option>
+                <option value="beauty_parlour">{isBn ? 'বিউটি পার্লার (Beauty Parlour)' : 'Target: Beauty Parlour'}</option>
+              </select>
               <input
                 type="text"
                 value={promoBannerForm.title}
@@ -1886,11 +1896,16 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                         <img src={pb.imageUrl} alt={pb.title} className="w-12 h-12 rounded-lg object-cover border border-[var(--admin-border)]" />
                       )}
                       <div>
-                        <div className="font-bold text-[var(--admin-text)] flex items-center gap-2">
+                        <div className="font-bold text-[var(--admin-text)] flex flex-wrap items-center gap-2">
                           <span>{pb.title}</span>
                           <span className="px-2 py-0.5 rounded bg-[#2563EB]/15 text-[#60A5FA] text-[10px] font-mono">
                             {pb.placement}
                           </span>
+                          {pb.targetPage && (
+                            <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[10px] font-mono">
+                              {pb.targetPage}
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] text-[var(--admin-text-muted)]">
                           {pb.badgeText ? `${pb.badgeText} · ` : ''}

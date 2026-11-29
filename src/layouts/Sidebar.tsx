@@ -655,7 +655,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {
                   sectionLabelEn: 'Growth',
                   sectionLabelBn: 'গ্রোথ',
-                  hubs: ['website', 'beauty-parlour', 'customers', 'landing-pages', 'marketing']
+                  hubs: ['website', 'dress', 'skincare', 'beauty-parlour', 'customers', 'landing-pages', 'marketing']
                     .map((id) => MAIN_MENUS.find((h) => h.id === id))
                     .filter((h): h is MainMenuDefinition => Boolean(h)),
                 },

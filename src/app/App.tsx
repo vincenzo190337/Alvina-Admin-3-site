@@ -363,7 +363,12 @@ export const App: React.FC = () => {
   const [isPublicWebsiteOpen, setIsPublicWebsiteOpen] = useState<boolean>(() => {
     try {
       const p = window.location.pathname || '/';
-      return p.startsWith('/beauty-parlour') || p.startsWith('/store');
+      return (
+        p.startsWith('/beauty-parlour') ||
+        p.startsWith('/skincare') ||
+        p.startsWith('/dress') ||
+        p.startsWith('/store')
+      );
     } catch {
       return false;
     }
@@ -426,7 +431,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     const syncFromLocation = () => {
       const pathname = window.location.pathname || '/';
-      if (pathname.startsWith('/beauty-parlour') || pathname.startsWith('/store')) {
+      if (
+        pathname.startsWith('/beauty-parlour') ||
+        pathname.startsWith('/skincare') ||
+        pathname.startsWith('/dress') ||
+        pathname.startsWith('/store')
+      ) {
         setIsPublicWebsiteOpen(true);
       }
       const hash = window.location.hash || '';
@@ -4615,7 +4625,9 @@ export const App: React.FC = () => {
           initialSection={
             typeof window !== 'undefined' && window.location.pathname.startsWith('/beauty-parlour')
               ? 'beauty_parlour'
-              : 'store'
+              : typeof window !== 'undefined' && window.location.pathname.startsWith('/skincare')
+              ? 'skincare'
+              : 'dress'
           }
           initialBeautyPath={
             typeof window !== 'undefined' && window.location.pathname.startsWith('/beauty-parlour')
@@ -4657,6 +4669,8 @@ export const App: React.FC = () => {
               if (
                 typeof window !== 'undefined' &&
                 (window.location.pathname.startsWith('/beauty-parlour') ||
+                  window.location.pathname.startsWith('/skincare') ||
+                  window.location.pathname.startsWith('/dress') ||
                   window.location.pathname.startsWith('/store'))
               ) {
                 window.history.pushState({}, '', '/');
@@ -4863,6 +4877,18 @@ export const App: React.FC = () => {
           } catch {}
         }}
         onForceLogout={handleLogout}
+        onOpenPublicSection={(section) => {
+          const targetPath =
+            section === 'beauty_parlour'
+              ? '/beauty-parlour'
+              : section === 'skincare'
+              ? '/skincare'
+              : '/dress';
+          try {
+            window.history.pushState({ section }, '', targetPath);
+          } catch {}
+          setIsPublicWebsiteOpen(true);
+        }}
         attendanceRecords={attendanceRecords}
         leaveRequests={leaveRequests}
         payrollRecords={payrollRecords}

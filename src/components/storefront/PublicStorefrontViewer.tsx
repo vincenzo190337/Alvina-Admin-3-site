@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Lock,
   MessageCircle,
@@ -74,7 +76,6 @@ import {
   OfferBanner,
   SKINCARE_SUBCATEGORIES,
   STORE_IMAGES,
-  StoreDepartment,
 } from './alvinaWebsiteData';
 import { AlvinaWebsiteHeader } from './AlvinaWebsiteHeader';
 import { AlvinaShopTheLook } from './AlvinaShopTheLook';
@@ -128,7 +129,7 @@ export interface PublicStorefrontViewerProps {
   storeId?: string;
   initialRoute?: StorefrontViewRoute;
   initialSlug?: string;
-  initialSection?: 'store' | 'beauty_parlour';
+  initialSection?: 'store' | 'dress' | 'skincare' | 'beauty_parlour';
   initialBeautyPath?: string;
   allowDraftPreview?: boolean;
   initialViewport?: 'desktop' | 'tablet' | 'mobile';
@@ -152,6 +153,7 @@ const AlvinaStorefrontInner: React.FC<{
   previewModeToggle?: boolean;
   initialRoute?: StorefrontViewRoute;
   initialSlug?: string;
+  initialDept?: 'dress' | 'skincare';
   isBeautyActive: boolean;
   onSetBeautyActive: (active: boolean) => void;
   allowDraftPreview?: boolean;
@@ -174,6 +176,7 @@ const AlvinaStorefrontInner: React.FC<{
   previewModeToggle = false,
   initialRoute = 'homepage',
   initialSlug,
+  initialDept = 'dress',
   isBeautyActive,
   onSetBeautyActive,
   allowDraftPreview = false,
@@ -203,7 +206,8 @@ const AlvinaStorefrontInner: React.FC<{
     userProfile,
     catalog,
     activeOffers,
-    heroBannerOverride,
+    heroBannerOverrides,
+    promotionalBanners,
     lookbookSettings,
     addToCart,
     recentlyViewed,
@@ -227,7 +231,7 @@ const AlvinaStorefrontInner: React.FC<{
   const [route, setRoute] = useState<StorefrontViewRoute>(initialRoute);
   const [landingSlug, setLandingSlug] = useState<string | undefined>(initialSlug);
   const [landingAttribution, setLandingAttribution] = useState<LandingAttributionPayload | null>(null);
-  const [activeDept, setActiveDept] = useState<StoreDepartment>('all');
+  const [activeDept, setActiveDept] = useState<'dress' | 'skincare'>(initialDept);
   const [activeCategory, setActiveCategory] = useState('all');
   const [activeOccasion, setActiveOccasion] = useState('all');
   const [selectedOfferBanner, setSelectedOfferBanner] = useState<OfferBanner | null>(null);
@@ -251,12 +255,27 @@ const AlvinaStorefrontInner: React.FC<{
     setLandingSlug(initialSlug);
   }, [initialSlug]);
 
-  // Sync browser back/forward between Beauty Parlour and Storefront Dress/Skincare
+  useEffect(() => {
+    setActiveDept(initialDept);
+  }, [initialDept]);
+
+  // Sync browser back/forward between Beauty Parlour, Dress, and Skincare pages
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPop = () => {
-      const parsed = parseBeautyPath(window.location.pathname);
-      onSetBeautyActive(parsed.isBeautyPath);
+      const pathname = window.location.pathname || '/';
+      const parsed = parseBeautyPath(pathname);
+      if (parsed.isBeautyPath) {
+        onSetBeautyActive(true);
+      } else if (pathname.startsWith('/skincare')) {
+        onSetBeautyActive(false);
+        setActiveDept('skincare');
+        setActiveCategory('all');
+      } else {
+        onSetBeautyActive(false);
+        setActiveDept('dress');
+        setActiveCategory('all');
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -268,18 +287,38 @@ const AlvinaStorefrontInner: React.FC<{
     return landings.find((l) => !l.deletedAt && l.slug.toLowerCase() === clean) || null;
   }, [route, landingSlug, landings]);
 
-  // Homepage review form state
-  const [revProductId, setRevProductId] = useState<string>(catalog[0]?.id || 'prod-lemon-angrakha');
+  const currentDivision: 'dress' | 'skincare' = activeDept === 'skincare' ? 'skincare' : 'dress';
+
+  const divisionCatalog = useMemo(
+    () => catalog.filter((p) => p.department === currentDivision),
+    [catalog, currentDivision]
+  );
+
+  // Homepage review form state (always bound to active division catalog)
+  const [revProductId, setRevProductId] = useState<string>(
+    () => divisionCatalog[0]?.id || catalog[0]?.id || 'prod-lemon-angrakha'
+  );
   const [revAuthorName, setRevAuthorName] = useState('');
   const [revRating, setRevRating] = useState(5);
   const [revComment, setRevComment] = useState('');
   const [revError, setRevError] = useState<string | null>(null);
   const [revSubmitting, setRevSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (divisionCatalog.length > 0 && !divisionCatalog.some((p) => p.id === revProductId)) {
+      setRevProductId(divisionCatalog[0].id);
+    }
+  }, [divisionCatalog, revProductId]);
+
   const deptSectionRef = useRef<HTMLElement>(null);
   const catalogSectionRef = useRef<HTMLElement>(null);
+  const bannerShowcaseRef = useRef<HTMLDivElement>(null);
 
   const localizedOffers = useMemo(() => activeOffers.map((o) => getLocalizedOffer(o, language)), [activeOffers, language]);
+  const divisionOffers = useMemo(() => {
+    const matching = localizedOffers.filter((o) => !o.filterDepartment || o.filterDepartment === currentDivision);
+    return matching.length > 0 ? matching : localizedOffers;
+  }, [localizedOffers, currentDivision]);
   const publicOffers = useMemo(() => localizedOffers.filter((o) => o.type === 'public'), [localizedOffers]);
   const memberOffers = useMemo(() => localizedOffers.filter((o) => o.type === 'member'), [localizedOffers]);
 
@@ -289,19 +328,32 @@ const AlvinaStorefrontInner: React.FC<{
     }, 60);
   };
 
-  const leaveBeautyUrlIfNeeded = () => {
-    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/beauty-parlour')) {
-      window.history.pushState({ section: 'store' }, '', '/store');
+  const pushDivisionUrl = (dept: 'dress' | 'skincare') => {
+    if (typeof window === 'undefined') return;
+    const targetPath = dept === 'skincare' ? '/skincare' : '/dress';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ section: dept }, '', targetPath);
     }
   };
 
-  const selectDepartment = (dept: StoreDepartment) => {
+  const leaveBeautyUrlIfNeeded = (dept: 'dress' | 'skincare' = currentDivision) => {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/beauty-parlour')) {
+      pushDivisionUrl(dept);
+    }
+  };
+
+  const selectDepartment = (dept: 'dress' | 'skincare', scrollMode: 'top' | 'catalog' = 'top') => {
     onSetBeautyActive(false);
-    leaveBeautyUrlIfNeeded();
+    pushDivisionUrl(dept);
     setRoute('homepage');
     setActiveDept(dept);
     setActiveCategory('all');
-    scrollToCatalog();
+    setActiveOccasion('all');
+    if (scrollMode === 'catalog') {
+      scrollToCatalog();
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleHeaderSelectSection = (sec: 'dress' | 'skincare' | 'beauty_parlour') => {
@@ -310,12 +362,7 @@ const AlvinaStorefrontInner: React.FC<{
       onSetBeautyActive(true);
       navigateBeauty('home');
     } else {
-      onSetBeautyActive(false);
-      leaveBeautyUrlIfNeeded();
-      setRoute('homepage');
-      setActiveDept(sec);
-      setActiveCategory('all');
-      scrollToCatalog();
+      selectDepartment(sec, 'top');
     }
   };
 
@@ -329,7 +376,10 @@ const AlvinaStorefrontInner: React.FC<{
       return;
     }
     setSelectedOfferBanner(localized);
-    if (offer.filterDepartment) setActiveDept(offer.filterDepartment);
+    if (offer.filterDepartment === 'dress' || offer.filterDepartment === 'skincare') {
+      setActiveDept(offer.filterDepartment);
+      pushDivisionUrl(offer.filterDepartment);
+    }
     if (offer.filterOccasion) setActiveOccasion(offer.filterOccasion);
     if (offer.couponCode) {
       navigator.clipboard?.writeText(offer.couponCode);
@@ -379,11 +429,15 @@ const AlvinaStorefrontInner: React.FC<{
     return null;
   }, [orders, skincareReminderDismissedIds, catalog]);
 
-  const subcategories = activeDept === 'dress' ? DRESS_SUBCATEGORIES : activeDept === 'skincare' ? SKINCARE_SUBCATEGORIES : [];
+  const divisionCircularCategories = useMemo(
+    () => CIRCULAR_CATEGORIES.filter((c) => c.department === currentDivision),
+    [currentDivision]
+  );
+
+  const subcategories = currentDivision === 'dress' ? DRESS_SUBCATEGORIES : SKINCARE_SUBCATEGORIES;
 
   const filteredProducts = useMemo(() => {
-    return catalog.filter((p) => {
-      if (activeDept !== 'all' && p.department !== activeDept) return false;
+    return divisionCatalog.filter((p) => {
       if (activeCategory !== 'all' && p.category !== activeCategory) return false;
       if (activeOccasion !== 'all') {
         if (activeOccasion === 'limited') {
@@ -394,11 +448,21 @@ const AlvinaStorefrontInner: React.FC<{
       }
       return true;
     });
-  }, [catalog, activeDept, activeCategory, activeOccasion]);
+  }, [divisionCatalog, activeCategory, activeOccasion]);
+
+  const divisionRecentlyViewed = useMemo(
+    () => recentlyViewed.filter((p) => p.department === currentDivision),
+    [recentlyViewed, currentDivision]
+  );
+
+  const divisionReviews = useMemo(() => {
+    const ids = new Set(divisionCatalog.map((p) => p.id));
+    return allReviews.filter((r) => ids.has(r.productId));
+  }, [allReviews, divisionCatalog]);
 
   const avgStoreRating = useMemo(
-    () => (allReviews.length ? Number((allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length).toFixed(1)) : 0),
-    [allReviews]
+    () => (divisionReviews.length ? Number((divisionReviews.reduce((s, r) => s + r.rating, 0) / divisionReviews.length).toFixed(1)) : 0),
+    [divisionReviews]
   );
 
   const handleSubmitHomeReview = async (e: React.FormEvent) => {
@@ -416,6 +480,94 @@ const AlvinaStorefrontInner: React.FC<{
   };
 
   const localizedReorder = reorderProduct ? getLocalizedProduct(reorderProduct, language) : null;
+
+  const resolveBannerImage = (url: string | undefined, fallback: string) =>
+    url && (url.startsWith('/assets/aistudio/') || url.startsWith('/src/assets/') || url.startsWith('data:') || url.startsWith('http'))
+      ? url
+      : fallback;
+
+  const activeHeroBanner = currentDivision === 'skincare' ? heroBannerOverrides.skincare : heroBannerOverrides.dress;
+
+  const floatingShowcaseBanners = useMemo(() => {
+    const cards: Array<{
+      id: string;
+      divisionLabel: string;
+      title: string;
+      subtitle: string;
+      badge?: string;
+      imageUrl: string;
+      ctaLabel: string;
+      onClick: () => void;
+      accent?: boolean;
+    }> = [];
+
+    const dressHero = heroBannerOverrides.dress;
+    cards.push({
+      id: 'showcase-dress',
+      divisionLabel: isBn ? 'ড্রেস হেডার ব্যানার' : 'DRESS BANNER',
+      title: dressHero?.title || (isBn ? 'অভিজাত মসলিন ও সুতি ড্রেস' : 'Timeless Dresses & Festive Couture'),
+      subtitle: dressHero?.discountText || dressHero?.subtitle || (isBn ? 'কুর্তি, আনারকলি ও মসলিন শাড়ি' : 'Kurti, Anarkali & Handloom Sharee'),
+      badge: dressHero?.badgeText || (isBn ? 'ফ্ল্যাগশিপ' : 'ATELIER'),
+      imageUrl: resolveBannerImage(dressHero?.imageUrl, STORE_IMAGES.hero),
+      ctaLabel: dressHero?.ctaLabel || (isBn ? 'ড্রেস দেখুন' : 'Shop Dress'),
+      onClick: () => scrollToCatalog(),
+      accent: true,
+    });
+
+    const skinHero = heroBannerOverrides.skincare;
+    cards.push({
+      id: 'showcase-skincare',
+      divisionLabel: isBn ? 'স্কিনকেয়ার হেডার ব্যানার' : 'SKINCARE BANNER',
+      title: skinHero?.title || (isBn ? 'পিওর বোটানিক্যাল স্কিনকেয়ার' : 'Pure Botanical Skincare Rituals'),
+      subtitle: skinHero?.discountText || skinHero?.subtitle || (isBn ? 'সিরাম, ক্লিনজার, ময়েশ্চারাইজার ও SPF' : 'Serums, Cleansers, Moisturizers & SPF'),
+      badge: skinHero?.badgeText || (isBn ? 'স্কিনকেয়ার পেজ' : 'BOTANICS'),
+      imageUrl: resolveBannerImage(skinHero?.imageUrl, STORE_IMAGES.serum),
+      ctaLabel: skinHero?.ctaLabel || (isBn ? 'স্কিনকেয়ারে যান' : 'Open Skincare'),
+      onClick: () => handleHeaderSelectSection('skincare'),
+    });
+
+    if (beautyConfig.headerConfig.enabled) {
+      cards.push({
+        id: 'showcase-beauty',
+        divisionLabel: isBn ? 'বিউটি পার্লার ব্যানার' : 'BEAUTY PARLOUR BANNER',
+        title: isBn ? beautyConfig.heroTitleBn : beautyConfig.heroTitleEn,
+        subtitle: isBn ? beautyConfig.heroSubtitleBn : beautyConfig.heroSubtitleEn,
+        badge: isBn ? beautyConfig.heroBadgeBn : beautyConfig.heroBadgeEn,
+        imageUrl: resolveBannerImage(beautyConfig.heroImage || beautyConfig.headerConfig.coverImage, STORE_IMAGES.roseAnarkali),
+        ctaLabel: isBn ? 'পার্লার দেখুন' : 'Visit Parlour',
+        onClick: () => handleHeaderSelectSection('beauty_parlour'),
+      });
+    }
+
+    for (const pb of promotionalBanners) {
+      if (pb.id === dressHero?.id || pb.id === skinHero?.id) continue;
+      cards.push({
+        id: `showcase-promo-${pb.id}`,
+        divisionLabel:
+          pb.targetPage === 'skincare'
+            ? isBn ? 'স্কিনকেয়ার অফার' : 'SKINCARE OFFER'
+            : pb.targetPage === 'beauty_parlour'
+            ? isBn ? 'পার্লার অফার' : 'PARLOUR OFFER'
+            : isBn ? 'প্রমো ব্যানার' : 'FEATURED BANNER',
+        title: pb.title,
+        subtitle: pb.discountText || pb.subtitle || (isBn ? 'বিশেষ অফার' : 'Special Storefront Offer'),
+        badge: pb.badgeText || pb.placement.replace('_', ' ').toUpperCase(),
+        imageUrl: resolveBannerImage(pb.imageUrl, pb.targetPage === 'skincare' ? STORE_IMAGES.serum : STORE_IMAGES.roseAnarkali),
+        ctaLabel: pb.ctaLabel || (isBn ? 'দেখুন' : 'Explore'),
+        onClick: () => {
+          if (pb.targetPage === 'skincare') {
+            handleHeaderSelectSection('skincare');
+          } else if (pb.targetPage === 'beauty_parlour') {
+            handleHeaderSelectSection('beauty_parlour');
+          } else {
+            scrollToCatalog();
+          }
+        },
+      });
+    }
+
+    return cards;
+  }, [heroBannerOverrides, beautyConfig, promotionalBanners, isBn]);
 
   const containerWidthClass =
     viewport === 'mobile'
@@ -477,11 +629,7 @@ const AlvinaStorefrontInner: React.FC<{
             activeSection={
               isBeautyActive
                 ? 'beauty_parlour'
-                : activeDept === 'dress'
-                ? 'dress'
-                : activeDept === 'skincare'
-                ? 'skincare'
-                : 'all'
+                : currentDivision
             }
             onSelectSection={handleHeaderSelectSection}
             beautyHeaderConfig={beautyConfig.headerConfig}
@@ -500,23 +648,28 @@ const AlvinaStorefrontInner: React.FC<{
             }}
             onSelectProduct={(p) => {
               onSetBeautyActive(false);
-              leaveBeautyUrlIfNeeded();
+              pushDivisionUrl(p.department);
+              setActiveDept(p.department);
               setSelectedProduct(p);
             }}
             onSelectOffer={(off) => {
               onSetBeautyActive(false);
-              leaveBeautyUrlIfNeeded();
+              const dept =
+                off.filterDepartment === 'dress' || off.filterDepartment === 'skincare'
+                  ? off.filterDepartment
+                  : currentDivision;
+              leaveBeautyUrlIfNeeded(dept);
               setRoute('homepage');
               handleApplyOffer(off);
             }}
             onOpenInfo={(s) => setInfoSection(s)}
             onResetHome={() => {
               onSetBeautyActive(false);
-              leaveBeautyUrlIfNeeded();
+              pushDivisionUrl('dress');
               setRoute('homepage');
               setLandingSlug(undefined);
               setLandingAttribution(null);
-              setActiveDept('all');
+              setActiveDept('dress');
               setActiveCategory('all');
               setActiveOccasion('all');
               setSelectedOfferBanner(null);
@@ -572,7 +725,7 @@ const AlvinaStorefrontInner: React.FC<{
           </main>
         ) : (
         <main className="flex-1">
-          {/* Department Cards (Dress, Skincare, Beauty Parlour) + Circular Category Bar */}
+          {/* Department Cards (Dress, Skincare, Beauty Parlour) + Division-Scoped Circular Category Icons */}
           <section ref={deptSectionRef} className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-3">
             <div
               className={`grid gap-3 ${
@@ -581,9 +734,9 @@ const AlvinaStorefrontInner: React.FC<{
             >
               <button
                 type="button"
-                onClick={() => selectDepartment('dress')}
-                className={`group relative overflow-hidden rounded-xl p-3 sm:p-4 text-left border transition-all ${
-                  activeDept === 'dress'
+                onClick={() => selectDepartment('dress', 'top')}
+                className={`group relative overflow-hidden rounded-xl p-3 sm:p-4 text-left border transition-all cursor-pointer ${
+                  currentDivision === 'dress'
                     ? 'border-[#C86D7E] dark:border-[#C98A94] bg-[#F5F2EA] dark:bg-[#22201E] shadow-sm'
                     : 'border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA]/85 dark:bg-[#1A1918] hover:border-[#C86D7E]/60 dark:hover:border-[#C98A94]/60'
                 }`}
@@ -610,9 +763,9 @@ const AlvinaStorefrontInner: React.FC<{
 
               <button
                 type="button"
-                onClick={() => selectDepartment('skincare')}
-                className={`group relative overflow-hidden rounded-xl p-3 sm:p-4 text-left border transition-all ${
-                  activeDept === 'skincare'
+                onClick={() => selectDepartment('skincare', 'top')}
+                className={`group relative overflow-hidden rounded-xl p-3 sm:p-4 text-left border transition-all cursor-pointer ${
+                  currentDivision === 'skincare'
                     ? 'border-[#C86D7E] dark:border-[#C98A94] bg-[#F5F2EA] dark:bg-[#22201E] shadow-sm'
                     : 'border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA]/85 dark:bg-[#1A1918] hover:border-[#C86D7E]/60 dark:hover:border-[#C98A94]/60'
                 }`}
@@ -641,7 +794,7 @@ const AlvinaStorefrontInner: React.FC<{
                 <button
                   type="button"
                   onClick={() => handleHeaderSelectSection('beauty_parlour')}
-                  className="group relative overflow-hidden rounded-xl p-3 sm:p-4 text-left border border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA]/85 dark:bg-[#1A1918] hover:border-[#C86D7E] dark:hover:border-[#C98A94] transition-all"
+                  className="group relative overflow-hidden rounded-xl p-3 sm:p-4 text-left border border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA]/85 dark:bg-[#1A1918] hover:border-[#C86D7E] dark:hover:border-[#C98A94] transition-all cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <div className="min-w-0">
@@ -675,9 +828,9 @@ const AlvinaStorefrontInner: React.FC<{
               )}
             </div>
 
-            {/* 12 Circular Category Icons */}
+            {/* Division-Isolated Circular Category Icons */}
             <div className="mt-4 flex items-center gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar pb-2">
-              {CIRCULAR_CATEGORIES.map((cat) => {
+              {divisionCircularCategories.map((cat) => {
                 const isSelected = activeCategory === cat.category;
                 const label = isBn ? cat.label : cat.labelEn;
                 return (
@@ -685,11 +838,10 @@ const AlvinaStorefrontInner: React.FC<{
                     key={cat.id}
                     type="button"
                     onClick={() => {
-                      setActiveDept(cat.department);
                       setActiveCategory(cat.category);
                       scrollToCatalog();
                     }}
-                    className="flex flex-col items-center gap-1.5 shrink-0 group"
+                    className="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer"
                   >
                     <div
                       className={`w-13 h-13 sm:w-15 sm:h-15 rounded-full p-0.5 border-2 transition-transform duration-300 group-hover:scale-105 ${
@@ -711,27 +863,45 @@ const AlvinaStorefrontInner: React.FC<{
             </div>
           </section>
 
-          {/* Split Editorial Hero + 4 Offer Cards */}
+          {/* Dedicated Division Header Hero Banner (+ Floating All Header Banners Showcase on Dress Page) */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
             <div className="relative rounded-2xl overflow-hidden border border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA] dark:bg-[#1A1918] grid grid-cols-1 lg:grid-cols-12 items-stretch">
               <div className="lg:col-span-5 p-6 sm:p-9 flex flex-col justify-center">
-                <p className="text-xs font-semibold text-[#C86D7E] dark:text-[#D8A0A8] tracking-wide">
-                  {heroBannerOverride?.badgeText || (isBn ? 'ALVINA কালেকশন' : 'ALVINA EDIT')}
+                <p className="text-xs font-semibold text-[#C86D7E] dark:text-[#D8A0A8] tracking-wide uppercase">
+                  {activeHeroBanner?.badgeText ||
+                    (currentDivision === 'skincare'
+                      ? isBn
+                        ? 'ALVINA বোটানিকস · স্কিনকেয়ার'
+                        : 'ALVINA BOTANICS · SKINCARE'
+                      : isBn
+                      ? 'ALVINA এটেলিয়ার · ড্রেস'
+                      : 'ALVINA ATELIER · DRESS')}
                 </p>
                 <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold leading-tight mt-2 text-balance">
-                  {heroBannerOverride?.title || (isBn ? 'অভিজাত ফ্যাশন ও বিশুদ্ধ স্কিনকেয়ার' : 'Timeless Dresses & Everyday Skincare')}
+                  {activeHeroBanner?.title ||
+                    (currentDivision === 'skincare'
+                      ? isBn
+                        ? 'বিশুদ্ধ বোটানিক্যাল স্কিনকেয়ার রুটিন'
+                        : 'Pure Botanical Skincare Rituals'
+                      : isBn
+                      ? 'অভিজাত ড্রেস ও উৎসব কালেকশন'
+                      : 'Timeless Dresses & Festive Couture')}
                 </h1>
                 <p className="mt-3 text-sm opacity-80 leading-relaxed">
-                  {heroBannerOverride?.subtitle ||
-                    (isBn
-                      ? 'হ্যান্ডলুম মসলিন ও সুতি ড্রেস থেকে শুরু করে দৈনিক স্কিনকেয়ার—সহজ অর্ডার ও দ্রুত ডেলিভারি।'
-                      : 'Handloom muslin, breathable cotton kurtis, and gentle botanical skincare in one seamless bag.')}
+                  {activeHeroBanner?.subtitle ||
+                    (currentDivision === 'skincare'
+                      ? isBn
+                        ? 'ডার্মাটোলজিক্যালি টেস্টেড নিয়াসিনামাইড সিরাম, জেন্টল ফেসওয়াশ, সেরামাইড ময়েশ্চারাইজার ও SPF 50+ সানস্ক্রিন।'
+                        : 'Dermatologist-tested niacinamide serums, amino cleansers, ceramide barrier moisturizers & daily SPF.'
+                      : isBn
+                      ? 'হ্যান্ডলুম মসলিন শাড়ি, আরামদায়ক সুতি কুর্তি, আনারকলি ও স্মার্ট কো-অর্ড সেট—সরাসরি অর্ডার ও দ্রুত ডেলিভারি।'
+                      : 'Handloom muslin sharees, breathable cotton kurtis, embroidered anarkalis & linen co-ords crafted for effortless elegance.')}
                 </p>
                 <div className="mt-6 flex flex-wrap gap-2.5">
                   <button
                     type="button"
                     onClick={() => setOffersModalMode('public')}
-                    className="px-5 py-2.5 rounded-full bg-[#C86D7E] hover:bg-[#B35869] dark:bg-[#B87681] dark:hover:bg-[#A6636F] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 active:scale-[0.98] transition-all shadow-sm"
+                    className="px-5 py-2.5 rounded-full bg-[#C86D7E] hover:bg-[#B35869] dark:bg-[#B87681] dark:hover:bg-[#A6636F] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 active:scale-[0.98] transition-all shadow-sm cursor-pointer"
                   >
                     <Tag className="w-4 h-4" />
                     {isBn ? 'ডিসকাউন্ট অফার' : 'Discount Offers'}
@@ -747,17 +917,24 @@ const AlvinaStorefrontInner: React.FC<{
                         setAccountOpen(true);
                       }
                     }}
-                    className="px-5 py-2.5 rounded-full border border-[#171717] dark:border-[#F5F2EA] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[#171717]/5 dark:hover:bg-[#F5F2EA]/10 transition-colors"
+                    className="px-5 py-2.5 rounded-full border border-[#171717] dark:border-[#F5F2EA] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[#171717]/5 dark:hover:bg-[#F5F2EA]/10 transition-colors cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5 text-[#C86D7E] dark:text-[#D8A0A8]" />
                     {isBn ? 'মেম্বার অফার' : 'Member Offers'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => selectDepartment('dress')}
-                    className="px-4 py-2.5 rounded-full bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+                    onClick={() => scrollToCatalog()}
+                    className="px-4 py-2.5 rounded-full bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
                   >
-                    {heroBannerOverride?.ctaLabel || (isBn ? 'কালেকশন দেখুন' : 'Shop Collection')}
+                    {activeHeroBanner?.ctaLabel ||
+                      (currentDivision === 'skincare'
+                        ? isBn
+                          ? 'স্কিনকেয়ার দেখুন'
+                          : 'Shop Skincare'
+                        : isBn
+                        ? 'ড্রেস দেখুন'
+                        : 'Shop Dresses')}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -765,28 +942,101 @@ const AlvinaStorefrontInner: React.FC<{
 
               <div className="lg:col-span-7 relative min-h-[240px] sm:min-h-[340px]">
                 <img
-                  src={
-                    heroBannerOverride?.imageUrl &&
-                    (heroBannerOverride.imageUrl.startsWith('/assets/aistudio/') ||
-                      heroBannerOverride.imageUrl.startsWith('data:') ||
-                      heroBannerOverride.imageUrl.startsWith('http'))
-                      ? heroBannerOverride.imageUrl
-                      : STORE_IMAGES.hero
+                  src={resolveBannerImage(
+                    activeHeroBanner?.imageUrl,
+                    currentDivision === 'skincare' ? STORE_IMAGES.serum : STORE_IMAGES.hero
+                  )}
+                  alt={
+                    currentDivision === 'skincare'
+                      ? isBn
+                        ? 'ALVINA স্কিনকেয়ার কালেকশন'
+                        : 'ALVINA Skincare Collection'
+                      : isBn
+                      ? 'ALVINA ড্রেস কালেকশন'
+                      : 'ALVINA Dress Collection'
                   }
-                  alt={isBn ? 'ALVINA ফ্যাশন ও স্কিনকেয়ার' : 'ALVINA Fashion & Skincare'}
                   className="w-full h-full object-cover object-center"
                 />
               </div>
             </div>
 
-            {/* 4 Offer Strip Cards */}
+            {/* Dress Section Floating Showcase of ALL Active Header Banners */}
+            {currentDivision === 'dress' && floatingShowcaseBanners.length > 0 && (
+              <div className="relative z-10 -mt-5 mx-2 sm:mx-5 p-3.5 sm:p-4 rounded-2xl bg-[#FFFFFF]/95 dark:bg-[#191816]/95 backdrop-blur-md border border-[#E6E1D8] dark:border-[#2C2926] shadow-xl">
+                <div className="flex items-center justify-between gap-2 mb-3 px-0.5">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#C86D7E] dark:text-[#D8A0A8]" />
+                    <h3 className="text-xs sm:text-sm font-bold tracking-wide uppercase">
+                      {isBn ? 'সকল হেডার ব্যানার ও ফিচার্ড কালেকশন' : 'Featured Header Banners Across ALVINA'}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => bannerShowcaseRef.current?.scrollBy({ left: -280, behavior: 'smooth' })}
+                      aria-label="Scroll banners left"
+                      className="p-1.5 rounded-full border border-[#E6E1D8] dark:border-[#2C2926] hover:bg-[#F5F2EA] dark:hover:bg-[#24221F] cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => bannerShowcaseRef.current?.scrollBy({ left: 280, behavior: 'smooth' })}
+                      aria-label="Scroll banners right"
+                      className="p-1.5 rounded-full border border-[#E6E1D8] dark:border-[#2C2926] hover:bg-[#F5F2EA] dark:hover:bg-[#24221F] cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={bannerShowcaseRef}
+                  className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1"
+                >
+                  {floatingShowcaseBanners.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={b.onClick}
+                      className={`snap-start shrink-0 w-[265px] sm:w-[300px] rounded-xl p-2.5 border text-left transition-all hover:-translate-y-0.5 hover:shadow-md flex items-center gap-3 cursor-pointer ${
+                        b.accent
+                          ? 'border-[#C86D7E]/60 dark:border-[#C98A94]/60 bg-[#F5F2EA] dark:bg-[#22201D]'
+                          : 'border-[#E6E1D8] dark:border-[#2C2926] bg-[#FAF8F4] dark:bg-[#1E1D1B]'
+                      }`}
+                    >
+                      <img
+                        src={b.imageUrl}
+                        alt={b.title}
+                        className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-lg object-cover shrink-0 bg-[#E6E1D8]"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] font-bold tracking-wider uppercase text-[#C86D7E] dark:text-[#D8A0A8] block truncate">
+                          {b.divisionLabel}
+                        </span>
+                        <p className="text-xs sm:text-[13px] font-bold leading-snug line-clamp-1 mt-0.5">
+                          {b.title}
+                        </p>
+                        <p className="text-[11px] opacity-70 line-clamp-1 mt-0.5">{b.subtitle}</p>
+                        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#171717] dark:text-[#F5F2EA]">
+                          <span>{b.ctaLabel}</span>
+                          <ArrowRight className="w-3 h-3 text-[#C86D7E]" />
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Division-Scoped Offer Strip Cards */}
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {localizedOffers.slice(0, 4).map((offer) => (
+              {divisionOffers.slice(0, 4).map((offer) => (
                 <button
                   key={offer.id}
                   type="button"
                   onClick={() => handleApplyOffer(offer)}
-                  className="p-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#2C2926] bg-[#FFFFFF] dark:bg-[#1A1918] text-left hover:border-[#C86D7E] dark:hover:border-[#C98A94] transition-colors flex flex-col justify-between gap-1.5"
+                  className="p-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#2C2926] bg-[#FFFFFF] dark:bg-[#1A1918] text-left hover:border-[#C86D7E] dark:hover:border-[#C98A94] transition-colors flex flex-col justify-between gap-1.5 cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold text-[#C86D7E] dark:text-[#D8A0A8] flex items-center gap-1">
@@ -801,10 +1051,10 @@ const AlvinaStorefrontInner: React.FC<{
             </div>
           </section>
 
-          {/* 3D Shop The Look Carousel */}
-          {lookbookSettings.enabled && <AlvinaShopTheLook />}
+          {/* 3D Shop The Look Carousel (Dress Page Only) */}
+          {currentDivision === 'dress' && lookbookSettings.enabled && <AlvinaShopTheLook />}
 
-          {/* Main Product Catalog Grid */}
+          {/* Division-Isolated Product Catalog Grid */}
           <section ref={catalogSectionRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
             {selectedOfferBanner && (
               <div className="mb-6 p-4 rounded-xl bg-[#D8A0A8]/20 border border-[#D8A0A8] flex items-center justify-between gap-3">
@@ -816,7 +1066,6 @@ const AlvinaStorefrontInner: React.FC<{
                   type="button"
                   onClick={() => {
                     setSelectedOfferBanner(null);
-                    setActiveDept('all');
                     setActiveOccasion('all');
                   }}
                   aria-label={isBn ? 'ফিল্টার সরান' : 'Clear filter'}
@@ -827,7 +1076,7 @@ const AlvinaStorefrontInner: React.FC<{
               </div>
             )}
 
-            {reorderProduct && localizedReorder && (
+            {currentDivision === 'skincare' && reorderProduct && localizedReorder && (
               <div className="mb-6 p-4 rounded-xl bg-[#F5F2EA] dark:bg-[#1C1B1A] border border-[#E8E6E3] dark:border-[#2E2C29] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <RefreshCw className="w-5 h-5 text-[#F43F70] shrink-0" />
@@ -856,21 +1105,17 @@ const AlvinaStorefrontInner: React.FC<{
               </div>
             )}
 
-            {/* Catalog Header + Department Pills */}
+            {/* Catalog Header + Strict Division Switcher */}
             <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
               <div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold">
-                  {activeDept === 'dress'
-                    ? isBn
-                      ? 'ড্রেস ও ফ্যাশন'
-                      : 'Dress & Fashion'
-                    : activeDept === 'skincare'
+                  {currentDivision === 'skincare'
                     ? isBn
                       ? 'স্কিনকেয়ার ও বিউটি'
                       : 'Skincare & Beauty'
                     : isBn
-                    ? 'সকল পণ্য'
-                    : 'All Products'}
+                    ? 'ড্রেস ও ফ্যাশন'
+                    : 'Dress & Fashion'}
                 </h2>
                 <p className="text-xs opacity-65 mt-0.5 tabular-nums">
                   {isBn ? `${filteredProducts.length}টি পণ্য` : `Showing ${filteredProducts.length} items`}
@@ -878,29 +1123,37 @@ const AlvinaStorefrontInner: React.FC<{
               </div>
 
               <div className="flex items-center gap-1.5">
-                {(
-                  [
-                    { id: 'all', label: isBn ? 'সব' : 'All' },
-                    { id: 'dress', label: isBn ? 'ড্রেস' : 'Dress' },
-                    { id: 'skincare', label: isBn ? 'স্কিনকেয়ার' : 'Skincare' },
-                  ] as const
-                ).map((d) => (
+                <button
+                  type="button"
+                  onClick={() => handleHeaderSelectSection('dress')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    currentDivision === 'dress'
+                      ? 'bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717]'
+                      : 'bg-[#F5F2EA] dark:bg-[#22201E] hover:bg-[#E8E6E3]'
+                  }`}
+                >
+                  {isBn ? 'ড্রেস' : 'Dress'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleHeaderSelectSection('skincare')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    currentDivision === 'skincare'
+                      ? 'bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717]'
+                      : 'bg-[#F5F2EA] dark:bg-[#22201E] hover:bg-[#E8E6E3]'
+                  }`}
+                >
+                  {isBn ? 'স্কিনকেয়ার' : 'Skincare'}
+                </button>
+                {beautyConfig.headerConfig.enabled && (
                   <button
-                    key={d.id}
                     type="button"
-                    onClick={() => {
-                      setActiveDept(d.id);
-                      setActiveCategory('all');
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-                      activeDept === d.id
-                        ? 'bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717]'
-                        : 'bg-[#F5F2EA] dark:bg-[#22201E] hover:bg-[#E8E6E3]'
-                    }`}
+                    onClick={() => handleHeaderSelectSection('beauty_parlour')}
+                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer bg-[#F5F2EA] dark:bg-[#22201E] hover:bg-[#C86D7E] hover:text-white"
                   >
-                    {d.label}
+                    {isBn ? 'বিউটি পার্লার' : 'Beauty Parlour'}
                   </button>
-                ))}
+                )}
               </div>
             </div>
 
@@ -915,7 +1168,7 @@ const AlvinaStorefrontInner: React.FC<{
                       key={sub.id}
                       type="button"
                       onClick={() => setActiveCategory(isAllSub ? 'all' : sub.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer ${
                         active
                           ? 'bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] border-[#171717]'
                           : 'border-[#E8E6E3] dark:border-[#2E2C29] hover:border-[#B8A99A]'
@@ -939,7 +1192,7 @@ const AlvinaStorefrontInner: React.FC<{
                   key={occ.id}
                   type="button"
                   onClick={() => setActiveOccasion(occ.id)}
-                  className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeOccasion === occ.id
                       ? 'bg-[#C86D7E] dark:bg-[#B87681] text-white'
                       : 'bg-[#F5F2EA]/85 dark:bg-[#1E1D1B] hover:bg-[#E6E1D8] dark:hover:bg-[#2A2724]'
@@ -959,13 +1212,18 @@ const AlvinaStorefrontInner: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveDept('all');
                     setActiveCategory('all');
                     setActiveOccasion('all');
                   }}
-                  className="mt-3 px-4 py-2 rounded-full bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs font-semibold"
+                  className="mt-3 px-4 py-2 rounded-full bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs font-semibold cursor-pointer"
                 >
-                  {isBn ? 'সব পণ্য দেখুন' : 'View All Products'}
+                  {currentDivision === 'skincare'
+                    ? isBn
+                      ? 'সব স্কিনকেয়ার দেখুন'
+                      : 'View All Skincare'
+                    : isBn
+                    ? 'সব ড্রেস দেখুন'
+                    : 'View All Dresses'}
                 </button>
               </div>
             ) : (
@@ -990,12 +1248,12 @@ const AlvinaStorefrontInner: React.FC<{
             )}
           </section>
 
-          {/* Recently Viewed */}
-          {recentlyViewed.length > 0 && (
+          {/* Division Recently Viewed */}
+          {divisionRecentlyViewed.length > 0 && (
             <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
               <h3 className="text-lg font-bold mb-4">{isBn ? 'সম্প্রতি দেখা পণ্য' : 'Recently Viewed'}</h3>
               <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-2">
-                {recentlyViewed.map((item) => {
+                {divisionRecentlyViewed.map((item) => {
                   const loc = getLocalizedProduct(item, language);
                   return (
                     <div
@@ -1021,7 +1279,7 @@ const AlvinaStorefrontInner: React.FC<{
             </section>
           )}
 
-          {/* Customer Reviews & Write Review */}
+          {/* Division Customer Reviews & Write Review */}
           <section
             id="customer-reviews"
             className="max-w-7xl mx-auto px-4 sm:px-6 py-12 border-t border-[#E6E1D8] dark:border-[#2C2926]"
@@ -1032,11 +1290,17 @@ const AlvinaStorefrontInner: React.FC<{
                   {isBn ? 'গ্রাহক মতামত' : 'Verified Feedback'}
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold mt-1">
-                  {isBn ? 'গ্রাহকদের রিভিউ' : 'Customer Reviews'}
+                  {currentDivision === 'skincare'
+                    ? isBn
+                      ? 'স্কিনকেয়ার রিভিউ'
+                      : 'Skincare Customer Reviews'
+                    : isBn
+                    ? 'ড্রেস রিভিউ'
+                    : 'Dress Customer Reviews'}
                 </h2>
               </div>
 
-              {allReviews.length > 0 && (
+              {divisionReviews.length > 0 && (
                 <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#F5F2EA] dark:bg-[#1A1918] border border-[#E6E1D8] dark:border-[#2C2926]">
                   <span className="text-xl font-bold tabular-nums">{avgStoreRating}</span>
                   <div className="flex text-amber-500">
@@ -1048,7 +1312,7 @@ const AlvinaStorefrontInner: React.FC<{
                     ))}
                   </div>
                   <span className="text-xs opacity-70 tabular-nums">
-                    ({allReviews.length} {isBn ? 'টি রিভিউ' : 'reviews'})
+                    ({divisionReviews.length} {isBn ? 'টি রিভিউ' : 'reviews'})
                   </span>
                 </div>
               )}
@@ -1056,22 +1320,26 @@ const AlvinaStorefrontInner: React.FC<{
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-7">
-                {allReviews.length === 0 ? (
+                {divisionReviews.length === 0 ? (
                   <div className="p-8 rounded-2xl border border-dashed border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA]/50 dark:bg-[#1A1918] text-center">
                     <Star className="w-8 h-8 text-amber-400 mx-auto mb-2 opacity-75" />
                     <p className="text-sm font-semibold">
                       {isBn ? 'এখনো কোনো রিভিউ জমা পড়েনি' : 'No customer reviews yet'}
                     </p>
                     <p className="text-xs opacity-70 mt-1">
-                      {isBn
-                        ? 'আপনার পছন্দের ড্রেস বা স্কিনকেয়ার পণ্যের অভিজ্ঞতা শেয়ার করুন।'
-                        : 'Be the first to review your favorite ALVINA dress or skincare item.'}
+                      {currentDivision === 'skincare'
+                        ? isBn
+                          ? 'আপনার পছন্দের স্কিনকেয়ার পণ্যের অভিজ্ঞতা শেয়ার করুন।'
+                          : 'Be the first to review your favorite ALVINA skincare item.'
+                        : isBn
+                        ? 'আপনার পছন্দের ড্রেসের অভিজ্ঞতা শেয়ার করুন।'
+                        : 'Be the first to review your favorite ALVINA dress.'}
                     </p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {allReviews.slice(0, 6).map((rev) => {
-                      const prod = catalog.find((c) => c.id === rev.productId);
+                    {divisionReviews.slice(0, 6).map((rev) => {
+                      const prod = divisionCatalog.find((c) => c.id === rev.productId);
                       const locProd = prod ? getLocalizedProduct(prod, language) : null;
                       const helpful = helpfulReviewIds.includes(rev.id);
                       return (
@@ -1164,7 +1432,7 @@ const AlvinaStorefrontInner: React.FC<{
                     onChange={(e) => setRevProductId(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#141413] text-xs outline-none focus:border-[#F43F70]"
                   >
-                    {catalog.map((p) => (
+                    {divisionCatalog.map((p) => (
                       <option key={p.id} value={p.id}>
                         {getLocalizedProduct(p, language).name}
                       </option>
@@ -1501,7 +1769,8 @@ const AlvinaStorefrontInner: React.FC<{
           onClose={() => setAccountOpen(false)}
           onSelectProduct={(p) => {
             onSetBeautyActive(false);
-            leaveBeautyUrlIfNeeded();
+            pushDivisionUrl(p.department);
+            setActiveDept(p.department);
             setSelectedProduct(p);
           }}
           onReturnToPendingOffer={handleResumePendingOffer}
@@ -1575,9 +1844,18 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
     return false;
   });
 
+  const initialDept: 'dress' | 'skincare' = useMemo(() => {
+    if (initialSection === 'skincare') return 'skincare';
+    if (initialSection === 'dress') return 'dress';
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/skincare')) return 'skincare';
+    return 'dress';
+  }, [initialSection]);
+
   useEffect(() => {
     if (initialSection === 'beauty_parlour') setIsBeautyActive(true);
-    else if (initialSection === 'store') setIsBeautyActive(false);
+    else if (initialSection === 'store' || initialSection === 'dress' || initialSection === 'skincare') {
+      setIsBeautyActive(false);
+    }
   }, [initialSection]);
 
   return (
@@ -1614,6 +1892,7 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
           previewModeToggle={previewModeToggle}
           initialRoute={initialRoute}
           initialSlug={initialSlug}
+          initialDept={initialDept}
           isBeautyActive={isBeautyActive}
           onSetBeautyActive={setIsBeautyActive}
           allowDraftPreview={allowDraftPreview}

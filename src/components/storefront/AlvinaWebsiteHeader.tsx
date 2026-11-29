@@ -499,31 +499,63 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
                   </span>
                 </button>
 
-                {onSelectSection && beautyHeaderConfig?.enabled !== false && (
+                {onSelectSection && (
                   <>
                     <div className="my-1.5 border-t border-[#E8E6E3] dark:border-[#2E2C29]" />
                     <button
                       type="button"
                       onClick={() => {
                         setMoreMenuOpen(false);
-                        onSelectSection('beauty_parlour');
+                        onSelectSection('dress');
                       }}
-                      className="w-full px-4 py-2 text-left font-semibold text-[#C86D7E] dark:text-[#D8A0A8] hover:bg-[#F5F2EA] dark:hover:bg-[#262421]"
+                      className={`w-full px-4 py-2 text-left hover:bg-[#F5F2EA] dark:hover:bg-[#262421] ${
+                        activeSection === 'dress' ? 'font-bold text-[#C86D7E] dark:text-[#D8A0A8]' : 'font-medium text-[#171717]/85 dark:text-[#F5F2EA]/85'
+                      }`}
                     >
-                      {isBn
-                        ? beautyHeaderConfig?.labelBn || 'বিউটি পার্লার'
-                        : beautyHeaderConfig?.labelEn || 'Beauty Parlour'}
+                      {isBn ? 'ড্রেস ও ফ্যাশন' : 'Dress & Fashion'}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setMoreMenuOpen(false);
-                        onOpenAccount('beauty-bookings');
+                        onSelectSection('skincare');
                       }}
-                      className="w-full px-4 py-2 text-left text-[#171717]/80 dark:text-[#F5F2EA]/80 hover:bg-[#F5F2EA] dark:hover:bg-[#262421]"
+                      className={`w-full px-4 py-2 text-left hover:bg-[#F5F2EA] dark:hover:bg-[#262421] ${
+                        activeSection === 'skincare' ? 'font-bold text-[#C86D7E] dark:text-[#D8A0A8]' : 'font-medium text-[#171717]/85 dark:text-[#F5F2EA]/85'
+                      }`}
                     >
-                      {isBn ? 'আমার পার্লার বুকিং' : 'My Parlour Bookings'}
+                      {isBn ? 'স্কিনকেয়ার' : 'Skincare'}
                     </button>
+                    {beautyHeaderConfig?.enabled !== false && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            onSelectSection('beauty_parlour');
+                          }}
+                          className={`w-full px-4 py-2 text-left hover:bg-[#F5F2EA] dark:hover:bg-[#262421] ${
+                            activeSection === 'beauty_parlour'
+                              ? 'font-bold text-[#C86D7E] dark:text-[#D8A0A8]'
+                              : 'font-semibold text-[#C86D7E] dark:text-[#D8A0A8]'
+                          }`}
+                        >
+                          {isBn
+                            ? beautyHeaderConfig?.labelBn || 'বিউটি পার্লার'
+                            : beautyHeaderConfig?.labelEn || 'Beauty Parlour'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            onOpenAccount('beauty-bookings');
+                          }}
+                          className="w-full px-4 py-2 text-left text-[#171717]/80 dark:text-[#F5F2EA]/80 hover:bg-[#F5F2EA] dark:hover:bg-[#262421]"
+                        >
+                          {isBn ? 'আমার পার্লার বুকিং' : 'My Parlour Bookings'}
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
 

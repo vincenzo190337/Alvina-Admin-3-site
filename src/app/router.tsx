@@ -8,6 +8,7 @@ import { OverviewRouter } from '../modules/overview/pages/OverviewRouter';
 import { OrdersRouter } from '../modules/orders/pages/OrdersRouter';
 import { SalesPosRouter } from '../modules/sales-pos/pages/SalesPosRouter';
 import { ProductsRouter } from '../modules/products/pages/ProductsRouter';
+import { DivisionManagementRouter } from '../modules/products/pages/DivisionManagementRouter';
 import { DeliveryRouter } from '../modules/delivery/pages/DeliveryRouter';
 import { CustomersRouter } from '../modules/customers/pages/CustomersRouter';
 import { MarketingRouter } from '../modules/marketing-website/pages/MarketingRouter';
@@ -23,6 +24,10 @@ import {
   BEAUTY_PARLOUR_CANONICAL_PAGE_IDS,
   BEAUTY_PARLOUR_ROUTE_ALIASES,
 } from './beautyParlourNavigation';
+import {
+  DRESS_PAGE_IDS,
+  SKINCARE_PAGE_IDS,
+} from './divisionNavigation';
 import { INITIAL_BEAUTY_PARLOUR_CONFIG } from '../data/beautyParlourSeed';
 import {
   WEBSITE_GROUP_ROUTE_IDS,
@@ -481,6 +486,7 @@ export interface AppRouterProps {
   onBackupJSON: () => void;
   onRestoreJSON: (file: File) => void;
   onClearNotifications?: () => void;
+  onOpenPublicSection?: (section: 'dress' | 'skincare' | 'beauty_parlour') => void;
 
   // Beauty Parlour Domain State & Mutators
   beautyConfig?: BeautyParlourConfig;
@@ -927,6 +933,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
     const pageId = resolveCanonicalPageId(rawId);
     if (pageId === 'notification_center' || rawId === 'notification_center') return 'notifications';
     if (OVERVIEW_PAGES.includes(pageId) || OVERVIEW_PAGES.includes(rawId)) return 'overview';
+    if (DRESS_PAGE_IDS.includes(pageId) || DRESS_PAGE_IDS.includes(rawId)) return 'dress';
+    if (SKINCARE_PAGE_IDS.includes(pageId) || SKINCARE_PAGE_IDS.includes(rawId)) return 'skincare';
     if (BEAUTY_PARLOUR_PAGES.includes(pageId) || BEAUTY_PARLOUR_PAGES.includes(rawId)) return 'beauty-parlour';
     if (REPORTS_PAGES.includes(pageId) || REPORTS_PAGES.includes(rawId)) return 'reports';
     if (ORDER_PAGES.includes(pageId) || ORDER_PAGES.includes(rawId)) return 'orders';
@@ -1050,6 +1058,75 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         beautySpecialists={props.beautySpecialists}
         onNavigate={props.onNavigate}
         lang={props.lang}
+      />
+    );
+  }
+
+  // DRESS & SKINCARE DIVISION MODULES
+  if (DRESS_PAGE_IDS.includes(currentPage) || DRESS_PAGE_IDS.includes(canonicalPage)) {
+    return (
+      <DivisionManagementRouter
+        division="Dress"
+        pageId={canonicalPage}
+        products={props.products}
+        orders={activeOrders}
+        dynamicCategories={props.dynamicCategories}
+        suppliers={props.suppliers}
+        stockMovements={props.stockMovements}
+        config={props.config}
+        promotionalBanners={props.promotionalBanners}
+        offerCampaigns={props.offerCampaigns}
+        customerReviews={props.customerReviews}
+        userRole={String(userRole)}
+        lang={props.lang}
+        onSaveProduct={props.onSaveProduct}
+        onSaveProductsBatch={props.onSaveProductsBatch}
+        onDeleteProduct={props.onDeleteProduct}
+        onSaveCategory={props.onSaveCategory}
+        onDeleteCategory={props.onDeleteCategory}
+        onSaveConfig={props.onSaveConfig}
+        onSavePromotionalBanners={props.onSavePromotionalBanners}
+        onSaveOfferCampaigns={props.onSaveOfferCampaigns}
+        onApproveReview={props.onApproveReview}
+        onRejectReview={props.onRejectReview}
+        onReplyReview={props.onReplyReview}
+        onOpenPublicSection={props.onOpenPublicSection}
+        onNavigate={props.onNavigate}
+        onNotify={props.onNotify}
+      />
+    );
+  }
+
+  if (SKINCARE_PAGE_IDS.includes(currentPage) || SKINCARE_PAGE_IDS.includes(canonicalPage)) {
+    return (
+      <DivisionManagementRouter
+        division="Skincare"
+        pageId={canonicalPage}
+        products={props.products}
+        orders={activeOrders}
+        dynamicCategories={props.dynamicCategories}
+        suppliers={props.suppliers}
+        stockMovements={props.stockMovements}
+        config={props.config}
+        promotionalBanners={props.promotionalBanners}
+        offerCampaigns={props.offerCampaigns}
+        customerReviews={props.customerReviews}
+        userRole={String(userRole)}
+        lang={props.lang}
+        onSaveProduct={props.onSaveProduct}
+        onSaveProductsBatch={props.onSaveProductsBatch}
+        onDeleteProduct={props.onDeleteProduct}
+        onSaveCategory={props.onSaveCategory}
+        onDeleteCategory={props.onDeleteCategory}
+        onSaveConfig={props.onSaveConfig}
+        onSavePromotionalBanners={props.onSavePromotionalBanners}
+        onSaveOfferCampaigns={props.onSaveOfferCampaigns}
+        onApproveReview={props.onApproveReview}
+        onRejectReview={props.onRejectReview}
+        onReplyReview={props.onReplyReview}
+        onOpenPublicSection={props.onOpenPublicSection}
+        onNavigate={props.onNavigate}
+        onNotify={props.onNotify}
       />
     );
   }
