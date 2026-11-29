@@ -91,6 +91,7 @@ import { LandingAttributionPayload, PublicLandingRenderer } from './PublicLandin
 import { BeautyParlourProvider, parseBeautyPath, useBeautyParlour } from './beauty-parlour/BeautyParlourContext';
 import { BeautyParlourSection } from './beauty-parlour/BeautyParlourSection';
 import { BeautyBookingModal } from './beauty-parlour/BeautyBookingModal';
+import { recordWebsiteVisit } from '../../services/website/websiteVisitorTracker';
 
 export type StorefrontViewRoute =
   | 'homepage'
@@ -288,6 +289,29 @@ const AlvinaStorefrontInner: React.FC<{
   }, [route, landingSlug, landings]);
 
   const currentDivision: 'dress' | 'skincare' = activeDept === 'skincare' ? 'skincare' : 'dress';
+
+  // Record real storefront visit per section/division/landing view
+  useEffect(() => {
+    const section =
+      route === 'landing' && landingSlug
+        ? 'landing'
+        : isBeautyActive
+          ? 'beauty-parlour'
+          : currentDivision;
+    const path =
+      route === 'landing' && landingSlug
+        ? `/l/${landingSlug}`
+        : isBeautyActive
+          ? '/beauty-parlour'
+          : currentDivision === 'skincare'
+            ? '/skincare'
+            : '/dress';
+    recordWebsiteVisit({
+      section,
+      path,
+      landingSlug: route === 'landing' ? landingSlug : undefined,
+    });
+  }, [route, landingSlug, isBeautyActive, currentDivision]);
 
   const divisionCatalog = useMemo(
     () => catalog.filter((p) => p.department === currentDivision),

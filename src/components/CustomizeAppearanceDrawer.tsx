@@ -265,8 +265,8 @@ export const CustomizeAppearanceDrawer: React.FC<CustomizeAppearanceDrawerProps>
                 </h3>
                 <p className="text-[11px] text-[var(--admin-text-muted)]">
                   {isBn
-                    ? 'বাটন, লিংক, সিলেক্টেড মেনু ও হাইলাইটের রঙ।'
-                    : 'Buttons, links, selected items and highlights.'}
+                    ? 'শুধুমাত্র লেখা, বাটন ও মেনুতে অ্যাকসেন্ট রঙ দেখাবে (পেজ সাদা/ডার্ক থাকবে)।'
+                    : 'Applies to text, buttons, and menus only (pages stay White or Dark).'}
                 </p>
               </div>
               <div className="grid grid-cols-6 gap-y-3 gap-x-1.5">

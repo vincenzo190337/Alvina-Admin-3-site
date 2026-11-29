@@ -159,18 +159,14 @@
   color: var(--admin-pink-text) !important;
 }
 
-/* Primary Action Buttons & Solid Selected Indicators -> Follow active Accent colour */
+/* Primary Action Buttons -> Follow active Accent colour (never color page div cards) */
 .alvina-admin-root button[class*="bg-[#0F2342]"]:not(:disabled):not(.alvina-drawer-panel *),
 .alvina-admin-root button[class*="bg-[#2563EB]"]:not(:disabled):not(.alvina-drawer-panel *),
 .alvina-admin-root button[class*="bg-[#1D4ED8]"]:not(:disabled):not(.alvina-drawer-panel *),
 .alvina-admin-root button[class*="bg-[#EC4899]"]:not(:disabled):not(.alvina-drawer-panel *),
 .alvina-admin-root button[class*="bg-[#8B67F2]"]:not(:disabled):not(.alvina-drawer-panel *),
 .alvina-admin-root a[class*="bg-[#0F2342]"],
-.alvina-admin-root a[class*="bg-[#2563EB]"],
-.alvina-admin-root div[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
-.alvina-admin-root div[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
-.alvina-admin-root span[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
-.alvina-admin-root span[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) {
+.alvina-admin-root a[class*="bg-[#2563EB]"] {
   background-color: var(--admin-accent) !important;
   border-color: var(--admin-accent) !important;
   color: var(--admin-accent-contrast, #FFFFFF) !important;
@@ -180,11 +176,7 @@
 .alvina-admin-root button[class*="bg-[#2563EB]"]:not(:disabled):not(.alvina-drawer-panel *) *,
 .alvina-admin-root button[class*="bg-[#1D4ED8]"]:not(:disabled):not(.alvina-drawer-panel *) *,
 .alvina-admin-root button[class*="bg-[#EC4899]"]:not(:disabled):not(.alvina-drawer-panel *) *,
-.alvina-admin-root button[class*="bg-[#8B67F2]"]:not(:disabled):not(.alvina-drawer-panel *) *,
-.alvina-admin-root div[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) *,
-.alvina-admin-root div[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) *,
-.alvina-admin-root span[class*="bg-[#0F2342]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) *,
-.alvina-admin-root span[class*="bg-[#2563EB]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) * {
+.alvina-admin-root button[class*="bg-[#8B67F2]"]:not(:disabled):not(.alvina-drawer-panel *) * {
   color: var(--admin-accent-contrast, #FFFFFF) !important;
 }
 
@@ -290,18 +282,18 @@ body.theme-light {
   --admin-pink-border: #F9A8D4;
   --admin-pink-text: #831843;
 
-  --admin-bg: #F8FAFC;
+  --admin-bg: #FFFFFF;
   --admin-surface: #FFFFFF;
-  --admin-surface-alt: #F1F5F9;
+  --admin-surface-alt: #F8FAFC;
   --admin-sidebar: #FFFFFF;
   --admin-header: #FFFFFF;
   --admin-border: #E2E8F0;
   --admin-text: #0F172A;
   --admin-text-muted: #64748B;
-  --admin-soft-bg: #FDF2F8;
-  --admin-soft-text: #831843;
-  --admin-pressed-neutral: #FBCFE8;
-  --admin-soft-navy-pressed: #FCE7F3;
+  --admin-soft-bg: #F8FAFC;
+  --admin-soft-text: #EC4899;
+  --admin-pressed-neutral: #F1F5F9;
+  --admin-soft-navy-pressed: #F1F5F9;
 
   --admin-success-bg: #ECFDF5;
   --admin-success-text: #065F46;
@@ -497,7 +489,7 @@ body.theme-dark {
 }
 
 .alvina-admin-root table:not(.alvina-website-root *) tbody tr:hover {
-  background-color: var(--admin-pink-soft);
+  background-color: var(--admin-surface-alt);
 }
 
 .alvina-admin-root table:not(.alvina-website-root *) td {
@@ -505,7 +497,7 @@ body.theme-dark {
   color: var(--admin-text);
 }
 
-/* Replace any remaining purple/violet utility classes in Admin with Soft Light Pink */
+/* Replace any remaining purple/violet text in Admin with Accent Text */
 .alvina-admin-root [class*="text-purple-"]:not(.alvina-website-root *),
 .alvina-admin-root [class*="text-violet-"]:not(.alvina-website-root *),
 .alvina-admin-root .text-\[\#8B67F2\]:not(.alvina-website-root *) {
@@ -515,17 +507,10 @@ body.theme-dark {
 .alvina-admin-root [class*="border-purple-"]:not(.alvina-website-root *),
 .alvina-admin-root [class*="border-violet-"]:not(.alvina-website-root *),
 .alvina-admin-root .border-\[\#8B67F2\]:not(.alvina-website-root *) {
-  border-color: var(--admin-pink-border) !important;
+  border-color: var(--admin-border) !important;
 }
 
-.alvina-admin-root [class*="bg-purple-"]:not(.alvina-website-root *),
-.alvina-admin-root [class*="bg-violet-"]:not(.alvina-website-root *),
-.alvina-admin-root .bg-\[\#8B67F2\]:not(.alvina-website-root *) {
-  background-color: var(--admin-pink-click) !important;
-  color: var(--admin-pink-text) !important;
-}
-
-/* Harmonize links, selected text, and accent borders across Admin */
+/* Harmonize links, selected text, and accent text across Admin */
 .alvina-admin-root a:not([class*="bg-"]):not(.alvina-website-root *):not(.printable-slip-container *),
 .alvina-admin-root .text-\[\#2563EB\]:not(.alvina-website-root *):not(.printable-slip-container *),
 .alvina-admin-root .text-\[\#EC4899\]:not(.alvina-website-root *):not(.printable-slip-container *),
@@ -540,12 +525,18 @@ body.theme-dark {
   color: var(--admin-accent);
 }
 
-/* Soft Highlight & Selected Pill Surfaces */
-.alvina-admin-root [class*="bg-[#FDF2F8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
-.alvina-admin-root [class*="bg-[#FCE7F3]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
-.alvina-admin-root [class*="bg-[#FBCFE8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) {
+/* Keep page/card containers neutral White/Dark; only style buttons with accent */
+.alvina-admin-root button[class*="bg-[#FDF2F8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root button[class*="bg-[#FCE7F3]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root button[class*="bg-[#FBCFE8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) {
   background-color: var(--admin-accent-soft) !important;
-  color: var(--admin-soft-text) !important;
+  color: var(--admin-accent) !important;
+}
+
+.alvina-admin-root div[class*="bg-[#FDF2F8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root div[class*="bg-[#FCE7F3]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *),
+.alvina-admin-root section[class*="bg-[#FDF2F8]"]:not(.alvina-website-root *):not(.alvina-drawer-panel *) {
+  background-color: var(--admin-surface-alt) !important;
 }
 
 .alvina-admin-root .border-\[\#0F2342\]:not(.alvina-website-root *),

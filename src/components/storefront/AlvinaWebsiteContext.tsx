@@ -27,6 +27,7 @@ import {
   validateStorefrontCoupon,
 } from '../../services/api/backendSyncService';
 import { decryptVaultData, encryptVaultData, getOrCreateDeviceSalt, registerDeviceBiometric, verifyDeviceBiometric } from './alvinaSecurity';
+import { sounds } from '../../utils/soundEffects';
 import {
   AlvinaProduct,
   buildMergedLooks,
@@ -1015,11 +1016,14 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         return { ...prev, cart: nextCart };
       });
       syncCartActivity(nextVault.cart, 'Added to Cart');
+      if (!onCartSessionUpdated) {
+        sounds.playWebsiteCartSound();
+      }
       if (!silent) {
         showToast(language === 'bn' ? `“${item.name}” ব্যাগে যোগ করা হয়েছে।` : `Added “${item.name}” to bag.`);
       }
     },
-    [mutateVault, syncCartActivity, showToast, language]
+    [mutateVault, syncCartActivity, onCartSessionUpdated, showToast, language]
   );
 
   const addMultipleToCart = useCallback(
@@ -1038,9 +1042,12 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         return { ...prev, cart: nextCart };
       });
       syncCartActivity(nextVault.cart, 'Added to Cart');
+      if (!onCartSessionUpdated) {
+        sounds.playWebsiteCartSound();
+      }
       showToast(msg || (language === 'bn' ? 'আইটেমগুলো ব্যাগে যোগ হয়েছে।' : 'Items added to bag.'));
     },
-    [mutateVault, syncCartActivity, showToast, language]
+    [mutateVault, syncCartActivity, onCartSessionUpdated, showToast, language]
   );
 
   const updateCartQuantity = useCallback(
@@ -1409,6 +1416,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
       if (onSaveOrder) {
         onSaveOrder(erpOrder);
       } else {
+        sounds.playWebsiteOrderSound();
         void syncOrderTransactionToServer(erpOrder, newOrder.customerName, 'Customer');
       }
 

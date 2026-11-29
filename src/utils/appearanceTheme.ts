@@ -17,7 +17,7 @@ export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
   preset: 'default',
   accent: 'rose',
   customAccentHex: '#E11D48',
-  lightBg: 'neutral',
+  lightBg: 'clean',
   darkBg: 'dim',
   textSize: 'default',
   density: 'default',
@@ -50,9 +50,9 @@ export const APPEARANCE_PRESETS: AppearancePresetMeta[] = [
     labelBn: 'ডিফল্ট',
     mode: 'light',
     accent: 'brand',
-    lightBg: 'neutral',
+    lightBg: 'clean',
     darkBg: 'black',
-    previewBg: '#F4F5F7',
+    previewBg: '#FFFFFF',
     previewSidebar: '#FFFFFF',
     previewCard: '#FFFFFF',
     previewBar1: '#4C1D95',
@@ -78,9 +78,9 @@ export const APPEARANCE_PRESETS: AppearancePresetMeta[] = [
     labelBn: 'ওশান',
     mode: 'light',
     accent: 'blue',
-    lightBg: 'cool',
+    lightBg: 'clean',
     darkBg: 'dim',
-    previewBg: '#EBF3FF',
+    previewBg: '#FFFFFF',
     previewSidebar: '#FFFFFF',
     previewCard: '#FFFFFF',
     previewBar1: '#2563EB',
@@ -92,9 +92,9 @@ export const APPEARANCE_PRESETS: AppearancePresetMeta[] = [
     labelBn: 'ফরেস্ট',
     mode: 'light',
     accent: 'green',
-    lightBg: 'warm',
+    lightBg: 'clean',
     darkBg: 'dark',
-    previewBg: '#F4F3EB',
+    previewBg: '#FFFFFF',
     previewSidebar: '#FFFFFF',
     previewCard: '#FFFFFF',
     previewBar1: '#15803D',
@@ -106,9 +106,9 @@ export const APPEARANCE_PRESETS: AppearancePresetMeta[] = [
     labelBn: 'সানসেট',
     mode: 'light',
     accent: 'orange',
-    lightBg: 'warm',
+    lightBg: 'clean',
     darkBg: 'dark',
-    previewBg: '#FAF1E8',
+    previewBg: '#FFFFFF',
     previewSidebar: '#FFFFFF',
     previewCard: '#FFFFFF',
     previewBar1: '#EA580C',
@@ -389,11 +389,12 @@ export function applyAppearanceToDocument(settings: AppearanceSettings, osPrefer
   const clickBg = rgba(rawHex, isDark ? 0.28 : 0.18);
   const borderAccent = rgba(rawHex, isDark ? 0.48 : 0.38);
   const hoverBg = rgba(rawHex, isDark ? 0.2 : 0.12);
-  const softText = isDark ? '#F8FAFC' : rawHex;
+  const neutralSurfaceBg = isDark ? '#1E293B' : '#F8FAFC';
+  const neutralSurfaceAltBg = isDark ? '#162032' : '#F1F5F9';
 
   const surfacePalette = isDark
     ? DARK_BG_PALETTES.find((p) => p.id === settings.darkBg) || DARK_BG_PALETTES[1]
-    : LIGHT_BG_PALETTES.find((p) => p.id === settings.lightBg) || LIGHT_BG_PALETTES[1];
+    : LIGHT_BG_PALETTES.find((p) => p.id === settings.lightBg) || LIGHT_BG_PALETTES[0];
 
   const resolvedBorder = settings.highContrast ? surfacePalette.borderStrong : surfacePalette.border;
   const resolvedMuted = settings.highContrast ? surfacePalette.textMutedStrong : surfacePalette.textMuted;
@@ -432,25 +433,28 @@ export function applyAppearanceToDocument(settings: AppearanceSettings, osPrefer
   setVar('--admin-accent-soft', softBg);
   setVar('--admin-accent-contrast', contrastText);
 
-  // Harmonize semantic soft/highlight tokens to follow chosen accent colour cleanly
-  setVar('--admin-pink-soft', softBg);
+  // Page/container soft surfaces stay neutral White/Dark so Accent color NEVER colors dashboard pages;
+  // Accent color applies strictly to text, buttons, and menus.
+  setVar('--admin-pink-soft', neutralSurfaceBg);
   setVar('--admin-pink-click', clickBg);
   setVar('--admin-pink-border', borderAccent);
-  setVar('--admin-pink-text', softText);
-  setVar('--admin-soft-navy-bg', softBg);
-  setVar('--admin-soft-navy-pressed', clickBg);
-  setVar('--admin-pressed-neutral', clickBg);
-  setVar('--admin-info-bg', softBg);
-  setVar('--admin-info-text', softText);
-  setVar('--admin-info-border', borderAccent);
+  setVar('--admin-pink-text', rawHex);
+  setVar('--admin-soft-navy-bg', neutralSurfaceBg);
+  setVar('--admin-soft-navy-pressed', neutralSurfaceAltBg);
+  setVar('--admin-pressed-neutral', neutralSurfaceAltBg);
+  setVar('--admin-info-bg', neutralSurfaceBg);
+  setVar('--admin-info-text', rawHex);
+  setVar('--admin-info-border', resolvedBorder);
 
+  // Sidebar & Menu Highlights follow Accent Color
   setVar('--admin-menu-hover-bg', hoverBg);
   setVar('--admin-menu-hover-border', borderAccent);
-  setVar('--admin-menu-hover-text', softText);
+  setVar('--admin-menu-hover-text', isDark ? '#FFFFFF' : rawHex);
   setVar('--admin-menu-active-bg', clickBg);
   setVar('--admin-menu-active-border', rawHex);
   setVar('--admin-menu-active-text', isDark ? '#FFFFFF' : rawHex);
 
+  // Pure White or Clean Dark Page Canvas & Surfaces
   setVar('--admin-bg', surfacePalette.bg);
   setVar('--admin-surface', surfacePalette.surface);
   setVar('--admin-surface-alt', surfacePalette.surfaceAlt);
@@ -459,8 +463,8 @@ export function applyAppearanceToDocument(settings: AppearanceSettings, osPrefer
   setVar('--admin-border', resolvedBorder);
   setVar('--admin-text', surfacePalette.text);
   setVar('--admin-text-muted', resolvedMuted);
-  setVar('--admin-soft-bg', softBg);
-  setVar('--admin-soft-text', softText);
+  setVar('--admin-soft-bg', neutralSurfaceBg);
+  setVar('--admin-soft-text', rawHex);
 
   setVar('--alv-accent', rawHex);
   setVar('--alv-bg', surfacePalette.bg);

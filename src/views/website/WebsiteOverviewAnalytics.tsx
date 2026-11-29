@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShoppingBag,
   TrendingUp,
@@ -17,6 +17,10 @@ import {
   Sparkles,
   UserPlus,
   Percent,
+  Eye,
+  Monitor,
+  Smartphone,
+  Activity,
 } from 'lucide-react';
 import {
   AffiliateCommissionRecord,
@@ -32,6 +36,7 @@ import {
   WebsiteOfferCampaign,
 } from '../../types';
 import { getProductDivision } from './helpers';
+import { getStoredWebsiteVisits, WebsiteVisitRecord } from '../../services/website/websiteVisitorTracker';
 
 interface WebsiteOverviewAnalyticsProps {
   orders?: Order[];
@@ -63,6 +68,17 @@ export const WebsiteOverviewAnalytics: React.FC<WebsiteOverviewAnalyticsProps> =
 }) => {
   const isBn = lang === 'bn';
   const [trendRange, setTrendRange] = useState<7 | 14 | 30>(14);
+  const [trackedVisits, setTrackedVisits] = useState<WebsiteVisitRecord[]>(() => getStoredWebsiteVisits());
+
+  useEffect(() => {
+    const refreshVisits = () => setTrackedVisits(getStoredWebsiteVisits());
+    window.addEventListener('alvina:website-visit-recorded', refreshVisits);
+    window.addEventListener('storage', refreshVisits);
+    return () => {
+      window.removeEventListener('alvina:website-visit-recorded', refreshVisits);
+      window.removeEventListener('storage', refreshVisits);
+    };
+  }, []);
 
   const metrics = useMemo(() => {
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -208,7 +224,65 @@ export const WebsiteOverviewAnalytics: React.FC<WebsiteOverviewAnalyticsProps> =
       .sort((a, b) => b.usedCount - a.usedCount)
       .slice(0, 6);
 
+    // Real Website Visitor Metrics (tracked visits + cart sessions + registered/order accounts)
+    const uniqueVisitorIds = new Set<string>();
+    trackedVisits.forEach((v) => v.visitorId && uniqueVisitorIds.add(v.visitorId));
+    guestCartSessions.forEach((s) => {
+      const key = s.customerId || s.sessionId || s.ipAddress;
+      if (key) uniqueVisitorIds.add(key);
+    });
+    registeredCustomers.forEach((c) => c.id && uniqueVisitorIds.add(c.id));
+
+    const todayVisitorIds = new Set<string>();
+    trackedVisits
+      .filter((v) => (v.timestamp || '').slice(0, 10) === todayStr)
+      .forEach((v) => v.visitorId && todayVisitorIds.add(v.visitorId));
+    guestCartSessions
+      .filter((s) => (s.updatedAt || s.timestamp || '').slice(0, 10) === todayStr)
+      .forEach((s) => {
+        const key = s.customerId || s.sessionId || s.ipAddress;
+        if (key) todayVisitorIds.add(key);
+      });
+
+    const fifteenMinAgo = Date.now() - 15 * 60 * 1000;
+    const liveVisitorIds = new Set<string>();
+    trackedVisits
+      .filter((v) => new Date(v.timestamp).getTime() >= fifteenMinAgo)
+      .forEach((v) => v.visitorId && liveVisitorIds.add(v.visitorId));
+    guestCartSessions
+      .filter((s) => new Date(s.updatedAt || s.timestamp || 0).getTime() >= fifteenMinAgo)
+      .forEach((s) => {
+        const key = s.customerId || s.sessionId || s.ipAddress;
+        if (key) liveVisitorIds.add(key);
+      });
+
+    const divisionVisitCounts = {
+      dress: trackedVisits.filter((v) => v.section === 'dress').length,
+      skincare: trackedVisits.filter((v) => v.section === 'skincare').length,
+      beautyParlour: trackedVisits.filter((v) => v.section === 'beauty-parlour').length,
+      landing: trackedVisits.filter((v) => v.section === 'landing').length,
+    };
+
+    const deviceVisitCounts = {
+      Mobile:
+        trackedVisits.filter((v) => v.device === 'Mobile').length +
+        guestCartSessions.filter((s) => s.device === 'Mobile').length,
+      Desktop:
+        trackedVisits.filter((v) => v.device === 'Desktop').length +
+        guestCartSessions.filter((s) => s.device === 'Desktop').length,
+      Tablet:
+        trackedVisits.filter((v) => v.device === 'Tablet').length +
+        guestCartSessions.filter((s) => s.device !== 'Mobile' && s.device !== 'Desktop').length,
+    };
+
     return {
+      totalVisitors: uniqueVisitorIds.size,
+      todayVisitors: todayVisitorIds.size,
+      liveVisitors: liveVisitorIds.size,
+      totalPageViews: trackedVisits.length,
+      divisionVisitCounts,
+      deviceVisitCounts,
+      recentVisits: trackedVisits.slice(0, 8),
       totalWebsiteOrders: websiteOrders.length,
       todayOrdersCount: todayOrders.length,
       websiteRevenue,
@@ -255,9 +329,13 @@ export const WebsiteOverviewAnalytics: React.FC<WebsiteOverviewAnalyticsProps> =
     affiliateCommissions,
     customerReviews,
     trendRange,
+    trackedVisits,
   ]);
 
   const kpiCards = [
+    { label: isBn ? 'মোট ওয়েবসাইট ভিজিটর' : 'Website Visitors', value: metrics.totalVisitors.toLocaleString(), icon: Eye, route: 'website_overview' },
+    { label: isBn ? 'আজকের ভিজিটর' : "Today's Visitors", value: metrics.todayVisitors.toLocaleString(), icon: Activity, route: 'website_overview' },
+    { label: isBn ? 'লাইভ ভিজিটর (১৫মি)' : 'Live Visitors (15m)', value: metrics.liveVisitors.toLocaleString(), icon: Users, route: 'website_overview' },
     { label: isBn ? 'মোট ওয়েবসাইট অর্ডার' : 'Total Website Orders', value: metrics.totalWebsiteOrders.toLocaleString(), icon: ShoppingBag, route: 'website_orders' },
     { label: isBn ? 'আজকের অর্ডার' : "Today's Orders", value: metrics.todayOrdersCount.toLocaleString(), icon: Clock, route: 'website_orders' },
     { label: isBn ? 'ওয়েবসাইট আয়' : 'Website Revenue', value: `৳${metrics.websiteRevenue.toLocaleString()}`, icon: TrendingUp, route: 'website_orders' },
@@ -325,7 +403,7 @@ export const WebsiteOverviewAnalytics: React.FC<WebsiteOverviewAnalyticsProps> =
               >
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--admin-text-muted)]">
                   <span className="truncate font-semibold">{card.label}</span>
-                  <Icon className="w-3.5 h-3.5 shrink-0 text-[var(--admin-text-muted)]" />
+                  <Icon className="w-3.5 h-3.5 shrink-0 text-[var(--admin-accent)]" />
                 </div>
                 <div className="text-lg font-extrabold text-[var(--admin-text)] font-mono tabular-nums mt-1.5">
                   {card.value}
@@ -333,6 +411,144 @@ export const WebsiteOverviewAnalytics: React.FC<WebsiteOverviewAnalyticsProps> =
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Website Visitors Section (Real Tracked Storefront Visitors & Division Traffic) */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
+              <Eye className="w-4 h-4 text-[var(--admin-accent)]" />
+              <span>{isBn ? 'ওয়েবসাইট ভিজিটর অ্যানালিটিক্স' : 'Website Visitors'}</span>
+            </h3>
+            <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+              {isBn
+                ? 'ড্রেস, স্কিনকেয়ার, বিউটি পার্লার এবং ল্যান্ডিং পেজের রিয়েল-টাইম ভিজিটর পরিসংখ্যান'
+                : 'Real storefront visitor sessions across Dress, Skincare, Beauty Parlour & Landing pages'}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-mono">
+            <span className="px-2.5 py-1 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-bold">
+              {isBn ? `পেজ ভিউ: ${metrics.totalPageViews}` : `Page Views: ${metrics.totalPageViews}`}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          {/* Summary Stats */}
+          <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+            <div className="font-bold text-[var(--admin-text)]">
+              {isBn ? 'ভিজিটর সারসংক্ষেপ' : 'Visitor Summary'}
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center pt-1">
+              <div className="p-2 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                <div className="text-[10px] text-[var(--admin-text-muted)]">{isBn ? 'মোট' : 'Total'}</div>
+                <div className="text-base font-extrabold font-mono text-[var(--admin-accent)]">{metrics.totalVisitors}</div>
+              </div>
+              <div className="p-2 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                <div className="text-[10px] text-[var(--admin-text-muted)]">{isBn ? 'আজকের' : 'Today'}</div>
+                <div className="text-base font-extrabold font-mono text-[var(--admin-text)]">{metrics.todayVisitors}</div>
+              </div>
+              <div className="p-2 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                <div className="text-[10px] text-[var(--admin-text-muted)]">{isBn ? 'লাইভ' : 'Live'}</div>
+                <div className="text-base font-extrabold font-mono text-emerald-600">{metrics.liveVisitors}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section Breakdown */}
+          <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+            <div className="font-bold text-[var(--admin-text)]">
+              {isBn ? 'সেকশন অনুযায়ী ভিজিট' : 'Visits by Storefront Section'}
+            </div>
+            <div className="space-y-1.5 text-[11px]">
+              {[
+                { label: isBn ? 'ড্রেস (/dress)' : 'Dress (/dress)', count: metrics.divisionVisitCounts.dress },
+                { label: isBn ? 'স্কিনকেয়ার (/skincare)' : 'Skincare (/skincare)', count: metrics.divisionVisitCounts.skincare },
+                { label: isBn ? 'বিউটি পার্লার (/beauty-parlour)' : 'Beauty Parlour (/beauty-parlour)', count: metrics.divisionVisitCounts.beautyParlour },
+                { label: isBn ? 'ল্যান্ডিং পেজ' : 'Landing Pages', count: metrics.divisionVisitCounts.landing },
+              ].map((sec) => (
+                <div key={sec.label} className="flex items-center justify-between">
+                  <span className="text-[var(--admin-text)]">{sec.label}</span>
+                  <span className="font-mono font-bold text-[var(--admin-accent)]">{sec.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Device Breakdown */}
+          <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+            <div className="font-bold text-[var(--admin-text)]">
+              {isBn ? 'ডিভাইস অনুযায়ী ভিজিটর' : 'Visitors by Device'}
+            </div>
+            <div className="space-y-2 pt-1 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[var(--admin-text)]">
+                  <Smartphone className="w-3.5 h-3.5 text-[var(--admin-accent)]" />
+                  <span>{isBn ? 'মোবাইল' : 'Mobile'}</span>
+                </span>
+                <span className="font-mono font-bold text-[var(--admin-text)]">{metrics.deviceVisitCounts.Mobile}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[var(--admin-text)]">
+                  <Monitor className="w-3.5 h-3.5 text-[var(--admin-accent)]" />
+                  <span>{isBn ? 'ডেস্কটপ' : 'Desktop'}</span>
+                </span>
+                <span className="font-mono font-bold text-[var(--admin-text)]">{metrics.deviceVisitCounts.Desktop}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[var(--admin-text)]">
+                  <Monitor className="w-3.5 h-3.5 text-[var(--admin-text-muted)]" />
+                  <span>{isBn ? 'ট্যাবলেট / অন্যান্য' : 'Tablet / Other'}</span>
+                </span>
+                <span className="font-mono font-bold text-[var(--admin-text)]">{metrics.deviceVisitCounts.Tablet}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Recent Visitor Activity */}
+        <div className="rounded-xl border border-[var(--admin-border)] overflow-hidden">
+          <div className="px-3.5 py-2 bg-[var(--admin-surface-alt)] border-b border-[var(--admin-border)] text-[11px] font-bold text-[var(--admin-text)]">
+            {isBn ? 'সাম্প্রতিক ওয়েবসাইট ভিজিটর লগ' : 'Recent Storefront Visitor Activity'}
+          </div>
+          {metrics.recentVisits.length === 0 ? (
+            <div className="p-4 text-center text-xs text-[var(--admin-text-muted)]">
+              {isBn
+                ? 'ওয়েবসাইট ওপেন করলে এখানে লাইভ ভিজিটর তথ্য প্রদর্শিত হবে।'
+                : 'Live visitor entries will appear here as visitors browse the storefront.'}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--admin-border)] text-[11px]">
+                    <th className="px-3 py-2">{isBn ? 'ভিজিটর আইডি' : 'Visitor ID'}</th>
+                    <th className="px-3 py-2">{isBn ? 'সেকশন' : 'Section'}</th>
+                    <th className="px-3 py-2">{isBn ? 'পাথ' : 'Path'}</th>
+                    <th className="px-3 py-2">{isBn ? 'ডিভাইস' : 'Device'}</th>
+                    <th className="px-3 py-2">{isBn ? 'সোর্স' : 'Source'}</th>
+                    <th className="px-3 py-2 text-right">{isBn ? 'সময়' : 'Time'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-border)]">
+                  {metrics.recentVisits.map((v) => (
+                    <tr key={v.id}>
+                      <td className="px-3 py-2 font-mono text-[11px] text-[var(--admin-text)]">{v.visitorId}</td>
+                      <td className="px-3 py-2 font-semibold uppercase text-[11px] text-[var(--admin-accent)]">{v.section}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-[var(--admin-text-muted)]">{v.path}</td>
+                      <td className="px-3 py-2 text-[11px] text-[var(--admin-text)]">{v.device}</td>
+                      <td className="px-3 py-2 text-[11px] text-[var(--admin-text-muted)]">{v.trafficSource}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[11px] text-[var(--admin-text-muted)]">
+                        {new Date(v.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 

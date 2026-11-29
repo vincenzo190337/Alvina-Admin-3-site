@@ -2064,12 +2064,17 @@ export const App: React.FC = () => {
       setCustomers(nextCustomers);
       persistIfReal('crm', nextCustomers);
 
+      const isWebsiteOrder = saved.source === 'Website' || saved.channelType === 'Website';
       notificationService.addNotification({
-        title: lang === 'bn' ? `নতুন অর্ডার #${saved.orderNumber || saved.id}` : `New Order #${saved.orderNumber || saved.id}`,
-        message: `${saved.customer} (${saved.source}) — ৳${saved.total}`,
+        title: lang === 'bn' ? `নতুন ${isWebsiteOrder ? 'ওয়েবসাইট ' : ''}অর্ডার #${saved.orderNumber || saved.id}` : `New ${isWebsiteOrder ? 'Website ' : ''}Order #${saved.orderNumber || saved.id}`,
+        message: `${saved.customer} (${saved.source || 'Website'}) — ৳${saved.total}`,
         module: 'orders',
         severity: 'success',
+        actionUrl: isWebsiteOrder ? 'website_orders' : 'all_orders',
       });
+      if (isWebsiteOrder) {
+        sounds.playWebsiteOrderSound();
+      }
     }
     setOrders(nextOrders);
     persistIfReal('orders', nextOrders);
@@ -3158,6 +3163,20 @@ export const App: React.FC = () => {
       persistIfReal('guestCartSessions', next);
       return next;
     });
+    if (session.activityType === 'Added to Cart') {
+      sounds.playWebsiteCartSound();
+      const firstItem = session.items?.[0]?.name;
+      notificationService.addNotification({
+        title: lang === 'bn' ? 'ওয়েবসাইট কার্টে পণ্য যোগ হয়েছে' : 'Website Cart Updated',
+        message:
+          lang === 'bn'
+            ? `${session.customerName || 'ভিজিটর'}${firstItem ? ` (${firstItem})` : ''} কার্টে পণ্য যোগ করেছেন — ৳${session.cartTotal}`
+            : `${session.customerName || 'Visitor'} added${firstItem ? ` ${firstItem}` : ' item'} to cart — ৳${session.cartTotal}`,
+        module: 'marketing',
+        severity: 'info',
+        actionUrl: 'website_cart_products',
+      });
+    }
   };
   const handleNewsletterSubscribed = (subscriber: NewsletterSubscriber) => {
     setNewsletterSubscribers((prev) => {

@@ -281,12 +281,12 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
   {
     id: 'overview',
     order: 1,
-    titleEn: 'Overview',
-    titleBn: 'ওভারভিউ',
+    titleEn: 'Dashboard',
+    titleBn: 'ড্যাশবোর্ড',
     iconName: 'LayoutDashboard',
     colorClass: 'text-[#0F2342]',
     pages: [
-      { id: 'dashboard', titleEn: 'Dashboard', titleBn: 'ড্যাশবোর্ড', iconName: 'LayoutDashboard', keywords: ['kpi', 'overview'] },
+      { id: 'dashboard', titleEn: 'Dashboard', titleBn: 'ড্যাশবোর্ড', iconName: 'LayoutDashboard', keywords: ['kpi', 'overview', 'dashboard'] },
       { id: 'business_analytics', titleEn: 'Sales Analytics', titleBn: 'সেলস অ্যানালিটিক্স', iconName: 'TrendingUp', keywords: ['sales', 'revenue', 'charts'] },
       { id: 'live_activity_summary', titleEn: 'Live Activity Summary', titleBn: 'লাইভ অ্যাক্টিভিটি সামারি', iconName: 'Activity', keywords: ['activity', 'live', 'stream'] },
     ],

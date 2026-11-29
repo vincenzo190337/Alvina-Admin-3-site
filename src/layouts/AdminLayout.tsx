@@ -278,16 +278,20 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             className="px-3 sm:px-4 py-1.5 border-b border-[var(--admin-border)] flex items-center justify-between gap-3 text-[11px]"
           >
             <div className="flex items-center gap-2 text-[var(--admin-text-muted)] min-w-0">
-              <span className="font-medium truncate">{currentHubTitle}</span>
+              {currentHubTitle !== currentPageTitle && (
+                <>
+                  <span className="font-medium truncate">{currentHubTitle}</span>
+                  <span aria-hidden="true">/</span>
+                </>
+              )}
               {currentGroupTitle && (
                 <>
-                  <span aria-hidden="true">/</span>
                   <span className="font-medium text-[var(--admin-text-muted)] truncate">
                     {currentGroupTitle}
                   </span>
+                  <span aria-hidden="true">/</span>
                 </>
               )}
-              <span aria-hidden="true">/</span>
               <span className="text-[var(--admin-accent)] font-bold truncate">{currentPageTitle}</span>
             </div>
             <div className="flex items-center gap-3 shrink-0">

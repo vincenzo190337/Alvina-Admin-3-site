@@ -1016,13 +1016,15 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                       <button
                         key={sz}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => toggleSize(sz)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all border cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all border cursor-pointer ${
                           isSelected
-                            ? 'bg-[#FBCFE8] text-[#831843] border-[#F472B6] dark:bg-[#F472B6]/25 dark:text-[#FCE7F3]'
-                            : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text)] border-[var(--admin-border)] hover:bg-[#FDF2F8] hover:border-[#F9A8D4]'
+                            ? 'bg-[#0F2342] text-white keep-white border-[#0F2342] shadow-sm ring-2 ring-[#0F2342]/25'
+                            : 'bg-[var(--admin-surface)] text-[var(--admin-text-muted)] border-[var(--admin-border)] hover:border-[var(--admin-accent)] hover:text-[var(--admin-text)]'
                         }`}
                       >
+                        {isSelected ? '✓ ' : ''}
                         {sz} {isPlus ? '(+৳150)' : ''}
                       </button>
                     );
@@ -1112,24 +1114,28 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
                   <button
                     type="button"
+                    aria-pressed={stitching === 'Stitched'}
                     onClick={() => setStitching('Stitched')}
-                    className={`py-1.5 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
+                    className={`py-2 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
                       stitching === 'Stitched'
-                        ? 'bg-[#FBCFE8] text-[#831843] border-[#F472B6] dark:bg-[#F472B6]/25 dark:text-[#FCE7F3]'
-                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]'
+                        ? 'bg-[#0F2342] text-white keep-white border-[#0F2342] shadow-sm'
+                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
                     }`}
                   >
+                    {stitching === 'Stitched' ? '✓ ' : ''}
                     {isBn ? 'স্টিচড' : 'Stitched'}
                   </button>
                   <button
                     type="button"
+                    aria-pressed={stitching === 'Unstitched'}
                     onClick={() => setStitching('Unstitched')}
-                    className={`py-1.5 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
+                    className={`py-2 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
                       stitching === 'Unstitched'
-                        ? 'bg-[#FBCFE8] text-[#831843] border-[#F472B6] dark:bg-[#F472B6]/25 dark:text-[#FCE7F3]'
-                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]'
+                        ? 'bg-[#0F2342] text-white keep-white border-[#0F2342] shadow-sm'
+                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
                     }`}
                   >
+                    {stitching === 'Unstitched' ? '✓ ' : ''}
                     {isBn ? 'আনস্টিচড' : 'Unstitched'}
                   </button>
                 </div>
@@ -1142,24 +1148,28 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
                   <button
                     type="button"
+                    aria-pressed={status === 'Active'}
                     onClick={() => setStatus('Active')}
-                    className={`py-1.5 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
+                    className={`py-2 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
                       status === 'Active'
-                        ? 'bg-[#FBCFE8] text-[#831843] border-[#F472B6] dark:bg-[#F472B6]/25 dark:text-[#FCE7F3]'
-                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]'
+                        ? 'bg-emerald-700 text-white keep-white border-emerald-800 shadow-sm'
+                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
                     }`}
                   >
+                    {status === 'Active' ? '✓ ' : ''}
                     {isBn ? 'সক্রিয়' : 'Active'}
                   </button>
                   <button
                     type="button"
+                    aria-pressed={status === 'Inactive' || status === 'Draft'}
                     onClick={() => setStatus('Inactive')}
-                    className={`py-1.5 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
+                    className={`py-2 rounded-md text-[11px] font-bold transition-all border cursor-pointer ${
                       status === 'Inactive' || status === 'Draft'
-                        ? 'bg-[#FBCFE8] text-[#831843] border-[#F472B6] dark:bg-[#F472B6]/25 dark:text-[#FCE7F3]'
-                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]'
+                        ? 'bg-rose-700 text-white keep-white border-rose-800 shadow-sm'
+                        : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
                     }`}
                   >
+                    {status === 'Inactive' || status === 'Draft' ? '✓ ' : ''}
                     {isBn ? 'নিষ্ক্রিয়' : 'Inactive'}
                   </button>
                 </div>

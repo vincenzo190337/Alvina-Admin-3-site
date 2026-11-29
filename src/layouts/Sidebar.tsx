@@ -777,7 +777,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     if (!isExpanded && sidebarMode === 'click-to-pin') {
                       onTogglePin();
                     }
-                    toggleHub(hub.id);
+                    if (hub.id === 'overview') {
+                      if (canonicalPage !== 'dashboard') {
+                        setActiveHubId('overview');
+                        window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
+                        onNavigate('dashboard');
+                        if (window.innerWidth < 1024) onClose();
+                      } else {
+                        toggleHub('overview');
+                      }
+                    } else {
+                      toggleHub(hub.id);
+                    }
                   }}
                   className={`alvina-nav-btn w-full flex items-center ${isExpanded ? 'justify-between px-3 py-2.5' : 'justify-center px-2 py-2'} text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F472B6] ${
                     isHubAnimating ? 'alvina-nav-slide-right' : ''
@@ -1103,13 +1114,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
                     className="p-1 space-y-0.5 border-t border-[var(--admin-border)]"
                   >
-                    {filteredPages.map((page, idx) => {
+                    {(hub.id === 'overview'
+                      ? filteredPages.filter((p) => p.id !== 'dashboard')
+                      : filteredPages
+                    ).map((page, idx, listArr) => {
                       const isActive =
                         canonicalPage === page.id ||
                         currentPage === page.id ||
                         currentPage === (page as { stableId?: string }).stableId;
                       const isSubAnimating = animatingPage?.id === page.id;
-                      const prevGroup = idx > 0 ? filteredPages[idx - 1].groupEn : undefined;
+                      const prevGroup = idx > 0 ? listArr[idx - 1].groupEn : undefined;
                       const showGroupHeader = Boolean(page.groupEn && page.groupEn !== prevGroup);
 
                       return (

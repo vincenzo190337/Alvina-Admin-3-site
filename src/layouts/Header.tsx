@@ -13,8 +13,6 @@ import {
   Globe,
   MessageCircle,
   ExternalLink,
-  Store,
-  ChevronDown,
   Shield,
   LogOut,
   Settings,
@@ -26,19 +24,23 @@ import {
   Package,
   Palette,
   Sun,
+  Moon,
   Monitor,
   Volume2,
   VolumeX,
   CheckCheck,
   ArrowRight,
   Clock,
-  FlaskConical,
-  RotateCcw,
+  Music,
 } from 'lucide-react';
 import { Store as StoreType, Language, AdminThemeMode } from '../types';
 import { notificationService, SystemNotification } from '../services/notifications/notificationsService';
 import { UserRole } from '../services/permissions/permissionsService';
-import { sounds, SoundPreferencesSnapshot } from '../utils/soundEffects';
+import {
+  NOTIFICATION_SOUND_PRESETS,
+  sounds,
+  SoundPreferencesSnapshot,
+} from '../utils/soundEffects';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -81,27 +83,32 @@ export const Header: React.FC<HeaderProps> = ({
   isAppearanceDrawerOpen = false,
   onToggleAppearanceDrawer,
   onOpenWhatsApp,
-  stores = [],
-  currentStoreId,
-  onSwitchStore,
+  stores: _stores = [],
+  currentStoreId: _currentStoreId,
+  onSwitchStore: _onSwitchStore,
   userName,
   userEmail,
   userRole = 'Admin',
   onLogout,
   onNavigate,
-  demoMode = false,
-  onToggleDemoMode,
-  onResetDemoData,
+  demoMode: _demoMode = false,
+  onToggleDemoMode: _onToggleDemoMode,
+  onResetDemoData: _onResetDemoData,
 }) => {
+  void _stores;
+  void _currentStoreId;
+  void _onSwitchStore;
+  void _demoMode;
+  void _onToggleDemoMode;
+  void _onResetDemoData;
+
   const [notifications, setNotifications] = useState<SystemNotification[]>([]);
   const [soundState, setSoundState] = useState<SoundPreferencesSnapshot>(() => sounds.getSnapshot());
-  const [isStoreMenuOpen, setIsStoreMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isSoundMenuOpen, setIsSoundMenuOpen] = useState(false);
   const [isBellPopoverOpen, setIsBellPopoverOpen] = useState(false);
 
-  const storeMenuRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const themeMenuRef = useRef<HTMLDivElement>(null);
   const soundMenuRef = useRef<HTMLDivElement>(null);
@@ -109,7 +116,6 @@ export const Header: React.FC<HeaderProps> = ({
   const isBn = lang === 'bn';
 
   const closeAllMenus = () => {
-    setIsStoreMenuOpen(false);
     setIsUserMenuOpen(false);
     setIsThemeMenuOpen(false);
     setIsSoundMenuOpen(false);
@@ -132,9 +138,6 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (isStoreMenuOpen && storeMenuRef.current && !storeMenuRef.current.contains(target)) {
-        setIsStoreMenuOpen(false);
-      }
       if (isUserMenuOpen && userMenuRef.current && !userMenuRef.current.contains(target)) {
         setIsUserMenuOpen(false);
       }
@@ -162,12 +165,48 @@ export const Header: React.FC<HeaderProps> = ({
       document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('alvina:close-overlays', handleOverlayReset);
     };
-  }, [isStoreMenuOpen, isUserMenuOpen, isThemeMenuOpen, isSoundMenuOpen, isBellPopoverOpen]);
+  }, [isUserMenuOpen, isThemeMenuOpen, isSoundMenuOpen, isBellPopoverOpen]);
 
   const activeNotifications = notifications.filter((n) => !n.isArchived);
   const unreadCount = activeNotifications.filter((n) => !n.isRead).length;
   const recentNotifications = activeNotifications.slice(0, 8);
-  const currentStore = stores.find((s) => s.id === currentStoreId) || stores[0];
+
+  const resolveNotificationRoute = (item: SystemNotification): string => {
+    if (item.actionUrl) return item.actionUrl;
+    const text = `${item.title} ${item.message}`.toLowerCase();
+    if (text.includes('cart') || text.includes('কার্ট') || text.includes('ব্যাগ')) {
+      return 'website_cart_products';
+    }
+    if (text.includes('beauty') || text.includes('parlour') || text.includes('পার্লার') || text.includes('booking')) {
+      return 'beauty_bookings';
+    }
+    if (text.includes('website order') || text.includes('ওয়েবসাইট অর্ডার') || text.includes('website)')) {
+      return 'website_orders';
+    }
+    if (text.includes('review') || text.includes('রিভিউ')) {
+      return 'website_reviews';
+    }
+    switch (item.module) {
+      case 'orders':
+        return 'all_orders';
+      case 'products':
+        return 'product_catalogue';
+      case 'stock':
+        return 'inventory_low_stock';
+      case 'payments':
+        return 'payment_verification';
+      case 'courier':
+        return 'courier_services';
+      case 'marketing':
+        return 'website_overview';
+      case 'staff':
+        return 'staff_directory';
+      case 'security':
+        return 'system_health';
+      default:
+        return 'notification_center';
+    }
+  };
 
   const quickHeaderOptions = [
     {
@@ -231,83 +270,6 @@ export const Header: React.FC<HeaderProps> = ({
             <Menu className="w-5 h-5" />
           </button>
         )}
-
-        {/* Ultra-Compact Store Box */}
-        {stores.length > 0 && (
-          <div className="relative" ref={storeMenuRef}>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !isStoreMenuOpen;
-                closeAllMenus();
-                setIsStoreMenuOpen(next);
-              }}
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--admin-surface-alt)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-[10px] leading-tight font-semibold text-[var(--admin-text)] transition-colors cursor-pointer"
-              title={currentStore?.name || 'ALVINA'}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: currentStore?.brandColors?.primaryAccent || '#0F2342' }}
-              />
-              <Store className="w-2.5 h-2.5 text-[var(--admin-accent)] shrink-0" />
-              <span className="hidden xl:inline-block max-w-[70px] truncate">
-                {currentStore?.name || 'ALVINA'}
-              </span>
-              <ChevronDown className="w-2 h-2 text-[var(--admin-text-muted)] shrink-0" />
-            </button>
-
-            {isStoreMenuOpen && (
-              <div className="absolute left-0 mt-2 w-60 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm p-1.5 z-50">
-                <div className="px-3 py-2 text-[11px] font-bold text-[var(--admin-text-muted)] border-b border-[var(--admin-border)] uppercase tracking-wider">
-                  {isBn ? 'স্টোর বা আউটলেট নির্বাচন' : 'Switch Active Store'}
-                </div>
-                <div className="py-1 space-y-0.5 max-h-64 overflow-y-auto">
-                  {stores.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => {
-                        if (onSwitchStore) onSwitchStore(s.id);
-                        setIsStoreMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl font-medium transition-colors text-left cursor-pointer ${
-                        currentStoreId === s.id
-                          ? 'bg-[#0F2342] text-white keep-white'
-                          : 'text-[var(--admin-text)] hover:bg-[var(--admin-soft-bg)]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0 border border-white/40"
-                          style={{ backgroundColor: s.brandColors?.primaryAccent || '#0F2342' }}
-                        />
-                        <div className="min-w-0">
-                          <div className={`font-semibold truncate ${currentStoreId === s.id ? 'text-white keep-white' : ''}`}>
-                            {s.name}
-                          </div>
-                          <div className={`text-[10px] truncate ${currentStoreId === s.id ? 'text-slate-200 keep-white' : 'text-[var(--admin-text-muted)]'}`}>
-                            {s.type}
-                          </div>
-                        </div>
-                      </div>
-                      {currentStoreId === s.id && <Check className="w-4 h-4 text-white keep-white shrink-0" />}
-                    </button>
-                  ))}
-                </div>
-                <div className="pt-1 mt-1 border-t border-[var(--admin-border)]">
-                  <button
-                    type="button"
-                    onClick={() => handleNavigateClean('business_profile')}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold text-[var(--admin-accent)] hover:bg-[var(--admin-soft-bg)] cursor-pointer"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5" />
-                    <span>{isBn ? 'স্টোর ম্যানেজ ও তৈরি করুন' : 'Create / Manage Stores'}</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Center: Compact Search Trigger + 5 Header Quick Options */}
@@ -348,36 +310,8 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
       </div>
 
-      {/* Right Controls: Demo Mode Toggle, Search, WhatsApp, Theme Switcher, Sound Controls, Live Website, Notifications Bell, Lang, User */}
+      {/* Right Controls: Search, WhatsApp, Theme Switcher, Sound Controls, Live Website, Notifications Bell, Lang, User */}
       <div className="flex items-center gap-1 shrink-0">
-        {/* Isolated Demo Mode Switcher / Reset */}
-        {onToggleDemoMode && (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onToggleDemoMode(!demoMode)}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
-                demoMode
-                  ? 'bg-[#0F2342] border-[#0F2342] text-white keep-white'
-                  : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text)] hover:border-[#0F2342] hover:bg-[var(--admin-soft-bg)]'
-              }`}
-              title={demoMode ? 'Exit isolated Demo Mode & restore production data' : 'Switch to isolated Demo Sandbox Mode'}
-            >
-              <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">{demoMode ? 'DEMO ON' : 'Demo'}</span>
-            </button>
-            {demoMode && onResetDemoData && (
-              <button
-                type="button"
-                onClick={onResetDemoData}
-                className="p-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] hover:opacity-85 transition-colors cursor-pointer"
-                title="Reset Demo Data to Fresh State"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        )}
 
         {/* Mobile search button */}
         <button
@@ -460,8 +394,19 @@ export const Header: React.FC<HeaderProps> = ({
                     icon: Sun,
                     iconClass: 'text-[#0F172A]',
                   },
+                  {
+                    id: 'dark' as AdminThemeMode,
+                    labelEn: 'Dark Mode',
+                    labelBn: 'ডার্ক থিম',
+                    descEn: 'Deep Slate Dark Surface',
+                    descBn: 'ডার্ক ব্যাকগ্রাউন্ড মোড',
+                    swatch: '#0F172A',
+                    swatchBorder: '#334155',
+                    icon: Moon,
+                    iconClass: 'text-slate-100',
+                  },
                 ].map((opt) => {
-                  const active = (adminThemeMode === 'white' ? 'white' : 'system') === opt.id;
+                  const active = adminThemeMode === opt.id;
                   const IconComp = opt.icon;
                   return (
                     <button
@@ -540,7 +485,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div
               role="dialog"
               aria-label={isBn ? 'নোটিফিকেশন সাউন্ড সেটিংস' : 'Notification Sound Controls'}
-              className="absolute right-0 mt-2 w-64 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm p-3 z-50 space-y-3"
+              className="absolute right-0 mt-2 w-72 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm p-3 z-50 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--admin-border)]">
                 <span className="text-[11px] font-bold text-[var(--admin-text)] uppercase tracking-wider">
@@ -550,7 +495,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                     soundState.muted
                       ? 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
-                      : 'bg-[var(--admin-soft-bg)] border-[#0F2342]/30 text-[var(--admin-soft-text)]'
+                      : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-accent)]'
                   }`}
                 >
                   {soundState.muted
@@ -585,13 +530,54 @@ export const Header: React.FC<HeaderProps> = ({
                 />
               </div>
 
+              {/* 5 Selectable Notification Sounds */}
+              <div className="space-y-1.5 pt-1 border-t border-[var(--admin-border)]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                  {isBn ? 'নোটিফিকেশন সাউন্ড (৫টি অপশন)' : 'Notification Tone (5 Options)'}
+                </div>
+                <div className="space-y-1">
+                  {NOTIFICATION_SOUND_PRESETS.map((preset, idx) => {
+                    const isSelected = soundState.selectedSound === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => sounds.previewNotificationSound(preset.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs border transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#0F2342] border-[#0F2342] text-white keep-white font-bold'
+                            : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text)] hover:border-[var(--admin-accent)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Music className="w-3.5 h-3.5 shrink-0" />
+                          <div className="min-w-0">
+                            <div className="truncate leading-tight">
+                              {idx + 1}. {isBn ? preset.labelBn : preset.labelEn}
+                            </div>
+                            <div
+                              className={`text-[10px] truncate ${
+                                isSelected ? 'text-white/80 keep-white' : 'text-[var(--admin-text-muted)]'
+                              }`}
+                            >
+                              {isBn ? preset.descBn : preset.descEn}
+                            </div>
+                          </div>
+                        </div>
+                        {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => sounds.toggleMute()}
                 className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                   soundState.muted
                     ? 'bg-[#0F2342] border-[#0F2342] text-white keep-white hover:bg-[#173461]'
-                    : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text)] hover:bg-[var(--admin-soft-bg)]'
+                    : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
                 }`}
               >
                 {soundState.muted ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -657,7 +643,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div
               role="dialog"
               aria-label={isBn ? 'সাম্প্রতিক নোটিফিকেশন' : 'Recent Notifications'}
-              className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm z-50 overflow-hidden"
+              className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm z-50 overflow-hidden flex flex-col"
             >
               <div className="px-4 py-3 border-b border-[var(--admin-border)] flex items-center justify-between bg-[var(--admin-surface-alt)]">
                 <div>
@@ -665,19 +651,9 @@ export const Header: React.FC<HeaderProps> = ({
                     {isBn ? 'নোটিফিকেশন' : 'Notifications'}
                   </h4>
                   <p className="text-[10px] text-[var(--admin-text-muted)]">
-                    {isBn ? `${unreadCount} টি অপঠিত` : `${unreadCount} unread`}
+                    {isBn ? `${unreadCount} টি অপঠিত — ক্লিক করলে সংশ্লিষ্ট মেনুতে যাবে` : `${unreadCount} unread — click any alert to open its page`}
                   </p>
                 </div>
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => notificationService.markAllRead()}
-                    className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-[var(--admin-accent)] hover:bg-[var(--admin-soft-bg)] cursor-pointer"
-                  >
-                    <CheckCheck className="w-3 h-3" />
-                    <span>{isBn ? 'সব পঠিত' : 'Mark all read'}</span>
-                  </button>
-                )}
               </div>
 
               <div className="max-h-80 overflow-y-auto divide-y divide-[var(--admin-border)]">
@@ -686,52 +662,71 @@ export const Header: React.FC<HeaderProps> = ({
                     {isBn ? 'কোনো নোটিফিকেশন নেই।' : 'No notifications yet.'}
                   </div>
                 ) : (
-                  recentNotifications.map((item) => (
-                    <div
-                      key={item.id}
-                      onClick={() => {
-                        notificationService.markRead(item.id);
-                        if (item.actionUrl) {
-                          handleNavigateClean(item.actionUrl);
-                        }
-                      }}
-                      className={`px-4 py-2.5 flex items-start gap-2.5 cursor-pointer transition-colors hover:bg-[var(--admin-surface-alt)] ${
-                        !item.isRead ? 'bg-[var(--admin-soft-bg)]/35' : ''
-                      }`}
-                    >
-                      <span
-                        className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
-                          !item.isRead ? 'bg-[#0F2342]' : 'bg-[var(--admin-border)]'
+                  recentNotifications.map((item) => {
+                    const targetRoute = resolveNotificationRoute(item);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          notificationService.markRead(item.id);
+                          handleNavigateClean(targetRoute);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 flex items-start gap-2.5 cursor-pointer transition-colors hover:bg-[var(--admin-surface-alt)] ${
+                          !item.isRead ? 'bg-[var(--admin-surface-alt)]/70' : ''
                         }`}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[var(--admin-text)] truncate">{item.title}</span>
-                          <span className="text-[10px] text-[var(--admin-text-muted)] uppercase shrink-0">
-                            {item.module}
-                          </span>
+                      >
+                        <span
+                          className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                            !item.isRead ? 'bg-[var(--admin-accent)]' : 'bg-[var(--admin-border)]'
+                          }`}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[var(--admin-text)] truncate">{item.title}</span>
+                            <span className="text-[10px] text-[var(--admin-accent)] font-bold uppercase shrink-0">
+                              {item.module}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[var(--admin-text-muted)] line-clamp-2 mt-0.5">{item.message}</p>
+                          <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--admin-text-muted)] mt-1">
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-2.5 h-2.5" />
+                              <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--admin-accent)]">
+                              <span>{isBn ? 'খুলুন' : 'Open'}</span>
+                              <ArrowRight className="w-2.5 h-2.5" />
+                            </span>
+                          </div>
                         </div>
-                        <p className="text-[11px] text-[var(--admin-text-muted)] line-clamp-2 mt-0.5">{item.message}</p>
-                        <div className="flex items-center gap-1 text-[10px] text-[var(--admin-text-muted)] mt-1">
-                          <Clock className="w-2.5 h-2.5" />
-                          <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))
+                      </button>
+                    );
+                  })
                 )}
               </div>
 
-              <div className="p-2 border-t border-[var(--admin-border)] bg-[var(--admin-surface-alt)]">
+              {/* Action Buttons Placed at Bottom (শেষ) of Notification Popover */}
+              <div className="p-2.5 border-t border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex items-center gap-2">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => notificationService.markAllRead()}
+                    className="flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-accent)] hover:border-[var(--admin-accent)] cursor-pointer shrink-0"
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" />
+                    <span>{isBn ? 'সব পঠিত' : 'Mark Read'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     setIsBellPopoverOpen(false);
                     onOpenNotifications();
                   }}
-                  className="w-full py-2 px-3 rounded-xl bg-[#0F2342] hover:bg-[#173461] text-white keep-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#0F2342] hover:bg-[#173461] text-white keep-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>{isBn ? 'সব নোটিফিকেশন দেখুন' : 'See All'}</span>
+                  <span>{isBn ? 'সব নোটিফিকেশন দেখুন' : 'See All Notifications'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
