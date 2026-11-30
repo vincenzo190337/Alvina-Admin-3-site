@@ -5,6 +5,8 @@ import {
   PageId,
   OrderStatus,
   Product,
+  ProductVariant,
+  GuestCartSession,
   CrmCustomer,
   CourierService,
   ApprovalRequest,
@@ -13,6 +15,7 @@ import {
 } from '../types';
 import {
   ShoppingBag,
+  ShoppingCart,
   CircleDollarSign,
   Clock,
   Store,
@@ -33,6 +36,8 @@ import {
   BarChart3,
   ArrowRight,
   ShieldCheck,
+  MapPin,
+  Ruler,
 } from 'lucide-react';
 import { checkCustomerFraud, normalizeBdPhone } from '../utils/fraudChecker';
 import { normalizeOrderStatus } from '../services/workflow';
@@ -44,6 +49,8 @@ interface DashboardViewProps {
   orders: Order[];
   merchants: Merchant[];
   products?: Product[];
+  variants?: ProductVariant[];
+  guestCartSessions?: GuestCartSession[];
   crmCustomers?: CrmCustomer[];
   couriers?: CourierService[];
   approvals?: ApprovalRequest[];
@@ -59,6 +66,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   orders,
   merchants,
   products = [],
+  variants = [],
+  guestCartSessions = [],
   crmCustomers = [],
   couriers = [],
   approvals = [],
@@ -77,6 +86,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [selectedCourierFilter, setSelectedCourierFilter] = useState<string>('All');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('All');
   const [dashboardSearch, setDashboardSearch] = useState<string>('');
+
+  // Inventory per-size filter states
+  const [invSearch, setInvSearch] = useState<string>('');
+  const [invDivisionFilter, setInvDivisionFilter] = useState<'All' | 'Dress' | 'Skincare'>('All');
 
   // WhatsApp Chat Modal state
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
@@ -732,6 +745,162 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* 2.1 LIVE INCOMPLETE CHECKOUTS (REAL-TIME 2-3s CAPTURE) */}
+      {(() => {
+        const liveIncompleteCheckouts = guestCartSessions
+          .filter(
+            (sess) =>
+              sess.cartStatus !== 'Converted to Order' &&
+              sess.cartStatus !== 'Cleared Cart' &&
+              sess.activityType !== 'Converted' &&
+              (sess.isCheckoutDraft ||
+                sess.activityType === 'Initiated Checkout' ||
+                Boolean(sess.customerPhone || sess.customerAddress || sess.customerName))
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.updatedAt || b.timestamp || 0).getTime() -
+              new Date(a.updatedAt || a.timestamp || 0).getTime()
+          );
+
+        return (
+          <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--admin-border)]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+                  <ShoppingCart className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
+                    <span>
+                      {isBn ? 'লাইভ ইনকমপ্লিট চেকআউট (রিয়েল-টাইম অর্ডার বক্স)' : 'Live Incomplete Checkouts (Real-Time Capture)'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs font-mono font-bold tabular-nums text-[var(--admin-text)]">
+                      {liveIncompleteCheckouts.length}
+                    </span>
+                  </h2>
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">
+                    {isBn
+                      ? 'কাস্টমার চেকআউট বক্সে নাম, ফোন, ঠিকানা বা সাইজ দিলেই ২-৩ সেকেন্ডের মধ্যে এখানে লাইভ দেখা যায়'
+                      : 'Captures customer phone, name, address & selected sizes within 2–3 seconds before order submission'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('website_cart_products' as PageId)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-[var(--admin-surface)] text-[var(--admin-soft-text)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] transition-colors cursor-pointer shrink-0"
+              >
+                <span>{isBn ? 'সব কার্ট ও চেকআউট' : 'View All Carts'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {liveIncompleteCheckouts.length === 0 ? (
+              <div className="py-6 text-center text-xs text-[var(--admin-text-muted)] bg-[var(--admin-surface)] rounded-xl border border-[var(--admin-border)]">
+                {isBn
+                  ? 'এই মুহূর্তে কোনো অসম্পূর্ণ চেকআউট নেই — কাস্টমার চেকআউট বক্সে তথ্য দিলে সাথে সাথে এখানে আসবে।'
+                  : 'No live incomplete checkouts right now — customer checkout box entries appear here automatically.'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {liveIncompleteCheckouts.slice(0, 6).map((sess) => {
+                  const timeStr = (sess.updatedAt || sess.timestamp || '').slice(11, 19) || 'Live';
+                  const locationLine = [sess.customerAddress, sess.area, sess.district].filter(Boolean).join(', ');
+                  return (
+                    <div
+                      key={sess.sessionId || sess.id}
+                      className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-2.5 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-bold text-[var(--admin-text)] flex items-center gap-2 flex-wrap">
+                            <span className="truncate">{sess.customerName || (isBn ? 'গেস্ট কাস্টমার' : 'Guest Customer')}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-bold">
+                              {sess.activityType === 'Initiated Checkout'
+                                ? isBn ? 'চেকআউট চলমান' : 'In Checkout'
+                                : isBn ? 'অ্যাক্টিভ ড্রাফট' : 'Draft'}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[11px] font-bold text-[#2563EB] mt-0.5 tabular-nums">
+                            {sess.customerPhone || (isBn ? 'ফোন এখনো দেওয়া হয়নি' : 'Phone not entered yet')}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-mono font-bold text-sm text-[var(--admin-text)] tabular-nums">
+                            ৳{Number(sess.cartTotal || 0).toLocaleString()}
+                          </div>
+                          <div className="font-mono text-[10px] text-[var(--admin-text-muted)] tabular-nums">{timeStr}</div>
+                        </div>
+                      </div>
+
+                      {locationLine && (
+                        <div className="flex items-start gap-1.5 text-[11px] text-[var(--admin-text-muted)] bg-[var(--admin-surface-alt)] px-2.5 py-1.5 rounded-lg border border-[var(--admin-border)]">
+                          <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--admin-text-muted)]" />
+                          <span className="line-clamp-2">{locationLine}</span>
+                        </div>
+                      )}
+
+                      <div className="space-y-1">
+                        {sess.items && sess.items.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {sess.items.map((it, idx) => (
+                              <span
+                                key={`${it.productId}-${it.size || idx}`}
+                                className="px-2 py-0.5 rounded bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[11px] text-[var(--admin-text)]"
+                              >
+                                {it.name}
+                                {it.size ? ` · ${it.size}` : ''} ×{it.qty}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-[var(--admin-text-muted)]">
+                            {isBn ? 'আইটেম নির্বাচন করা হয়েছে' : 'Checkout session active'}
+                          </span>
+                        )}
+                      </div>
+
+                      {(sess.deliveryZone || sess.paymentMethod || sess.note) && (
+                        <div className="text-[11px] text-[var(--admin-text-muted)] flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {sess.deliveryZone && <span>Zone: <strong className="text-[var(--admin-text)]">{sess.deliveryZone}</strong></span>}
+                          {sess.paymentMethod && <span>Pay: <strong className="text-[var(--admin-text)]">{sess.paymentMethod}</strong></span>}
+                          {sess.note && <span className="italic truncate max-w-full">Note: {sess.note}</span>}
+                        </div>
+                      )}
+
+                      <div className="pt-2 border-t border-[var(--admin-border)] flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono text-[var(--admin-text-muted)] truncate">
+                          {sess.device || 'Web'} · {sess.browser || 'Browser'}
+                        </span>
+                        {sess.customerPhone ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setWhatsAppPhone(sess.customerPhone || '');
+                              setWhatsAppCustomerName(sess.customerName || '');
+                              setIsWhatsAppModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2342] hover:bg-[#173461] text-white keep-white text-[11px] font-bold cursor-pointer"
+                          >
+                            <MessageSquare className="w-3 h-3" />
+                            <span>{isBn ? 'হোয়াটসঅ্যাপ ফলো-আপ' : 'WhatsApp Follow-Up'}</span>
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-[var(--admin-text-muted)]">
+                            {isBn ? 'নাম্বার অপেক্ষমাণ' : 'Awaiting phone'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* URGENT PRE-ORDER ALERT BOX (DUE IN 48 HOURS) */}
       {(() => {
@@ -1484,6 +1653,216 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </table>
         </div>
       </div>
+
+      {/* 5. PRODUCT SIZE COUNT & PER-SIZE STOCK INVENTORY */}
+      {(() => {
+        const activeProducts = products.filter((p) => p.status !== 'Inactive');
+        const filteredInventoryProducts = activeProducts.filter((p) => {
+          const isSkincare =
+            String((p as any).division || '').toLowerCase() === 'skincare' ||
+            /skin|serum|cleanser|cream|sunscreen|facial|moisturizer|toner|lotion/i.test(
+              `${p.category || ''} ${p.name || ''}`
+            );
+          if (invDivisionFilter === 'Skincare' && !isSkincare) return false;
+          if (invDivisionFilter === 'Dress' && isSkincare) return false;
+          if (invSearch.trim()) {
+            const q = invSearch.trim().toLowerCase();
+            return (
+              p.name.toLowerCase().includes(q) ||
+              (p.sku || '').toLowerCase().includes(q) ||
+              (p.category || '').toLowerCase().includes(q)
+            );
+          }
+          return true;
+        });
+
+        return (
+          <div className="bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--admin-border)]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+                  <Ruler className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[var(--admin-text)] flex items-center gap-2">
+                    <span>{isBn ? 'প্রোডাক্ট সাইজ ও প্রতি সাইজের স্টক' : 'Product Size Count & Per-Size Stock'}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono tabular-nums text-[var(--admin-text)]">
+                      {filteredInventoryProducts.length}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-[var(--admin-text-muted)]">
+                    {isBn
+                      ? 'প্রতিটি ড্রেস ও প্রোডাক্টে মোট কতগুলো সাইজ আছে এবং কোন সাইজে কত পিস স্টক আছে'
+                      : 'Shows total sizes configured per product and exact available stock for each size'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 bg-[var(--admin-surface)] p-1 rounded-xl border border-[var(--admin-border)] text-xs">
+                  {(['All', 'Dress', 'Skincare'] as const).map((divOpt) => (
+                    <button
+                      key={divOpt}
+                      type="button"
+                      onClick={() => setInvDivisionFilter(divOpt)}
+                      className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                        invDivisionFilter === divOpt
+                          ? 'bg-[#0F2342] text-white keep-white font-bold'
+                          : 'text-[var(--admin-text)] hover:bg-[var(--admin-soft-bg)]'
+                      }`}
+                    >
+                      {divOpt === 'All'
+                        ? isBn ? 'সব' : 'All'
+                        : divOpt === 'Dress'
+                        ? isBn ? 'ড্রেস' : 'Dress'
+                        : isBn ? 'স্কিনকেয়ার' : 'Skincare'}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative min-w-[190px]">
+                  <Search className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={invSearch}
+                    onChange={(e) => setInvSearch(e.target.value)}
+                    placeholder={isBn ? 'প্রোডাক্ট বা SKU খুঁজুন...' : 'Search product or SKU...'}
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[#0F2342] outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--admin-border)] text-[var(--admin-text-muted)] bg-[var(--admin-surface)]">
+                    <th className="py-2.5 px-3 font-semibold">{isBn ? 'প্রোডাক্ট ও SKU' : 'Product & SKU'}</th>
+                    <th className="py-2.5 px-3 font-semibold">{isBn ? 'সাইজ সংখ্যা' : 'Total Sizes'}</th>
+                    <th className="py-2.5 px-3 font-semibold">{isBn ? 'প্রতি সাইজের স্টক' : 'Per-Size Stock Breakdown'}</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">{isBn ? 'মোট স্টক' : 'Total Stock'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-border)]">
+                  {filteredInventoryProducts.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-[var(--admin-text-muted)]">
+                        {isBn ? 'কোনো প্রোডাক্ট পাওয়া যায়নি।' : 'No products match this filter.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredInventoryProducts.slice(0, 12).map((p) => {
+                      const perSizeMap = new Map<string, number | null>();
+                      const configuredSizes = Array.isArray(p.sizes) && p.sizes.length > 0
+                        ? p.sizes
+                        : Array.isArray(p.selectedSizes)
+                        ? p.selectedSizes
+                        : [];
+
+                      configuredSizes.forEach((sz) => {
+                        const key = String(sz).trim();
+                        if (key) perSizeMap.set(key, null);
+                      });
+
+                      const matchingVariants = variants.filter((v) => Number(v.productId) === Number(p.id));
+                      matchingVariants.forEach((v) => {
+                        const key = String(v.size || '').trim();
+                        if (!key) return;
+                        perSizeMap.set(key, (perSizeMap.get(key) ?? 0) + Number(v.stock || 0));
+                      });
+
+                      if (p.sizeStock && typeof p.sizeStock === 'object') {
+                        Object.entries(p.sizeStock).forEach(([sz, qty]) => {
+                          const key = String(sz).trim();
+                          if (!key || typeof qty !== 'number') return;
+                          if (perSizeMap.get(key) === null || perSizeMap.get(key) === undefined) {
+                            perSizeMap.set(key, qty);
+                          }
+                        });
+                      }
+
+                      const sizeEntries = Array.from(perSizeMap.entries());
+                      const sizeCount = sizeEntries.length;
+                      const variantSum = sizeEntries.reduce((s, [, qty]) => s + (typeof qty === 'number' ? qty : 0), 0);
+                      const displayTotalStock = Number(p.stock || 0) > 0 ? Number(p.stock || 0) : variantSum;
+
+                      return (
+                        <tr key={p.id} className="hover:bg-[var(--admin-soft-bg)] transition-colors">
+                          <td className="py-3 px-3">
+                            <div className="font-semibold text-[var(--admin-text)]">{p.name}</div>
+                            <div className="text-[11px] text-[var(--admin-text-muted)] font-mono">
+                              {p.sku} · {p.category}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono font-bold tabular-nums text-[var(--admin-text)]">
+                              {sizeCount > 0
+                                ? isBn ? `${sizeCount}টি সাইজ` : `${sizeCount} ${sizeCount === 1 ? 'size' : 'sizes'}`
+                                : isBn ? 'ফ্রি সাইজ' : 'Free Size'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3">
+                            {sizeEntries.length === 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[11px] font-mono tabular-nums text-[var(--admin-text)]">
+                                <span>{isBn ? 'স্ট্যান্ডার্ড' : 'Standard'}:</span>
+                                <strong>{displayTotalStock}</strong>
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1.5">
+                                {sizeEntries.map(([sz, qty]) => {
+                                  const isOut = qty === 0;
+                                  const isLow = typeof qty === 'number' && qty > 0 && qty <= 3;
+                                  return (
+                                    <span
+                                      key={sz}
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-mono tabular-nums ${
+                                        isOut
+                                          ? 'bg-[var(--admin-error-bg)] text-[var(--admin-error-text)] border-[var(--admin-error-border)]'
+                                          : isLow
+                                          ? 'bg-[var(--admin-warning-bg)] text-[var(--admin-warning-text)] border-[var(--admin-warning-border)]'
+                                          : 'bg-[var(--admin-surface)] text-[var(--admin-text)] border-[var(--admin-border)]'
+                                      }`}
+                                    >
+                                      <span className="font-bold">{sz}:</span>
+                                      <span>{typeof qty === 'number' ? qty : 'In Stock'}</span>
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            <span className="font-mono font-bold text-sm tabular-nums text-[var(--admin-text)]">
+                              {displayTotalStock}
+                            </span>
+                            <span className="text-[10px] text-[var(--admin-text-muted)] ml-1">pcs</span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {filteredInventoryProducts.length > 12 && (
+              <div className="pt-2 border-t border-[var(--admin-border)] flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('products')}
+                  className="text-xs font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>
+                    {isBn
+                      ? `সবগুলো ${filteredInventoryProducts.length}টি প্রোডাক্ট দেখুন`
+                      : `View all ${filteredInventoryProducts.length} products in Inventory`}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* WhatsApp Chat Modal */}
       {isWhatsAppModalOpen && (

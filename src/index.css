@@ -728,6 +728,28 @@ body.theme-dark .alvina-admin-root .bg-white:not(.alvina-website-root):not(.alvi
   animation: alvinaHotspotPulse 2.2s ease-in-out infinite;
 }
 
+@keyframes alvinaBannerSlideInRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.alvina-website-root .alvina-banner-slide-in {
+  animation: alvinaBannerSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alvina-website-root .alvina-banner-slide-in {
+    animation: none !important;
+  }
+}
+
 .alvina-website-root.battery-saver * {
   transition-duration: 0.01ms !important;
   animation-duration: 0.01ms !important;

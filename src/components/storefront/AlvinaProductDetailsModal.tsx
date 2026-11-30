@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Bell,
   Check,
+  ChevronRight,
   Heart,
   Minus,
   Plus,
@@ -86,19 +88,21 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
     setActiveTab('description');
     markProductViewed(product.id);
     loadProductReviews(product.id);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, [product, markProductViewed, loadProductReviews]);
 
   useEffect(() => {
-    if (!product) return;
+    if (!product || !lightboxOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (lightboxOpen) setLightboxOpen(false);
-        else onClose();
+        setLightboxOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [product, lightboxOpen, onClose]);
+  }, [product, lightboxOpen]);
 
   const loc = useMemo(() => (product ? getLocalizedProduct(product, language) : null), [product, language]);
 
@@ -160,54 +164,50 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl bg-white dark:bg-[#161514] sm:rounded-2xl border border-[#E8E6E3] dark:border-[#2E2C29] flex flex-col overflow-hidden"
-      >
-        {/* Top Close Bar */}
-        <div className="px-4 sm:px-6 py-3 border-b border-[#E8E6E3] dark:border-[#2E2C29] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#F43F70]">{product.brand}</span>
-            <span className="text-xs opacity-40">·</span>
-            <span className="text-xs opacity-65 truncate">{product.sku}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleShareAffiliate}
-              title={isBn ? 'শেয়ার করুন' : 'Share Link'}
-              className="p-2 rounded-full hover:bg-[#F5F2EA] dark:hover:bg-[#262421]"
-            >
-              <Share2 className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleWishlist(product.id)}
-              aria-label="Toggle wishlist"
-              className="p-2 rounded-full hover:bg-[#F5F2EA] dark:hover:bg-[#262421]"
-            >
-              <Heart className={`w-4 h-4 ${isWishlist ? 'fill-[#F43F70] text-[#F43F70]' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="p-2 rounded-full hover:bg-[#F5F2EA] dark:hover:bg-[#262421]"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+    <article className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-8">
+      {/* Top Breadcrumb & Back to Store Bar */}
+      <div className="pb-4 border-b border-[#E6E1D8] dark:border-[#2C2926] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E6E1D8] dark:border-[#2C2926] bg-white dark:bg-[#1A1918] text-xs font-semibold hover:border-[#C86D7E] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{isBn ? 'শপে ফিরুন' : 'Back to Shop'}</span>
+          </button>
+          <ChevronRight className="w-3.5 h-3.5 opacity-40 shrink-0 hidden sm:block" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#C86D7E] hidden sm:inline">
+            {product.department === 'skincare' ? (isBn ? 'স্কিনকেয়ার' : 'Skincare') : isBn ? 'ড্রেস' : 'Dress'}
+          </span>
+          <span className="text-xs opacity-40 hidden sm:inline">·</span>
+          <span className="text-xs opacity-65 truncate hidden sm:inline">{product.sku}</span>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-24 sm:pb-8 space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleShareAffiliate}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E6E1D8] dark:border-[#2C2926] text-xs font-medium hover:bg-[#F5F2EA] dark:hover:bg-[#262421] cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{isBn ? 'শেয়ার' : 'Share'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product.id)}
+            aria-label="Toggle wishlist"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E6E1D8] dark:border-[#2C2926] text-xs font-medium hover:bg-[#F5F2EA] dark:hover:bg-[#262421] cursor-pointer"
+          >
+            <Heart className={`w-3.5 h-3.5 ${isWishlist ? 'fill-[#F43F70] text-[#F43F70]' : ''}`} />
+            <span className="hidden sm:inline">{isBn ? 'উইশলিস্ট' : 'Wishlist'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Product Content */}
+      <div className="space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
             {/* Gallery */}
             <div className="md:col-span-6 space-y-3">
               <div
@@ -321,14 +321,15 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {product.sizes.map((sz) => {
-                    const out = (product.outOfStockSizes || []).includes(sz);
+                    const sizeQty = product.sizeStock?.[sz];
+                    const out = (product.outOfStockSizes || []).includes(sz) || sizeQty === 0;
                     const active = selectedSize === sz;
                     return (
                       <button
                         key={sz}
                         type="button"
                         onClick={() => setSelectedSize(sz)}
-                        className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                        className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
                           active
                             ? 'bg-[#171717] text-white dark:bg-[#F5F2EA] dark:text-[#171717] border-[#171717]'
                             : out
@@ -336,7 +337,9 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                             : 'border-[#E8E6E3] dark:border-[#2E2C29] hover:border-[#B8A99A]'
                         }`}
                       >
-                        {sz} {out ? (isBn ? '(স্টক নেই)' : '(Out)') : ''}
+                        {sz}
+                        {typeof sizeQty === 'number' && !out ? ` (${sizeQty})` : ''}
+                        {out ? (isBn ? ' (স্টক নেই)' : ' (Out)') : ''}
                       </button>
                     );
                   })}
@@ -419,9 +422,8 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                     type="button"
                     onClick={() => {
                       onBuyNow(loc, selectedSize, quantity);
-                      onClose();
                     }}
-                    className="w-full py-3 rounded-xl bg-[#F43F70] hover:bg-[#d92657] text-white text-sm font-semibold transition-colors shadow-sm"
+                    className="w-full py-3 rounded-xl bg-[#F43F70] hover:bg-[#d92657] text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer"
                   >
                     {isBn ? 'এখনই কিনুন — দ্রুত চেকআউট' : 'Buy Now — Instant Checkout'}
                   </button>
@@ -769,13 +771,13 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
         {/* Fullscreen Lightbox */}
         {lightboxOpen && (
           <div
-            className="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4"
+            className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4"
             onClick={() => setLightboxOpen(false)}
           >
             <button
               type="button"
               onClick={() => setLightboxOpen(false)}
-              className="absolute top-4 right-4 p-2 rounded-full bg-white/15 text-white"
+              className="absolute top-4 right-4 p-2 rounded-full bg-white/15 text-white cursor-pointer"
             >
               <X className="w-6 h-6" />
             </button>
@@ -787,7 +789,8 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
             />
           </div>
         )}
-      </div>
-    </div>
+    </article>
   );
 };
+
+export const AlvinaProductDetailsPage = AlvinaProductDetailsModal;

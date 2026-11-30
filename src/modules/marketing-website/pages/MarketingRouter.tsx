@@ -2082,23 +2082,45 @@ export const MarketingRouter: React.FC<MarketingRouterProps> = ({
                         return (
                           <tr key={sess.id} className="hover:bg-[var(--admin-soft-bg)]">
                             <td className="p-3">
-                              <div className="font-bold text-[var(--admin-text)]">
-                                {sess.customerName || 'Guest Visitor'}
+                              <div className="font-bold text-[var(--admin-text)] flex items-center gap-1.5 flex-wrap">
+                                <span>{sess.customerName || 'Guest Visitor'}</span>
+                                {sess.isCheckoutDraft && statusLabel !== 'Converted to Order' && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[9px] font-bold uppercase tracking-wider">
+                                    Checkout Draft
+                                  </span>
+                                )}
                               </div>
                               <div className="font-mono text-[11px] text-[var(--admin-text-muted)]">
                                 {sess.cartId || sess.id} · {sess.customerPhone || sess.customerEmail || sess.sessionId}
                               </div>
+                              {(sess.customerAddress || sess.district || sess.area) && (
+                                <div className="text-[11px] text-[var(--admin-text-muted)] mt-0.5 truncate max-w-[260px]">
+                                  {[sess.customerAddress, sess.area, sess.district].filter(Boolean).join(', ')}
+                                </div>
+                              )}
                             </td>
                             <td className="p-3 text-[var(--admin-text-muted)]">
                               <div className="font-mono text-[11px]">{sess.ipAddress}</div>
                               <div className="text-[11px]">{sess.device} · {sess.browser}</div>
+                              {(sess.deliveryZone || sess.paymentMethod) && (
+                                <div className="text-[10px] text-[var(--admin-text)] mt-0.5">
+                                  {[sess.deliveryZone, sess.paymentMethod].filter(Boolean).join(' · ')}
+                                </div>
+                              )}
                             </td>
                             <td className="p-3 text-[var(--admin-text)]">
-                              {sess.items.length === 0
-                                ? statusLabel === 'Converted to Order'
-                                  ? `Order #${sess.relatedOrderId || 'Saved'}`
-                                  : 'Empty'
-                                : sess.items.map((it) => `${it.name} (${it.size || 'Std'}) ×${it.qty}`).join(', ')}
+                              <div>
+                                {sess.items.length === 0
+                                  ? statusLabel === 'Converted to Order'
+                                    ? `Order #${sess.relatedOrderId || 'Saved'}`
+                                    : 'Empty'
+                                  : sess.items.map((it) => `${it.name} (${it.size || 'Std'}) ×${it.qty}`).join(', ')}
+                              </div>
+                              {sess.note && (
+                                <div className="text-[11px] text-[var(--admin-text-muted)] mt-0.5 italic truncate max-w-[240px]">
+                                  Note: {sess.note}
+                                </div>
+                              )}
                             </td>
                             <td className="p-3 text-right font-mono font-bold text-[var(--admin-text)]">
                               ৳{(sess.cartTotal || 0).toLocaleString()}

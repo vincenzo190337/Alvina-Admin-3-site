@@ -80,7 +80,7 @@ import {
 import { AlvinaWebsiteHeader } from './AlvinaWebsiteHeader';
 import { AlvinaShopTheLook } from './AlvinaShopTheLook';
 import { AlvinaProductCard } from './AlvinaProductCard';
-import { AlvinaProductDetailsModal } from './AlvinaProductDetailsModal';
+import { AlvinaProductDetailsPage } from './AlvinaProductDetailsModal';
 import { AlvinaCartDrawer } from './AlvinaCartDrawer';
 import { AlvinaCheckoutModal } from './AlvinaCheckoutModal';
 import { AlvinaAccountModal } from './AlvinaAccountModal';
@@ -369,6 +369,7 @@ const AlvinaStorefrontInner: React.FC<{
   const selectDepartment = (dept: 'dress' | 'skincare', scrollMode: 'top' | 'catalog' = 'top') => {
     onSetBeautyActive(false);
     pushDivisionUrl(dept);
+    setSelectedProduct(null);
     setRoute('homepage');
     setActiveDept(dept);
     setActiveCategory('all');
@@ -381,6 +382,7 @@ const AlvinaStorefrontInner: React.FC<{
   };
 
   const handleHeaderSelectSection = (sec: 'dress' | 'skincare' | 'beauty_parlour') => {
+    setSelectedProduct(null);
     if (sec === 'beauty_parlour') {
       setRoute('homepage');
       onSetBeautyActive(true);
@@ -690,6 +692,7 @@ const AlvinaStorefrontInner: React.FC<{
             onResetHome={() => {
               onSetBeautyActive(false);
               pushDivisionUrl('dress');
+              setSelectedProduct(null);
               setRoute('homepage');
               setLandingSlug(undefined);
               setLandingAttribution(null);
@@ -703,7 +706,20 @@ const AlvinaStorefrontInner: React.FC<{
           />
         )}
 
-        {route === 'landing' && landingSlug ? (
+        {selectedProduct ? (
+          <main className="flex-1">
+            <AlvinaProductDetailsPage
+              product={selectedProduct}
+              onClose={() => setSelectedProduct(null)}
+              onSelectProduct={(p) => {
+                setActiveDept(p.department);
+                pushDivisionUrl(p.department);
+                setSelectedProduct(p);
+              }}
+              onBuyNow={(p, sz, q) => handleBuyNow(p, sz, q)}
+            />
+          </main>
+        ) : route === 'landing' && landingSlug ? (
           <main className="flex-1">
             <PublicLandingRenderer
               slug={landingSlug}
@@ -888,8 +904,11 @@ const AlvinaStorefrontInner: React.FC<{
           </section>
 
           {/* Dedicated Division Header Hero Banner (+ Floating All Header Banners Showcase on Dress Page) */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
-            <div className="relative rounded-2xl overflow-hidden border border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA] dark:bg-[#1A1918] grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-10 overflow-hidden">
+            <div
+              key={`hero-banner-${currentDivision}-${activeHeroBanner?.id || 'default'}`}
+              className="alvina-banner-slide-in relative rounded-2xl overflow-hidden border border-[#E6E1D8] dark:border-[#2C2926] bg-[#F5F2EA] dark:bg-[#1A1918] grid grid-cols-1 lg:grid-cols-12 items-stretch"
+            >
               <div className="lg:col-span-5 p-6 sm:p-9 flex flex-col justify-center">
                 <p className="text-xs font-semibold text-[#C86D7E] dark:text-[#D8A0A8] tracking-wide uppercase">
                   {activeHeroBanner?.badgeText ||
@@ -1016,7 +1035,7 @@ const AlvinaStorefrontInner: React.FC<{
 
                 <div
                   ref={bannerShowcaseRef}
-                  className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1"
+                  className="alvina-banner-slide-in flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1"
                 >
                   {floatingShowcaseBanners.map((b) => (
                     <button
@@ -1053,14 +1072,15 @@ const AlvinaStorefrontInner: React.FC<{
               </div>
             )}
 
-            {/* Division-Scoped Offer Strip Cards */}
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {divisionOffers.slice(0, 4).map((offer) => (
+            {/* Division-Scoped Offer Strip Cards (Side-Animated Discount Banners) */}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 overflow-hidden">
+              {divisionOffers.slice(0, 4).map((offer, idx) => (
                 <button
-                  key={offer.id}
+                  key={`${offer.id}-${currentDivision}`}
                   type="button"
+                  style={{ animationDelay: `${idx * 65}ms` }}
                   onClick={() => handleApplyOffer(offer)}
-                  className="p-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#2C2926] bg-[#FFFFFF] dark:bg-[#1A1918] text-left hover:border-[#C86D7E] dark:hover:border-[#C98A94] transition-colors flex flex-col justify-between gap-1.5 cursor-pointer"
+                  className="alvina-banner-slide-in p-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#2C2926] bg-[#FFFFFF] dark:bg-[#1A1918] text-left hover:border-[#C86D7E] dark:hover:border-[#C98A94] transition-colors flex flex-col justify-between gap-1.5 cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold text-[#C86D7E] dark:text-[#D8A0A8] flex items-center gap-1">
@@ -1076,7 +1096,18 @@ const AlvinaStorefrontInner: React.FC<{
           </section>
 
           {/* 3D Shop The Look Carousel (Dress Page Only) */}
-          {currentDivision === 'dress' && lookbookSettings.enabled && <AlvinaShopTheLook />}
+          {currentDivision === 'dress' && lookbookSettings.enabled && (
+            <AlvinaShopTheLook
+              onOpenProduct={(prodId) => {
+                const found = catalog.find((c) => c.id === prodId);
+                if (found) {
+                  setActiveDept(found.department);
+                  pushDivisionUrl(found.department);
+                  setSelectedProduct(found);
+                }
+              }}
+            />
+          )}
 
           {/* Division-Isolated Product Catalog Grid */}
           <section ref={catalogSectionRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
@@ -1601,7 +1632,7 @@ const AlvinaStorefrontInner: React.FC<{
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-28 md:bottom-18 right-4 z-50 max-w-xs px-4 py-2.5 rounded-xl bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs font-semibold shadow-xl"
+            className="fixed bottom-28 md:bottom-18 right-4 z-[90] max-w-xs px-4 py-2.5 rounded-xl bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs font-semibold shadow-xl"
           >
             {toastMessage}
           </div>
@@ -1610,7 +1641,7 @@ const AlvinaStorefrontInner: React.FC<{
         {/* Offers Modal (Public / Member) */}
         {offersModalMode && (
           <div
-            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+            className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
             onClick={() => setOffersModalMode(null)}
           >
             <div
@@ -1732,13 +1763,7 @@ const AlvinaStorefrontInner: React.FC<{
           </div>
         )}
 
-        {/* Modals & Drawers */}
-        <AlvinaProductDetailsModal
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onSelectProduct={(p) => setSelectedProduct(p)}
-          onBuyNow={(p, sz, q) => handleBuyNow(p, sz, q)}
-        />
+        {/* Drawers & Checkout/Account Modals (Product Details opens as full page above) */}
 
         <AlvinaCartDrawer
           open={cartOpen}
@@ -1792,6 +1817,7 @@ const AlvinaStorefrontInner: React.FC<{
           initialTab={accountTab}
           onClose={() => setAccountOpen(false)}
           onSelectProduct={(p) => {
+            setAccountOpen(false);
             onSetBeautyActive(false);
             pushDivisionUrl(p.department);
             setActiveDept(p.department);

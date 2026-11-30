@@ -303,6 +303,7 @@ import {
   performAdminBeautyBookingAction,
   toggleBeautyBranchBlockedSlot,
   performBeautyReviewAction,
+  fetchLiveGuestCartSessions,
 } from '../services/api/backendSyncService';
 
 export const App: React.FC = () => {
@@ -1680,6 +1681,7 @@ export const App: React.FC = () => {
   };
 
   const bootstrapPromiseRef = useRef<Promise<void> | null>(null);
+  const notifiedCheckoutDraftsRef = useRef<Set<string>>(new Set());
 
   // Express Persistent Server DB Hydration, Cookie Auth & Website CMS Sync
   useEffect(() => {
@@ -1876,6 +1878,36 @@ export const App: React.FC = () => {
       unsubProducts();
     };
   }, [demoMode]);
+
+  // Live 2.5s polling for storefront incomplete checkouts & cart activity across tabs/devices
+  useEffect(() => {
+    if (!isLoggedIn || demoMode) return;
+    let active = true;
+    const poll = async () => {
+      if (!active || isDemoModeActive()) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const liveSessions = await fetchLiveGuestCartSessions();
+      if (!active || !Array.isArray(liveSessions)) return;
+      setGuestCartSessions((prev) => {
+        const prevSig = prev
+          .slice(0, 20)
+          .map((s) => `${s.sessionId}:${s.updatedAt || s.timestamp}:${s.customerPhone || ''}:${s.customerAddress || ''}:${s.cartStatus || ''}`)
+          .join('|');
+        const nextSig = liveSessions
+          .slice(0, 20)
+          .map((s) => `${s.sessionId}:${s.updatedAt || s.timestamp}:${s.customerPhone || ''}:${s.customerAddress || ''}:${s.cartStatus || ''}`)
+          .join('|');
+        if (prev.length === liveSessions.length && prevSig === nextSig) return prev;
+        setStoredData('guestCartSessions', liveSessions);
+        return liveSessions;
+      });
+    };
+    const timer = window.setInterval(poll, 2500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [isLoggedIn, demoMode]);
 
   // Product Handlers (RBAC + Multi-target Server Sync + Store Stamping + Low-stock Alert)
   const handleSaveProduct = async (product: Product): Promise<{ success: boolean; error?: string }> => {
@@ -3163,6 +3195,25 @@ export const App: React.FC = () => {
       persistIfReal('guestCartSessions', next);
       return next;
     });
+    if (session.activityType === 'Converted') {
+      notifiedCheckoutDraftsRef.current.delete(session.sessionId);
+    } else if (
+      session.isCheckoutDraft &&
+      (session.customerPhone || session.customerName || session.customerAddress) &&
+      !notifiedCheckoutDraftsRef.current.has(session.sessionId)
+    ) {
+      notifiedCheckoutDraftsRef.current.add(session.sessionId);
+      notificationService.addNotification({
+        title: lang === 'bn' ? 'লাইভ ইনকমপ্লিট চেকআউট' : 'Live Incomplete Checkout Captured',
+        message:
+          lang === 'bn'
+            ? `${session.customerName || 'কাস্টমার'}${session.customerPhone ? ` (${session.customerPhone})` : ''} চেকআউট বক্সে তথ্য দিচ্ছেন — ৳${session.cartTotal}`
+            : `${session.customerName || 'Customer'}${session.customerPhone ? ` (${session.customerPhone})` : ''} is filling checkout details — ৳${session.cartTotal}`,
+        module: 'marketing',
+        severity: 'info',
+        actionUrl: 'website_cart_products',
+      });
+    }
     if (session.activityType === 'Added to Cart') {
       sounds.playWebsiteCartSound();
       const firstItem = session.items?.[0]?.name;

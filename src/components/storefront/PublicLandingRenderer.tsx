@@ -42,7 +42,7 @@ import {
   resolveProductForLanding,
 } from '../../modules/landing-pages/services/landingCatalogResolver';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
-import { AlvinaProduct, buildWhatsappLink, formatTaka } from './alvinaWebsiteData';
+import { AlvinaProduct, buildWhatsappLink, formatTaka, validateBdPhone11 } from './alvinaWebsiteData';
 
 export interface LandingAttributionPayload {
   landingPageId: number;
@@ -210,7 +210,7 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
   onSaveWebsiteLead,
   onExitToHome,
 }) => {
-  const { language, catalog, addToCart, showToast, deliverySettings } = useAlvinaWebsite();
+  const { language, catalog, addToCart, syncCheckoutDraft, showToast, deliverySettings } = useAlvinaWebsite();
   const isBn = language === 'bn';
 
   // Resolve active redirect rule (loop-safe)
@@ -385,7 +385,45 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
   const [leadName, setLeadName] = useState('');
   const [leadPhone, setLeadPhone] = useState('');
   const [leadNote, setLeadNote] = useState('');
+  const [leadError, setLeadError] = useState<string | null>(null);
   const [leadSaved, setLeadSaved] = useState(false);
+
+  // Live 1.8s debounced incomplete checkout capture for Quick COD Form
+  useEffect(() => {
+    if (!page || codSubmittedOrder) return;
+    const hasDraft = Boolean(codName.trim() || codPhone.trim() || codAddress.trim() || codNote.trim());
+    if (!hasDraft) return;
+    const selectedProd = products.find((p) => Number(p.id) === Number(codProductId)) || products[0];
+    if (!selectedProd) return;
+    const resolved = resolveProductForLanding(selectedProd);
+    const sfProd = toStorefrontProduct(selectedProd);
+    const timer = window.setTimeout(() => {
+      syncCheckoutDraft({
+        customerName: codName,
+        customerPhone: codPhone,
+        customerAddress: codAddress,
+        district: codZone === 'dhaka' ? 'Dhaka' : 'Outside Dhaka',
+        deliveryZone: codZone,
+        paymentMethod: 'COD',
+        note: codNote.trim() || `Quick COD draft on /${page.slug}`,
+        items: [
+          {
+            productId: sfProd.id,
+            erpProductId: selectedProd.id,
+            sku: sfProd.sku,
+            name: selectedProd.name,
+            brand: sfProd.brand,
+            department: sfProd.department,
+            image: sfProd.images[0],
+            price: resolved.effectivePrice,
+            size: codSize,
+            quantity: Math.max(1, codQty),
+          },
+        ],
+      });
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [page?.id, page?.slug, codSubmittedOrder, codName, codPhone, codAddress, codZone, codSize, codQty, codNote, codProductId, products, syncCheckoutDraft]);
 
   // FAQ state
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -484,6 +522,15 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
       setCodError(isBn ? 'অনুগ্রহ করে নাম, মোবাইল নম্বর ও সম্পূর্ণ ঠিকানা লিখুন।' : 'Please enter your name, phone number, and full delivery address.');
       return;
     }
+    const codPhoneCheck = validateBdPhone11(codPhone);
+    if (!codPhoneCheck.valid) {
+      setCodError(
+        isBn
+          ? `অর্ডার সম্পন্ন করতে ১১ ডিজিটের সঠিক মোবাইল নম্বর দিন (${codPhoneCheck.digitCount}/11, যেমন: 01XXXXXXXXX)।`
+          : `Please enter an exact 11-digit mobile number (${codPhoneCheck.digitCount}/11, e.g. 01XXXXXXXXX).`
+      );
+      return;
+    }
 
     const selectedProd = products.find((p) => Number(p.id) === Number(codProductId)) || products[0];
     if (!selectedProd) {
@@ -520,7 +567,7 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
       channelType: 'Website',
       date: new Date().toISOString().slice(0, 10),
       customer: codName.trim(),
-      phone: codPhone.trim(),
+      phone: codPhoneCheck.normalized,
       address: codAddress.trim(),
       district: codZone === 'dhaka' ? 'Dhaka' : 'Outside Dhaka',
       deliveryZone: codZone === 'dhaka' ? 'Inside Dhaka' : 'Outside Dhaka',
@@ -562,6 +609,15 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
     emitEvent('checkout_start', { productId: selectedProd.id });
     onSaveOrder?.(order);
     emitEvent('purchase', { productId: selectedProd.id, orderId: numId, orderNumber, revenue: total });
+    syncCheckoutDraft({
+      customerName: codName.trim(),
+      customerPhone: codPhoneCheck.normalized,
+      customerAddress: codAddress.trim(),
+      deliveryZone: codZone,
+      paymentMethod: 'COD',
+      items: [],
+      convertedOrderId: numId,
+    });
     setCodSubmittedOrder(order);
     showToast(isBn ? `অর্ডার #${orderNumber} সফলভাবে গৃহীত হয়েছে!` : `Order #${orderNumber} confirmed!`, 'success');
   };
@@ -1265,11 +1321,21 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
                       <form
                         onSubmit={(e) => {
                           e.preventDefault();
+                          setLeadError(null);
                           if (!leadName.trim() || !leadPhone.trim()) return;
+                          const leadCheck = validateBdPhone11(leadPhone);
+                          if (!leadCheck.valid) {
+                            setLeadError(
+                              isBn
+                                ? `১১ ডিজিটের মোবাইল নম্বর দিন (${leadCheck.digitCount}/11)`
+                                : `Enter an 11-digit mobile number (${leadCheck.digitCount}/11)`
+                            );
+                            return;
+                          }
                           onSaveWebsiteLead?.({
                             id: Date.now(),
                             name: leadName.trim(),
-                            phone: leadPhone.trim(),
+                            phone: leadCheck.normalized,
                             viewedDress: page.name,
                             cartItems: [],
                             cartTotal: 0,
@@ -1294,12 +1360,17 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
                         />
                         <input
                           type="tel"
+                          inputMode="numeric"
                           required
                           value={leadPhone}
-                          onChange={(e) => setLeadPhone(e.target.value)}
+                          onChange={(e) => {
+                            setLeadPhone(e.target.value);
+                            if (leadError) setLeadError(null);
+                          }}
                           placeholder="Mobile Number (01XXXXXXXXX) *"
                           className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#171717] text-[#171717] dark:text-white border border-current/20 outline-none"
                         />
+                        {leadError && <p className="text-[11px] font-semibold text-rose-500">{leadError}</p>}
                         <input
                           type="text"
                           value={leadNote}
@@ -1413,14 +1484,27 @@ export const PublicLandingRenderer: React.FC<PublicLandingRendererProps> = ({
                             placeholder="Customer Full Name *"
                             className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#171717] text-[#171717] dark:text-white border border-current/20 outline-none"
                           />
-                          <input
-                            type="tel"
-                            required
-                            value={codPhone}
-                            onChange={(e) => setCodPhone(e.target.value)}
-                            placeholder="Mobile Number (01XXXXXXXXX) *"
-                            className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#171717] text-[#171717] dark:text-white border border-current/20 outline-none"
-                          />
+                          <div className="space-y-1">
+                            <input
+                              type="tel"
+                              inputMode="numeric"
+                              required
+                              value={codPhone}
+                              onChange={(e) => {
+                                setCodPhone(e.target.value);
+                                if (codError) setCodError(null);
+                              }}
+                              placeholder="11-Digit Mobile (01XXXXXXXXX) *"
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#171717] text-[#171717] dark:text-white border border-current/20 outline-none tabular-nums"
+                            />
+                            {codPhone.trim().length > 0 && !validateBdPhone11(codPhone).valid && (
+                              <p className="text-[10px] text-rose-500 font-semibold px-1">
+                                {isBn
+                                  ? `১১ ডিজিট প্রয়োজন (${validateBdPhone11(codPhone).digitCount}/11)`
+                                  : `Must be 11 digits (${validateBdPhone11(codPhone).digitCount}/11)`}
+                              </p>
+                            )}
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">

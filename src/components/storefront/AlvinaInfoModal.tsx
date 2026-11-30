@@ -180,7 +180,7 @@ export const AlvinaInfoModal: React.FC<{ section: InfoSectionKey | null; onClose
       : baseContent;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[80] bg-black/55 flex items-center justify-center p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

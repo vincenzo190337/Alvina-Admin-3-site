@@ -44,7 +44,22 @@ import {
   StoreCoupon,
   StoreLanguage,
   StoreReview,
+  validateBdPhone11,
 } from './alvinaWebsiteData';
+
+export interface CheckoutDraftInput {
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  customerAddress?: string;
+  district?: string;
+  area?: string;
+  deliveryZone?: 'dhaka' | 'outside';
+  paymentMethod?: string;
+  note?: string;
+  items?: CartItem[];
+  convertedOrderId?: number;
+}
 
 export interface CartItem {
   productId: string;
@@ -297,6 +312,7 @@ interface AlvinaWebsiteContextValue {
   orders: LocalOrderRecord[];
   lastPlacedOrder: LocalOrderRecord | null;
   placeOrder: (input: PlaceOrderInput) => Promise<LocalOrderRecord>;
+  syncCheckoutDraft: (draft: CheckoutDraftInput) => void;
   addresses: SavedAddress[];
   addAddress: (addr: Omit<SavedAddress, 'id'>) => void;
   deleteAddress: (id: string) => void;
@@ -958,7 +974,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
   }, []);
 
   const syncCartActivity = useCallback(
-    (nextCart: CartItem[], activityType: GuestCartSession['activityType']) => {
+    (nextCart: CartItem[], activityType: GuestCartSession['activityType'], relatedOrderId?: number) => {
       const cartTotal = nextCart.reduce((sum, i) => sum + i.price * i.quantity, 0);
       const mappedItems = nextCart.map((i) => ({
         productId: i.erpProductId || Number(i.productId.replace(/\D/g, '')) || 101,
@@ -984,6 +1000,8 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
           items: mappedItems,
           cartTotal,
           activityType,
+          cartStatus: activityType === 'Converted' ? 'Converted to Order' : undefined,
+          relatedOrderId,
           timestamp: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           storeId,
@@ -998,6 +1016,81 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         items: mappedItems,
         cartTotal,
         activityType,
+        cartStatus: activityType === 'Converted' ? 'Converted to Order' : undefined,
+        relatedOrderId,
+        storeId,
+      });
+    },
+    [onCartSessionUpdated, sessionId, profile, storeId]
+  );
+
+  const syncCheckoutDraft = useCallback(
+    (draft: CheckoutDraftInput) => {
+      const activeItems = draft.items ?? vaultRef.current.cart;
+      const mappedItems = activeItems.map((i) => ({
+        productId: i.erpProductId || Number(i.productId.replace(/\D/g, '')) || 101,
+        name: i.name,
+        sku: i.sku,
+        size: i.size,
+        price: i.price,
+        qty: i.quantity,
+        image: i.image,
+      }));
+      const cartTotal = mappedItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const isConverted = Boolean(draft.convertedOrderId);
+      const activityType: GuestCartSession['activityType'] = isConverted ? 'Converted' : 'Initiated Checkout';
+      const cartStatus: GuestCartSession['cartStatus'] = isConverted ? 'Converted to Order' : 'Active Cart';
+      const nowIso = new Date().toISOString();
+
+      const sessionPayload: GuestCartSession = {
+        id: sessionId,
+        sessionId,
+        ipAddress: '103.0.0.1',
+        userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Browser',
+        browser: 'Web',
+        device: typeof window !== 'undefined' && window.innerWidth < 768 ? 'Mobile' : 'Desktop',
+        customerId: profile?.uid,
+        customerName: draft.customerName?.trim() || profile?.displayName,
+        customerPhone: draft.customerPhone?.trim() || profile?.phone,
+        customerEmail: draft.customerEmail?.trim() || profile?.email,
+        customerAddress: draft.customerAddress?.trim() || undefined,
+        district: draft.district?.trim() || undefined,
+        area: draft.area?.trim() || undefined,
+        deliveryZone: draft.deliveryZone,
+        paymentMethod: draft.paymentMethod,
+        note: draft.note?.trim() || undefined,
+        isCheckoutDraft: !isConverted,
+        items: mappedItems,
+        cartTotal,
+        activityType,
+        cartStatus,
+        relatedOrderId: draft.convertedOrderId,
+        timestamp: nowIso,
+        updatedAt: nowIso,
+        storeId,
+      };
+
+      if (onCartSessionUpdated) {
+        onCartSessionUpdated(sessionPayload);
+      }
+      void recordStorefrontCartActivity({
+        sessionId,
+        customerId: profile?.uid,
+        customerName: sessionPayload.customerName,
+        customerPhone: sessionPayload.customerPhone,
+        customerEmail: sessionPayload.customerEmail,
+        customerAddress: sessionPayload.customerAddress,
+        district: sessionPayload.district,
+        area: sessionPayload.area,
+        deliveryZone: sessionPayload.deliveryZone,
+        paymentMethod: sessionPayload.paymentMethod,
+        note: sessionPayload.note,
+        isCheckoutDraft: !isConverted,
+        items: mappedItems,
+        cartTotal,
+        activityType,
+        cartStatus,
+        relatedOrderId: draft.convertedOrderId,
         storeId,
       });
     },
@@ -1271,6 +1364,14 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
 
   const placeOrder = useCallback(
     async (input: PlaceOrderInput): Promise<LocalOrderRecord> => {
+      const phoneCheck = validateBdPhone11(input.customerPhone);
+      if (!phoneCheck.valid) {
+        throw new Error(
+          language === 'bn'
+            ? 'অনুগ্রহ করে ১১ ডিজিটের সঠিক বাংলাদেশী মোবাইল নম্বর দিন (01XXXXXXXXX)।'
+            : 'Please enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).'
+        );
+      }
       const subtotal = vaultRef.current.cart.reduce((s, i) => s + i.price * i.quantity, 0);
       const codeUpper = input.couponCode?.trim().toUpperCase();
       let discount = 0;
@@ -1313,7 +1414,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         id: `ord_${numId}`,
         orderNumber,
         customerName: input.customerName.trim(),
-        customerPhone: input.customerPhone.trim(),
+        customerPhone: phoneCheck.normalized,
         customerEmail: input.customerEmail?.trim() || undefined,
         customerAddress: input.customerAddress.trim(),
         district: input.district?.trim() || (input.deliveryZone === 'dhaka' ? 'Dhaka' : undefined),
@@ -1462,7 +1563,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
             : `Total ৳${total} — our team will reach out shortly to confirm dispatch.`,
         category: 'order',
       });
-      syncCartActivity([], 'Converted');
+      syncCartActivity([], 'Converted', numId);
       return newOrder;
     },
     [validateCoupon, isLoggedIn, isOnline, storeId, profile?.uid, deliverySettings, loyaltyPointsMultiplier, onSaveOrder, mutateVault, addNotification, language, syncCartActivity]
@@ -1752,14 +1853,15 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
       birthday?: string;
       anniversary?: string;
     }): Promise<{ ok: boolean; error?: string }> => {
-      const cleanPhone = data.phone.replace(/[\s-]/g, '');
-      if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(cleanPhone)) {
+      const phoneCheck = validateBdPhone11(data.phone);
+      const cleanPhone = phoneCheck.normalized;
+      if (!phoneCheck.valid) {
         return {
           ok: false,
           error:
             language === 'bn'
-              ? 'সঠিক বাংলাদেশী ১১-সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।'
-              : 'Enter a valid 11-digit Bangladesh mobile number (e.g., 017XXXXXXXX).',
+              ? 'সঠিক বাংলাদেশী ১১-সংখ্যার মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।'
+              : 'Enter a valid 11-digit Bangladesh mobile number (e.g., 01XXXXXXXXX).',
         };
       }
       if (data.password.length < 4) {
@@ -2089,6 +2191,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     orders,
     lastPlacedOrder,
     placeOrder,
+    syncCheckoutDraft,
     addresses: vault.addresses,
     addAddress,
     deleteAddress,

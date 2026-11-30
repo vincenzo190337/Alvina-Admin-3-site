@@ -174,24 +174,29 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FAF8F4]/95 dark:bg-[#141413]/95 backdrop-blur-md border-b border-[#E6E1D8] dark:border-[#2C2926]">
+    <header className="sticky top-0 z-[60] bg-[#FAF8F4]/95 dark:bg-[#141413]/95 backdrop-blur-md border-b border-[#E6E1D8] dark:border-[#2C2926]">
       {/* Announcement Offer Ticker */}
       {currentTickerOffer && (
-        <div className="relative z-20 bg-[#171717] dark:bg-[#1E1C1A] text-[#F5F2EA] text-[11px] sm:text-xs px-3 py-1.5 flex items-center justify-center gap-2">
-          <Tag className="w-3.5 h-3.5 text-[#D8A0A8] shrink-0" />
-          <button
-            type="button"
-            onClick={() => onSelectOffer(activeOffers[tickerIdx % activeOffers.length])}
-            className="truncate hover:underline font-medium flex items-center gap-1"
+        <div className="relative z-20 bg-[#171717] dark:bg-[#1E1C1A] text-[#F5F2EA] text-[11px] sm:text-xs px-3 py-1.5 flex items-center justify-center gap-2 overflow-hidden">
+          <div
+            key={`ticker-${tickerIdx}-${currentTickerOffer.id}`}
+            className="alvina-banner-slide-in flex items-center justify-center gap-2 min-w-0"
           >
-            <span className="truncate">{currentTickerOffer.title}</span>
-            <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#D8A0A8]" />
-          </button>
+            <Tag className="w-3.5 h-3.5 text-[#D8A0A8] shrink-0" />
+            <button
+              type="button"
+              onClick={() => onSelectOffer(activeOffers[tickerIdx % activeOffers.length])}
+              className="truncate hover:underline font-medium flex items-center gap-1 cursor-pointer"
+            >
+              <span className="truncate">{currentTickerOffer.title}</span>
+              <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#D8A0A8]" />
+            </button>
+          </div>
           {onCloseAdminPreview && (
             <button
               type="button"
               onClick={onCloseAdminPreview}
-              className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[11px] font-semibold shrink-0"
+              className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[11px] font-semibold shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-3 h-3" />
               <span>{isBn ? 'এডমিন প্যানেল' : 'Admin ERP'}</span>

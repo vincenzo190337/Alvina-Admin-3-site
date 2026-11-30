@@ -2843,27 +2843,35 @@ async function startServer() {
     const saved = await withTransaction((db) => {
       if (!Array.isArray(db.guestCartSessions)) db.guestCartSessions = [];
       const idx = db.guestCartSessions.findIndex((g) => g.sessionId === body.sessionId);
+      const prev = idx >= 0 ? db.guestCartSessions[idx] : undefined;
       const actType = body.activityType || 'Added to Cart';
       const cartStatus = deriveCartStatus(actType, body.cartStatus);
       const record = {
-        id: idx >= 0 ? db.guestCartSessions[idx].id : `cart-${Date.now()}`,
-        cartId: (idx >= 0 && db.guestCartSessions[idx].cartId) ? db.guestCartSessions[idx].cartId : `CART-${Date.now().toString().slice(-6)}`,
+        id: prev ? prev.id : `cart-${Date.now()}`,
+        cartId: prev?.cartId ? prev.cartId : `CART-${Date.now().toString().slice(-6)}`,
         sessionId: String(body.sessionId),
         ipAddress,
         userAgent,
         browser,
         device,
-        customerId: body.customerId || undefined,
-        customerName: body.customerName || undefined,
-        customerPhone: body.customerPhone || undefined,
-        customerEmail: body.customerEmail || undefined,
+        customerId: body.customerId ?? prev?.customerId,
+        customerName: body.customerName !== undefined ? body.customerName : prev?.customerName,
+        customerPhone: body.customerPhone !== undefined ? body.customerPhone : prev?.customerPhone,
+        customerEmail: body.customerEmail !== undefined ? body.customerEmail : prev?.customerEmail,
+        customerAddress: body.customerAddress !== undefined ? body.customerAddress : prev?.customerAddress,
+        district: body.district !== undefined ? body.district : prev?.district,
+        area: body.area !== undefined ? body.area : prev?.area,
+        deliveryZone: body.deliveryZone !== undefined ? body.deliveryZone : prev?.deliveryZone,
+        paymentMethod: body.paymentMethod !== undefined ? body.paymentMethod : prev?.paymentMethod,
+        note: body.note !== undefined ? body.note : prev?.note,
+        isCheckoutDraft: body.isCheckoutDraft !== undefined ? Boolean(body.isCheckoutDraft) : prev?.isCheckoutDraft,
         items: body.items.slice(0, 30),
         cartTotal: Number(body.cartTotal || 0),
         activityType: actType,
         cartStatus,
-        relatedOrderId: body.relatedOrderId || (idx >= 0 ? db.guestCartSessions[idx].relatedOrderId : undefined),
-        storeId: body.storeId || undefined,
-        timestamp: idx >= 0 ? db.guestCartSessions[idx].timestamp : now,
+        relatedOrderId: body.relatedOrderId || prev?.relatedOrderId,
+        storeId: body.storeId || prev?.storeId,
+        timestamp: prev ? prev.timestamp : now,
         updatedAt: now,
       };
       if (idx >= 0) {
@@ -2875,6 +2883,16 @@ async function startServer() {
       return record;
     });
     res.json({ ok: true, session: saved });
+  });
+
+  app.get('/api/storefront/cart-sessions', async (req, res) => {
+    const sessionUser = getSessionUser(req);
+    if (!sessionUser) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    const db = await readDb();
+    res.json({ guestCartSessions: db.guestCartSessions || [] });
   });
 
   app.post('/api/storefront/customers/register', async (req, res) => {

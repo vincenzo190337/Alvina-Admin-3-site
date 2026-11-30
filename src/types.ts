@@ -618,6 +618,7 @@ export interface Product {
   sizeChartUrl?: string;
   sizes?: string[];
   selectedSizes?: string[];
+  sizeStock?: Record<string, number>;
   designs?: { designName: string; quantity: number }[];
 
   // Jewellery specifics
@@ -2721,6 +2722,13 @@ export interface GuestCartSession {
   customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
+  customerAddress?: string;
+  district?: string;
+  area?: string;
+  deliveryZone?: 'dhaka' | 'outside';
+  paymentMethod?: string;
+  note?: string;
+  isCheckoutDraft?: boolean;
   items: { productId: number; name: string; sku?: string; size?: string; variation?: string; price: number; qty: number; image?: string }[];
   cartTotal: number;
   activityType: 'Added to Cart' | 'Updated Cart' | 'Initiated Checkout' | 'Converted' | 'Cleared' | 'Expired';

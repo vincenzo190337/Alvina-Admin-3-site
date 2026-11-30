@@ -717,7 +717,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div

@@ -1031,6 +1031,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         pageId={canonicalPage}
         orders={activeOrders}
         products={props.products}
+        variants={props.variants}
+        guestCartSessions={props.guestCartSessions}
         merchants={props.merchants}
         customers={props.customers}
         couriers={props.couriers}

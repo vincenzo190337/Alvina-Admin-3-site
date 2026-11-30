@@ -20,6 +20,8 @@ import {
   CrmCustomer,
   CourierService,
   ApprovalRequest,
+  GuestCartSession,
+  ProductVariant,
 } from '../../../types';
 import { Activity, ShoppingBag, Package, ShieldCheck, Bell, ArrowRight } from 'lucide-react';
 
@@ -39,6 +41,8 @@ interface OverviewRouterProps {
   pageId: string;
   orders: Order[];
   products: Product[];
+  variants?: ProductVariant[];
+  guestCartSessions?: GuestCartSession[];
   merchants?: Merchant[];
   customers?: CrmCustomer[];
   couriers?: CourierService[];
@@ -57,6 +61,8 @@ export const OverviewRouter: React.FC<OverviewRouterProps> = ({
   pageId,
   orders,
   products,
+  variants = [],
+  guestCartSessions = [],
   merchants = [],
   customers = [],
   couriers = [],
@@ -290,6 +296,8 @@ export const OverviewRouter: React.FC<OverviewRouterProps> = ({
         orders={orders}
         merchants={merchants}
         products={products}
+        variants={variants}
+        guestCartSessions={guestCartSessions}
         crmCustomers={customers}
         couriers={couriers}
         approvals={approvals}

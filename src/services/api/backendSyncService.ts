@@ -954,6 +954,13 @@ export async function recordStorefrontCartActivity(payload: {
   customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
+  customerAddress?: string;
+  district?: string;
+  area?: string;
+  deliveryZone?: 'dhaka' | 'outside';
+  paymentMethod?: string;
+  note?: string;
+  isCheckoutDraft?: boolean;
   items: { productId: number; name: string; sku?: string; size?: string; variation?: string; price: number; qty: number; image?: string }[];
   cartTotal: number;
   activityType: 'Added to Cart' | 'Updated Cart' | 'Initiated Checkout' | 'Converted' | 'Cleared' | 'Expired';
@@ -972,6 +979,21 @@ export async function recordStorefrontCartActivity(payload: {
     return { ok: res.ok, session: json.session };
   } catch {
     return { ok: false };
+  }
+}
+
+export async function fetchLiveGuestCartSessions(): Promise<GuestCartSession[] | null> {
+  if (isDemoModeActive()) return null;
+  try {
+    const res = await fetch('/api/storefront/cart-sessions', {
+      credentials: 'include',
+      headers: buildAdminHeaders(),
+    });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    return Array.isArray(json?.guestCartSessions) ? json.guestCartSessions : null;
+  } catch {
+    return null;
   }
 }
 

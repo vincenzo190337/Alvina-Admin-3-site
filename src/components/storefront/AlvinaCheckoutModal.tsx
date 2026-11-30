@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { LocalOrderRecord, useAlvinaWebsite } from './AlvinaWebsiteContext';
-import { buildWhatsappLink, formatTaka, STORE_PAYMENT_CONFIG } from './alvinaWebsiteData';
+import { buildWhatsappLink, formatTaka, STORE_PAYMENT_CONFIG, validateBdPhone11 } from './alvinaWebsiteData';
 
 interface LandingOrderAttribution {
   landingPageId: number;
@@ -55,6 +55,7 @@ export const AlvinaCheckoutModal: React.FC<AlvinaCheckoutModalProps> = ({
     paymentSettings,
     validateCoupon,
     placeOrder,
+    syncCheckoutDraft,
     showToast,
   } = useAlvinaWebsite();
 
@@ -130,6 +131,49 @@ export const AlvinaCheckoutModal: React.FC<AlvinaCheckoutModalProps> = ({
     };
   }, [open, couponCode, cartSubtotal, deliveryZone, validateCoupon]);
 
+  // Live incomplete checkout sync (1.8s debounce) so Admin sees customer draft details even before order completion
+  useEffect(() => {
+    if (!open || confirmedOrder) return;
+    const hasDraftInput =
+      Boolean(name.trim()) ||
+      Boolean(phone.trim()) ||
+      Boolean(address.trim()) ||
+      Boolean(area.trim()) ||
+      Boolean(note.trim());
+    if (!hasDraftInput && cart.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      syncCheckoutDraft({
+        customerName: name,
+        customerPhone: phone,
+        customerEmail: email,
+        customerAddress: address,
+        district,
+        area,
+        deliveryZone,
+        paymentMethod,
+        note,
+        items: cart,
+      });
+    }, 1800);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    open,
+    confirmedOrder,
+    name,
+    phone,
+    email,
+    address,
+    district,
+    area,
+    deliveryZone,
+    paymentMethod,
+    note,
+    cart,
+    syncCheckoutDraft,
+  ]);
+
   if (!open) return null;
 
   const threshold = isLoggedIn
@@ -167,6 +211,15 @@ export const AlvinaCheckoutModal: React.FC<AlvinaCheckoutModalProps> = ({
       setErrorMsg(isBn ? 'নাম, মোবাইল নম্বর ও ঠিকানা আবশ্যক।' : 'Name, phone number, and address are required.');
       return;
     }
+    const phoneCheck = validateBdPhone11(phone);
+    if (!phoneCheck.valid) {
+      setErrorMsg(
+        isBn
+          ? `সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (বর্তমানে ${phoneCheck.digitCount} ডিজিট, যেমন: 01XXXXXXXXX)।`
+          : `Please enter an exact 11-digit mobile number (entered ${phoneCheck.digitCount} digits, e.g. 01XXXXXXXXX).`
+      );
+      return;
+    }
     if ((paymentMethod === 'bKash' || paymentMethod === 'Nagad' || paymentMethod === 'Rocket') && !trxId.trim()) {
       setErrorMsg(isBn ? 'মোবাইল ব্যাংকিং ট্রানজেকশন আইডি (TrxID) লিখুন।' : 'Please enter your MFS Transaction ID (TrxID).');
       return;
@@ -184,7 +237,7 @@ export const AlvinaCheckoutModal: React.FC<AlvinaCheckoutModalProps> = ({
     try {
       const order = await placeOrder({
         customerName: name,
-        customerPhone: phone,
+        customerPhone: phoneCheck.normalized,
         customerEmail: email,
         customerAddress: address,
         district,
@@ -231,7 +284,7 @@ export const AlvinaCheckoutModal: React.FC<AlvinaCheckoutModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -374,14 +427,24 @@ export const AlvinaCheckoutModal: React.FC<AlvinaCheckoutModalProps> = ({
                     placeholder={isBn ? 'পূর্ণ নাম *' : 'Full Name *'}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-transparent"
                   />
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder={isBn ? 'মোবাইল নম্বর (017...) *' : 'Mobile Number (017...) *'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-transparent"
-                  />
+                  <div className="space-y-1">
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder={isBn ? '১১ ডিজিটের মোবাইল নম্বর (01XXXXXXXXX) *' : '11-Digit Mobile (01XXXXXXXXX) *'}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-transparent tabular-nums"
+                    />
+                    {phone.trim().length > 0 && !validateBdPhone11(phone).valid && (
+                      <p className="text-[10px] text-rose-500 font-medium px-1">
+                        {isBn
+                          ? `১১ ডিজিট প্রয়োজন (${validateBdPhone11(phone).digitCount}/11)`
+                          : `Must be 11 digits (${validateBdPhone11(phone).digitCount}/11)`}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input

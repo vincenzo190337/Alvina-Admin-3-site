@@ -37,6 +37,7 @@ export interface AlvinaProduct {
   originalPrice?: number;
   images: string[];
   sizes: string[];
+  sizeStock?: Record<string, number>;
   outOfStockSizes?: string[];
   colors?: string[];
   colorVariants?: ColorVariant[];
@@ -1305,6 +1306,7 @@ export function buildMergedStorefrontCatalog(erpProducts: Product[] = []): Alvin
       originalPrice: origPrice,
       stock: typeof match.stock === 'number' ? match.stock : item.stock,
       sizes: match.sizes && match.sizes.length > 0 ? match.sizes : item.sizes,
+      sizeStock: match.sizeStock || item.sizeStock,
       isTrending: match.isTrending ?? item.isTrending,
       isBestseller: match.isBestSeller ?? item.isBestseller,
       isNewArrival: match.isNewArrival ?? item.isNewArrival,
@@ -1334,6 +1336,7 @@ export function buildMergedStorefrontCatalog(erpProducts: Product[] = []): Alvin
       originalPrice: origPrice,
       images: normalizeImageForErpProduct(p, dept),
       sizes: p.sizes && p.sizes.length > 0 ? p.sizes : dept === 'skincare' ? ['Standard'] : ['S', 'M', 'L', 'XL'],
+      sizeStock: p.sizeStock,
       stock: typeof p.stock === 'number' ? p.stock : 15,
       isTrending: Boolean(p.isTrending),
       isBestseller: Boolean(p.isBestSeller),
@@ -1474,4 +1477,25 @@ export function buildMergedLooks(
 
   const seenIds = new Set(customMapped.map((c) => c.id));
   return [...customMapped, ...INITIAL_LOOKS.filter((l) => !seenIds.has(l.id))];
+}
+
+/**
+ * Strictly validates an 11-digit Bangladesh mobile number (01XXXXXXXXX).
+ * Strips formatting characters and optional leading +88/88 country code when followed by 01,
+ * then enforces exact 11-digit length matching /^01[3-9]\d{8}$/.
+ */
+export function validateBdPhone11(raw: string): {
+  valid: boolean;
+  normalized: string;
+  digitCount: number;
+} {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('8801') && digits.length === 13) {
+    digits = digits.slice(2);
+  }
+  return {
+    valid: /^01[3-9]\d{8}$/.test(digits),
+    normalized: digits,
+    digitCount: digits.length,
+  };
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Lock, Plus, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Eye, Lock, Plus, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
 import { formatTaka, getLocalizedLook, LookBundle, LookItem } from './alvinaWebsiteData';
 
@@ -10,7 +10,11 @@ function wrapOffset(diff: number, total: number): number {
   return res;
 }
 
-export const AlvinaShopTheLook: React.FC = () => {
+interface AlvinaShopTheLookProps {
+  onOpenProduct?: (productId: string) => void;
+}
+
+export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProduct }) => {
   const { language, addMultipleToCart, prefersReducedMotion, catalog, lookbookSettings } = useAlvinaWebsite();
   const isBn = language === 'bn';
 
@@ -24,6 +28,7 @@ export const AlvinaShopTheLook: React.FC = () => {
   const posRef = useRef(0);
   const animFrameRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const [isHovered, setIsHovered] = useState(false);
 
   const [stageWidth, setStageWidth] = useState(960);
   useEffect(() => {
@@ -51,7 +56,7 @@ export const AlvinaShopTheLook: React.FC = () => {
       const start = posRef.current;
       const delta = target - start;
       const startTime = performance.now();
-      const duration = 380;
+      const duration = 360;
 
       const step = (now: number) => {
         const t = Math.min(1, (now - startTime) / duration);
@@ -78,13 +83,19 @@ export const AlvinaShopTheLook: React.FC = () => {
   }, []);
 
   const dragStartRef = useRef<{ x: number; pos: number } | null>(null);
+  const dragMovedRef = useRef(false);
+
   const handlePointerDown = (e: React.PointerEvent) => {
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     dragStartRef.current = { x: e.clientX, pos: posRef.current };
+    dragMovedRef.current = false;
   };
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!dragStartRef.current) return;
     const dx = e.clientX - dragStartRef.current.x;
+    if (Math.abs(dx) > 6) {
+      dragMovedRef.current = true;
+    }
     const next = dragStartRef.current.pos - dx / spacing;
     posRef.current = next;
     setPosition(next);
@@ -98,14 +109,43 @@ export const AlvinaShopTheLook: React.FC = () => {
   const activeIdx = ((Math.round(position) % totalLooks) + totalLooks) % totalLooks;
   const activeLook = looks[activeIdx];
 
+  const [popupLook, setPopupLook] = useState<LookBundle | null>(null);
+  const [popupSizes, setPopupSizes] = useState<Record<string, string>>({});
   const [sizeModalItems, setSizeModalItems] = useState<LookItem[] | null>(null);
   const [sizeSelection, setSizeSelection] = useState<Record<string, string>>({});
   const [isBundleSelection, setIsBundleSelection] = useState(false);
 
+  // Auto-advance Shop the Look every 1 second (pauses on hover, drag, or open popup)
+  useEffect(() => {
+    if (
+      totalLooks <= 1 ||
+      prefersReducedMotion ||
+      isHovered ||
+      Boolean(popupLook) ||
+      Boolean(sizeModalItems)
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (dragStartRef.current) return;
+      animateTo(Math.round(posRef.current) + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [totalLooks, prefersReducedMotion, isHovered, popupLook, sizeModalItems, animateTo]);
+
+  const openLookPopup = (look: LookBundle) => {
+    const defaults: Record<string, string> = {};
+    for (const it of look.items) {
+      defaults[it.id] = it.sizes[0] || 'Free Size';
+    }
+    setPopupSizes(defaults);
+    setPopupLook(look);
+  };
+
   const openSizePicker = (items: LookItem[], bundleMode: boolean) => {
     const needsSize = items.some((i) => i.sizes.length > 1);
     if (!needsSize) {
-      addLookItemsDirect(items, {}, bundleMode);
+      addLookItemsDirect(items, {}, bundleMode, activeLook);
       return;
     }
     const defaults: Record<string, string> = {};
@@ -117,8 +157,13 @@ export const AlvinaShopTheLook: React.FC = () => {
     setSizeModalItems(items);
   };
 
-  const addLookItemsDirect = (items: LookItem[], chosenSizes: Record<string, string>, bundleMode: boolean) => {
-    const discountRate = bundleMode ? activeLook.bundleDiscountPercent / 100 : 0;
+  const addLookItemsDirect = (
+    items: LookItem[],
+    chosenSizes: Record<string, string>,
+    bundleMode: boolean,
+    lookRef: LookBundle = activeLook
+  ) => {
+    const discountRate = bundleMode ? lookRef.bundleDiscountPercent / 100 : 0;
     const cartPayload = items.map((it) => {
       const catMatch = catalog.find((c) => c.id === it.productId);
       const unitPrice = bundleMode ? Math.round(it.price * (1 - discountRate)) : it.price;
@@ -141,10 +186,10 @@ export const AlvinaShopTheLook: React.FC = () => {
       cartPayload,
       isBn
         ? bundleMode
-          ? `“${activeLook.name}” বান্ডেল (${activeLook.bundleDiscountPercent}% ছাড়ে) ব্যাগে যোগ হয়েছে!`
+          ? `“${lookRef.name}” বান্ডেল (${lookRef.bundleDiscountPercent}% ছাড়ে) ব্যাগে যোগ হয়েছে!`
           : `ব্যাগে যোগ করা হয়েছে!`
         : bundleMode
-        ? `Added “${activeLook.name}” bundle (${activeLook.bundleDiscountPercent}% off) to bag!`
+        ? `Added “${lookRef.name}” bundle (${lookRef.bundleDiscountPercent}% off) to bag!`
         : 'Added item to bag!'
     );
     setSizeModalItems(null);
@@ -155,7 +200,11 @@ export const AlvinaShopTheLook: React.FC = () => {
   const bundleSavings = individualTotal - bundlePrice;
 
   return (
-    <section className="py-12 bg-[#F5F2EA] dark:bg-[#161514] border-y border-[#E6E1D8] dark:border-[#2C2926] overflow-hidden select-none">
+    <section
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className="relative z-0 isolate py-12 bg-[#F5F2EA] dark:bg-[#161514] border-y border-[#E6E1D8] dark:border-[#2C2926] overflow-hidden select-none"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center mb-6">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#C86D7E] dark:text-[#D8A0A8]">
           <Sparkles className="w-3.5 h-3.5" />
@@ -166,8 +215,8 @@ export const AlvinaShopTheLook: React.FC = () => {
         </h2>
         <p className="text-xs sm:text-sm opacity-75 mt-1">
           {isBn
-            ? 'ড্র্যাগ বা স্লাইড করে প্রতিটি লুকের ম্যাচিং ড্রেস ও স্কিনকেয়ার বান্ডেল দেখুন (১২% পর্যন্ত সাশ্রয়)'
-            : 'Drag or slide to explore curated Dress & Skincare pairings — save up to 12% on bundles'}
+            ? 'ড্রেস প্রতি সেকেন্ডে পরিবর্তন হয় — যেকোনো লুকে ক্লিক করে পপ-আপ প্রিভিউ ও বান্ডেল দেখুন'
+            : 'Auto-rotates every second — click any look to open interactive lookbook preview & bundle details'}
         </p>
       </div>
 
@@ -185,7 +234,7 @@ export const AlvinaShopTheLook: React.FC = () => {
           type="button"
           onClick={() => animateTo(Math.round(posRef.current) - 1)}
           aria-label={isBn ? 'আগের লুক' : 'Previous look'}
-          className="flex absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-[120] w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-[#1C1B1A]/90 border border-[#E8E6E3] dark:border-[#2E2C29] items-center justify-center text-[#171717] dark:text-[#F5F2EA] hover:scale-105 active:scale-95 transition-transform shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F70]"
+          className="flex absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-[#1C1B1A]/90 border border-[#E8E6E3] dark:border-[#2E2C29] items-center justify-center text-[#171717] dark:text-[#F5F2EA] hover:scale-105 active:scale-95 transition-transform shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F70] cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
@@ -194,7 +243,7 @@ export const AlvinaShopTheLook: React.FC = () => {
           type="button"
           onClick={() => animateTo(Math.round(posRef.current) + 1)}
           aria-label={isBn ? 'পরবর্তী লুক' : 'Next look'}
-          className="flex absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-[120] w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-[#1C1B1A]/90 border border-[#E8E6E3] dark:border-[#2E2C29] items-center justify-center text-[#171717] dark:text-[#F5F2EA] hover:scale-105 active:scale-95 transition-transform shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F70]"
+          className="flex absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-[#1C1B1A]/90 border border-[#E8E6E3] dark:border-[#2E2C29] items-center justify-center text-[#171717] dark:text-[#F5F2EA] hover:scale-105 active:scale-95 transition-transform shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F70] cursor-pointer"
         >
           <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
@@ -212,14 +261,19 @@ export const AlvinaShopTheLook: React.FC = () => {
             : abs > 2.7
             ? 0
             : Math.max(0.45, 1 - Math.min(abs, 2.5) * 0.2);
-          const zIndex = 100 - Math.round(abs * 10);
+          const zIndex = Math.max(1, 20 - Math.round(abs * 4));
           const isCenter = abs < 0.35;
 
           return (
             <div
               key={look.id}
               onClick={() => {
-                if (abs > 0.35) animateTo(posRef.current + offset);
+                if (dragMovedRef.current) return;
+                if (abs > 0.35) {
+                  animateTo(posRef.current + offset);
+                } else {
+                  openLookPopup(look);
+                }
               }}
               style={{
                 width: `${cardWidth}px`,
@@ -233,7 +287,7 @@ export const AlvinaShopTheLook: React.FC = () => {
                 opacity,
                 zIndex,
               }}
-              className="absolute will-change-transform"
+              className="absolute will-change-transform cursor-pointer group"
             >
               <div
                 className={`relative w-full h-full rounded-[16px] sm:rounded-[18px] overflow-hidden bg-[#E8E6E3] dark:bg-[#242220] transition-shadow ${
@@ -247,6 +301,18 @@ export const AlvinaShopTheLook: React.FC = () => {
                   draggable={false}
                   className="w-full h-full object-cover object-[50%_15%] pointer-events-none"
                 />
+                {isCenter && (
+                  <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent text-white flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold truncate">{look.name}</p>
+                      <p className="text-[10px] opacity-80 truncate">{look.subtitle}</p>
+                    </div>
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/20 backdrop-blur-sm text-[10px] font-semibold">
+                      <Eye className="w-3 h-3" />
+                      {isBn ? 'প্রিভিউ' : 'Look'}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -265,7 +331,7 @@ export const AlvinaShopTheLook: React.FC = () => {
                 const diff = wrapOffset(idx - Math.round(posRef.current), totalLooks);
                 animateTo(Math.round(posRef.current) + diff);
               }}
-              className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C86D7E] ${
+              className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C86D7E] cursor-pointer ${
                 idx === activeIdx
                   ? 'w-6 bg-[#C86D7E] dark:bg-[#C98A94]'
                   : 'w-2 bg-[#B8A99A]/50 hover:bg-[#171717]/40 dark:hover:bg-[#F5F2EA]/50'
@@ -289,9 +355,19 @@ export const AlvinaShopTheLook: React.FC = () => {
               </h3>
               <p className="text-xs text-[#171717]/65 dark:text-[#F5F2EA]/65 mt-0.5">{activeLook.subtitle}</p>
             </div>
-            <span className="text-xs font-medium text-[#171717]/70 dark:text-[#F5F2EA]/70 whitespace-nowrap tabular-nums">
-              {isBn ? `${activeLook.items.length}টি আইটেম` : `${activeLook.items.length} items`}
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openLookPopup(activeLook)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#171717]/30 dark:border-[#F5F2EA]/30 text-[11px] font-semibold hover:bg-[#171717] hover:text-white dark:hover:bg-[#F5F2EA] dark:hover:text-[#171717] transition-colors cursor-pointer"
+              >
+                <Eye className="w-3 h-3" />
+                {isBn ? 'পপ-আপে দেখুন' : 'Popup View'}
+              </button>
+              <span className="text-xs font-medium text-[#171717]/70 dark:text-[#F5F2EA]/70 whitespace-nowrap tabular-nums">
+                {isBn ? `${activeLook.items.length}টি আইটেম` : `${activeLook.items.length} items`}
+              </span>
+            </div>
           </div>
 
           {!activeLook.allowIndividualPurchase && (
@@ -309,7 +385,8 @@ export const AlvinaShopTheLook: React.FC = () => {
             {activeLook.items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3.5 p-2.5 rounded-xl border bg-white dark:bg-[#1C1B1A] border-[#E8E6E3] dark:border-[#2E2C29]"
+                onClick={() => openLookPopup(activeLook)}
+                className="flex items-center gap-3.5 p-2.5 rounded-xl border bg-white dark:bg-[#1C1B1A] border-[#E8E6E3] dark:border-[#2E2C29] cursor-pointer hover:border-[#C86D7E]/60 transition-colors"
               >
                 <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-[#F5F2EA]">
                   <img
@@ -338,9 +415,12 @@ export const AlvinaShopTheLook: React.FC = () => {
                 {activeLook.allowIndividualPurchase && (
                   <button
                     type="button"
-                    onClick={() => openSizePicker([item], false)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openSizePicker([item], false);
+                    }}
                     aria-label={`${item.title} ${isBn ? 'ব্যাগে যোগ করুন' : 'Add to Cart'}`}
-                    className="w-9 h-9 rounded-full border border-[#171717] dark:border-[#F5F2EA] flex items-center justify-center text-[#171717] dark:text-[#F5F2EA] hover:bg-black hover:text-white hover:border-black transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F70]"
+                    className="w-9 h-9 rounded-full border border-[#171717] dark:border-[#F5F2EA] flex items-center justify-center text-[#171717] dark:text-[#F5F2EA] hover:bg-black hover:text-white hover:border-black transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F70] cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -369,7 +449,7 @@ export const AlvinaShopTheLook: React.FC = () => {
             <button
               type="button"
               onClick={() => openSizePicker(activeLook.items, true)}
-              className="mt-2 w-full py-3 rounded-full bg-[#C86D7E] hover:bg-[#B35869] dark:bg-[#B87681] dark:hover:bg-[#A6636F] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+              className="mt-2 w-full py-3 rounded-full bg-[#C86D7E] hover:bg-[#B35869] dark:bg-[#B87681] dark:hover:bg-[#A6636F] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               {isBn
@@ -380,10 +460,168 @@ export const AlvinaShopTheLook: React.FC = () => {
         </div>
       </div>
 
+      {/* Look Interactive Popup Modal (Shop the Look Click Popup) */}
+      {popupLook && (() => {
+        const popIndividualTotal = popupLook.items.reduce((s, i) => s + i.price, 0);
+        const popBundlePrice = Math.round(popIndividualTotal * (1 - popupLook.bundleDiscountPercent / 100));
+        return (
+          <div
+            className="fixed inset-0 z-[80] bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
+            onClick={() => setPopupLook(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#181716] rounded-2xl border border-[#E6E1D8] dark:border-[#2C2926] shadow-2xl overflow-hidden flex flex-col"
+            >
+              <div className="px-5 py-3.5 border-b border-[#E6E1D8] dark:border-[#2C2926] flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#C86D7E]">
+                    {isBn ? 'শপ দ্য লুক প্রিভিউ' : 'Shop the Look Preview'}
+                  </span>
+                  <h4 className="text-base sm:text-lg font-bold">{popupLook.name}</h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPopupLook(null)}
+                  aria-label="Close"
+                  className="p-2 rounded-full hover:bg-[#F5F2EA] dark:hover:bg-[#262421] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5">
+                <div className="md:col-span-5">
+                  <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-[#F5F2EA] dark:bg-[#22201E]">
+                    <img
+                      src={popupLook.image}
+                      alt={popupLook.name}
+                      className="w-full h-full object-cover object-[50%_15%]"
+                    />
+                  </div>
+                  <p className="text-xs opacity-70 mt-2.5">{popupLook.subtitle}</p>
+                </div>
+
+                <div className="md:col-span-7 space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider opacity-70">
+                    {isBn ? `লুকের অন্তর্ভুক্ত আইটেম (${popupLook.items.length})` : `Pieces in This Look (${popupLook.items.length})`}
+                  </p>
+                  <div className="space-y-3">
+                    {popupLook.items.map((it) => {
+                      const chosenSz = popupSizes[it.id] || it.sizes[0] || 'Free Size';
+                      return (
+                        <div
+                          key={it.id}
+                          className="p-3 rounded-xl border border-[#E6E1D8] dark:border-[#2C2926] bg-[#FAF8F4] dark:bg-[#1E1D1B] space-y-2.5"
+                        >
+                          <div className="flex items-start gap-3">
+                            <img
+                              src={it.image}
+                              alt={it.title}
+                              style={{ objectPosition: it.crop }}
+                              className="w-16 h-20 rounded-lg object-cover shrink-0 bg-[#E6E1D8]"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[10px] uppercase tracking-wider opacity-60">{it.brand}</p>
+                              <p className="text-sm font-bold leading-snug">{it.title}</p>
+                              <div className="flex items-center gap-2 mt-1 tabular-nums">
+                                <span className="text-sm font-bold text-[#C86D7E]">
+                                  {formatTaka(it.price, language)}
+                                </span>
+                                {it.originalPrice && (
+                                  <span className="text-xs line-through opacity-45">
+                                    {formatTaka(it.originalPrice, language)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {it.sizes.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {it.sizes.map((sz) => (
+                                <button
+                                  key={sz}
+                                  type="button"
+                                  onClick={() => setPopupSizes((prev) => ({ ...prev, [it.id]: sz }))}
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${
+                                    chosenSz === sz
+                                      ? 'bg-[#171717] text-white dark:bg-[#F5F2EA] dark:text-[#171717] border-[#171717]'
+                                      : 'border-[#E6E1D8] dark:border-[#2E2C29]'
+                                  }`}
+                                >
+                                  {sz}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            {popupLook.allowIndividualPurchase && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  addLookItemsDirect([it], popupSizes, false, popupLook);
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <ShoppingBag className="w-3.5 h-3.5" />
+                                {isBn ? 'ব্যাগে যোগ করুন' : 'Add Piece'}
+                              </button>
+                            )}
+                            {onOpenProduct && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPopupLook(null);
+                                  onOpenProduct(it.productId);
+                                }}
+                                className="px-3 py-1.5 rounded-lg border border-[#E6E1D8] dark:border-[#2E2C29] text-xs font-semibold inline-flex items-center gap-1 hover:border-[#C86D7E] cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                {isBn ? 'পূর্ণ বিবরণ পেজ' : 'Full Product Page'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="p-4 rounded-xl border border-[#C86D7E]/40 bg-[#C86D7E]/5 space-y-2 tabular-nums">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="opacity-75">{isBn ? 'বান্ডেল মূল্য:' : 'Full Look Bundle Price:'}</span>
+                      <span className="text-base font-bold text-[#C86D7E]">
+                        {formatTaka(popBundlePrice, language)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addLookItemsDirect(popupLook.items, popupSizes, true, popupLook);
+                        setPopupLook(null);
+                      }}
+                      className="w-full py-2.5 rounded-full bg-[#C86D7E] hover:bg-[#B35869] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <ShoppingBag className="w-4 h-4" />
+                      {isBn
+                        ? `সম্পূর্ণ লুক বান্ডেল ব্যাগে নিন (${popupLook.bundleDiscountPercent}% ছাড়ে)`
+                        : `Add Complete Look Bundle (${popupLook.bundleDiscountPercent}% Off)`}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Size Picker Dialog */}
       {sizeModalItems && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[80] bg-black/55 flex items-center justify-center p-4"
           onClick={() => setSizeModalItems(null)}
         >
           <div
@@ -394,7 +632,7 @@ export const AlvinaShopTheLook: React.FC = () => {
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E3] dark:border-[#2E2C29]">
               <h4 className="text-base font-bold">{isBn ? 'প্রতিটি পণ্যের সাইজ নির্বাচন করুন' : 'Select Size for Each Piece'}</h4>
-              <button type="button" onClick={() => setSizeModalItems(null)} className="p-1 rounded-full">
+              <button type="button" onClick={() => setSizeModalItems(null)} className="p-1 rounded-full cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -410,7 +648,7 @@ export const AlvinaShopTheLook: React.FC = () => {
                           key={sz}
                           type="button"
                           onClick={() => setSizeSelection((prev) => ({ ...prev, [it.id]: sz }))}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#171717] text-white dark:bg-[#F5F2EA] dark:text-[#171717] border-[#171717]'
                               : 'border-[#E8E6E3] dark:border-[#2E2C29] hover:border-[#B8A99A]'
@@ -427,7 +665,7 @@ export const AlvinaShopTheLook: React.FC = () => {
             <button
               type="button"
               onClick={() => addLookItemsDirect(sizeModalItems, sizeSelection, isBundleSelection)}
-              className="w-full py-2.5 rounded-full bg-[#F43F70] text-white text-sm font-semibold hover:opacity-95"
+              className="w-full py-2.5 rounded-full bg-[#F43F70] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
             >
               {isBn ? 'নিশ্চিত করে ব্যাগে যোগ করুন' : 'Confirm & Add to Bag'}
             </button>
