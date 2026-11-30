@@ -8,7 +8,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { OrdersView } from '../../../views/OrdersView';
 import { ManualOrderView } from '../../../views/ManualOrderView';
 import { PreOrdersView } from '../../../views/PreOrdersView';
-import { ReturnsRefundsView } from '../../../views/ReturnsRefundsView';
+import { ProcessReturnPayload, ReturnsRefundsView } from '../../../views/ReturnsRefundsView';
 import { ExchangeView } from '../../../views/ExchangeView';
 import { InvoiceModal, PrintFormat } from '../../../components/InvoiceModal';
 import { CourierExportModal } from '../../../components/CourierExportModal';
@@ -23,6 +23,7 @@ import {
   CrmCustomer,
   ExchangeRecord,
   PreOrder,
+  ReturnInventoryHistoryRecord,
   ReturnRefund,
   PersonalDeliveryMan,
   ReturnedInspectionRecord,
@@ -56,6 +57,7 @@ interface OrdersRouterProps {
   inspections?: ReturnedInspectionRecord[];
   preorders?: PreOrder[];
   returns?: ReturnRefund[];
+  returnInventoryHistory?: ReturnInventoryHistoryRecord[];
   deliveryMen?: PersonalDeliveryMan[];
   customOrderSources?: string[];
   userRole?: string;
@@ -74,6 +76,7 @@ interface OrdersRouterProps {
   onDeletePreOrder?: (id: number) => void;
   onSaveReturn?: (ret: ReturnRefund) => void;
   onDeleteReturn?: (id: number) => void;
+  onProcessReturn?: (payload: ProcessReturnPayload) => Promise<{ ok: boolean; error?: string }>;
   onSaveDeliveryMen?: (next: PersonalDeliveryMan[]) => void;
   onAddOrderSource?: (src: string) => void;
   onRemoveOrderSource?: (src: string) => void;
@@ -120,6 +123,7 @@ export const OrdersRouter: React.FC<OrdersRouterProps> = ({
   inspections = [],
   preorders = [],
   returns = [],
+  returnInventoryHistory = [],
   deliveryMen = [],
   customOrderSources = [],
   userRole = 'Admin',
@@ -138,6 +142,7 @@ export const OrdersRouter: React.FC<OrdersRouterProps> = ({
   onDeletePreOrder,
   onSaveReturn,
   onDeleteReturn,
+  onProcessReturn,
   onSaveDeliveryMen,
   onAddOrderSource,
   onRemoveOrderSource,
@@ -617,13 +622,20 @@ export const OrdersRouter: React.FC<OrdersRouterProps> = ({
         ) : (
           <ReturnsRefundsView
             returns={returns}
+            returnInventoryHistory={returnInventoryHistory}
             products={products}
+            orders={activeOrders}
+            userRole={userRole}
+            lang={lang}
             onSaveReturn={(ret) => onSaveReturn?.(ret)}
             onUpdateStatus={(id, status) => {
               const target = returns.find((r) => r.id === id);
               if (target && onSaveReturn) onSaveReturn({ ...target, status });
             }}
             onDeleteReturn={(id) => onDeleteReturn?.(id)}
+            onProcessReturn={onProcessReturn}
+            onNavigateToExchange={() => setReturnTab('exchanges')}
+            onNotify={onNotify}
           />
         )}
       </div>

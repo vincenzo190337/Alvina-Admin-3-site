@@ -6,6 +6,7 @@
 import React from 'react';
 import { OverviewRouter } from '../modules/overview/pages/OverviewRouter';
 import { OrdersRouter } from '../modules/orders/pages/OrdersRouter';
+import { ProcessReturnPayload } from '../views/ReturnsRefundsView';
 import { SalesPosRouter } from '../modules/sales-pos/pages/SalesPosRouter';
 import { ProductsRouter } from '../modules/products/pages/ProductsRouter';
 import { DivisionManagementRouter } from '../modules/products/pages/DivisionManagementRouter';
@@ -71,6 +72,7 @@ import {
   HomepageSectionConfig,
   ExchangeRecord,
   PreOrder,
+  ReturnInventoryHistoryRecord,
   ReturnRefund,
   ProductVariant,
   ProductBundle,
@@ -199,6 +201,7 @@ export interface AppRouterProps {
   customLandingTemplates?: CustomLandingTemplate[];
   preorders?: PreOrder[];
   returns?: ReturnRefund[];
+  returnInventoryHistory?: ReturnInventoryHistoryRecord[];
   variants?: ProductVariant[];
   bundles?: ProductBundle[];
   stockAudits?: StockAuditRecord[];
@@ -308,6 +311,7 @@ export interface AppRouterProps {
   onDeletePreOrder?: (id: number) => void;
   onSaveReturn?: (ret: ReturnRefund) => void;
   onDeleteReturn?: (id: number) => void;
+  onProcessReturn?: (payload: ProcessReturnPayload) => Promise<{ ok: boolean; error?: string }>;
   onSaveBrands?: (next: Brand[]) => void;
   onSaveDeliveryMen?: (next: PersonalDeliveryMan[]) => void;
   onAddOrderSource?: (src: string) => void;
@@ -1214,6 +1218,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         inspections={props.inspections}
         preorders={props.preorders}
         returns={props.returns}
+        returnInventoryHistory={props.returnInventoryHistory}
         deliveryMen={props.deliveryMen}
         customOrderSources={props.customOrderSources}
         userRole={userRole}
@@ -1232,6 +1237,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onDeletePreOrder={props.onDeletePreOrder}
         onSaveReturn={props.onSaveReturn}
         onDeleteReturn={props.onDeleteReturn}
+        onProcessReturn={props.onProcessReturn}
         onSaveDeliveryMen={props.onSaveDeliveryMen}
         onAddOrderSource={props.onAddOrderSource}
         onRemoveOrderSource={props.onRemoveOrderSource}
@@ -1298,6 +1304,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         stockAudits={props.stockAudits}
         stockMovements={props.stockMovements}
         stockTransfers={props.stockTransfers}
+        returnInventoryHistory={props.returnInventoryHistory}
         inspections={props.inspections}
         orders={activeOrders}
         stores={props.stores}

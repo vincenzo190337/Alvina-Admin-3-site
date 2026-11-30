@@ -158,6 +158,7 @@ export const ROUTE_ALIASES: Record<string, string> = {
   // Customers & CRM (11 dedicated submenus + legacy alias preservation)
   crm: 'all_customers',
   customers: 'all_customers',
+  customer_list: 'all_customers',
   referrals: 'referral_management',
   vip_customers: 'all_customers',
   customer_details: 'customer_360',
@@ -384,17 +385,18 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     iconName: 'Users',
     colorClass: 'text-[#831843]',
     pages: [
-      { id: 'all_customers', titleEn: 'Customers', titleBn: 'কাস্টমার', iconName: 'Users', keywords: ['all customers', 'directory', 'phone', 'unified'] },
-      { id: 'customer_groups', titleEn: 'Groups', titleBn: 'গ্রুপ', iconName: 'FolderKanban', keywords: ['groups', 'vip'] },
-      { id: 'customer_segments', titleEn: 'Segments', titleBn: 'সেগমেন্ট', iconName: 'PieChart', keywords: ['segments', 'cohorts', 'rules'] },
+      { id: 'all_customers', titleEn: 'Customer List', titleBn: 'কাস্টমার তালিকা', iconName: 'Users', groupEn: 'Customers', groupBn: 'কাস্টমার', keywords: ['all customers', 'directory', 'phone', 'unified'] },
+      { id: 'add_customer', titleEn: 'Add Customer', titleBn: 'নতুন কাস্টমার', iconName: 'UserPlus', groupEn: 'Customers', groupBn: 'কাস্টমার', keywords: ['add customer', 'create customer', 'new customer'] },
       { id: 'customer_360', titleEn: 'Customer 360', titleBn: 'কাস্টমার ৩৬০', iconName: 'UserCheck', keywords: ['360', 'profile', 'orders', 'history'] },
-      { id: 'customer_notes', titleEn: 'Notes', titleBn: 'নোটস', iconName: 'StickyNote', keywords: ['notes', 'followup', 'feedback'] },
       { id: 'purchase_history', titleEn: 'Purchase History', titleBn: 'ক্রয় ইতিহাস', iconName: 'ShoppingBag', keywords: ['orders', 'history', 'purchases'] },
+      { id: 'customer_segments', titleEn: 'Segments', titleBn: 'সেগমেন্ট', iconName: 'PieChart', keywords: ['segments', 'cohorts', 'new', 'regular', 'vip', 'inactive'] },
+      { id: 'customer_groups', titleEn: 'Groups', titleBn: 'গ্রুপ', iconName: 'FolderKanban', keywords: ['groups', 'vip', 'wholesale', 'facebook'] },
       { id: 'customer_reviews', titleEn: 'Reviews', titleBn: 'রিভিউ', iconName: 'MessageSquare', keywords: ['reviews', 'rating', 'moderation'] },
-      { id: 'customer_discounts', titleEn: 'Discounts', titleBn: 'ডিসকাউন্ট', iconName: 'Percent', keywords: ['discount', 'coupon', 'offer'] },
+      { id: 'customer_notes', titleEn: 'Notes', titleBn: 'নোটস', iconName: 'StickyNote', keywords: ['notes', 'followup', 'feedback'] },
       { id: 'referral_management', titleEn: 'Referrals', titleBn: 'রেফারেল', iconName: 'GitBranch', keywords: ['referral', 'rewards'] },
-      { id: 'customer_import', titleEn: 'Import', titleBn: 'ইমপোর্ট', iconName: 'Upload', keywords: ['import', 'csv', 'excel', 'xlsx'] },
+      { id: 'customer_discounts', titleEn: 'Discounts', titleBn: 'ডিসকাউন্ট', iconName: 'Percent', keywords: ['discount', 'coupon', 'offer'] },
       { id: 'fraud_checker', titleEn: 'Fraud Check', titleBn: 'ফ্রড চেক', iconName: 'ShieldAlert', keywords: ['fraud', 'risk', 'block'] },
+      { id: 'customer_import', titleEn: 'Import', titleBn: 'ইমপোর্ট', iconName: 'Upload', keywords: ['import', 'csv', 'excel', 'xlsx'] },
     ],
   },
   {
@@ -405,21 +407,21 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     iconName: 'ChartNoAxesCombined',
     colorClass: 'text-[#0F2342]',
     pages: [
-      { id: 'reports_overview', titleEn: 'Business Overview Report', titleBn: 'বিজনেস ওভারভিউ রিপোর্ট', iconName: 'ChartNoAxesCombined', keywords: ['executive', 'summary'] },
-      { id: 'report_sales', titleEn: 'Sales Report', titleBn: 'সেলস রিপোর্ট', iconName: 'TrendingUp', keywords: ['sales', 'revenue'] },
-      { id: 'report_profit_loss', titleEn: 'Profit & Loss Report', titleBn: 'লাভ-ক্ষতি রিপোর্ট', iconName: 'Scale', keywords: ['pnl', 'margin'] },
-      { id: 'report_website_vs_manual', titleEn: 'Order Report', titleBn: 'অর্ডার রিপোর্ট', iconName: 'ShoppingCart', keywords: ['orders', 'channel'] },
-      { id: 'report_product_performance', titleEn: 'Product Report', titleBn: 'পণ্য রিপোর্ট', iconName: 'Package', keywords: ['top_sku', 'products'] },
-      { id: 'report_inventory_valuation', titleEn: 'Inventory Report', titleBn: 'ইনভেন্টরি রিপোর্ট', iconName: 'Boxes', keywords: ['stock', 'valuation'] },
-      { id: 'report_courier_performance', titleEn: 'Courier Report', titleBn: 'কুরিয়ার রিপোর্ট', iconName: 'Truck', keywords: ['courier', 'cod'] },
-      { id: 'report_showroom_sales', titleEn: 'POS Report', titleBn: 'পিওএস রিপোর্ট', iconName: 'Store', keywords: ['showroom', 'counter'] },
-      { id: 'report_customer_vip', titleEn: 'Customer Report', titleBn: 'কাস্টমার রিপোর্ট', iconName: 'Users', keywords: ['vip', 'retention'] },
-      { id: 'report_referrals', titleEn: 'Referral Report', titleBn: 'রেফারেল রিপোর্ট', iconName: 'GitBranch', keywords: ['referrals', 'rewards'] },
-      { id: 'report_landing_conversion', titleEn: 'Landing Page Report', titleBn: 'ল্যান্ডিং পেজ রিপোর্ট', iconName: 'PanelsTopLeft', keywords: ['conversion', 'funnel'] },
-      { id: 'report_marketing_roi', titleEn: 'Marketing Report', titleBn: 'মার্কেটিং রিপোর্ট', iconName: 'Megaphone', keywords: ['campaigns', 'roi'] },
-      { id: 'report_expense', titleEn: 'Financial Report', titleBn: 'ফাইন্যান্স রিপোর্ট', iconName: 'Wallet', keywords: ['expense', 'cashflow'] },
-      { id: 'report_staff_performance', titleEn: 'Staff Performance Report', titleBn: 'স্টাফ রিপোর্ট', iconName: 'UsersRound', keywords: ['staff', 'kpi'] },
-      { id: 'report_beauty_parlour', titleEn: 'Beauty Parlour Report', titleBn: 'বিউটি পার্লার রিপোর্ট', iconName: 'Sparkles', keywords: ['beauty', 'parlour', 'bookings', 'salon', 'services'] },
+      { id: 'reports_overview', titleEn: 'Business Overview', titleBn: 'বিজনেস ওভারভিউ', iconName: 'ChartNoAxesCombined', keywords: ['executive', 'summary', 'business overview'] },
+      { id: 'report_sales', titleEn: 'Sales Report', titleBn: 'সেলস রিপোর্ট', iconName: 'TrendingUp', groupEn: 'Sales & Orders', groupBn: 'সেলস ও অর্ডার', keywords: ['sales', 'revenue'] },
+      { id: 'report_website_vs_manual', titleEn: 'Order Report', titleBn: 'অর্ডার রিপোর্ট', iconName: 'ShoppingCart', groupEn: 'Sales & Orders', groupBn: 'সেলস ও অর্ডার', keywords: ['orders', 'channel'] },
+      { id: 'report_showroom_sales', titleEn: 'POS Report', titleBn: 'পিওএস রিপোর্ট', iconName: 'Store', groupEn: 'Sales & Orders', groupBn: 'সেলস ও অর্ডার', keywords: ['showroom', 'counter'] },
+      { id: 'report_profit_loss', titleEn: 'Profit & Loss Report', titleBn: 'লাভ-ক্ষতি রিপোর্ট', iconName: 'Scale', groupEn: 'Finance', groupBn: 'ফাইন্যান্স', keywords: ['pnl', 'margin'] },
+      { id: 'report_expense', titleEn: 'Financial Report', titleBn: 'ফাইন্যান্স রিপোর্ট', iconName: 'Wallet', groupEn: 'Finance', groupBn: 'ফাইন্যান্স', keywords: ['expense', 'cashflow', 'financial'] },
+      { id: 'report_product_performance', titleEn: 'Product Report', titleBn: 'পণ্য রিপোর্ট', iconName: 'Package', groupEn: 'Products & Inventory', groupBn: 'পণ্য ও ইনভেন্টরি', keywords: ['top_sku', 'products'] },
+      { id: 'report_inventory_valuation', titleEn: 'Inventory Report', titleBn: 'ইনভেন্টরি রিপোর্ট', iconName: 'Boxes', groupEn: 'Products & Inventory', groupBn: 'পণ্য ও ইনভেন্টরি', keywords: ['stock', 'valuation'] },
+      { id: 'report_customer_vip', titleEn: 'Customer Report', titleBn: 'কাস্টমার রিপোর্ট', iconName: 'Users', groupEn: 'Customers & Growth', groupBn: 'কাস্টমার ও গ্রোথ', keywords: ['vip', 'retention'] },
+      { id: 'report_referrals', titleEn: 'Referral Report', titleBn: 'রেফারেল রিপোর্ট', iconName: 'GitBranch', groupEn: 'Customers & Growth', groupBn: 'কাস্টমার ও গ্রোথ', keywords: ['referrals', 'rewards'] },
+      { id: 'report_marketing_roi', titleEn: 'Marketing Report', titleBn: 'মার্কেটিং রিপোর্ট', iconName: 'Megaphone', groupEn: 'Customers & Growth', groupBn: 'কাস্টমার ও গ্রোথ', keywords: ['campaigns', 'roi'] },
+      { id: 'report_landing_conversion', titleEn: 'Landing Page Report', titleBn: 'ল্যান্ডিং পেজ রিপোর্ট', iconName: 'PanelsTopLeft', groupEn: 'Customers & Growth', groupBn: 'কাস্টমার ও গ্রোথ', keywords: ['conversion', 'funnel'] },
+      { id: 'report_courier_performance', titleEn: 'Courier Report', titleBn: 'কুরিয়ার রিপোর্ট', iconName: 'Truck', groupEn: 'Operations', groupBn: 'অপারেশনস', keywords: ['courier', 'cod'] },
+      { id: 'report_staff_performance', titleEn: 'Staff Performance Report', titleBn: 'স্টাফ পারফরম্যান্স রিপোর্ট', iconName: 'UsersRound', groupEn: 'Operations', groupBn: 'অপারেশনস', keywords: ['staff', 'kpi'] },
+      { id: 'report_beauty_parlour', titleEn: 'Beauty Parlour Report', titleBn: 'বিউটি পার্লার রিপোর্ট', iconName: 'Sparkles', groupEn: 'Beauty Parlour', groupBn: 'বিউটি পার্লার', keywords: ['beauty', 'parlour', 'bookings', 'salon', 'services'] },
     ],
   },
   {
@@ -432,22 +434,22 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     pages: [
       { id: 'financial_dashboard', titleEn: 'Overview', titleBn: 'ওভারভিউ', iconName: 'LayoutDashboard', keywords: ['finance', 'cashflow', 'overview', 'dashboard'] },
       { id: 'transactions', titleEn: 'Transactions', titleBn: 'লেনদেন', iconName: 'ArrowLeftRight', keywords: ['payments', 'trx', 'transactions'] },
-      { id: 'payment_verification', titleEn: 'Methods', titleBn: 'পেমেন্ট মেথড', iconName: 'CreditCard', keywords: ['bkash', 'nagad', 'verify', 'methods'] },
-      { id: 'reconciliation', titleEn: 'Reconcile', titleBn: 'রিকনসিলিয়েশন', iconName: 'Scale', keywords: ['statement', 'match', 'reconcile'] },
-      { id: 'income_entries', titleEn: 'Income', titleBn: 'আয়', iconName: 'TrendingUp', keywords: ['revenue', 'income'] },
-      { id: 'expense_entries', titleEn: 'Expenses', titleBn: 'ব্যয়', iconName: 'TrendingDown', keywords: ['costs', 'expenses'] },
-      { id: 'expense_categories', titleEn: 'Categories', titleBn: 'ক্যাটাগরি', iconName: 'Tags', keywords: ['expense_categories', 'categories'] },
-      { id: 'supplier_payments', titleEn: 'Payables', titleBn: 'প্রদেয় (সাপ্লায়ার)', iconName: 'Building2', keywords: ['vendors', 'payable', 'suppliers'] },
-      { id: 'cod_settlements_pay', titleEn: 'Receivables', titleBn: 'পাওনা (সিওডি)', iconName: 'HandCoins', keywords: ['cod', 'receivable', 'settlements'] },
-      { id: 'refunds', titleEn: 'Refunds', titleBn: 'রিফান্ড', iconName: 'RotateCcw', keywords: ['refund', 'returns'] },
-      { id: 'accounts_cashbook', titleEn: 'Cash', titleBn: 'ক্যাশ', iconName: 'Banknote', keywords: ['cashbook', 'petty_cash', 'cash'] },
-      { id: 'bank_settlement_accounts', titleEn: 'Accounts', titleBn: 'অ্যাকাউন্টস', iconName: 'Landmark', keywords: ['bank', 'bkash', 'nagad', 'mfs', 'accounts'] },
-      { id: 'financial_audit_logs', titleEn: 'Ledger', titleBn: 'লেজার', iconName: 'BookOpen', keywords: ['ledger', 'audit'] },
-      { id: 'chart_of_accounts', titleEn: 'Chart of Accounts', titleBn: 'চার্ট অব অ্যাকাউন্টস', iconName: 'ListTree', keywords: ['coa', 'chart of accounts', 'asset', 'liability', 'equity'] },
-      { id: 'journal_entries', titleEn: 'Journal Entries', titleBn: 'জার্নাল এন্ট্রি', iconName: 'NotebookPen', keywords: ['journal', 'debit', 'credit', 'voucher', 'double entry'] },
-      { id: 'tax_management', titleEn: 'Tax', titleBn: 'ট্যাক্স ও ভ্যাট', iconName: 'ReceiptText', keywords: ['tax', 'vat', 'challan', 'bin'] },
-      { id: 'finance_budget', titleEn: 'Budget', titleBn: 'বাজেট', iconName: 'ChartColumnIncreasing', keywords: ['budget', 'variance', 'limit', 'forecast'] },
-      { id: 'profit_loss', titleEn: 'Reports', titleBn: 'রিপোর্টস', iconName: 'FileChartColumn', keywords: ['pnl', 'profit_loss', 'accounting reports'] },
+      { id: 'payment_verification', titleEn: 'Methods', titleBn: 'মেথডস', iconName: 'CreditCard', groupEn: 'Payments & Reconciliation', groupBn: 'পেমেন্ট ও রিকনসিলিয়েশন', keywords: ['bkash', 'nagad', 'verify', 'methods', 'gateway'] },
+      { id: 'reconciliation', titleEn: 'Reconcile', titleBn: 'রিকনসাইল', iconName: 'Scale', groupEn: 'Payments & Reconciliation', groupBn: 'পেমেন্ট ও রিকনসিলিয়েশন', keywords: ['statement', 'match', 'reconcile'] },
+      { id: 'supplier_payments', titleEn: 'Payables', titleBn: 'প্রদেয় (Payables)', iconName: 'Building2', groupEn: 'Payments & Reconciliation', groupBn: 'পেমেন্ট ও রিকনসিলিয়েশন', keywords: ['vendors', 'payable', 'suppliers'] },
+      { id: 'cod_settlements_pay', titleEn: 'Receivables', titleBn: 'পাওনা (Receivables)', iconName: 'HandCoins', groupEn: 'Payments & Reconciliation', groupBn: 'পেমেন্ট ও রিকনসিলিয়েশন', keywords: ['cod', 'receivable', 'settlements'] },
+      { id: 'refunds', titleEn: 'Refunds', titleBn: 'রিফান্ড', iconName: 'RotateCcw', groupEn: 'Payments & Reconciliation', groupBn: 'পেমেন্ট ও রিকনসিলিয়েশন', keywords: ['refund', 'returns'] },
+      { id: 'income_entries', titleEn: 'Income', titleBn: 'আয়', iconName: 'TrendingUp', groupEn: 'Income & Expenses', groupBn: 'আয় ও ব্যয়', keywords: ['revenue', 'income'] },
+      { id: 'expense_entries', titleEn: 'Expenses', titleBn: 'ব্যয়', iconName: 'TrendingDown', groupEn: 'Income & Expenses', groupBn: 'আয় ও ব্যয়', keywords: ['costs', 'expenses'] },
+      { id: 'expense_categories', titleEn: 'Categories', titleBn: 'ক্যাটাগরি', iconName: 'Tags', groupEn: 'Income & Expenses', groupBn: 'আয় ও ব্যয়', keywords: ['expense_categories', 'categories'] },
+      { id: 'accounts_cashbook', titleEn: 'Cash', titleBn: 'ক্যাশ', iconName: 'Banknote', groupEn: 'Cash & Banking', groupBn: 'ক্যাশ ও ব্যাংকিং', keywords: ['cashbook', 'petty_cash', 'cash'] },
+      { id: 'bank_settlement_accounts', titleEn: 'Accounts', titleBn: 'অ্যাকাউন্টস', iconName: 'Landmark', groupEn: 'Cash & Banking', groupBn: 'ক্যাশ ও ব্যাংকিং', keywords: ['bank', 'bkash', 'nagad', 'mfs', 'accounts'] },
+      { id: 'financial_audit_logs', titleEn: 'Ledger', titleBn: 'লেজার', iconName: 'BookOpen', groupEn: 'Accounting', groupBn: 'অ্যাকাউন্টিং', keywords: ['ledger', 'audit'] },
+      { id: 'chart_of_accounts', titleEn: 'Chart of Accounts', titleBn: 'চার্ট অব অ্যাকাউন্টস', iconName: 'ListTree', groupEn: 'Accounting', groupBn: 'অ্যাকাউন্টিং', keywords: ['coa', 'chart of accounts', 'asset', 'liability', 'equity'] },
+      { id: 'journal_entries', titleEn: 'Journal Entries', titleBn: 'জার্নাল এন্ট্রি', iconName: 'NotebookPen', groupEn: 'Accounting', groupBn: 'অ্যাকাউন্টিং', keywords: ['journal', 'debit', 'credit', 'voucher', 'double entry'] },
+      { id: 'tax_management', titleEn: 'Tax', titleBn: 'ট্যাক্স', iconName: 'ReceiptText', groupEn: 'Tax & Budget', groupBn: 'ট্যাক্স ও বাজেট', keywords: ['tax', 'vat', 'challan', 'bin'] },
+      { id: 'finance_budget', titleEn: 'Budget', titleBn: 'বাজেট', iconName: 'ChartColumnIncreasing', groupEn: 'Tax & Budget', groupBn: 'ট্যাক্স ও বাজেট', keywords: ['budget', 'variance', 'limit', 'forecast'] },
+      { id: 'profit_loss', titleEn: 'Reports', titleBn: 'রিপোর্টস', iconName: 'FileChartColumn', keywords: ['pnl', 'profit_loss', 'accounting reports', 'balance sheet', 'trial balance'] },
     ],
   },
   {
@@ -459,20 +461,20 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     colorClass: 'text-sky-600',
     pages: [
       { id: 'hr_dashboard', titleEn: 'Overview', titleBn: 'ওভারভিউ', iconName: 'LayoutDashboard', keywords: ['hr', 'overview', 'dashboard', 'tasks', 'approvals'] },
-      { id: 'staff_directory', titleEn: 'Staff', titleBn: 'স্টাফ', iconName: 'Users', keywords: ['employees', 'staff', 'directory'] },
-      { id: 'add_staff', titleEn: 'Add Staff', titleBn: 'স্টাফ যুক্ত করুন', iconName: 'UserPlus', keywords: ['hire', 'create', 'new staff'] },
-      { id: 'hr_recruitment', titleEn: 'Recruitment', titleBn: 'রিক্রুটমেন্ট', iconName: 'UserSearch', keywords: ['vacancies', 'candidates', 'interview', 'hiring'] },
-      { id: 'hr_onboarding', titleEn: 'Onboarding', titleBn: 'অনবোর্ডিং', iconName: 'ClipboardCheck', keywords: ['joining', 'checklist', 'orientation'] },
-      { id: 'roles_matrix', titleEn: 'Roles', titleBn: 'রোলস', iconName: 'Shield', keywords: ['roles', 'definitions'] },
-      { id: 'roles_permissions', titleEn: 'Permissions', titleBn: 'পারমিশন', iconName: 'KeyRound', keywords: ['rbac', 'permissions', 'matrix'] },
-      { id: 'attendance', titleEn: 'Attendance', titleBn: 'উপস্থিতি', iconName: 'CalendarCheck', keywords: ['checkin', 'shift', 'attendance'] },
-      { id: 'leave_management', titleEn: 'Leave', titleBn: 'ছুটি', iconName: 'CalendarX', keywords: ['leave', 'vacation', 'off days'] },
+      { id: 'staff_directory', titleEn: 'Staff List', titleBn: 'স্টাফ তালিকা', iconName: 'Users', groupEn: 'Staff', groupBn: 'স্টাফ', keywords: ['employees', 'staff', 'directory'] },
+      { id: 'add_staff', titleEn: 'Add Staff', titleBn: 'নতুন স্টাফ', iconName: 'UserPlus', groupEn: 'Staff', groupBn: 'স্টাফ', keywords: ['hire', 'create', 'new staff'] },
+      { id: 'hr_recruitment', titleEn: 'Recruitment', titleBn: 'রিক্রুটমেন্ট', iconName: 'UserSearch', groupEn: 'Recruitment', groupBn: 'রিক্রুটমেন্ট', keywords: ['vacancies', 'candidates', 'interview', 'hiring'] },
+      { id: 'hr_onboarding', titleEn: 'Onboarding', titleBn: 'অনবোর্ডিং', iconName: 'ClipboardCheck', groupEn: 'Recruitment', groupBn: 'রিক্রুটমেন্ট', keywords: ['joining', 'checklist', 'orientation'] },
+      { id: 'hr_offboarding', titleEn: 'Offboarding', titleBn: 'অফবোর্ডিং', iconName: 'UserMinus', groupEn: 'Recruitment', groupBn: 'রিক্রুটমেন্ট', keywords: ['resignation', 'termination', 'exit', 'clearance'] },
+      { id: 'roles_matrix', titleEn: 'Roles', titleBn: 'রোলস', iconName: 'Shield', groupEn: 'Access Control', groupBn: 'অ্যাক্সেস কন্ট্রোল', keywords: ['roles', 'definitions'] },
+      { id: 'roles_permissions', titleEn: 'Permissions', titleBn: 'পারমিশন', iconName: 'KeyRound', groupEn: 'Access Control', groupBn: 'অ্যাক্সেস কন্ট্রোল', keywords: ['rbac', 'permissions', 'matrix'] },
+      { id: 'attendance', titleEn: 'Attendance', titleBn: 'উপস্থিতি', iconName: 'CalendarCheck', groupEn: 'Attendance & Leave', groupBn: 'উপস্থিতি ও ছুটি', keywords: ['checkin', 'shift', 'attendance'] },
+      { id: 'leave_management', titleEn: 'Leave', titleBn: 'ছুটি', iconName: 'CalendarX', groupEn: 'Attendance & Leave', groupBn: 'উপস্থিতি ও ছুটি', keywords: ['leave', 'vacation', 'off days'] },
       { id: 'payroll', titleEn: 'Payroll', titleBn: 'পে-রোল', iconName: 'Wallet', keywords: ['salary', 'payroll', 'payslip'] },
-      { id: 'staff_performance', titleEn: 'Performance', titleBn: 'পারফরম্যান্স', iconName: 'Target', keywords: ['kpi', 'sales', 'performance'] },
-      { id: 'hr_training', titleEn: 'Training', titleBn: 'ট্রেইনিং', iconName: 'GraduationCap', keywords: ['training', 'assessment', 'skills'] },
+      { id: 'staff_performance', titleEn: 'Performance', titleBn: 'পারফরম্যান্স', iconName: 'Target', groupEn: 'Performance & Training', groupBn: 'পারফরম্যান্স ও ট্রেইনিং', keywords: ['kpi', 'sales', 'performance', 'evaluation'] },
+      { id: 'hr_training', titleEn: 'Training', titleBn: 'ট্রেইনিং', iconName: 'GraduationCap', groupEn: 'Performance & Training', groupBn: 'পারফরম্যান্স ও ট্রেইনিং', keywords: ['training', 'assessment', 'skills'] },
       { id: 'hr_documents', titleEn: 'Documents', titleBn: 'ডকুমেন্টস', iconName: 'Folder', keywords: ['nid', 'contract', 'appointment', 'hr documents'] },
       { id: 'hr_self_service', titleEn: 'Self Service', titleBn: 'সেল্ফ সার্ভিস', iconName: 'UserRound', keywords: ['my profile', 'salary slip', 'holidays', 'notices'] },
-      { id: 'hr_offboarding', titleEn: 'Offboarding', titleBn: 'অফবোর্ডিং', iconName: 'UserMinus', keywords: ['resignation', 'termination', 'exit', 'clearance'] },
       { id: 'staff_activity_logs', titleEn: 'Activity', titleBn: 'অ্যাক্টিভিটি', iconName: 'History', keywords: ['logs', 'actions', 'audit'] },
       { id: 'hr_reports', titleEn: 'Reports', titleBn: 'রিপোর্টস', iconName: 'ChartColumn', keywords: ['hr reports', 'turnover', 'attendance report'] },
     ],
@@ -543,6 +545,12 @@ export function getBreadcrumbMeta(pageId: string, lang: 'en' | 'bn' = 'en'): {
     if (found) {
       const websiteGroup =
         hub.id === 'website' ? getWebsiteGroupForPage(found.id) : undefined;
+      const collapsibleGroup =
+        hub.id !== 'website' && found.groupEn
+          ? lang === 'bn'
+            ? found.groupBn || found.groupEn
+            : found.groupEn
+          : undefined;
       return {
         hubId: hub.id,
         hubTitle: lang === 'bn' ? hub.titleBn : hub.titleEn,
@@ -552,7 +560,7 @@ export function getBreadcrumbMeta(pageId: string, lang: 'en' | 'bn' = 'en'): {
             ? lang === 'bn'
               ? websiteGroup.titleBn
               : websiteGroup.titleEn
-            : undefined,
+            : collapsibleGroup,
         groupRouteId:
           websiteGroup && websiteGroup.groupId === 'website_editor'
             ? websiteGroup.groupRouteId
@@ -642,6 +650,40 @@ export function getBreadcrumbMeta(pageId: string, lang: 'en' | 'bn' = 'en'): {
       hubId: 'orders',
       hubTitle: lang === 'bn' ? 'অর্ডারসমূহ' : 'Orders',
       pageTitle: lang === 'bn' ? 'রিটার্ন রিকোয়েস্ট' : 'Return Requests',
+    };
+  }
+
+  // Courier & Delivery embedded sub-tabs
+  if (canonical === 'courier_tracking' || pageId === 'courier_tracking' || pageId === 'parcel_tracking') {
+    return {
+      hubId: 'delivery',
+      hubTitle: lang === 'bn' ? 'কুরিয়ার ও ডেলিভারি' : 'Courier & Delivery',
+      groupTitle: lang === 'bn' ? 'শিপমেন্টস' : 'Shipments',
+      pageTitle: lang === 'bn' ? 'ট্র্যাকিং' : 'Tracking',
+    };
+  }
+  if (canonical === 'personal_delivery' || pageId === 'personal_delivery') {
+    return {
+      hubId: 'delivery',
+      hubTitle: lang === 'bn' ? 'কুরিয়ার ও ডেলিভারি' : 'Courier & Delivery',
+      groupTitle: lang === 'bn' ? 'কুরিয়ারসমূহ' : 'Couriers',
+      pageTitle: lang === 'bn' ? 'পার্সোনাল ডেলিভারি' : 'Personal Delivery',
+    };
+  }
+  if (canonical === 'courier_api_logs' || pageId === 'courier_api_logs') {
+    return {
+      hubId: 'delivery',
+      hubTitle: lang === 'bn' ? 'কুরিয়ার ও ডেলিভারি' : 'Courier & Delivery',
+      groupTitle: lang === 'bn' ? 'কুরিয়ারসমূহ' : 'Couriers',
+      pageTitle: lang === 'bn' ? 'এপিআই লগস' : 'API Logs',
+    };
+  }
+  if (canonical === 'courier_cod' || pageId === 'courier_cod' || pageId === 'codSettlement' || pageId === 'cod_management') {
+    return {
+      hubId: 'delivery',
+      hubTitle: lang === 'bn' ? 'কুরিয়ার ও ডেলিভারি' : 'Courier & Delivery',
+      groupTitle: lang === 'bn' ? 'রিটার্ন ও COD' : 'Returns & COD',
+      pageTitle: lang === 'bn' ? 'COD সেটেলমেন্ট' : 'COD Settlements',
     };
   }
 

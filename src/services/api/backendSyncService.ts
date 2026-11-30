@@ -81,7 +81,10 @@ import {
   ReferralOrderReward,
   RegisteredWebCustomer,
   ReturnedInspectionRecord,
+  ReturnInventoryHistoryRecord,
+  ReturnProductCondition,
   ReturnRefund,
+  ReturnRequestItem,
   SavedMarketingReport,
   SearchQueryLog,
   ShopLookConfig,
@@ -116,6 +119,18 @@ import {
   HrHolidayItem,
   HrOffboardingRecord,
   IntegrationSyncLog,
+  PaymentMethodConfig,
+  FinancialTransactionRecord,
+  FinanceIncomeRecord,
+  FinanceCategoryRecord,
+  FinancePayableRecord,
+  FinanceReceivableRecord,
+  FinanceCashMovement,
+  FinanceAccountTransfer,
+  FinanceReconciliationBatch,
+  HrCustomRoleRecord,
+  HrPerformanceReview,
+  HrActivityLog,
 } from '../../types';
 import { getCsrfToken, resetCsrfToken } from '../security/securityService';
 import { isDemoModeActive } from '../../utils/storage';
@@ -142,6 +157,7 @@ export interface ServerBootstrapPayload {
   websiteLeads?: WebsiteLead[];
   expenses?: ExpenseRecord[];
   returns?: ReturnRefund[];
+  returnInventoryHistory?: ReturnInventoryHistoryRecord[];
   couriers?: CourierService[];
   operationalTasks?: any[];
   landings?: LandingPage[];
@@ -242,6 +258,18 @@ export interface ServerBootstrapPayload {
   beautySpecialists?: BeautySpecialist[];
   beautyBookings?: BeautyBooking[];
   beautyGallery?: BeautyGalleryItem[];
+  paymentMethods?: PaymentMethodConfig[];
+  financialTransactions?: FinancialTransactionRecord[];
+  financeIncomeEntries?: FinanceIncomeRecord[];
+  financeCategories?: FinanceCategoryRecord[];
+  financePayables?: FinancePayableRecord[];
+  financeReceivables?: FinanceReceivableRecord[];
+  financeCashMovements?: FinanceCashMovement[];
+  financeAccountTransfers?: FinanceAccountTransfer[];
+  financeReconBatches?: FinanceReconciliationBatch[];
+  hrCustomRoles?: HrCustomRoleRecord[];
+  hrPerformanceReviews?: HrPerformanceReview[];
+  hrActivityLogs?: HrActivityLog[];
 }
 
 let inMemorySessionToken: string | null = null;
@@ -1450,6 +1478,163 @@ export async function performBeautyReviewAction(
   const res = await postSecure(`/api/admin/beauty/reviews/${encodeURIComponent(reviewId)}/action`, payload);
   return { ok: res.ok, review: res.data?.review, status: res.status, error: res.error };
 }
+
+export async function submitStorefrontReturnRequest(payload: {
+  orderNumber: string;
+  orderId?: string;
+  customerName: string;
+  phone: string;
+  refundMethod: ReturnRefund['refundMethod'];
+  reason: string;
+  refundAmount?: number;
+  items: ReturnRequestItem[];
+}): Promise<{ ok: boolean; returnRecord?: ReturnRefund; error?: string }> {
+  try {
+    const res = await fetch('/api/storefront/returns', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.ok) {
+      return { ok: false, error: json?.error || `HTTP ${res.status}` };
+    }
+    return { ok: true, returnRecord: json.returnRecord };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to submit return request.' };
+  }
+}
+
+export async function processAdminReturnAction(payload: {
+  returnId: number;
+  action: 'review' | 'parcel_in_transit' | 'receive_parcel' | 'update_condition' | 'reject' | 'accept';
+  productCondition?: ReturnProductCondition;
+  itemConditions?: Record<string, ReturnProductCondition>;
+  rejectionReason?: string;
+  returnRecord?: ReturnRefund;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  returnRecord?: ReturnRefund;
+  returns?: ReturnRefund[];
+  products?: Product[];
+  stockMovements?: StockMovementRecord[];
+  returnInventoryHistory?: ReturnInventoryHistoryRecord[];
+  error?: string;
+}> {
+  const res = await postSecure('/api/returns/process', payload);
+  return {
+    ok: res.ok,
+    status: res.status,
+    returnRecord: res.data?.returnRecord,
+    returns: res.data?.returns,
+    products: res.data?.products,
+    stockMovements: res.data?.stockMovements,
+    returnInventoryHistory: res.data?.returnInventoryHistory,
+    error: res.error,
+  };
+}
+
+export async function updateStaffStatusOnServer(payload: {
+  staffIds: number[];
+  targetStatus: 'Active' | 'Inactive';
+  reason?: string;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  staff?: StaffMember[];
+  hrActivityLogs?: HrActivityLog[];
+  error?: string;
+}> {
+  const res = await postSecure('/api/admin/staff/status', payload);
+  return {
+    ok: res.ok,
+    status: res.status,
+    staff: res.data?.staff,
+    hrActivityLogs: res.data?.hrActivityLogs,
+    error: res.error,
+  };
+}
+
+export async function resetStaffPasswordOnServer(payload: {
+  staffId: number;
+  newPassword: string;
+}): Promise<{ ok: boolean; hrActivityLogs?: HrActivityLog[]; error?: string }> {
+  const res = await postSecure('/api/admin/staff/reset-password', payload);
+  return { ok: res.ok, hrActivityLogs: res.data?.hrActivityLogs, error: res.error };
+}
+
+export async function savePaymentGatewayConfigOnServer(payload: {
+  methodId: string;
+  storeId?: string;
+  apiKey?: string;
+  secretKey?: string;
+  sandboxMode?: boolean;
+}): Promise<{
+  ok: boolean;
+  hasGatewayCredentials?: boolean;
+  maskedStoreId?: string;
+  maskedApiKey?: string;
+  paymentMethods?: PaymentMethodConfig[];
+  error?: string;
+}> {
+  const res = await postSecure('/api/admin/payments/gateway-config', payload);
+  return {
+    ok: res.ok,
+    hasGatewayCredentials: res.data?.hasGatewayCredentials,
+    maskedStoreId: res.data?.maskedStoreId,
+    maskedApiKey: res.data?.maskedApiKey,
+    paymentMethods: res.data?.paymentMethods,
+    error: res.error,
+  };
+}
+
+export async function testPaymentGatewayOnServer(methodId: string): Promise<{
+  ok: boolean;
+  connected?: boolean;
+  lastTestStatus?: 'Connected' | 'Failed';
+  lastTestedAt?: string;
+  message?: string;
+  error?: string;
+}> {
+  const res = await postSecure('/api/admin/payments/gateway-test', { methodId });
+  return {
+    ok: res.ok,
+    connected: res.data?.connected,
+    lastTestStatus: res.data?.lastTestStatus,
+    lastTestedAt: res.data?.lastTestedAt,
+    message: res.data?.message,
+    error: res.error,
+  };
+}
+
+export async function executeFinanceTransferOnServer(payload: {
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number;
+  fee?: number;
+  date?: string;
+  referenceNo?: string;
+  notes?: string;
+}): Promise<{
+  ok: boolean;
+  transfer?: FinanceAccountTransfer;
+  bankMfsAccounts?: BankMfsAccount[];
+  financeAccountTransfers?: FinanceAccountTransfer[];
+  financialTransactions?: FinancialTransactionRecord[];
+  error?: string;
+}> {
+  const res = await postSecure('/api/admin/finance/transfer', payload);
+  return {
+    ok: res.ok,
+    transfer: res.data?.transfer,
+    bankMfsAccounts: res.data?.bankMfsAccounts,
+    financeAccountTransfers: res.data?.financeAccountTransfers,
+    financialTransactions: res.data?.financialTransactions,
+    error: res.error,
+  };
+}
+
 
 
 

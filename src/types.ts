@@ -605,6 +605,8 @@ export interface Product {
   price: number;
   offer: number;
   stock: number;
+  damagedStock?: number;
+  quarantineStock?: number;
   costPrice?: number; // for Profit per order calculation
   image: string;
   galleryImages?: string[];
@@ -1208,24 +1210,54 @@ export interface StaffActivityNotification {
 
 export interface StaffMember {
   id: number;
+  employeeId?: string;
   name: string;
   email: string;
   phone?: string;
   password?: string;
   role:
+    | 'Founder'
     | 'Super Admin'
     | 'Admin'
     | 'Manager'
+    | 'HR Manager'
+    | 'Accountant'
+    | 'Sales Manager'
+    | 'POS Cashier'
+    | 'Inventory Manager'
+    | 'Order Manager'
+    | 'Courier Operator'
+    | 'Marketing Manager'
     | 'Staff'
     | 'Showroom Staff'
     | 'Merchant'
-    | 'Order Manager'
     | 'Product Manager'
     | 'Inventory & Stock Manager'
     | 'Delivery & Courier Manager'
     | 'Customer Support Executive'
+    | 'Support Agent'
     | 'Marketing & Growth'
-    | 'Accounts Manager';
+    | 'Accounts Manager'
+    | 'Custom Role';
+  customRoleName?: string;
+  department?: string;
+  designation?: string;
+  employmentType?: 'Full Time' | 'Part Time' | 'Contract' | 'Intern' | 'Temporary';
+  joiningDate?: string;
+  reportingManager?: string;
+  businessCategory?: BusinessCategoryScope;
+  workLocation?: string;
+  branchId?: string;
+  dateOfBirth?: string;
+  gender?: 'Female' | 'Male' | 'Other' | '';
+  nidNumber?: string;
+  presentAddress?: string;
+  permanentAddress?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyRelation?: string;
+  profilePhoto?: string;
+  internalNotes?: string;
   permissions: {
     canEditOrders: boolean;
     canDeleteOrders: boolean;
@@ -1239,6 +1271,12 @@ export interface StaffMember {
   };
   status: 'Active' | 'Inactive';
   isActiveStatus?: boolean;
+  deactivationReason?: string;
+  deactivatedBy?: string;
+  deactivatedAt?: string;
+  activatedBy?: string;
+  activatedAt?: string;
+  lastLoginAt?: string;
   lastActiveAt?: string;
   lastInactiveAt?: string;
   salaryAmount?: number;
@@ -1247,6 +1285,8 @@ export interface StaffMember {
   isVerified?: boolean;
   verificationCode?: string;
   documents?: MerchantDocument[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface IdSeriesEntry {
@@ -1597,18 +1637,81 @@ export interface WebsiteLead {
   notes?: string;
 }
 
-// 3. Returns & Refunds
+// 3. Returns & Refunds + Transactional Inventory Restock
+export type ReturnWorkflowStatus =
+  | 'Requested'
+  | 'Under Review'
+  | 'Parcel In Transit'
+  | 'Parcel Received'
+  | 'Completed'
+  | 'Rejected';
+
+export type ReturnProductCondition = 'Restock' | 'Damaged' | 'Quarantine';
+
+export interface ReturnRequestItem {
+  itemId: string;
+  productId?: number;
+  productCode: string;
+  productName: string;
+  category?: string;
+  division: 'Dress' | 'Skincare' | 'Beauty Parlour';
+  size?: string;
+  orderedQty: number;
+  returnQty: number;
+  unitPrice: number;
+  refundSubtotal: number;
+  condition: ReturnProductCondition;
+  stockProcessed?: boolean;
+}
+
 export interface ReturnRefund {
   id: number;
+  returnRefId?: string;
   orderId: string;
+  orderNumber?: string;
   customer: string;
   phone: string;
   productName: string;
+  productCode?: string;
+  quantity?: number;
+  division?: 'Dress' | 'Skincare' | 'Beauty Parlour';
+  items?: ReturnRequestItem[];
   refundAmount: number;
   refundMethod: 'bKash' | 'Nagad' | 'Bank' | 'Store Credit';
   reason: string;
   status: 'Pending' | 'Approved' | 'Refunded' | 'Rejected';
+  workflowStatus?: ReturnWorkflowStatus;
+  parcelStatus?: 'Awaiting Pickup' | 'In Transit' | 'Received' | 'Not Applicable';
+  productCondition?: ReturnProductCondition;
+  inventoryProcessed?: boolean;
+  source?: 'Website' | 'Admin' | 'POS';
   approvedBy?: string;
+  createdAt?: string;
+  receivedAt?: string;
+  acceptedAt?: string;
+  rejectedAt?: string;
+  rejectionReason?: string;
+}
+
+export interface ReturnInventoryHistoryRecord {
+  id: string;
+  returnId: number;
+  returnRefId: string;
+  orderId: string;
+  productId?: number;
+  productName: string;
+  productCode: string;
+  category: string;
+  inventoryType: 'Dress Inventory' | 'Skincare Inventory' | 'Beauty Parlour Service';
+  returnQuantity: number;
+  stockBefore: number;
+  stockAdded: number;
+  stockAfter: number;
+  damagedAdded?: number;
+  quarantineAdded?: number;
+  productCondition: ReturnProductCondition;
+  acceptedBy: string;
+  acceptedAt: string;
 }
 
 // 4. Product Variants
@@ -1725,16 +1828,24 @@ export interface Warehouse {
 }
 
 // 11. Expense Manager
+export type BusinessCategoryScope = 'All' | 'Dress' | 'Skincare' | 'Beauty Parlour';
+
 export interface ExpenseRecord {
   id: number;
   storeId?: string;
   date: string;
-  category: 'Fabric & Sewing' | 'Showroom Rent' | 'Staff Salary' | 'Facebook Ads' | 'Packaging' | 'Utility & Tea';
+  category: 'Fabric & Sewing' | 'Showroom Rent' | 'Staff Salary' | 'Facebook Ads' | 'Packaging' | 'Utility & Tea' | string;
+  categoryId?: string;
+  businessCategory?: BusinessCategoryScope;
+  accountId?: string;
   amount: number;
   paidTo: string;
-  method: 'Cash' | 'bKash' | 'Bank';
+  method: 'Cash' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank' | 'Card';
   receiptNo?: string;
+  attachmentUrl?: string;
+  status?: 'Paid' | 'Pending';
   note?: string;
+  createdBy?: string;
 }
 
 // 12. Payment Reconciliation
@@ -1778,6 +1889,7 @@ export interface CrmCustomer {
   address: string;
   district?: string;
   area?: string;
+  preferredCategory?: 'Dress' | 'Skincare' | 'Beauty Parlour';
   totalOrders: number;
   deliveredCount: number;
   cancelledCount: number;
@@ -2528,16 +2640,27 @@ export interface LeaveRequestRecord {
 export interface PayrollRecord {
   id: string;
   staffId: number;
+  employeeId?: string;
   staffName: string;
+  department?: string;
   role: string;
   month: string;
   baseSalary: number;
+  allowances?: number;
+  overtimePay?: number;
   bonus: number;
   deduction: number;
+  advanceAdjustment?: number;
   netPayable: number;
-  status: 'Pending' | 'Paid';
+  status: 'Draft' | 'Approved' | 'Pending' | 'Paid';
+  approvedBy?: string;
+  approvedAt?: string;
   paidAt?: string;
-  paymentMethod?: 'Cash' | 'bKash' | 'Bank';
+  paidBy?: string;
+  paymentMethod?: 'Cash' | 'bKash' | 'Nagad' | 'Bank';
+  accountId?: string;
+  referenceNo?: string;
+  notes?: string;
 }
 
 export interface ExternalApiToken {
@@ -4237,6 +4360,294 @@ export interface BeautyParlourConfig {
     onlineGatewayEnabled: boolean;
   };
 }
+
+// =========================================================================
+// EXTENDED PAYMENTS & FINANCE + STAFF & HR TYPES
+// =========================================================================
+
+export type FinanceMethodType =
+  | 'Cash'
+  | 'Bank Transfer'
+  | 'bKash'
+  | 'Nagad'
+  | 'Rocket'
+  | 'Upay'
+  | 'Card'
+  | 'SSLCommerz'
+  | 'aamarPay'
+  | 'Other';
+
+export interface PaymentMethodConfig {
+  id: string;
+  name: string;
+  type: FinanceMethodType;
+  category: 'Cash' | 'Bank' | 'Mobile Banking' | 'Card' | 'Online Gateway' | 'Other';
+  enabled: boolean;
+  showOnWebsiteCheckout: boolean;
+  showOnPos: boolean;
+  showOnManualOrder: boolean;
+  linkedAccountId?: string;
+  accountNumber?: string;
+  accountTitle?: string;
+  instructions?: string;
+  feePercent?: number;
+  sandboxMode?: boolean;
+  hasGatewayCredentials?: boolean;
+  maskedStoreId?: string;
+  maskedApiKey?: string;
+  lastTestStatus?: 'Not Tested' | 'Connected' | 'Failed';
+  lastTestedAt?: string;
+  updatedAt?: string;
+}
+
+export type FinancialTransactionType =
+  | 'Sales Payment'
+  | 'Purchase Payment'
+  | 'Income'
+  | 'Expense'
+  | 'Refund'
+  | 'Cash'
+  | 'Bank'
+  | 'Mobile Banking'
+  | 'Account Transfer'
+  | 'COD Settlement';
+
+export interface FinancialTransactionRecord {
+  id: string;
+  transactionCode: string;
+  date: string;
+  type: FinancialTransactionType;
+  businessCategory: BusinessCategoryScope;
+  partyName: string;
+  partyPhone?: string;
+  referenceType?: 'Order' | 'Purchase' | 'Expense' | 'Income' | 'Refund' | 'Transfer' | 'Beauty Booking' | 'Manual';
+  referenceId?: string;
+  paymentMethod: string;
+  accountId?: string;
+  accountName?: string;
+  amount: number;
+  fee: number;
+  netAmount: number;
+  status: 'Completed' | 'Pending' | 'Failed' | 'Cancelled' | 'Reversed';
+  trxId?: string;
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+  reversedAt?: string;
+  reversedBy?: string;
+}
+
+export interface FinanceIncomeRecord {
+  id: string;
+  incomeCode: string;
+  date: string;
+  title: string;
+  categoryId?: string;
+  categoryName: string;
+  businessCategory: BusinessCategoryScope;
+  sourceParty: string;
+  paymentMethod: string;
+  accountId?: string;
+  amount: number;
+  referenceNo?: string;
+  attachmentUrl?: string;
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface FinanceCategoryRecord {
+  id: string;
+  name: string;
+  kind: 'Income' | 'Expense';
+  businessCategory: BusinessCategoryScope;
+  description?: string;
+  isDefault?: boolean;
+  status: 'Active' | 'Archived';
+  createdAt: string;
+}
+
+export interface FinancePayableRecord {
+  id: string;
+  billNumber: string;
+  vendorType: 'Supplier' | 'Courier' | 'Operational' | 'Staff Salary' | 'Other';
+  vendorName: string;
+  vendorPhone?: string;
+  businessCategory: BusinessCategoryScope;
+  billDate: string;
+  dueDate: string;
+  totalAmount: number;
+  paidAmount: number;
+  remainingDue: number;
+  status: 'Unpaid' | 'Partial' | 'Paid' | 'Overdue';
+  linkedPurchaseId?: number;
+  notes?: string;
+  paymentHistory: {
+    id: string;
+    date: string;
+    amount: number;
+    method: string;
+    accountId?: string;
+    reference?: string;
+    recordedBy: string;
+  }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceReceivableRecord {
+  id: string;
+  invoiceNumber: string;
+  customerType: 'Customer' | 'Courier COD' | 'Beauty Parlour' | 'Wholesale' | 'Other';
+  partyName: string;
+  partyPhone?: string;
+  businessCategory: BusinessCategoryScope;
+  invoiceDate: string;
+  dueDate: string;
+  totalAmount: number;
+  receivedAmount: number;
+  remainingDue: number;
+  status: 'Unpaid' | 'Partial' | 'Paid' | 'Overdue';
+  linkedOrderId?: number;
+  linkedBookingId?: string;
+  notes?: string;
+  collectionHistory: {
+    id: string;
+    date: string;
+    amount: number;
+    method: string;
+    accountId?: string;
+    reference?: string;
+    recordedBy: string;
+  }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceCashMovement {
+  id: string;
+  date: string;
+  type: 'Opening Balance' | 'Cash In' | 'Cash Out' | 'Bank Deposit' | 'Bank Withdrawal' | 'Daily Closing';
+  businessCategory: BusinessCategoryScope;
+  amount: number;
+  counterparty?: string;
+  bankAccountId?: string;
+  referenceNo?: string;
+  notes?: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export interface FinanceAccountTransfer {
+  id: string;
+  transferCode: string;
+  date: string;
+  fromAccountId: string;
+  fromAccountName: string;
+  toAccountId: string;
+  toAccountName: string;
+  amount: number;
+  fee: number;
+  referenceNo?: string;
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface FinanceReconciliationBatch {
+  id: string;
+  batchCode: string;
+  date: string;
+  channel: string;
+  accountId?: string;
+  fileName?: string;
+  statementTotal: number;
+  systemTotal: number;
+  difference: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  status: 'Pending' | 'Partially Matched' | 'Reconciled' | 'Discrepancy';
+  rows: {
+    id: string;
+    date: string;
+    reference: string;
+    description: string;
+    statementAmount: number;
+    systemAmount?: number;
+    matchedTransactionId?: string;
+    matchStatus: 'Matched' | 'Unmatched' | 'Discrepancy';
+    note?: string;
+  }[];
+  reconciledBy: string;
+  createdAt: string;
+}
+
+export interface HrCustomRoleRecord {
+  id: string;
+  name: string;
+  description: string;
+  baseRole: string;
+  allowedModules: string[];
+  allowedActions: string[];
+  granularPermissions: string[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HrPerformanceReview {
+  id: string;
+  staffId: number;
+  employeeId?: string;
+  staffName: string;
+  department?: string;
+  role: string;
+  businessCategory?: BusinessCategoryScope;
+  periodType: 'Monthly' | 'Quarterly' | 'Half-Yearly' | 'Yearly' | 'Custom';
+  periodLabel: string;
+  reviewerName: string;
+  goalsScore: number; // 1-100
+  kpiScore: number; // 1-100
+  attendanceScore: number; // 1-100
+  overallScore: number; // 1-100
+  ratingLabel: 'Excellent' | 'Good' | 'Average' | 'Needs Improvement';
+  goalsSummary: string;
+  managerFeedback: string;
+  employeeFeedback?: string;
+  status: 'Draft' | 'Submitted' | 'Approved';
+  approvedBy?: string;
+  approvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HrActivityLog {
+  id: string;
+  timestamp: string;
+  actorName: string;
+  actorRole: string;
+  targetStaffId?: number;
+  targetStaffName?: string;
+  actionType:
+    | 'Staff Created'
+    | 'Profile Updated'
+    | 'Role Changed'
+    | 'Permission Updated'
+    | 'Staff Deactivated'
+    | 'Staff Reactivated'
+    | 'Password Reset'
+    | 'Attendance Updated'
+    | 'Leave Action'
+    | 'Payroll Action'
+    | 'Recruitment Action'
+    | 'Document Action'
+    | 'Performance Review'
+    | 'Login Activity';
+  details: string;
+  reason?: string;
+  ipAddress?: string;
+}
+
 
 
 

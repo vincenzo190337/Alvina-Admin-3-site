@@ -1,14 +1,11 @@
 /**
  * ALVINA ERP — COURIER & DELIVERY MODULE ROUTER
- * Routes the exact 7 submenus under COURIER & DELIVERY while preserving all legacy route IDs & deep links:
- *   1. Overview         (courier_overview)
- *   2. Couriers         (courier_list)
- *   3. Shipments        (courier_shipments)
- *   4. Tracking         (courier_tracking)
- *   5. Returns          (courier_returns)
- *   6. COD Settlements  (courier_cod)
- *   7. API Logs         (courier_api_logs)
- *   + delivery_charges  (DeliverySettingsView preserved)
+ * Routes the 4 restructured submenus under COURIER & DELIVERY while preserving all legacy route IDs & deep links:
+ *   1. Overview       (courier_overview)
+ *   2. Couriers       (courier_list)       -> [Courier Accounts | Personal Delivery | API Logs]
+ *   3. Shipments      (courier_shipments)  -> [All Shipments | Tracking]
+ *   4. Returns & COD  (courier_returns)    -> [Returns | COD Settlements]
+ *   + delivery_charges (DeliverySettingsView preserved)
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -33,7 +30,10 @@ import {
   CourierApiLog,
   courierService,
 } from '../../../integrations/couriers/courierService';
-import { COURIER_DELIVERY_LEGACY_HINTS } from '../../../app/courierDeliveryNavigation';
+import {
+  COURIER_DELIVERY_LEGACY_HINTS,
+  getCourierParentMenuId,
+} from '../../../app/courierDeliveryNavigation';
 import { CouriersView } from '../../../views/CouriersView';
 import { CodSettlementView } from '../../../views/CodSettlementView';
 import { DeliverySettingsView } from '../../../views/DeliverySettingsView';
@@ -43,6 +43,7 @@ import { CourierTrackingView } from '../../../views/courier/CourierTrackingView'
 import { CourierReturnsView } from '../../../views/courier/CourierReturnsView';
 import { CourierApiLogsView } from '../../../views/courier/CourierApiLogsView';
 import { PersonalDeliveryView } from '../../../views/PersonalDeliveryView';
+import { Bike, FileCode, MapPin, Package, RotateCcw, Truck, Wallet } from 'lucide-react';
 
 interface DeliveryRouterProps {
   pageId: string;
@@ -92,6 +93,7 @@ export const DeliveryRouter: React.FC<DeliveryRouterProps> = ({
   onNotify,
   lang = 'en',
 }) => {
+  const isBn = lang === 'bn';
   const actorName = userName || config.user || 'Admin';
 
   const [shipments, setShipments] = useState<ShipmentRecord[]>(() =>
@@ -145,142 +147,238 @@ export const DeliveryRouter: React.FC<DeliveryRouterProps> = ({
     onNavigate(targetPageId);
   };
 
-  // Preserved Delivery Charges settings view (accessible via settings or legacy links)
+  // Preserved Delivery Charges settings view
   if (pageId === 'delivery_charges') {
     return <DeliverySettingsView config={config} onSaveConfig={onSaveConfig} lang={lang} />;
   }
 
-  // 2. Couriers (courier.list / courier_list)
-  if (pageId === 'courier_list' || pageId === 'courier_services' || pageId === 'couriers' || pageId === 'add_courier') {
+  const parentSection = getCourierParentMenuId(pageId);
+
+  // 2. Couriers Hub -> Courier Accounts | Personal Delivery | API Logs
+  if (parentSection === 'courier_list') {
+    const activeSubTab: 'accounts' | 'personal' | 'logs' =
+      pageId === 'personal_delivery'
+        ? 'personal'
+        : pageId === 'courier_api_logs'
+        ? 'logs'
+        : 'accounts';
+
     return (
-      <CouriersView
-        couriers={couriers}
-        userRole={userRole}
-        openAddOnMount={Boolean(legacyHint.openAddCourier || pageId === 'add_courier')}
-        onSaveCourier={onSaveCourier}
-        onDeleteCourier={onDeleteCourier}
-        onNotify={onNotify}
-        lang={lang}
-      />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] w-fit">
+          <button
+            type="button"
+            onClick={() => handleCourierNavigate('courier_list')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeSubTab === 'accounts'
+                ? 'bg-[#0F2342] text-white keep-white'
+                : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
+            }`}
+          >
+            <Truck className="w-3.5 h-3.5" />
+            <span>{isBn ? 'কুরিয়ার অ্যাকাউন্টস' : 'Courier Accounts'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCourierNavigate('personal_delivery')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeSubTab === 'personal'
+                ? 'bg-[#0F2342] text-white keep-white'
+                : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
+            }`}
+          >
+            <Bike className="w-3.5 h-3.5" />
+            <span>{isBn ? 'পার্সোনাল ডেলিভারি' : 'Personal Delivery'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCourierNavigate('courier_api_logs')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeSubTab === 'logs'
+                ? 'bg-[#0F2342] text-white keep-white'
+                : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
+            }`}
+          >
+            <FileCode className="w-3.5 h-3.5" />
+            <span>{isBn ? 'এপিআই লগস' : 'API Logs'}</span>
+          </button>
+        </div>
+
+        {activeSubTab === 'accounts' && (
+          <CouriersView
+            couriers={couriers}
+            userRole={userRole}
+            openAddOnMount={Boolean(legacyHint.openAddCourier || pageId === 'add_courier')}
+            onSaveCourier={onSaveCourier}
+            onDeleteCourier={onDeleteCourier}
+            onNotify={onNotify}
+            lang={lang}
+          />
+        )}
+
+        {activeSubTab === 'personal' && (
+          <PersonalDeliveryView
+            orders={orders}
+            deliveryMen={deliveryMen}
+            config={config}
+            onSaveOrder={(ord) => onSaveOrder?.(ord)}
+            onUpdateStatus={(id, st) => onUpdateOrderStatus?.(id, st as OrderStatus)}
+            onSaveDeliveryMen={onSaveDeliveryMen}
+            onNotify={(type, msg) => onNotify?.(type, msg)}
+            lang={lang}
+          />
+        )}
+
+        {activeSubTab === 'logs' && (
+          <CourierApiLogsView
+            logs={apiLogs}
+            actorName={actorName}
+            onRefreshData={refreshData}
+            onNotify={onNotify}
+            lang={lang}
+          />
+        )}
+      </div>
     );
   }
 
-  // 3. Shipments (courier.shipments / courier_shipments)
-  if (
-    pageId === 'courier_shipments' ||
-    pageId === 'courier_bookings' ||
-    pageId === 'bulk_courier_booking'
-  ) {
+  // 3. Shipments Hub -> All Shipments | Tracking
+  if (parentSection === 'courier_shipments') {
+    const activeSubTab: 'all' | 'tracking' =
+      pageId === 'courier_tracking' || pageId === 'parcel_tracking' ? 'tracking' : 'all';
+
     return (
-      <CourierShipmentsView
-        shipments={shipments}
-        orders={orders}
-        exchanges={exchanges}
-        couriers={couriers}
-        pickups={pickups}
-        manifests={manifests}
-        exceptions={exceptions}
-        config={config}
-        actorName={actorName}
-        initialTab={navContext.tab || legacyHint.tab}
-        onRefreshData={refreshData}
-        onSaveOrder={onSaveOrder}
-        onNavigate={handleCourierNavigate}
-        onNotify={onNotify}
-        lang={lang}
-      />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] w-fit">
+          <button
+            type="button"
+            onClick={() => handleCourierNavigate('courier_shipments')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeSubTab === 'all'
+                ? 'bg-[#0F2342] text-white keep-white'
+                : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
+            }`}
+          >
+            <Package className="w-3.5 h-3.5" />
+            <span>{isBn ? 'সকল শিপমেন্টস' : 'All Shipments'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCourierNavigate('courier_tracking')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeSubTab === 'tracking'
+                ? 'bg-[#0F2342] text-white keep-white'
+                : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
+            }`}
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            <span>{isBn ? 'ট্র্যাকিং' : 'Tracking'}</span>
+          </button>
+        </div>
+
+        {activeSubTab === 'all' ? (
+          <CourierShipmentsView
+            shipments={shipments}
+            orders={orders}
+            exchanges={exchanges}
+            couriers={couriers}
+            pickups={pickups}
+            manifests={manifests}
+            exceptions={exceptions}
+            config={config}
+            actorName={actorName}
+            initialTab={navContext.tab || legacyHint.tab}
+            onRefreshData={refreshData}
+            onSaveOrder={onSaveOrder}
+            onNavigate={handleCourierNavigate}
+            onNotify={onNotify}
+            lang={lang}
+          />
+        ) : (
+          <CourierTrackingView
+            shipments={shipments}
+            orders={orders}
+            exchanges={exchanges}
+            initialQuery={navContext.trackingQuery || ''}
+            onRefreshData={refreshData}
+            onSaveOrder={onSaveOrder}
+            onNotify={onNotify}
+            lang={lang}
+          />
+        )}
+      </div>
     );
   }
 
-  // 4. Tracking (courier.tracking / courier_tracking)
-  if (pageId === 'courier_tracking' || pageId === 'parcel_tracking') {
+  // 4. Returns & COD Hub -> Returns | COD Settlements
+  if (parentSection === 'courier_returns') {
+    const activeSubTab: 'returns' | 'cod' =
+      pageId === 'courier_cod' ||
+      pageId === 'cod_management' ||
+      pageId === 'courier_settlements' ||
+      pageId === 'codSettlement'
+        ? 'cod'
+        : 'returns';
+
     return (
-      <CourierTrackingView
-        shipments={shipments}
-        orders={orders}
-        exchanges={exchanges}
-        initialQuery={navContext.trackingQuery || ''}
-        onRefreshData={refreshData}
-        onSaveOrder={onSaveOrder}
-        onNotify={onNotify}
-        lang={lang}
-      />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] w-fit">
+          <button
+            type="button"
+            onClick={() => handleCourierNavigate('courier_returns')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeSubTab === 'returns'
+                ? 'bg-[#0F2342] text-white keep-white'
+                : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{isBn ? 'রিটার্নস' : 'Returns'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCourierNavigate('courier_cod')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeSubTab === 'cod'
+                ? 'bg-[#0F2342] text-white keep-white'
+                : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
+            }`}
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            <span>{isBn ? 'COD সেটেলমেন্ট' : 'COD Settlements'}</span>
+          </button>
+        </div>
+
+        {activeSubTab === 'returns' ? (
+          <CourierReturnsView
+            returns={courierReturns}
+            failedDeliveries={failedDeliveries}
+            exceptions={exceptions}
+            shipments={shipments}
+            orders={orders}
+            staff={staff}
+            actorName={actorName}
+            initialTab={navContext.tab || legacyHint.tab}
+            onRefreshData={refreshData}
+            onNavigate={(id) => handleCourierNavigate(id)}
+            onNotify={onNotify}
+            lang={lang}
+          />
+        ) : (
+          <CodSettlementView
+            settlements={settlements}
+            orders={orders}
+            actorName={actorName}
+            onSaveSettlement={onSaveSettlement}
+            onNotify={onNotify}
+            lang={lang}
+          />
+        )}
+      </div>
     );
   }
 
-  // Personal Delivery Riders & Parcels (moved from Orders to Courier & Delivery)
-  if (pageId === 'personal_delivery') {
-    return (
-      <PersonalDeliveryView
-        orders={orders}
-        deliveryMen={deliveryMen}
-        config={config}
-        onSaveOrder={(ord) => onSaveOrder?.(ord)}
-        onUpdateStatus={(id, st) => onUpdateOrderStatus?.(id, st as OrderStatus)}
-        onSaveDeliveryMen={onSaveDeliveryMen}
-        onNotify={(type, msg) => onNotify?.(type, msg)}
-        lang={lang}
-      />
-    );
-  }
-
-  // 5. Returns (courier.returns / courier_returns)
-  if (
-    pageId === 'courier_returns' ||
-    pageId === 'return_shipments' ||
-    pageId === 'failed_deliveries_log'
-  ) {
-    return (
-      <CourierReturnsView
-        returns={courierReturns}
-        failedDeliveries={failedDeliveries}
-        exceptions={exceptions}
-        shipments={shipments}
-        orders={orders}
-        staff={staff}
-        actorName={actorName}
-        initialTab={navContext.tab || legacyHint.tab}
-        onRefreshData={refreshData}
-        onNavigate={(id) => handleCourierNavigate(id)}
-        onNotify={onNotify}
-        lang={lang}
-      />
-    );
-  }
-
-  // 6. COD Settlements (courier.cod / courier_cod)
-  if (
-    pageId === 'courier_cod' ||
-    pageId === 'cod_management' ||
-    pageId === 'courier_settlements' ||
-    pageId === 'codSettlement'
-  ) {
-    return (
-      <CodSettlementView
-        settlements={settlements}
-        orders={orders}
-        actorName={actorName}
-        onSaveSettlement={onSaveSettlement}
-        onNotify={onNotify}
-        lang={lang}
-      />
-    );
-  }
-
-  // 7. API Logs (courier.api_logs / courier_api_logs)
-  if (pageId === 'courier_api_logs') {
-    return (
-      <CourierApiLogsView
-        logs={apiLogs}
-        actorName={actorName}
-        onRefreshData={refreshData}
-        onNotify={onNotify}
-        lang={lang}
-      />
-    );
-  }
-
-  // 1. Default: Overview (courier.overview / courier_overview)
+  // 1. Default: Overview (courier_overview)
   return (
     <CourierOverviewView
       shipments={shipments}

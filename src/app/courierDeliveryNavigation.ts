@@ -1,13 +1,10 @@
 /**
  * ALVINA ERP - COURIER & DELIVERY RESTRUCTURED NAVIGATION ARCHITECTURE
- * Strictly enforces the 7 approved submenus under Main Menu COURIER & DELIVERY:
- *   1. Overview         (courier.overview  -> courier_overview)
- *   2. Couriers         (courier.list      -> courier_list)
- *   3. Shipments        (courier.shipments -> courier_shipments)
- *   4. Tracking         (courier.tracking  -> courier_tracking)
- *   5. Returns          (courier.returns   -> courier_returns)
- *   6. COD Settlements  (courier.cod       -> courier_cod)
- *   7. API Logs         (courier.api_logs  -> courier_api_logs)
+ * Strictly enforces the 4 approved submenus under Main Menu COURIER & DELIVERY:
+ *   1. Overview       (courier.overview  -> courier_overview)
+ *   2. Couriers       (courier.list      -> courier_list)       [Courier Accounts | Personal Delivery | API Logs]
+ *   3. Shipments      (courier.shipments -> courier_shipments)  [All Shipments | Tracking]
+ *   4. Returns & COD  (courier.returns   -> courier_returns)    [Returns | COD Settlements]
  * Preserves all legacy route IDs & deep links via COURIER_DELIVERY_STABLE_ALIASES.
  */
 
@@ -18,11 +15,7 @@ export interface CourierDeliveryNavItem extends NavPageItem {
     | 'courier.overview'
     | 'courier.list'
     | 'courier.shipments'
-    | 'courier.tracking'
-    | 'courier.personal_delivery'
-    | 'courier.returns'
-    | 'courier.cod'
-    | 'courier.api_logs';
+    | 'courier.returns';
   routeName: string;
   url: string;
   componentName: string;
@@ -44,7 +37,7 @@ export const COURIER_DELIVERY_MENU_PAGES: CourierDeliveryNavItem[] = [
     permission: 'delivery.overview.view',
     breadcrumbEn: ['Courier & Delivery', 'Overview'],
     breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'ওভারভিউ'],
-    keywords: ['dashboard', 'kpi', 'performance', 'cod', 'exceptions', 'shipments'],
+    keywords: ['dashboard', 'kpi', 'performance', 'cod', 'exceptions', 'shipments', 'pending parcel'],
   },
   {
     stableId: 'courier.list',
@@ -54,11 +47,11 @@ export const COURIER_DELIVERY_MENU_PAGES: CourierDeliveryNavItem[] = [
     iconName: 'Truck',
     routeName: 'courier.list',
     url: '/courier/couriers',
-    componentName: 'DeliveryRouter -> CouriersView',
+    componentName: 'DeliveryRouter -> CouriersView / PersonalDeliveryView / CourierApiLogsView',
     permission: 'delivery.couriers.manage',
     breadcrumbEn: ['Courier & Delivery', 'Couriers'],
     breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'কুরিয়ারসমূহ'],
-    keywords: ['steadfast', 'pathao', 'redx', 'paperfly', 'add courier', 'api', 'credentials'],
+    keywords: ['steadfast', 'pathao', 'redx', 'paperfly', 'courier accounts', 'personal delivery', 'rider', 'api logs'],
   },
   {
     stableId: 'courier.shipments',
@@ -68,81 +61,25 @@ export const COURIER_DELIVERY_MENU_PAGES: CourierDeliveryNavItem[] = [
     iconName: 'Package',
     routeName: 'courier.shipments',
     url: '/courier/shipments',
-    componentName: 'DeliveryRouter -> CourierShipmentsView',
+    componentName: 'DeliveryRouter -> CourierShipmentsView / CourierTrackingView',
     permission: 'delivery.shipments.manage',
     breadcrumbEn: ['Courier & Delivery', 'Shipments'],
     breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'শিপমেন্টস'],
-    keywords: ['booking', 'bulk', 'pickup', 'manifest', 'label', 'consignment', 'exceptions'],
-  },
-  {
-    stableId: 'courier.tracking',
-    id: 'courier_tracking',
-    titleEn: 'Tracking',
-    titleBn: 'ট্র্যাকিং',
-    iconName: 'MapPin',
-    routeName: 'courier.tracking',
-    url: '/courier/tracking',
-    componentName: 'DeliveryRouter -> CourierTrackingView',
-    permission: 'delivery.tracking.view',
-    breadcrumbEn: ['Courier & Delivery', 'Tracking'],
-    breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'ট্র্যাকিং'],
-    keywords: ['track', 'timeline', 'webhook', 'sync', 'consignment'],
-  },
-  {
-    stableId: 'courier.personal_delivery',
-    id: 'personal_delivery',
-    titleEn: 'Personal Delivery',
-    titleBn: 'পার্সোনাল ডেলিভারি',
-    iconName: 'Bike',
-    routeName: 'courier.personal_delivery',
-    url: '/courier/personal-delivery',
-    componentName: 'DeliveryRouter -> PersonalDeliveryView',
-    permission: 'delivery.shipments.manage',
-    breadcrumbEn: ['Courier & Delivery', 'Personal Delivery'],
-    breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'পার্সোনাল ডেলিভারি'],
-    keywords: ['rider', 'deliveryman', 'personal', 'bike', 'parcel'],
+    keywords: ['booking', 'bulk', 'pickup', 'manifest', 'label', 'consignment', 'tracking', 'timeline'],
   },
   {
     stableId: 'courier.returns',
     id: 'courier_returns',
-    titleEn: 'Returns',
-    titleBn: 'রিটার্নস',
+    titleEn: 'Returns & COD',
+    titleBn: 'রিটার্ন ও COD',
     iconName: 'RotateCcw',
     routeName: 'courier.returns',
-    url: '/courier/returns',
-    componentName: 'DeliveryRouter -> CourierReturnsView',
+    url: '/courier/returns-cod',
+    componentName: 'DeliveryRouter -> CourierReturnsView / CodSettlementView',
     permission: 'delivery.returns.manage',
-    breadcrumbEn: ['Courier & Delivery', 'Returns'],
-    breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'রিটার্নস'],
-    keywords: ['return', 'rto', 'failed delivery', 'exceptions', 'receiving'],
-  },
-  {
-    stableId: 'courier.cod',
-    id: 'courier_cod',
-    titleEn: 'COD Settlements',
-    titleBn: 'COD সেটেলমেন্ট',
-    iconName: 'Wallet',
-    routeName: 'courier.cod',
-    url: '/courier/cod-settlements',
-    componentName: 'DeliveryRouter -> CodSettlementView',
-    permission: 'delivery.cod.reconcile',
-    breadcrumbEn: ['Courier & Delivery', 'COD Settlements'],
-    breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'COD সেটেলমেন্ট'],
-    keywords: ['cod', 'settlement', 'reconciliation', 'payout', 'bkash', 'bank'],
-  },
-  {
-    stableId: 'courier.api_logs',
-    id: 'courier_api_logs',
-    titleEn: 'API Logs',
-    titleBn: 'এপিআই লগস',
-    iconName: 'FileCode',
-    routeName: 'courier.api_logs',
-    url: '/courier/api-logs',
-    componentName: 'DeliveryRouter -> CourierApiLogsView',
-    permission: 'delivery.api_logs.view',
-    breadcrumbEn: ['Courier & Delivery', 'API Logs'],
-    breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'এপিআই লগস'],
-    keywords: ['api', 'logs', 'webhook', 'retry', 'diagnostics', 'health'],
+    breadcrumbEn: ['Courier & Delivery', 'Returns & COD'],
+    breadcrumbBn: ['কুরিয়ার ও ডেলিভারি', 'রিটার্ন ও COD'],
+    keywords: ['return', 'rto', 'failed delivery', 'cod', 'settlement', 'reconciliation', 'payout'],
   },
 ];
 
@@ -187,3 +124,45 @@ export const COURIER_DELIVERY_LEGACY_HINTS: Record<
   failed_deliveries_log: { tab: 'failed' },
   return_shipments: { tab: 'returns' },
 };
+
+/**
+ * Maps any delivery route (including embedded tabs like personal_delivery, courier_api_logs,
+ * courier_tracking, courier_cod) to its parent sidebar submenu ID for clean active highlighting.
+ */
+export function getCourierParentMenuId(pageId: string): 'courier_overview' | 'courier_list' | 'courier_shipments' | 'courier_returns' {
+  if (
+    pageId === 'courier_list' ||
+    pageId === 'couriers' ||
+    pageId === 'courier_services' ||
+    pageId === 'add_courier' ||
+    pageId === 'personal_delivery' ||
+    pageId === 'courier.personal_delivery' ||
+    pageId === 'courier_api_logs' ||
+    pageId === 'courier.api_logs'
+  ) {
+    return 'courier_list';
+  }
+  if (
+    pageId === 'courier_shipments' ||
+    pageId === 'courier_bookings' ||
+    pageId === 'bulk_courier_booking' ||
+    pageId === 'courier_tracking' ||
+    pageId === 'parcel_tracking' ||
+    pageId === 'courier.tracking'
+  ) {
+    return 'courier_shipments';
+  }
+  if (
+    pageId === 'courier_returns' ||
+    pageId === 'return_shipments' ||
+    pageId === 'failed_deliveries_log' ||
+    pageId === 'courier_cod' ||
+    pageId === 'cod_management' ||
+    pageId === 'courier_settlements' ||
+    pageId === 'codSettlement' ||
+    pageId === 'courier.cod'
+  ) {
+    return 'courier_returns';
+  }
+  return 'courier_overview';
+}

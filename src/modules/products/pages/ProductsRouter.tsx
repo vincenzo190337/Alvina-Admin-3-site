@@ -29,6 +29,7 @@ import {
   Store,
   PriceChangeRecord,
   ReturnedInspectionRecord,
+  ReturnInventoryHistoryRecord,
   SystemConfig,
   SizeGuideEntry,
 } from '../../../types';
@@ -72,6 +73,7 @@ interface ProductsRouterProps {
   stockAudits?: StockAuditRecord[];
   stockMovements?: StockMovementRecord[];
   stockTransfers?: StockTransferRecord[];
+  returnInventoryHistory?: ReturnInventoryHistoryRecord[];
   orders?: Order[];
   stores?: Store[];
   priceHistory?: PriceChangeRecord[];
@@ -172,6 +174,7 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
   stockAudits = [],
   stockMovements = [],
   stockTransfers = [],
+  returnInventoryHistory = [],
   orders = [],
   stores = [],
   priceHistory: externalPriceHistory,
@@ -1531,6 +1534,97 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
                       </td>
                     </tr>
                   );})
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Return Inventory History Section (Dress / Skincare / Beauty Parlour Isolation) */}
+        <div className="rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] overflow-hidden">
+          <div className="p-4 border-b border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-sm text-[var(--admin-text)] flex items-center gap-2">
+                <RefreshCw className="w-4 h-4 text-[#2563EB]" />
+                <span>{isBn ? 'রিটার্ন ইনভেন্টরি হিস্ট্রি (Dress / Skincare / Beauty Parlour)' : 'Return Inventory Update History (Category-Isolated)'}</span>
+              </h3>
+              <p className="text-[11px] text-[var(--admin-text-muted)]">
+                {isBn
+                  ? 'Accept Return হওয়ার পর প্রতিটি রিটার্ন আইটেমের স্টক পূর্ব, যোগ ও পরবর্তী ব্যালেন্স রেকর্ড'
+                  : 'Complete audit log of returned Dress, Skincare, and Beauty Parlour items upon Admin acceptance'}
+              </p>
+            </div>
+            <span className="text-xs text-[var(--admin-text-muted)] tabular-nums">
+              {returnInventoryHistory.length} {isBn ? 'টি এন্ট্রি' : 'entries'}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-[var(--admin-surface-alt)] border-b border-[var(--admin-border)] text-[var(--admin-text-muted)]">
+                  <th className="py-2.5 px-3">Date & Time</th>
+                  <th className="py-2.5 px-3">Return Ref ID</th>
+                  <th className="py-2.5 px-3">Order ID</th>
+                  <th className="py-2.5 px-3">Product Name</th>
+                  <th className="py-2.5 px-3">SKU</th>
+                  <th className="py-2.5 px-3">Category</th>
+                  <th className="py-2.5 px-3">Inventory Type</th>
+                  <th className="py-2.5 px-3">Condition</th>
+                  <th className="py-2.5 px-3 text-right">Return Qty</th>
+                  <th className="py-2.5 px-3 text-right">Before</th>
+                  <th className="py-2.5 px-3 text-right">Added</th>
+                  <th className="py-2.5 px-3 text-right">After</th>
+                  <th className="py-2.5 px-3">Accepted By</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {returnInventoryHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={13} className="py-8 text-center text-[var(--admin-text-muted)]">
+                      {isBn ? 'কোনো রিটার্ন ইনভেন্টরি আপডেট এখনো রেকর্ড হয়নি।' : 'No return inventory updates recorded yet.'}
+                    </td>
+                  </tr>
+                ) : (
+                  returnInventoryHistory
+                    .filter((h) => {
+                      const q = ledgerSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        h.productName.toLowerCase().includes(q) ||
+                        h.productCode.toLowerCase().includes(q) ||
+                        h.returnRefId.toLowerCase().includes(q) ||
+                        h.orderId.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((h) => (
+                      <tr key={h.id} className="hover:bg-[var(--admin-soft-bg)]">
+                        <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--admin-text-muted)] whitespace-nowrap">
+                          {new Date(h.acceptedAt).toLocaleString()}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono font-bold text-[#2563EB] whitespace-nowrap">{h.returnRefId}</td>
+                        <td className="py-2.5 px-3 font-mono text-[var(--admin-text)] whitespace-nowrap">#{h.orderId}</td>
+                        <td className="py-2.5 px-3 font-semibold text-[var(--admin-text)]">{h.productName}</td>
+                        <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--admin-text-muted)]">{h.productCode}</td>
+                        <td className="py-2.5 px-3 text-[var(--admin-text)]">{h.category}</td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-[var(--admin-surface)] text-[10px] font-bold">
+                            {h.inventoryType}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-[var(--admin-surface)] text-[10px] font-bold">
+                            {h.productCondition}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums">{h.returnQuantity}</td>
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums">{h.stockBefore}</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-emerald-400">
+                          {h.stockAdded > 0 ? `+${h.stockAdded}` : '0'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums">{h.stockAfter}</td>
+                        <td className="py-2.5 px-3 text-[var(--admin-text)] whitespace-nowrap">{h.acceptedBy}</td>
+                      </tr>
+                    ))
                 )}
               </tbody>
             </table>

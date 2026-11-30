@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Heart, Lock, ShoppingBag, Star, Zap } from 'lucide-react';
+import { GitCompareArrows, Heart, Lock, ShoppingBag, Star, Zap } from 'lucide-react';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
 import { AlvinaProduct, formatTaka, getLocalizedProduct } from './alvinaWebsiteData';
 
@@ -10,13 +10,24 @@ interface AlvinaProductCardProps {
 }
 
 export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, onOpenDetails, onBuyNow }) => {
-  const { language, wishlist, toggleWishlist, addToCart, isLoggedIn, reviewsByProduct, getEffectiveStock, displayConfig } =
-    useAlvinaWebsite();
+  const {
+    language,
+    wishlist,
+    toggleWishlist,
+    compareSkincareIds,
+    toggleCompareSkincare,
+    addToCart,
+    isLoggedIn,
+    reviewsByProduct,
+    getEffectiveStock,
+    displayConfig,
+  } = useAlvinaWebsite();
 
   const isBn = language === 'bn';
   const loc = getLocalizedProduct(product, language);
 
   const inWishlist = wishlist.includes(product.id);
+  const isCompared = product.department === 'skincare' && compareSkincareIds.includes(product.id);
   const discountPct =
     product.originalPrice && product.originalPrice > product.price
       ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -65,6 +76,25 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
               ? 'সীমিত'
               : 'Limited'}
           </span>
+        )}
+
+        {product.department === 'skincare' && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleCompareSkincare(product.id);
+            }}
+            title={isCompared ? (isBn ? 'তুলনা থেকে সরান' : 'Remove from compare') : isBn ? 'তুলনা করুন' : 'Compare skincare'}
+            aria-label={isCompared ? (isBn ? 'তুলনা থেকে সরান' : 'Remove from compare') : isBn ? 'তুলনা করুন' : 'Compare skincare'}
+            className={`absolute top-2.5 right-12 w-8 h-8 rounded-full flex items-center justify-center hover:scale-110 active:scale-95 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C86D7E] ${
+              isCompared
+                ? 'bg-[#C86D7E] text-white'
+                : 'bg-[#FAF8F4]/90 dark:bg-[#1C1B1A]/90 text-[#171717] dark:text-[#F5F2EA]'
+            }`}
+          >
+            <GitCompareArrows className="w-4 h-4" />
+          </button>
         )}
 
         <button

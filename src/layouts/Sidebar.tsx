@@ -155,6 +155,7 @@ import {
 import {
   getProductsInventoryGroupForPage,
 } from '../app/productsInventoryNavigation';
+import { getCourierParentMenuId } from '../app/courierDeliveryNavigation';
 import { Language, SidebarMode } from '../types';
 import { AppModule, permissionService, UserRole } from '../services/permissions/permissionsService';
 
@@ -345,6 +346,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const canonicalPage = resolveCanonicalPageId(currentPage);
 
+  const DELIVERY_SUB_TAB_IDS = new Set([
+    'courier_overview',
+    'courier_list',
+    'personal_delivery',
+    'courier_api_logs',
+    'courier_shipments',
+    'courier_tracking',
+    'parcel_tracking',
+    'courier_returns',
+    'courier_cod',
+    'codSettlement',
+    'cod_management',
+    'courier_settlements',
+    'courier_services',
+    'couriers',
+    'add_courier',
+    'courier_bookings',
+    'bulk_courier_booking',
+    'return_shipments',
+    'failed_deliveries_log',
+  ]);
+
   // Strict Accordion: single activeHubId only
   const [activeHubId, setActiveHubId] = useState<string | null>(() => {
     if (isWebsiteGroupRoute(currentPage) || getWebsiteGroupForPage(currentPage) || getWebsiteGroupForPage(canonicalPage)) {
@@ -352,6 +375,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
     if (getProductsInventoryGroupForPage(currentPage) || getProductsInventoryGroupForPage(canonicalPage)) {
       return 'products';
+    }
+    if (DELIVERY_SUB_TAB_IDS.has(canonicalPage) || DELIVERY_SUB_TAB_IDS.has(currentPage)) {
+      return 'delivery';
     }
     const currentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
     return currentHub ? currentHub.id : 'overview';
@@ -361,6 +387,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const grp = getWebsiteGroupForPage(currentPage) || getWebsiteGroupForPage(canonicalPage);
     return grp?.groupId === 'website_editor';
   });
+
+  const [expandedCustomerGroups, setExpandedCustomerGroups] = useState<Record<string, boolean>>(() => ({
+    'Customer Insights': true,
+    Engagement: true,
+    'Customer Protection': true,
+  }));
 
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -407,8 +439,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (activeHubId !== 'products') setActiveHubId('products');
       return;
     }
+    if (DELIVERY_SUB_TAB_IDS.has(canonicalPage) || DELIVERY_SUB_TAB_IDS.has(currentPage)) {
+      if (activeHubId !== 'delivery') setActiveHubId('delivery');
+      return;
+    }
     const parentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
     if (parentHub) {
+      if (parentHub.id === 'customers') {
+        const matchedPage = parentHub.pages.find((p) => p.id === canonicalPage || p.id === currentPage);
+        if (matchedPage?.groupEn) {
+          setExpandedCustomerGroups((prev) => ({ ...prev, [matchedPage.groupEn!]: true }));
+        }
+      }
       if (parentHub.isStandalone) {
         if (activeHubId !== parentHub.id) setActiveHubId(parentHub.id);
       } else if (parentHub.id !== activeHubId) {
@@ -501,6 +543,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       hub.id === 'products' &&
       Boolean(getProductsInventoryGroupForPage(currentPage) || getProductsInventoryGroupForPage(canonicalPage))
     ) {
+      return true;
+    }
+    if (hub.id === 'delivery' && (DELIVERY_SUB_TAB_IDS.has(canonicalPage) || DELIVERY_SUB_TAB_IDS.has(currentPage))) {
       return true;
     }
     return hub.pages.some((p) => p.id === canonicalPage || p.id === currentPage);
@@ -979,7 +1024,132 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 )}
 
-                {isExpanded && isHubExpanded && hub.id !== 'website' && (
+                {isExpanded && isHubExpanded && hub.id === 'customers' && (
+                  <div
+                    style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
+                    className="p-1.5 space-y-1 border-t border-[var(--admin-border)]"
+                  >
+                    {(() => {
+                      type CustomerBlock =
+                        | { kind: 'item'; page: (typeof filteredPages)[number] }
+                        | { kind: 'group'; groupEn: string; groupBn: string; items: (typeof filteredPages) };
+                      const blocks: CustomerBlock[] = [];
+                      for (const page of filteredPages) {
+                        if (!page.groupEn) {
+                          blocks.push({ kind: 'item', page });
+                        } else {
+                          const last = blocks[blocks.length - 1];
+                          if (last && last.kind === 'group' && last.groupEn === page.groupEn) {
+                            last.items.push(page);
+                          } else {
+                            blocks.push({
+                              kind: 'group',
+                              groupEn: page.groupEn,
+                              groupBn: page.groupBn || page.groupEn,
+                              items: [page],
+                            });
+                          }
+                        }
+                      }
+
+                      return blocks.map((block) => {
+                        if (block.kind === 'item') {
+                          const page = block.page;
+                          const isActive = canonicalPage === page.id || currentPage === page.id;
+                          const isSubAnimating = animatingPage?.id === page.id;
+                          return (
+                            <button
+                              key={page.id}
+                              type="button"
+                              data-nav-item="submenu"
+                              data-nav-active={isActive ? 'true' : 'false'}
+                              onClick={() => {
+                                triggerNavSlide('page', page.id);
+                                window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
+                                onNavigate(page.id);
+                                if (window.innerWidth < 1024) onClose();
+                              }}
+                              className={`alvina-nav-btn w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer border border-transparent focus-visible:outline-2 focus-visible:outline-[#F472B6] ${
+                                isSubAnimating ? 'alvina-nav-slide-right' : ''
+                              } ${isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'}`}
+                            >
+                              <span className="shrink-0 pl-1">
+                                {getMenuIcon(page.iconName || 'Users', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
+                              </span>
+                              <span className="truncate">{isBn ? page.titleBn : page.titleEn}</span>
+                            </button>
+                          );
+                        }
+
+                        const groupActive = block.items.some((p) => canonicalPage === p.id || currentPage === p.id);
+                        const isGrpExpanded = filterText ? true : Boolean(expandedCustomerGroups[block.groupEn]);
+                        return (
+                          <div
+                            key={`cgrp-${block.groupEn}`}
+                            className={`rounded-xl border transition-colors ${
+                              groupActive
+                                ? 'border-[var(--admin-border)] bg-[var(--admin-surface-alt)]'
+                                : 'border-[var(--admin-border)]/50 bg-transparent'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              aria-expanded={isGrpExpanded}
+                              onClick={() =>
+                                setExpandedCustomerGroups((prev) => ({
+                                  ...prev,
+                                  [block.groupEn]: !prev[block.groupEn],
+                                }))
+                              }
+                              className="alvina-nav-btn w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-colors text-left cursor-pointer border border-transparent"
+                            >
+                              <span className="truncate text-[var(--admin-text-muted)]">
+                                {isBn ? block.groupBn : block.groupEn}
+                              </span>
+                              {isGrpExpanded ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
+                              )}
+                            </button>
+                            {isGrpExpanded && (
+                              <div className="pl-2 pr-1 pb-1 pt-0.5 space-y-0.5">
+                                {block.items.map((page) => {
+                                  const isActive = canonicalPage === page.id || currentPage === page.id;
+                                  const isSubAnimating = animatingPage?.id === page.id;
+                                  return (
+                                    <button
+                                      key={page.id}
+                                      type="button"
+                                      data-nav-item="submenu"
+                                      data-nav-active={isActive ? 'true' : 'false'}
+                                      onClick={() => {
+                                        triggerNavSlide('page', page.id);
+                                        window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
+                                        onNavigate(page.id);
+                                        if (window.innerWidth < 1024) onClose();
+                                      }}
+                                      className={`alvina-nav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer border border-transparent focus-visible:outline-2 focus-visible:outline-[#F472B6] ${
+                                        isSubAnimating ? 'alvina-nav-slide-right' : ''
+                                      } ${isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'}`}
+                                    >
+                                      <span className="shrink-0">
+                                        {getMenuIcon(page.iconName || 'Users', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
+                                      </span>
+                                      <span className="truncate">{isBn ? page.titleBn : page.titleEn}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                )}
+
+                {isExpanded && isHubExpanded && hub.id !== 'website' && hub.id !== 'customers' && (
                   <div
                     style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
                     className="p-1 space-y-0.5 border-t border-[var(--admin-border)]"
@@ -988,10 +1158,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       ? filteredPages.filter((p) => p.id !== 'dashboard')
                       : filteredPages
                     ).map((page, idx, listArr) => {
+                      const deliveryParent =
+                        hub.id === 'delivery'
+                          ? getCourierParentMenuId(canonicalPage || currentPage)
+                          : null;
                       const isActive =
                         canonicalPage === page.id ||
                         currentPage === page.id ||
-                        currentPage === (page as { stableId?: string }).stableId;
+                        currentPage === (page as { stableId?: string }).stableId ||
+                        (hub.id === 'delivery' && deliveryParent === page.id);
                       const isSubAnimating = animatingPage?.id === page.id;
                       const prevGroup = idx > 0 ? listArr[idx - 1].groupEn : undefined;
                       const showGroupHeader = Boolean(

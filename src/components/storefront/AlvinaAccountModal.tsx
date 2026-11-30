@@ -19,6 +19,7 @@ import {
   Package,
   Plus,
   RefreshCw,
+  RotateCcw,
   Scissors,
   Search,
   Share2,
@@ -42,7 +43,7 @@ import {
   submitStorefrontCustomerNote,
 } from '../../services/api/backendSyncService';
 import { useBeautyParlour } from './beauty-parlour/BeautyParlourContext';
-import type { BeautyBooking } from '../../types';
+import type { BeautyBooking, ReturnRefund, ReturnRequestItem } from '../../types';
 
 interface AlvinaAccountModalProps {
   open: boolean;
@@ -94,6 +95,8 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
     toggleWishlist,
     updatePersonalDates,
     showToast,
+    customerReturns,
+    submitReturnRequest,
   } = useAlvinaWebsite();
 
   const isBn = language === 'bn';
@@ -131,6 +134,14 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
   const [noteOrderRef, setNoteOrderRef] = useState('');
   const [noteText, setNoteText] = useState('');
   const [sendingNote, setSendingNote] = useState(false);
+
+  // Order Return Request form state (Full or Partial)
+  const [returnOrderTargetId, setReturnOrderTargetId] = useState<string | null>(null);
+  const [returnMode, setReturnMode] = useState<'full' | 'partial'>('full');
+  const [returnSelections, setReturnSelections] = useState<Record<string, { checked: boolean; qty: number }>>({});
+  const [returnReason, setReturnReason] = useState('');
+  const [returnMethod, setReturnMethod] = useState<ReturnRefund['refundMethod']>('bKash');
+  const [submittingReturn, setSubmittingReturn] = useState(false);
 
   // Beauty Parlour context & booking management state
   const {
@@ -1162,28 +1173,306 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                       {isBn ? 'আপনার এখনো কোনো অর্ডার নেই।' : 'You have not placed any orders yet.'}
                     </p>
                   ) : (
-                    orders.map((ord) => (
-                      <div key={ord.id} className="p-4 rounded-2xl border border-[#E8E6E3] dark:border-[#2E2C29] space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono font-bold text-sm text-[#F43F70]">#{ord.orderNumber}</span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold">
-                            {ord.orderStatus}
-                          </span>
+                    orders.map((ord) => {
+                      const cleanNum = String(ord.orderNumber || ord.id).replace(/^#/, '').trim();
+                      const orderReturns = customerReturns.filter(
+                        (r) => String(r.orderNumber || r.orderId || '').replace(/^#/, '').trim() === cleanNum
+                      );
+                      const isReturnOpen = returnOrderTargetId === ord.id;
+                      const canRequestReturn = ord.orderStatus !== 'Cancelled';
+
+                      const initReturnForm = () => {
+                        if (isReturnOpen) {
+                          setReturnOrderTargetId(null);
+                          return;
+                        }
+                        const initSel: Record<string, { checked: boolean; qty: number }> = {};
+                        ord.items.forEach((it, idx) => {
+                          const key = `${it.productId}-${it.size}-${idx}`;
+                          initSel[key] = { checked: true, qty: Math.max(1, it.quantity) };
+                        });
+                        setReturnSelections(initSel);
+                        setReturnMode('full');
+                        setReturnReason('');
+                        setReturnMethod('bKash');
+                        setReturnOrderTargetId(ord.id);
+                      };
+
+                      const handleSubmitOrderReturn = async (e: React.FormEvent) => {
+                        e.preventDefault();
+                        if (submittingReturn) return;
+                        const itemsToReturn: ReturnRequestItem[] = [];
+                        ord.items.forEach((it, idx) => {
+                          const key = `${it.productId}-${it.size}-${idx}`;
+                          const sel = returnSelections[key] || { checked: returnMode === 'full', qty: it.quantity };
+                          const isChecked = returnMode === 'full' ? true : sel.checked;
+                          if (!isChecked) return;
+                          const qty = returnMode === 'full'
+                            ? Math.max(1, it.quantity)
+                            : Math.min(Math.max(1, it.quantity), Math.max(1, sel.qty));
+                          const division: 'Dress' | 'Skincare' | 'Beauty Parlour' =
+                            it.department === 'skincare' ? 'Skincare' : 'Dress';
+                          itemsToReturn.push({
+                            itemId: `${ord.id}-${idx + 1}`,
+                            productId: it.erpProductId,
+                            productCode: it.sku || String(it.erpProductId || it.productId),
+                            productName: it.name,
+                            category: division,
+                            division,
+                            size: it.size,
+                            orderedQty: Math.max(1, it.quantity),
+                            returnQty: qty,
+                            unitPrice: it.price,
+                            refundSubtotal: it.price * qty,
+                            condition: 'Restock',
+                            stockProcessed: false,
+                          });
+                        });
+                        if (itemsToReturn.length === 0) {
+                          showToast(
+                            isBn ? 'অনুগ্রহ করে অন্তত একটি পণ্য সিলেক্ট করুন।' : 'Please select at least one item to return.',
+                            'warning'
+                          );
+                          return;
+                        }
+                        setSubmittingReturn(true);
+                        try {
+                          const res = await submitReturnRequest({
+                            orderNumber: cleanNum,
+                            orderId: cleanNum,
+                            customerName: ord.customerName || userProfile?.displayName || 'Customer',
+                            phone: ord.customerPhone || userProfile?.phone || '',
+                            refundMethod: returnMethod,
+                            reason: returnReason.trim() || (isBn ? 'কাস্টমার রিটার্ন রিকোয়েস্ট' : 'Customer return request'),
+                            items: itemsToReturn,
+                          });
+                          if (res.ok) {
+                            setReturnOrderTargetId(null);
+                          } else if (res.error) {
+                            showToast(res.error, 'error');
+                          }
+                        } finally {
+                          setSubmittingReturn(false);
+                        }
+                      };
+
+                      return (
+                        <div key={ord.id} className="p-4 rounded-2xl border border-[#E8E6E3] dark:border-[#2E2C29] space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono font-bold text-sm text-[#F43F70]">#{ord.orderNumber}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold">
+                                {ord.orderStatus}
+                              </span>
+                              {canRequestReturn && (
+                                <button
+                                  type="button"
+                                  onClick={initReturnForm}
+                                  className="px-2.5 py-1 rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] hover:border-[#F43F70] hover:text-[#F43F70] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                  <span>{isReturnOpen ? (isBn ? 'বন্ধ করুন' : 'Close') : isBn ? 'রিটার্ন রিকোয়েস্ট' : 'Request Return'}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <p className="opacity-70">{formatDate(ord.createdAt, language)} · {ord.paymentMethod}</p>
+                          <div className="space-y-1">
+                            {ord.items.map((it, idx) => (
+                              <p key={`${it.productId}-${it.size}-${idx}`} className="truncate">
+                                · {it.name} ({it.size}) · <span className="font-mono opacity-75">{it.sku || 'SKU'}</span> × {it.quantity}
+                              </p>
+                            ))}
+                          </div>
+                          <div className="flex justify-between font-bold pt-2 border-t border-[#E8E6E3] dark:border-[#2E2C29] tabular-nums">
+                            <span>{isBn ? 'মোট:' : 'Total:'}</span>
+                            <span>{formatTaka(ord.total, language)}</span>
+                          </div>
+
+                          {/* Active Return Requests on this Order */}
+                          {orderReturns.length > 0 && (
+                            <div className="pt-2 space-y-1.5">
+                              {orderReturns.map((rr) => (
+                                <div
+                                  key={rr.id}
+                                  className="p-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#1E1D1B] border border-[#E8E6E3] dark:border-[#2E2C29] flex flex-wrap items-center justify-between gap-2"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-[11px] flex items-center gap-1.5">
+                                      <RotateCcw className="w-3 h-3 text-[#C86D7E]" />
+                                      <span className="font-mono">{rr.returnRefId || `RET-${rr.id}`}</span>
+                                      <span>·</span>
+                                      <span className="truncate">{rr.productName}</span>
+                                    </p>
+                                    <p className="text-[10px] opacity-70 mt-0.5 tabular-nums">
+                                      {isBn ? 'রিফান্ড:' : 'Refund:'} {formatTaka(rr.refundAmount, language)} ({rr.refundMethod}) ·{' '}
+                                      {isBn ? 'পার্সেল:' : 'Parcel:'} {rr.parcelStatus || 'Awaiting Pickup'}
+                                    </p>
+                                  </div>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      rr.workflowStatus === 'Completed' || rr.status === 'Approved' || rr.status === 'Refunded'
+                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                        : rr.workflowStatus === 'Rejected' || rr.status === 'Rejected'
+                                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                                    }`}
+                                  >
+                                    {rr.workflowStatus || rr.status}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Inline Return Request Form (Full or Partial) */}
+                          {isReturnOpen && (
+                            <form
+                              onSubmit={handleSubmitOrderReturn}
+                              className="mt-2 p-3.5 rounded-xl bg-[#FAF8F4] dark:bg-[#1E1D1B] border border-[#E8E6E3] dark:border-[#2E2C29] space-y-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-xs">
+                                  {isBn ? 'রিটার্ন ধরন নির্বাচন করুন' : 'Select Return Scope'}
+                                </span>
+                                <div className="inline-flex rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] overflow-hidden">
+                                  <button
+                                    type="button"
+                                    onClick={() => setReturnMode('full')}
+                                    className={`px-2.5 py-1 font-semibold cursor-pointer ${
+                                      returnMode === 'full'
+                                        ? 'bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717]'
+                                        : 'bg-transparent opacity-75'
+                                    }`}
+                                  >
+                                    {isBn ? 'সম্পূর্ণ অর্ডার' : 'Full Order'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setReturnMode('partial')}
+                                    className={`px-2.5 py-1 font-semibold cursor-pointer ${
+                                      returnMode === 'partial'
+                                        ? 'bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717]'
+                                        : 'bg-transparent opacity-75'
+                                    }`}
+                                  >
+                                    {isBn ? 'আংশিক পণ্য' : 'Partial Return'}
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                {ord.items.map((it, idx) => {
+                                  const key = `${it.productId}-${it.size}-${idx}`;
+                                  const sel = returnSelections[key] || { checked: true, qty: it.quantity };
+                                  return (
+                                    <div
+                                      key={key}
+                                      className="p-2 rounded-lg bg-[#FFFFFF] dark:bg-[#171615] border border-[#E8E6E3] dark:border-[#2E2C29] flex flex-wrap items-center justify-between gap-2"
+                                    >
+                                      <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          disabled={returnMode === 'full'}
+                                          checked={returnMode === 'full' ? true : sel.checked}
+                                          onChange={(e) =>
+                                            setReturnSelections((prev) => ({
+                                              ...prev,
+                                              [key]: { ...sel, checked: e.target.checked },
+                                            }))
+                                          }
+                                          className="accent-[#F43F70]"
+                                        />
+                                        <div className="min-w-0">
+                                          <p className="font-semibold truncate">{it.name}</p>
+                                          <p className="text-[10px] opacity-65 font-mono">
+                                            SKU: {it.sku || it.productId} · {it.size} · {formatTaka(it.price, language)}
+                                          </p>
+                                        </div>
+                                      </label>
+                                      <div className="flex items-center gap-1.5 tabular-nums">
+                                        <span className="text-[10px] opacity-65">{isBn ? 'পরিমাণ:' : 'Qty:'}</span>
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          max={it.quantity}
+                                          disabled={returnMode === 'full' || !sel.checked}
+                                          value={returnMode === 'full' ? it.quantity : sel.qty}
+                                          onChange={(e) =>
+                                            setReturnSelections((prev) => ({
+                                              ...prev,
+                                              [key]: {
+                                                ...sel,
+                                                qty: Math.min(it.quantity, Math.max(1, Number(e.target.value) || 1)),
+                                              },
+                                            }))
+                                          }
+                                          className="w-14 px-2 py-1 rounded border border-[#E8E6E3] dark:border-[#2E2C29] bg-transparent text-center font-mono font-semibold"
+                                        />
+                                        <span className="text-[10px] opacity-65">/ {it.quantity}</span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div>
+                                  <label className="block mb-1 font-semibold opacity-80">
+                                    {isBn ? 'রিটার্নের কারণ *' : 'Return Reason *'}
+                                  </label>
+                                  <input
+                                    required
+                                    value={returnReason}
+                                    onChange={(e) => setReturnReason(e.target.value)}
+                                    placeholder={isBn ? 'যেমন: সাইজ সমস্যা / ভুল পণ্য / ক্ষতিগ্রস্ত' : 'e.g. Size issue / Wrong item / Damaged'}
+                                    className="w-full px-3 py-1.5 rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] bg-[#FFFFFF] dark:bg-[#171615] outline-none"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block mb-1 font-semibold opacity-80">
+                                    {isBn ? 'রিফান্ড মাধ্যম' : 'Refund Method'}
+                                  </label>
+                                  <select
+                                    value={returnMethod}
+                                    onChange={(e) => setReturnMethod(e.target.value as ReturnRefund['refundMethod'])}
+                                    className="w-full px-3 py-1.5 rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] bg-[#FFFFFF] dark:bg-[#171615] outline-none"
+                                  >
+                                    <option value="bKash">bKash</option>
+                                    <option value="Nagad">Nagad</option>
+                                    <option value="Bank">Bank Transfer</option>
+                                    <option value="Store Credit">Store Credit</option>
+                                  </select>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-end gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setReturnOrderTargetId(null)}
+                                  className="px-3 py-1.5 rounded-lg opacity-75 hover:opacity-100 cursor-pointer"
+                                >
+                                  {isBn ? 'বাতিল' : 'Cancel'}
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={submittingReturn}
+                                  className="px-4 py-1.5 rounded-lg bg-[#C86D7E] hover:bg-[#B35869] text-white font-semibold disabled:opacity-50 cursor-pointer"
+                                >
+                                  {submittingReturn
+                                    ? isBn
+                                      ? 'পাঠানো হচ্ছে...'
+                                      : 'Submitting...'
+                                    : isBn
+                                    ? 'রিটার্ন রিকোয়েস্ট পাঠান'
+                                    : 'Submit Return Request'}
+                                </button>
+                              </div>
+                            </form>
+                          )}
                         </div>
-                        <p className="opacity-70">{formatDate(ord.createdAt, language)} · {ord.paymentMethod}</p>
-                        <div className="space-y-1">
-                          {ord.items.map((it) => (
-                            <p key={`${it.productId}-${it.size}`} className="truncate">
-                              · {it.name} ({it.size}) × {it.quantity}
-                            </p>
-                          ))}
-                        </div>
-                        <div className="flex justify-between font-bold pt-2 border-t border-[#E8E6E3] dark:border-[#2E2C29]">
-                          <span>{isBn ? 'মোট:' : 'Total:'}</span>
-                          <span>{formatTaka(ord.total, language)}</span>
-                        </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               )}

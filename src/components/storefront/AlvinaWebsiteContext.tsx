@@ -11,6 +11,8 @@ import {
   PromoCode,
   PromotionalBannerItem,
   RegisteredWebCustomer,
+  ReturnRefund,
+  ReturnRequestItem,
   ShopLookConfig,
   WebsiteDeliveryConfig,
   WebsiteOfferCampaign,
@@ -21,6 +23,7 @@ import {
   joinStorefrontAffiliate,
   logStorefrontSearch,
   recordStorefrontCartActivity,
+  submitStorefrontReturnRequest,
   submitStorefrontReview,
   syncOrderTransactionToServer,
   updateStorefrontCustomerProfile,
@@ -242,6 +245,7 @@ export interface LivePaymentSettings {
 export interface AlvinaWebsiteBridgeProps {
   erpProducts?: Product[];
   erpOrders?: Order[];
+  erpReturns?: ReturnRefund[];
   erpCoupons?: PromoCode[];
   erpReviews?: CustomerReview[];
   erpBankAccounts?: BankMfsAccount[];
@@ -256,6 +260,7 @@ export interface AlvinaWebsiteBridgeProps {
   storeId?: string;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   onSaveOrder?: (order: Order) => void;
+  onReturnRequested?: (ret: ReturnRefund) => void;
   onCustomerRegistered?: (customer: RegisteredWebCustomer) => void;
   onCustomerUpdated?: (customer: RegisteredWebCustomer) => void;
   onReviewSubmitted?: (review: CustomerReview) => void;
@@ -305,6 +310,20 @@ interface AlvinaWebsiteContextValue {
   clearCart: () => void;
   wishlist: string[];
   toggleWishlist: (productId: string) => void;
+  compareSkincareIds: string[];
+  toggleCompareSkincare: (productId: string) => void;
+  clearCompareSkincare: () => void;
+  customerReturns: ReturnRefund[];
+  submitReturnRequest: (input: {
+    orderNumber: string;
+    orderId?: string;
+    customerName: string;
+    phone: string;
+    refundMethod: ReturnRefund['refundMethod'];
+    reason: string;
+    refundAmount?: number;
+    items: ReturnRequestItem[];
+  }) => Promise<{ ok: boolean; returnRecord?: ReturnRefund; error?: string }>;
   recentSearches: string[];
   addSearchHistory: (query: string) => void;
   recentlyViewed: AlvinaProduct[];
@@ -434,6 +453,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
   children,
   erpProducts = [],
   erpOrders = [],
+  erpReturns = [],
   erpCoupons = [],
   erpReviews = [],
   erpBankAccounts = [],
@@ -448,6 +468,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
   storeId,
   onNotify,
   onSaveOrder,
+  onReturnRequested,
   onCustomerRegistered,
   onCustomerUpdated,
   onReviewSubmitted,
@@ -1196,6 +1217,167 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
       );
     },
     [mutateVault, language, showToast]
+  );
+
+  const [compareSkincareIds, setCompareSkincareIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('alvina_compare_skincare_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.slice(0, 4);
+      }
+    } catch {}
+    return [];
+  });
+
+  const toggleCompareSkincare = useCallback(
+    (productId: string) => {
+      const target = catalog.find((p) => p.id === productId);
+      if (target && target.department !== 'skincare') {
+        showToast(
+          language === 'bn'
+            ? 'শুধুমাত্র স্কিনকেয়ার পণ্য তুলনা করা যাবে।'
+            : 'Only skincare products can be added to skincare comparison.',
+          'warning'
+        );
+        return;
+      }
+      setCompareSkincareIds((prev) => {
+        if (prev.includes(productId)) {
+          const next = prev.filter((id) => id !== productId);
+          try {
+            localStorage.setItem('alvina_compare_skincare_v1', JSON.stringify(next));
+          } catch {}
+          showToast(
+            language === 'bn' ? 'তুলনা তালিকা থেকে সরানো হয়েছে।' : 'Removed from skincare comparison.',
+            'info'
+          );
+          return next;
+        }
+        if (prev.length >= 4) {
+          showToast(
+            language === 'bn'
+              ? 'সর্বোচ্চ ৪টি স্কিনকেয়ার পণ্য একসাথে তুলনা করা যাবে।'
+              : 'You can compare up to 4 skincare products at a time.',
+            'warning'
+          );
+          return prev;
+        }
+        const next = [...prev, productId];
+        try {
+          localStorage.setItem('alvina_compare_skincare_v1', JSON.stringify(next));
+        } catch {}
+        showToast(
+          language === 'bn'
+            ? `তুলনায় যোগ হয়েছে (${next.length}/৪)`
+            : `Added to compare (${next.length}/4)`,
+          'info'
+        );
+        return next;
+      });
+    },
+    [catalog, language, showToast]
+  );
+
+  const clearCompareSkincare = useCallback(() => {
+    setCompareSkincareIds([]);
+    try {
+      localStorage.removeItem('alvina_compare_skincare_v1');
+    } catch {}
+  }, []);
+
+  const [localReturnRequests, setLocalReturnRequests] = useState<ReturnRefund[]>(() => {
+    try {
+      const raw = localStorage.getItem('alvina_local_returns_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+
+  const customerReturns = useMemo<ReturnRefund[]>(() => {
+    const cleanPhone = (p?: string) => String(p || '').replace(/\D/g, '').slice(-11);
+    const myPhone = cleanPhone(profile?.phone);
+    const myOrderNums = new Set(
+      vault.orders.map((o) => String(o.orderNumber || o.id).replace(/^#/, '').trim())
+    );
+    const map = new Map<number, ReturnRefund>();
+    for (const r of localReturnRequests) map.set(Number(r.id), r);
+    for (const r of erpReturns || []) {
+      const rOrd = String(r.orderNumber || r.orderId || '').replace(/^#/, '').trim();
+      const phoneMatch = Boolean(myPhone && cleanPhone(r.phone) === myPhone);
+      const orderMatch = Boolean(rOrd && myOrderNums.has(rOrd));
+      if (phoneMatch || orderMatch || map.has(Number(r.id))) {
+        map.set(Number(r.id), r);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
+  }, [localReturnRequests, erpReturns, profile?.phone, vault.orders]);
+
+  const submitReturnRequest = useCallback(
+    async (input: {
+      orderNumber: string;
+      orderId?: string;
+      customerName: string;
+      phone: string;
+      refundMethod: ReturnRefund['refundMethod'];
+      reason: string;
+      refundAmount?: number;
+      items: ReturnRequestItem[];
+    }): Promise<{ ok: boolean; returnRecord?: ReturnRefund; error?: string }> => {
+      if (!input.items.length) {
+        return {
+          ok: false,
+          error: language === 'bn' ? 'অন্তত ১টি পণ্য সিলেক্ট করুন।' : 'Please select at least one item to return.',
+        };
+      }
+      const apiRes = await submitStorefrontReturnRequest(input);
+      const fallbackRecord: ReturnRefund = apiRes.returnRecord || {
+        id: Date.now(),
+        returnRefId: `RET-${input.orderNumber.replace(/^#/, '')}-${String(Date.now()).slice(-4)}`,
+        orderId: input.orderNumber.replace(/^#/, ''),
+        orderNumber: input.orderNumber.replace(/^#/, ''),
+        customer: input.customerName,
+        phone: input.phone,
+        productName:
+          input.items.length === 1
+            ? input.items[0].productName
+            : `${input.items[0].productName} (+${input.items.length - 1} more)`,
+        productCode: input.items[0].productCode,
+        quantity: input.items.reduce((s, i) => s + i.returnQty, 0),
+        division: input.items[0].division,
+        items: input.items,
+        refundAmount:
+          input.refundAmount ?? input.items.reduce((s, i) => s + i.refundSubtotal, 0),
+        refundMethod: input.refundMethod,
+        reason: input.reason || 'Customer Return Request',
+        status: 'Pending',
+        workflowStatus: 'Requested',
+        parcelStatus: input.items.every((i) => i.division === 'Beauty Parlour') ? 'Not Applicable' : 'Awaiting Pickup',
+        productCondition: 'Restock',
+        inventoryProcessed: false,
+        source: 'Website',
+        createdAt: new Date().toISOString(),
+      };
+
+      setLocalReturnRequests((prev) => {
+        const next = [fallbackRecord, ...prev.filter((r) => r.id !== fallbackRecord.id)];
+        try {
+          localStorage.setItem('alvina_local_returns_v1', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      if (onReturnRequested) onReturnRequested(fallbackRecord);
+      showToast(
+        language === 'bn'
+          ? `রিটার্ন রিকোয়েস্ট জমা হয়েছে (${fallbackRecord.returnRefId})।`
+          : `Return request submitted (${fallbackRecord.returnRefId}).`
+      );
+      return { ok: true, returnRecord: fallbackRecord };
+    },
+    [language, onReturnRequested, showToast]
   );
 
   const addSearchHistory = useCallback(
@@ -2184,6 +2366,11 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     clearCart,
     wishlist: vault.wishlist,
     toggleWishlist,
+    compareSkincareIds,
+    toggleCompareSkincare,
+    clearCompareSkincare,
+    customerReturns,
+    submitReturnRequest,
     recentSearches: vault.recentSearches,
     addSearchHistory,
     recentlyViewed,

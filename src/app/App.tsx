@@ -53,6 +53,7 @@ import {
   HomepageSectionConfig,
   ExchangeRecord,
   PreOrder,
+  ReturnInventoryHistoryRecord,
   ReturnRefund,
   ProductVariant,
   ProductBundle,
@@ -264,6 +265,7 @@ import { permissionService, UserRole } from '../services/permissions/permissions
 import { validateOrderTransition, normalizeOrderStatus } from '../services/workflow';
 import { subscribeWebsiteCms, saveWebsiteCmsState } from '../services/website/websiteCmsService';
 import { PublicStorefrontViewer } from '../components/storefront/PublicStorefrontViewer';
+import { ProcessReturnPayload } from '../views/ReturnsRefundsView';
 import {
   fetchServerState,
   seedServerStateIfEmpty,
@@ -304,6 +306,7 @@ import {
   toggleBeautyBranchBlockedSlot,
   performBeautyReviewAction,
   fetchLiveGuestCartSessions,
+  processAdminReturnAction,
 } from '../services/api/backendSyncService';
 
 export const App: React.FC = () => {
@@ -673,6 +676,9 @@ export const App: React.FC = () => {
   );
   const [preorders, setPreorders] = useState<PreOrder[]>(() => getStoredData('preorders', INITIAL_PREORDERS));
   const [returns, setReturns] = useState<ReturnRefund[]>(() => getStoredData('returns', INITIAL_RETURNS));
+  const [returnInventoryHistory, setReturnInventoryHistory] = useState<ReturnInventoryHistoryRecord[]>(() =>
+    getStoredData('returnInventoryHistory', [])
+  );
   const [variants, setVariants] = useState<ProductVariant[]>(() => getStoredData('variants', INITIAL_VARIANTS));
   const [bundles, setBundles] = useState<ProductBundle[]>(() => getStoredData('bundles', INITIAL_BUNDLES));
   const [stockAudits, setStockAudits] = useState<StockAuditRecord[]>(() => getStoredData('stockAudit', INITIAL_STOCK_AUDITS));
@@ -1003,6 +1009,7 @@ export const App: React.FC = () => {
     setPreorders(demo.preorders);
     setCashierSessions(demo.cashierSessions);
     setReturns(demo.returns);
+    setReturnInventoryHistory([]);
     setVariants(demo.variants);
     setBundles(demo.bundles);
     setStockAudits(demo.stockAudits);
@@ -1108,6 +1115,10 @@ export const App: React.FC = () => {
     if (Array.isArray(serverData.returns)) {
       setReturns(serverData.returns);
       setStoredData('returns', serverData.returns);
+    }
+    if (Array.isArray(serverData.returnInventoryHistory)) {
+      setReturnInventoryHistory(serverData.returnInventoryHistory);
+      setStoredData('returnInventoryHistory', serverData.returnInventoryHistory);
     }
     if (Array.isArray(serverData.couriers) && serverData.couriers.length > 0) {
       setCouriers(serverData.couriers);
@@ -1598,6 +1609,7 @@ export const App: React.FC = () => {
         setPreorders(snap.preorders || getStoredData('preorders', INITIAL_PREORDERS));
         setCashierSessions(snap.cashierSessions || getStoredData('cashierSessions', []));
         setReturns(snap.returns || getStoredData('returns', INITIAL_RETURNS));
+        setReturnInventoryHistory(snap.returnInventoryHistory || getStoredData('returnInventoryHistory', []));
         setVariants(snap.variants || getStoredData('variants', INITIAL_VARIANTS));
         setBundles(snap.bundles || getStoredData('bundles', INITIAL_BUNDLES));
         setStockAudits(snap.stockAudits || getStoredData('stockAudit', INITIAL_STOCK_AUDITS));
@@ -2537,6 +2549,199 @@ export const App: React.FC = () => {
     persistIfReal('returns', next);
     syncErpCollectionsToServer({ returns: next }, activeUser.name, activeRole);
     addToast('info', getToastMessage('return_removed', lang));
+  };
+
+  const handleProcessReturnAction = async (
+    payload: ProcessReturnPayload
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!demoMode) {
+      const res = await processAdminReturnAction(payload);
+      if (!res.ok) {
+        return { ok: false, error: res.error || 'Failed to process return action.' };
+      }
+      if (Array.isArray(res.returns)) {
+        setReturns(res.returns);
+        setStoredData('returns', res.returns);
+      }
+      if (Array.isArray(res.products)) {
+        setProducts(res.products);
+        setStoredData('products', res.products);
+      }
+      if (Array.isArray(res.stockMovements)) {
+        setStockMovements(res.stockMovements);
+        setStoredData('stockMovements', res.stockMovements);
+      }
+      if (Array.isArray(res.returnInventoryHistory)) {
+        setReturnInventoryHistory(res.returnInventoryHistory);
+        setStoredData('returnInventoryHistory', res.returnInventoryHistory);
+      }
+      if (payload.action === 'accept') {
+        addToast('success', lang === 'bn' ? 'রিটার্ন অ্যাক্সেপ্ট ও ইনভেন্টরি আপডেট সম্পন্ন!' : 'Return accepted and inventory updated!');
+      } else if (payload.action === 'reject') {
+        addToast('info', lang === 'bn' ? 'রিটার্ন রিজেক্ট করা হয়েছে (স্টক পরিবর্তন হয়নি)।' : 'Return rejected with zero stock impact.');
+      } else {
+        addToast('success', lang === 'bn' ? 'রিটার্ন স্ট্যাটাস আপডেট হয়েছে।' : 'Return status updated.');
+      }
+      return { ok: true };
+    }
+
+    // Demo Mode atomic mirror with strict category isolation & idempotency
+    const idx = returns.findIndex((r) => r.id === payload.returnId);
+    if (idx < 0) return { ok: false, error: 'Return record not found.' };
+    const ret = { ...returns[idx] };
+    const now = new Date().toISOString();
+
+    if (payload.action === 'review') {
+      if (ret.workflowStatus === 'Completed' || ret.workflowStatus === 'Rejected') {
+        return { ok: false, error: 'Return is already finalized.' };
+      }
+      ret.workflowStatus = 'Under Review';
+      ret.status = 'Pending';
+    } else if (payload.action === 'parcel_in_transit') {
+      ret.workflowStatus = 'Parcel In Transit';
+      ret.parcelStatus = 'In Transit';
+    } else if (payload.action === 'receive_parcel') {
+      ret.workflowStatus = 'Parcel Received';
+      ret.parcelStatus = 'Received';
+      ret.receivedAt = ret.receivedAt || now;
+    } else if (payload.action === 'reject') {
+      if (ret.inventoryProcessed || ret.workflowStatus === 'Completed') {
+        return { ok: false, error: 'Cannot reject an already accepted return.' };
+      }
+      ret.workflowStatus = 'Rejected';
+      ret.status = 'Rejected';
+      ret.rejectedAt = now;
+      ret.rejectionReason = payload.rejectionReason || 'Rejected by Admin';
+      ret.approvedBy = activeUser.name;
+    } else if (payload.action === 'accept') {
+      if (ret.inventoryProcessed || ret.workflowStatus === 'Completed') {
+        return { ok: false, error: 'Idempotency guard: inventory already processed for this return.' };
+      }
+      const returnRefId = ret.returnRefId || `RET-${ret.orderId}-${String(ret.id).slice(-4)}`;
+      const items = Array.isArray(ret.items) && ret.items.length > 0
+        ? ret.items
+        : [
+            {
+              itemId: `${ret.id}-1`,
+              productCode: ret.productCode || 'N/A',
+              productName: ret.productName,
+              category: ret.division || 'Dress',
+              division: ret.division || ('Dress' as const),
+              orderedQty: Math.max(1, Number(ret.quantity || 1)),
+              returnQty: Math.max(1, Number(ret.quantity || 1)),
+              unitPrice: ret.refundAmount,
+              refundSubtotal: ret.refundAmount,
+              condition: payload.productCondition || 'Restock',
+            },
+          ];
+
+      const nextProducts = [...products];
+      const nextMovements = [...stockMovements];
+      const nextHistory: ReturnInventoryHistoryRecord[] = [];
+      const updatedItems = items.map((it) => {
+        const cond = payload.itemConditions?.[it.itemId] || it.condition || payload.productCondition || 'Restock';
+        const pIdx = nextProducts.findIndex(
+          (p) =>
+            (it.productId && p.id === it.productId) ||
+            (it.productCode && it.productCode !== 'N/A' && p.sku?.toLowerCase() === it.productCode.toLowerCase()) ||
+            p.name.toLowerCase() === it.productName.toLowerCase()
+        );
+        const prod = pIdx >= 0 ? { ...nextProducts[pIdx] } : null;
+        const skincareRegex = /skin|serum|cleanser|moistur|sunscreen|cream|toner|lotion|mask|lip|face\s*wash|glow/i;
+        const division: 'Dress' | 'Skincare' | 'Beauty Parlour' =
+          it.division === 'Beauty Parlour' || String(it.productCode).toUpperCase().startsWith('BK-')
+            ? 'Beauty Parlour'
+            : it.division === 'Skincare' || prod?.productDivision === 'Skincare' || prod?.mainDepartment === 'Skincare' || skincareRegex.test(prod?.category || '')
+            ? 'Skincare'
+            : 'Dress';
+        const inventoryType: ReturnInventoryHistoryRecord['inventoryType'] =
+          division === 'Beauty Parlour'
+            ? 'Beauty Parlour Service'
+            : division === 'Skincare'
+            ? 'Skincare Inventory'
+            : 'Dress Inventory';
+
+        const returnQty = Math.min(Math.max(1, it.orderedQty || it.returnQty), Math.max(1, it.returnQty));
+        const stockBefore = prod ? Number(prod.stock || 0) : 0;
+        let stockAdded = 0;
+        let stockAfter = stockBefore;
+        let damagedAdded = 0;
+        let quarantineAdded = 0;
+
+        if (division !== 'Beauty Parlour' && prod) {
+          if (cond === 'Restock') {
+            stockAdded = returnQty;
+            stockAfter = stockBefore + returnQty;
+            prod.stock = stockAfter;
+            if (it.size && prod.sizeStock) {
+              prod.sizeStock = { ...prod.sizeStock, [it.size]: Number(prod.sizeStock[it.size] || 0) + returnQty };
+            }
+            nextMovements.unshift({
+              id: `MV-RET-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+              date: now.slice(0, 10),
+              productId: prod.id,
+              productName: prod.name,
+              sku: prod.sku,
+              type: 'Return Restock',
+              quantityChange: returnQty,
+              previousStock: stockBefore,
+              newStock: stockAfter,
+              referenceId: returnRefId,
+              warehouseName: inventoryType,
+              note: `Demo return ${returnRefId} accepted (${cond})`,
+              performedBy: activeUser.name,
+            });
+          } else if (cond === 'Damaged') {
+            damagedAdded = returnQty;
+            prod.damagedStock = Number(prod.damagedStock || 0) + returnQty;
+          } else {
+            quarantineAdded = returnQty;
+            prod.quarantineStock = Number(prod.quarantineStock || 0) + returnQty;
+          }
+          nextProducts[pIdx] = prod;
+        }
+
+        nextHistory.push({
+          id: `RETHIST-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+          returnId: ret.id,
+          returnRefId,
+          orderId: ret.orderId,
+          productId: prod?.id,
+          productName: it.productName,
+          productCode: it.productCode || prod?.sku || 'N/A',
+          category: it.category || prod?.category || division,
+          inventoryType,
+          returnQuantity: returnQty,
+          stockBefore,
+          stockAdded,
+          stockAfter,
+          damagedAdded,
+          quarantineAdded,
+          productCondition: cond,
+          acceptedBy: activeUser.name,
+          acceptedAt: now,
+        });
+
+        return { ...it, division, returnQty, condition: cond, stockProcessed: true };
+      });
+
+      setProducts(nextProducts);
+      setStockMovements(nextMovements);
+      setReturnInventoryHistory((prev) => [...nextHistory, ...prev]);
+
+      ret.returnRefId = returnRefId;
+      ret.items = updatedItems;
+      ret.workflowStatus = 'Completed';
+      ret.status = 'Approved';
+      ret.parcelStatus = updatedItems.every((i) => i.division === 'Beauty Parlour') ? 'Not Applicable' : 'Received';
+      ret.inventoryProcessed = true;
+      ret.approvedBy = activeUser.name;
+      ret.acceptedAt = now;
+    }
+
+    const nextReturns = returns.map((r) => (r.id === ret.id ? ret : r));
+    setReturns(nextReturns);
+    return { ok: true };
   };
   const handleSaveBrands = (next: Brand[]) => {
     setBrands(next);
@@ -4708,6 +4913,18 @@ export const App: React.FC = () => {
           lang={lang}
           onNotify={addToast}
           onSaveOrder={handleSaveOrder}
+          erpReturns={returns}
+          onReturnRequested={(newRet) => {
+            const next = [newRet, ...returns.filter((r) => r.id !== newRet.id)];
+            setReturns(next);
+            persistIfReal('returns', next);
+            notificationService.addNotification({
+              title: lang === 'bn' ? `নতুন রিটার্ন রিকোয়েস্ট (${newRet.returnRefId || newRet.orderId})` : `New Return Request (${newRet.returnRefId || newRet.orderId})`,
+              message: `${newRet.customer} requested return for #${newRet.orderId}`,
+              module: 'orders',
+              severity: 'info',
+            });
+          }}
           onCustomerRegistered={handleCustomerRegistered}
           onCustomerUpdated={(cust) => {
             const next = registeredCustomers.some((c) => c.id === cust.id)
@@ -4924,6 +5141,7 @@ export const App: React.FC = () => {
         customLandingTemplates={customLandingTemplates}
         preorders={scopedPreorders}
         returns={returns}
+        returnInventoryHistory={returnInventoryHistory}
         variants={variants}
         bundles={bundles}
         stockAudits={stockAudits}
@@ -5042,6 +5260,7 @@ export const App: React.FC = () => {
         onDeletePreOrder={handleDeletePreOrder}
         onSaveReturn={handleSaveReturn}
         onDeleteReturn={handleDeleteReturn}
+        onProcessReturn={handleProcessReturnAction}
         onSaveBrands={handleSaveBrands}
         onSaveDeliveryMen={handleSaveDeliveryMen}
         onAddOrderSource={handleAddOrderSource}

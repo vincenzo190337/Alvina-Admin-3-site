@@ -1,0 +1,2042 @@
+
+
+
+
+REPORTS & ANALYTICS – Final Menu Structure
+1. Business Overview
+একটি single overview page থাকবে, যেখানে Alvina-এর সব business-এর combined report ও performance summary দেখা যাবে।
+Total Sales
+Total Orders
+Total Revenue
+Net Revenue
+Total Profit
+Pending Orders
+Completed Orders
+Cancelled Orders
+Return Orders
+Total Customers
+Website Visitors
+Top Selling Products
+Sales Growth
+Revenue Overview
+Business Performance Charts
+Dress, Skincare ও Beauty Parlour-এর combined summary দেখা যাবে। প্রয়োজনে business category অনুযায়ী filter করে আলাদাও দেখা যাবে।
+
+
+2. Sales & Orders
+Sales এবং Order-related সব report এই menu-র ভিতরে থাকবে।
+Sales Report
+Total Sales
+Total Revenue
+Net Sales
+Daily Sales
+Weekly Sales
+Monthly Sales
+Yearly Sales
+Sales Growth
+Sales Comparison
+Category-wise Sales
+Sales Graph & Charts
+Order Report
+Total Orders
+Pending Orders
+Confirmed Orders
+Processing Orders
+Shipped Orders
+Delivered Orders
+Cancelled Orders
+Returned Orders
+Order Status Summary
+Date-wise Order Report
+Category-wise Order Report
+POS Report
+Total POS Sales
+Total POS Orders
+Cash Sales
+Card Sales
+Mobile Banking Sales
+POS Transaction History
+POS Sales by Date
+POS Sales by Staff
+POS Sales Summary
+
+
+3. Finance
+Financial transaction, income, expense, profit এবং loss-related report এই menu-র ভিতরে থাকবে।
+Profit & Loss Report
+Total Revenue
+Total Cost of Goods Sold (COGS)
+Gross Profit
+Operating Expenses
+Net Profit
+Profit Margin
+Date-wise Profit & Loss
+Category-wise Profit & Loss
+Product-wise Profit
+Sales vs Expenses
+Financial Report
+Total Income
+Total Expenses
+Payment Received
+Payment Pending
+Refunds
+COD Collection
+COD Pending
+Courier Settlement
+Bank Transactions
+Cash Transactions
+Mobile Banking Transactions
+Financial Transaction History
+
+
+4. Products & Inventory
+Product performance, stock এবং inventory-related report এই menu-র ভিতরে থাকবে।
+Product Report
+Total Products
+Active Products
+Inactive Products
+Top Selling Products
+Low Selling Products
+Product-wise Sales
+Product-wise Revenue
+Product-wise Profit
+Category-wise Product Performance
+Product Stock Performance
+Inventory Report
+Total Stock
+Available Stock
+Sold Stock
+Low Stock
+Out of Stock
+Stock Value
+Stock Movement
+Stock In
+Stock Out
+Purchase Stock
+Returned Stock
+Damaged Stock
+Inventory Adjustment History
+Category-wise Inventory
+Inventory History
+Dress, Skincare ও Beauty Parlour-এর inventory-related data business category অনুযায়ী আলাদা থাকবে।
+
+
+5. Customers & Growth
+Customer performance, marketing, referral এবং website campaign-related report এই menu-র ভিতরে থাকবে।
+Customer Report
+Total Customers
+New Customers
+Returning Customers
+Active Customers
+Inactive Customers
+VIP Customers
+Customer-wise Order History
+Customer-wise Purchase Amount
+Average Customer Spending
+Customer Growth
+Customer Retention
+Customer Lifetime Value (CLV)
+Referral Report
+Total Referrals
+Successful Referrals
+Pending Referrals
+Referral Customers
+Referral Sales
+Referral Revenue
+Referral Performance
+Referral Conversion
+Marketing Report
+Total Campaigns
+Campaign Performance
+Ad Spend
+Reach
+Impressions
+Clicks
+CTR
+Conversion Rate
+Sales from Campaigns
+Revenue from Campaigns
+ROAS
+Campaign-wise Performance
+Landing Page Report
+Total Landing Pages
+Landing Page Visitors
+Page Views
+Unique Visitors
+Conversion Rate
+Leads
+Orders from Landing Pages
+Revenue from Landing Pages
+Landing Page Performance Comparison
+
+
+6. Operations
+Courier, delivery এবং staff performance-related report এই menu-র ভিতরে থাকবে।
+Courier Report
+Total Shipments
+Pending Shipments
+Delivered Shipments
+Returned Shipments
+Cancelled Shipments
+Courier-wise Shipment Count
+Courier-wise Delivery Success
+Courier-wise Return Rate
+Delivery Time
+COD Collection
+COD Pending
+Courier Charges
+Courier Performance Comparison
+Staff Performance Report
+Total Staff
+Staff-wise Orders
+Staff-wise Sales
+Staff-wise Revenue
+Staff-wise Customer Handling
+Staff-wise Conversion
+Staff-wise Attendance (if integrated)
+Staff-wise Performance
+Staff Performance Comparison
+
+
+7. Beauty Parlour
+Beauty Parlour-এর service, appointment, revenue ও staff-related report এই menu-র ভিতরে থাকবে।
+Beauty Parlour Report
+Total Bookings
+Total Appointments
+Completed Appointments
+Pending Appointments
+Cancelled Appointments
+No-show Appointments
+Total Service Revenue
+Service-wise Revenue
+Most Popular Services
+Service Booking Trends
+Customer-wise Service History
+Parlour Staff Performance
+Appointment Conversion
+Daily, Weekly, Monthly & Yearly Reports
+
+
+Menu Navigation Structure
+REPORTS & ANALYTICS
+Business Overview
+Sales & Orders
+Sales Report
+Order Report
+POS Report
+Finance
+Profit & Loss Report
+Financial Report
+Products & Inventory
+Product Report
+Inventory Report
+Customers & Growth
+Customer Report
+Referral Report
+Marketing Report
+Landing Page Report
+Operations
+Courier Report
+Staff Performance Report
+Beauty Parlour
+Beauty Parlour Report
+
+
+UI & Functionality Requirements
+Business Overview সরাসরি page open করবে, এর কোনো submenu থাকবে না।
+বাকি main menus collapsible হবে।
+Sidebar compact, clean ও professional রাখতে হবে।
+প্রতিটি report-এর ভিতরে Date Range Filter থাকবে।
+Daily, Weekly, Monthly, Yearly ও Custom Date Range support করতে হবে।
+Dress, Skincare ও Beauty Parlour category filter থাকতে হবে, যেখানে relevant।
+Search, Filter, Export CSV/Excel/PDF functionality থাকতে হবে, যেখানে প্রযোজ্য।
+Report data real database থেকে আসবে; fake/demo data ব্যবহার করা যাবে না।
+সব charts, tables, statistics ও filters functional হতে হবে।
+Report page desktop, tablet ও mobile responsive হতে হবে।
+Permission অনুযায়ী Admin, Manager ও Staff report access করতে পারবে।
+প্রতিটি report-এর data সঠিকভাবে calculation করে দেখাতে হবে।
+কোনো report-এর data অন্য business category-এর সঙ্গে mix করা যাবে না, তবে Business Overview-তে combined data দেখানো যাবে।
+
+PAYMENTS & FINANCE – COMPLETE MENU STRUCTURE & FUNCTIONAL REQUIREMENTS
+1. Overview
+একটি central Finance Overview Dashboard থাকবে, যেখানে পুরো business-এর financial condition, income, expenses, payments, profit, cash flow এবং account balance একসাথে দেখা যাবে।
+Dashboard Summary Cards
+Total Income
+Total Expenses
+Total Sales Revenue
+Net Profit
+Gross Profit
+Total Payments Received
+Pending Payments
+Total Refunds
+Accounts Payable
+Accounts Receivable
+Total Cash Balance
+Total Bank Balance
+Financial Charts
+Income vs Expenses Chart
+Profit & Loss Chart
+Daily Financial Activity
+Monthly Financial Overview
+Cash Flow Chart
+Payment Method Breakdown
+Category-wise Income
+Category-wise Expenses
+Recent Activities
+Recent Transactions
+Recent Payments
+Recent Refunds
+Recent Expenses
+Recent Income
+Recent Account Transfers
+Recent Journal Entries
+Filters
+Today
+Yesterday
+Last 7 Days
+Last 30 Days
+This Month
+Last Month
+This Year
+Custom Date Range
+Business Category (Dress / Skincare / Beauty Parlour / All)
+Overview-তে সব business-এর combined financial summary দেখা যাবে। Category filter ব্যবহার করে আলাদা business-এর financial data-ও দেখা যাবে।
+
+
+2. Transactions
+সব ধরনের financial transaction একটি central place থেকে manage করা যাবে।
+All Transactions
+All Financial Transactions
+Sales Payments
+Purchase Payments
+Income Transactions
+Expense Transactions
+Refund Transactions
+Cash Transactions
+Bank Transactions
+Mobile Banking Transactions
+Account Transfer Transactions
+Transaction Information
+প্রতিটি transaction-এ থাকবে:
+Transaction ID
+Transaction Type
+Transaction Date
+Reference Number
+Related Order ID (if applicable)
+Related Customer / Supplier
+Business Category
+Payment Method
+Account Name
+Amount
+Transaction Fee
+Net Amount
+Transaction Status
+Notes
+Attachment / Receipt
+Created By
+Transaction Status
+Completed
+Pending
+Failed
+Cancelled
+Reversed
+Transaction Actions
+View Details
+Edit (permission অনুযায়ী)
+Add Notes
+Upload Receipt
+Print
+Export
+Reverse Transaction (permission ও accounting rules অনুযায়ী)
+Filters
+Date Range
+Transaction Type
+Payment Method
+Account
+Business Category
+Status
+Amount Range
+Search, sorting, pagination ও CSV/Excel export থাকবে।
+
+
+3. Payments & Reconciliation
+এই section-এ payment methods, payment reconciliation, payable, receivable ও refund manage হবে।
+3.1 Methods
+সব payment method ও payment gateway manage করা যাবে।
+Supported Payment Methods
+Cash
+Bank Transfer
+bKash
+Nagad
+Rocket
+Upay
+Debit / Credit Card
+Online Payment Gateway
+SSLCommerz
+aamarPay
+Other Payment Methods
+Management Features
+Add Payment Method
+Edit Payment Method
+Enable / Disable
+Set Display Name
+Set Payment Instructions
+Set Transaction Fee (if applicable)
+Set Account Mapping
+Configure Gateway Credentials
+Test Payment Connection (gateway-supported হলে)
+Payment Method Display Order
+Payment method configuration অনুযায়ী website checkout, POS ও manual payment system-এ method show হবে।
+Sensitive gateway credentials secureভাবে store করতে হবে।
+
+
+3.2 Reconcile
+Payment, bank, gateway, courier COD ও internal financial transactions-এর reconciliation করা যাবে।
+Reconciliation Types
+Bank Reconciliation
+Cash Reconciliation
+Payment Gateway Reconciliation
+COD Reconciliation
+Account Reconciliation
+Features
+Statement Import
+Transaction Matching
+Automatic Matching
+Manual Matching
+Matched Transactions
+Unmatched Transactions
+Missing Transactions
+Duplicate Transactions
+Amount Difference
+Reconciliation Discrepancies
+Reconciliation History
+Reconciliation Status
+Unmatched
+Matched
+Partially Matched
+Discrepancy
+Reconciled
+Matched transaction-এর amount, date, reference ও account verify করতে হবে। Discrepancy থাকলে difference clearly show করতে হবে।
+
+
+3.3 Payables
+Supplier, vendor, courier বা অন্যান্য business party-কে যে টাকা দিতে হবে তা manage করা যাবে।
+Payables Summary
+Total Payables
+Paid Amount
+Unpaid Amount
+Overdue Amount
+Due Today
+Upcoming Payments
+Payables Management
+Supplier Bills
+Purchase Due
+Supplier Payments
+Courier Bills
+Operational Bills
+Staff / Salary Payables (if applicable)
+Other Business Payables
+Payable Information
+Payable ID
+Supplier / Vendor Name
+Invoice Number
+Invoice Date
+Due Date
+Total Amount
+Paid Amount
+Remaining Amount
+Payment Status
+Payment Account
+Notes
+Attachments
+Payment Status
+Unpaid
+Partially Paid
+Paid
+Overdue
+Cancelled
+Actions
+Create Payable
+Record Payment
+Partial Payment
+View Details
+Edit
+Attach Invoice
+Print
+Payment History
+
+
+3.4 Receivables
+Customer, business partner বা অন্য party থেকে যে টাকা পাওয়ার কথা তা manage করা যাবে।
+Receivables Summary
+Total Receivables
+Collected Amount
+Outstanding Amount
+Overdue Amount
+Due Today
+Upcoming Receivables
+Receivables Management
+Customer Due
+POS Due
+Sales Due
+Partial Payments
+Outstanding Invoices
+Other Receivables
+Receivable Information
+Receivable ID
+Customer Name
+Order ID
+Invoice Number
+Invoice Date
+Due Date
+Total Amount
+Received Amount
+Remaining Amount
+Payment Status
+Payment Method
+Notes
+Status
+Unpaid
+Partially Paid
+Paid
+Overdue
+Cancelled
+Actions
+Record Payment
+Collect Due
+Partial Collection
+View Details
+Print Receipt
+Payment History
+
+
+3.5 Refunds
+Customer refund ও refund payment process manage করা যাবে।
+Refund Summary
+Total Refunds
+Pending Refunds
+Approved Refunds
+Processing Refunds
+Completed Refunds
+Rejected Refunds
+Refund Types
+Order Refund
+Product Refund
+Partial Refund
+Full Refund
+POS Refund
+Payment Refund
+Refund Information
+Refund ID
+Order ID
+Customer Name
+Product Name
+Refund Quantity
+Refund Amount
+Refund Reason
+Original Payment Method
+Refund Payment Method
+Refund Date
+Refund Status
+Approved By
+Notes
+Refund Status
+Requested
+Pending Approval
+Approved
+Processing
+Completed
+Rejected
+Actions
+Review Refund
+Approve Refund
+Reject Refund
+Process Refund
+Record Manual Refund
+View Details
+Refund History
+Refund completed হলে সংশ্লিষ্ট financial transaction, customer due, payment record ও accounting ledger সঠিকভাবে update করতে হবে।
+
+
+4. Income & Expenses
+Business-এর income ও expenses category অনুযায়ী manage করা যাবে।
+4.1 Income
+সব sales ছাড়াও অন্যান্য business income record করা যাবে।
+Income Types
+Sales Income
+Dress Sales Income
+Skincare Sales Income
+Beauty Parlour Service Income
+POS Income
+Other Income
+Additional Business Income
+Income Information
+Income ID
+Income Title
+Income Category
+Business Category
+Amount
+Income Date
+Payment Method
+Account
+Reference Number
+Description
+Attachment / Receipt
+Created By
+Actions
+Add Income
+Edit Income
+Delete (permission অনুযায়ী)
+View Details
+Attach Receipt
+Print
+Export
+Income Summary
+Total Income
+Category-wise Income
+Daily Income
+Monthly Income
+Yearly Income
+Income Trend
+
+
+4.2 Expenses
+Business-এর সব ধরনের expense record ও manage করা যাবে।
+Expense Types
+Product Purchase
+Supplier Payment
+Marketing & Advertising
+Facebook Ads
+Courier & Delivery
+Packaging
+Salary
+Rent
+Electricity
+Internet
+Office Expenses
+Beauty Parlour Expenses
+Maintenance
+Travel
+Other Expenses
+Expense Information
+Expense ID
+Expense Title
+Expense Category
+Business Category
+Amount
+Expense Date
+Payment Method
+Paid From Account
+Vendor / Supplier
+Reference Number
+Description
+Receipt / Attachment
+Created By
+Actions
+Add Expense
+Edit Expense
+Delete (permission অনুযায়ী)
+View Details
+Upload Receipt
+Print
+Export
+Expense Summary
+Total Expenses
+Category-wise Expenses
+Daily Expenses
+Monthly Expenses
+Yearly Expenses
+Expense Trend
+Highest Expense Categories
+
+
+4.3 Categories
+Income ও Expense-এর জন্য পৃথক category তৈরি ও manage করা যাবে।
+Income Categories
+Sales
+Service Income
+POS Income
+Other Income
+Expense Categories
+Product Purchase
+Marketing
+Courier
+Packaging
+Salary
+Rent
+Utilities
+Maintenance
+Other Expenses
+Features
+Create Category
+Edit Category
+Delete Category
+Category Name
+Category Type (Income / Expense)
+Business Category
+Description
+Active / Inactive
+Category-wise Transactions
+Category delete করলে existing transactions-এর historical data নষ্ট করা যাবে না।
+
+
+5. Cash & Banking
+Cash, bank ও অন্যান্য financial accounts manage করা যাবে।
+5.1 Cash
+Business-এর cash balance ও cash movement manage করা যাবে।
+Cash Overview
+Opening Cash Balance
+Current Cash Balance
+Total Cash In
+Total Cash Out
+Cash Received
+Cash Payments
+Cash Expenses
+Cash Sales
+Cash Refunds
+Cash Management
+Cash In Entry
+Cash Out Entry
+Cash Deposit
+Cash Withdrawal
+Cash Transfer
+Cash Register
+Cash Closing
+Cash Reconciliation
+Cash Transaction Information
+Transaction ID
+Date
+Cash In
+Cash Out
+Balance
+Transaction Type
+Reference
+Description
+Created By
+
+
+5.2 Accounts
+সব bank, cash, mobile banking ও business accounts manage করা যাবে।
+Account Types
+Bank Accounts
+Cash Accounts
+bKash Accounts
+Nagad Accounts
+Rocket Accounts
+Upay Accounts
+Payment Gateway Accounts
+Other Financial Accounts
+Account Information
+Account Name
+Account Number (masked where appropriate)
+Account Type
+Bank / Provider Name
+Branch
+Opening Balance
+Current Balance
+Account Currency
+Business Category
+Account Status
+Notes
+Actions
+Add Account
+Edit Account
+Activate / Deactivate
+View Account
+Account Transfer
+Deposit
+Withdrawal
+View Transactions
+Account Statement
+Reconcile Account
+Account Transfers
+এক account থেকে অন্য account-এ টাকা transfer করা যাবে।
+From Account
+To Account
+Transfer Amount
+Transfer Date
+Transaction Fee
+Reference Number
+Notes
+Transfer Status
+Account transfer-এর ক্ষেত্রে source account থেকে টাকা কমবে এবং destination account-এ একই amount যোগ হবে। Internal transfer যেন income বা expense হিসেবে double-count না হয়।
+
+
+6. Accounting
+Proper accounting system-এর জন্য Ledger, Chart of Accounts ও Journal Entries থাকবে।
+6.1 Ledger
+সব account-এর detailed debit, credit ও balance history দেখা যাবে।
+Ledger Features
+General Ledger
+Account-wise Ledger
+Transaction Ledger
+Opening Balance
+Debit Entries
+Credit Entries
+Running Balance
+Closing Balance
+Ledger Information
+Date
+Transaction ID
+Journal Reference
+Account Name
+Description
+Debit
+Credit
+Running Balance
+Filters
+Account
+Date Range
+Business Category
+Transaction Type
+Ledger data posted financial transactions ও journal entries থেকে generate হবে।
+
+
+6.2 Chart of Accounts
+Business-এর accounting accounts create, organize ও manage করা যাবে।
+Account Types
+Assets
+Cash
+Bank
+Accounts Receivable
+Inventory
+Other Assets
+Liabilities
+Accounts Payable
+Customer Advances
+Loans
+Other Liabilities
+Equity
+Owner Capital
+Owner Drawings
+Retained Earnings
+Income
+Sales Income
+Service Income
+Other Income
+Expenses
+Product Cost
+Marketing Expenses
+Courier Expenses
+Salary
+Rent
+Utilities
+Other Expenses
+Features
+Account Code
+Account Name
+Account Type
+Parent Account
+Sub Account
+Description
+Opening Balance
+Active / Inactive
+Create Account
+Edit Account
+Account structure standard accounting rules অনুযায়ী maintain করতে হবে।
+
+
+6.3 Journal Entries
+Manual ও automatic accounting journal entries manage করা যাবে।
+Journal Entry Types
+Manual Journal Entry
+Adjustment Entry
+Opening Balance Entry
+Account Transfer Entry
+Expense Entry
+Income Entry
+Refund Entry
+Sales Accounting Entry
+Journal Information
+Journal Entry ID
+Journal Date
+Reference Number
+Description
+Business Category
+Account
+Debit Amount
+Credit Amount
+Notes
+Attachment
+Created By
+Actions
+Create Journal Entry
+Save Draft
+Edit Draft
+Post Entry
+View Details
+Reverse Entry
+Print
+Export
+Important Accounting Rules
+প্রতিটি posted journal entry-এর total debit ও total credit সমান হতে হবে।
+Posted entry সরাসরি delete করা যাবে না।
+Correction করতে reversal ও adjustment entry ব্যবহার করতে হবে।
+Automatic journal entry যেন একই transaction থেকে duplicate না হয়।
+
+
+7. Tax & Budget
+Tax ও business budget manage করা যাবে।
+7.1 Tax
+Business-এর applicable tax ও VAT-related information manage করা যাবে।
+Tax Management
+Tax Configuration
+Tax Rates
+VAT Rates
+Tax Categories
+Sales Tax
+Purchase Tax
+Tax-inclusive Pricing
+Tax-exclusive Pricing
+Tax Calculation
+Tax History
+Tax Information
+Tax Name
+Tax Rate
+Tax Type
+Applicable Category
+Effective Date
+Tax Account
+Status
+Reports
+Sales Tax Report
+Purchase Tax Report
+VAT Report
+Tax Summary
+Tax Collection
+Tax Payable
+Tax configuration অনুযায়ী applicable transactions-এ tax calculation করতে হবে। Local legal requirements অনুযায়ী tax rules configure করা যাবে।
+
+
+7.2 Budget
+Business-এর income ও expense planning এবং budget tracking করা যাবে।
+Budget Types
+Monthly Budget
+Yearly Budget
+Income Budget
+Expense Budget
+Category-wise Budget
+Business-wise Budget
+Budget Information
+Budget Name
+Budget Period
+Business Category
+Income / Expense Type
+Budget Category
+Planned Amount
+Actual Amount
+Remaining Amount
+Budget Utilization
+Notes
+Budget Features
+Create Budget
+Edit Budget
+Monthly Planning
+Yearly Planning
+Category-wise Planning
+Budget vs Actual
+Budget Remaining
+Budget Utilization %
+Overspending Alerts
+Budget Performance
+
+
+8. Reports
+Finance-এর সব financial reports এই section-এ থাকবে।
+Available Reports
+Financial Summary
+Income Report
+Expense Report
+Profit & Loss Report
+Cash Flow Report
+Balance Sheet
+Trial Balance
+General Ledger Report
+Accounts Report
+Payables Report
+Receivables Report
+Refund Report
+Tax Report
+Budget Report
+Payment Method Report
+Transaction Report
+Account Statement
+Reconciliation Report
+Report Features
+Daily Report
+Weekly Report
+Monthly Report
+Yearly Report
+Custom Date Range
+Business Category Filter
+Account Filter
+Payment Method Filter
+Transaction Type Filter
+Search
+Sorting
+Export PDF
+Export Excel
+Export CSV
+Print Report
+সব report actual financial records ও accounting data থেকে generate হবে। কোনো fake বা demo financial data ব্যবহার করা যাবে না।
+
+
+FINAL SIDEBAR NAVIGATION
+PAYMENTS & FINANCE
+Overview
+Transactions
+Payments & Reconciliation
+Methods
+Reconcile
+Payables
+Receivables
+Refunds
+Income & Expenses
+Income
+Expenses
+Categories
+Cash & Banking
+Cash
+Accounts
+Accounting
+Ledger
+Chart of Accounts
+Journal Entries
+Tax & Budget
+Tax
+Budget
+Reports
+
+
+UI & IMPLEMENTATION REQUIREMENTS
+Overview, Transactions ও Reports সরাসরি page open করবে।
+অন্য main menus collapsible submenu হবে।
+Sidebar compact, clean ও professional রাখতে হবে।
+প্রতিটি page-এ প্রয়োজন অনুযায়ী search, filter, date range, sorting ও pagination থাকবে।
+Dress, Skincare ও Beauty Parlour-এর financial data category অনুযায়ী filter করা যাবে।
+Business Overview-তে combined financial summary দেখা যাবে।
+প্রতিটি financial transaction-এর unique ID ও reference থাকবে।
+Account balance update সঠিকভাবে maintain করতে হবে।
+Income, Expense, Refund, Payment ও Transfer-এর accounting entries সঠিকভাবে manage করতে হবে।
+Double-entry accounting support করতে হবে।
+Duplicate transaction ও duplicate journal entry prevent করতে হবে।
+Posted financial entries delete না করে reversal system ব্যবহার করতে হবে।
+সব financial data real database থেকে আসবে।
+Demo বা fake balance, income, expense, profit বা transaction ব্যবহার করা যাবে না।
+Admin, Manager ও Staff-এর permission অনুযায়ী financial access control করতে হবে।
+Sensitive financial data ও payment credentials secure রাখতে হবে।
+সব pages responsive হতে হবে।
+Existing functionality preserve করে implementation করতে হবে; কোনো existing feature অকারণে remove করা যাবে না।
+
+
+
+STAFF & HR – COMPLETE MENU STRUCTURE & FUNCTIONAL REQUIREMENTS
+1. Overview
+একটি central Staff & HR Overview Dashboard থাকবে, যেখানে সব staff, employee, user account, attendance, leave, payroll ও performance-এর summary দেখা যাবে।
+Dashboard Summary Cards
+Total Staff
+Active Staff
+Inactive Staff
+New Employees
+Pending Recruitment
+Pending Onboarding
+Today's Attendance
+Present
+Absent
+On Leave
+Pending Leave Requests
+Total Payroll
+Upcoming Birthdays
+Upcoming Work Anniversaries
+Dashboard Sections
+Staff Growth Chart
+Department-wise Staff
+Role-wise Staff
+Attendance Overview
+Leave Overview
+Recruitment Overview
+Payroll Summary
+Performance Summary
+Recent Staff Activity
+Recently Added Staff
+Upcoming Events
+Filters
+Date Range
+Department
+Role
+Employment Type
+Status (Active / Inactive)
+Business Category (Dress / Skincare / Beauty Parlour / All)
+Overview-তে সব business-এর combined HR summary দেখা যাবে। Category filter ব্যবহার করে আলাদা business-এর staff ও activity দেখা যাবে।
+
+
+2. Staff
+Staff menu-এর ভিতরে Staff List ও Add Staff থাকবে। Admin এখান থেকে staff account create, manage, profile view, edit, activate ও deactivate করতে পারবে।
+2.1 Staff List
+সব staff ও system user একটি central table-এ দেখা যাবে।
+Summary Cards
+Total Users
+Active Users
+Inactive Users
+Search & Filters
+Search by Name
+Search by Email
+Search by Phone
+Search by Employee ID
+Filter by Role
+Filter by Department
+Filter by Status
+Filter by Employment Type
+List View
+Grid View
+Staff Table Columns
+Checkbox
+Employee ID
+Employee Profile / Avatar
+Employee Name
+Role
+Email
+Phone
+Department
+Designation
+Permissions
+Status
+Joining Date
+Actions
+Staff Status
+Active
+Inactive
+Actions
+View Profile
+Edit Staff
+View Permissions
+Activate Account
+Deactivate Account
+Reset Password (authorized Admin only)
+Send Account Invitation
+Bulk Activate
+Bulk Deactivate
+Export Staff List
+View Profile
+View button click করলে নির্দিষ্ট employee-এর Staff Profile Details page open হবে।
+Edit Staff
+Edit button click করলে employee information, role, department, designation, contact details, employment information ও account status edit করা যাবে।
+Activate / Deactivate
+Admin যেকোনো staff/user account-এর status change করতে পারবে, যদি তার যথাযথ permission থাকে।
+Activate
+Inactive account পুনরায় Active করা যাবে।
+User login access পুনরায় চালু হবে।
+Account status Active হবে।
+Activation date ও activated by record হবে।
+Staff activity log-এ record থাকবে।
+Deactivate
+Active account Deactivate করা যাবে।
+User-এর login access বন্ধ হবে।
+Existing session নিরাপদভাবে revoke করা হবে।
+Staff-এর historical data delete হবে না।
+Existing orders, transactions, attendance, notes ও activity history অক্ষত থাকবে।
+Account status Inactive হবে।
+Deactivation date, reason ও deactivated by record হবে।
+Deactivate করার আগে confirmation popup থাকবে।
+Confirmation message example:
+“Are you sure you want to deactivate this staff account? The user will lose access to the dashboard, but all existing records and history will be preserved.”
+Admin চাইলে পরবর্তীতে account আবার Active করতে পারবে।
+
+
+2.2 Add Staff
+Add Staff click করলে New Staff Creation Form open হবে।
+Personal Information
+Full Name
+Profile Photo
+Email Address
+Phone Number
+Alternate Phone
+Gender (optional)
+Date of Birth (optional)
+Address
+Emergency Contact
+Emergency Contact Name
+Emergency Contact Phone
+Employment Information
+Employee ID (Auto Generate / Manual)
+Department
+Designation
+Role
+Employment Type
+Joining Date
+Work Location
+Reporting Manager
+Business Category
+Salary Information (authorized access only)
+Account Information
+Username / Email
+Login Account
+Account Status
+Account Invitation
+Password Setup
+Login Access
+Assigned Role
+Assigned Permissions
+Employment Types
+Full Time
+Part Time
+Contract
+Intern
+Temporary
+Account Creation Actions
+Create Staff
+Create & Send Invitation
+Save as Draft
+Cancel
+Staff create করার পর automatically Staff List-এ যুক্ত হবে এবং Staff Profile তৈরি হবে।
+
+
+3. Staff Profile Details
+প্রতিটি staff-এর আলাদা profile details page থাকবে।
+Admin Staff List থেকে View button click করলে অথবা employee name click করলে profile open হবে।
+Profile Header
+Profile Photo
+Full Name
+Employee ID
+Designation
+Department
+Role
+Email
+Phone
+Account Status (Active / Inactive)
+Joining Date
+Profile Actions
+Edit Profile
+Activate
+Deactivate
+View Permissions
+Reset Password
+Send Invitation
+Print Profile
+Profile Tabs
+3.1 Personal Information
+Full Name
+Profile Photo
+Email
+Phone
+Alternate Phone
+Address
+Emergency Contact
+Personal Details
+3.2 Employment Information
+Employee ID
+Department
+Designation
+Role
+Employment Type
+Joining Date
+Work Location
+Reporting Manager
+Business Category
+Employment Status
+3.3 Account & Access
+Account Status
+Login Email
+Assigned Role
+Assigned Permissions
+Login Access
+Last Login
+Account Created Date
+Account Updated Date
+Password Reset History (authorized access)
+Active Sessions (if supported)
+3.4 Attendance
+Total Working Days
+Present Days
+Absent Days
+Late Days
+Early Leave
+Attendance History
+Monthly Attendance Summary
+3.5 Leave
+Total Leave
+Approved Leave
+Pending Leave
+Rejected Leave
+Leave Balance
+Leave History
+3.6 Payroll
+Salary Structure
+Basic Salary
+Allowances
+Bonuses
+Deductions
+Salary History
+Payroll Records
+Payment Status
+Payroll information শুধুমাত্র authorized Admin/HR দেখতে পারবে।
+3.7 Performance
+Performance Score
+Performance Reviews
+Goals
+Achievements
+Feedback
+Evaluation History
+3.8 Documents
+Employee Documents
+Employment Contract
+Appointment Letter
+ID Documents (where necessary)
+Certificates
+Other HR Documents
+Document Expiry Date
+Sensitive documents restricted permission-এর মাধ্যমে access করতে হবে।
+3.9 Activity History
+Account Created
+Profile Updated
+Role Changed
+Permission Changed
+Account Activated
+Account Deactivated
+Attendance Updated
+Leave Requested
+Leave Approved / Rejected
+Payroll Updated
+Login History
+Other Staff Activities
+
+
+4. Recruitment
+Recruitment menu-এর ভিতরে Recruitment, Onboarding ও Offboarding থাকবে।
+4.1 Recruitment
+নতুন staff hiring process manage করা যাবে।
+Recruitment Dashboard
+Total Job Positions
+Open Positions
+Applications Received
+Shortlisted Candidates
+Interview Scheduled
+Selected Candidates
+Rejected Candidates
+Hired Candidates
+Recruitment Features
+Create Job Vacancy
+Job Title
+Department
+Designation
+Number of Vacancies
+Job Description
+Requirements
+Employment Type
+Salary Range (optional)
+Application Deadline
+Job Status
+Candidate Management
+Candidate Name
+Email
+Phone
+CV / Resume
+Applied Position
+Application Date
+Candidate Status
+Candidate Status
+Applied
+Screening
+Shortlisted
+Interview
+Selected
+Rejected
+Hired
+Actions
+View Candidate
+Edit Candidate
+Schedule Interview
+Add Interview Notes
+Update Status
+Hire Candidate
+Selected candidate Hire করলে Add Staff process-এর মাধ্যমে staff account তৈরি করা যাবে।
+
+
+4.2 Onboarding
+New employee joining process manage করা যাবে।
+Onboarding Checklist
+Employee Information
+Account Creation
+Role Assignment
+Department Assignment
+Permission Assignment
+Appointment Letter
+Employment Documents
+Training
+Work Equipment
+Orientation
+Manager Assignment
+Onboarding Status
+Not Started
+In Progress
+Completed
+Actions
+Create Onboarding Checklist
+Assign Tasks
+Update Task Status
+Upload Documents
+Assign Responsible Person
+Track Progress
+Complete Onboarding
+Onboarding complete হলে employee-এর status অনুযায়ী Staff List ও profile update হবে।
+
+
+4.3 Offboarding
+Employee resignation, termination অথবা employment end process manage করা যাবে।
+Offboarding Information
+Employee Name
+Employee ID
+Department
+Designation
+Offboarding Type
+Last Working Date
+Reason
+Responsible HR
+Offboarding Checklist
+Account Access Revocation
+Company Equipment Return
+Documents Clearance
+Pending Payments
+Payroll Settlement
+Handover
+Work Responsibilities Transfer
+Final Approval
+Offboarding Status
+Initiated
+In Progress
+Pending Clearance
+Completed
+Actions
+Initiate Offboarding
+Assign Tasks
+Complete Checklist
+Record Final Settlement
+Deactivate Account
+Complete Offboarding
+Offboarding complete হলে account access বন্ধ হবে; employee-এর historical records delete করা যাবে না।
+
+
+5. Access Control
+Roles ও Permissions manage করার section।
+5.1 Roles
+Staff-এর role create, edit ও assign করা যাবে।
+Default Roles
+Founder
+Super Admin
+Admin
+Manager
+HR Manager
+Accountant
+Sales Manager
+Staff
+Support Agent
+Custom Roles
+Role Management
+Create Role
+Edit Role
+Delete Role (unused roles only)
+Assign Role
+Role Description
+Role Status
+Role-wise Staff List
+Role Permission Summary
+একটি role-এর permission change করলে সেই role-এর assigned users অনুযায়ী access update হবে।
+
+
+5.2 Permissions
+প্রতিটি module ও action-এর permission আলাদাভাবে manage করা যাবে।
+Permission Types
+View
+Create
+Edit
+Delete
+Approve
+Export
+Manage
+Modules
+Dashboard
+Orders
+Products
+Inventory
+Customers
+Courier
+Payments & Finance
+Staff & HR
+Reports
+Website Settings
+Marketing
+Beauty Parlour
+Permission Management
+Role-based Permissions
+User-specific Permissions
+Custom Permission Assignment
+Module Access
+Action Access
+Restricted Access
+Permission Preview
+Permission History
+Founder/Super Admin-এর access protected থাকবে। Authorized Admin role অনুযায়ী staff/user permissions manage করতে পারবে।
+
+
+6. Attendance & Leave
+6.1 Attendance
+Staff-এর attendance record manage করা যাবে।
+Attendance Summary
+Total Staff
+Present
+Absent
+Late
+On Leave
+Early Leave
+Attendance Information
+Employee
+Employee ID
+Department
+Date
+Check-in Time
+Check-out Time
+Working Hours
+Late Minutes
+Attendance Status
+Notes
+Attendance Status
+Present
+Absent
+Late
+Half Day
+On Leave
+Holiday
+Features
+Manual Attendance
+Check-in
+Check-out
+Attendance Correction
+Attendance Approval
+Daily Attendance
+Monthly Attendance
+Employee Attendance History
+Department-wise Attendance
+Attendance Export
+
+
+6.2 Leave
+Employee leave request ও approval manage করা যাবে।
+Leave Types
+Casual Leave
+Sick Leave
+Annual Leave
+Emergency Leave
+Unpaid Leave
+Other Leave
+Leave Information
+Employee Name
+Leave Type
+Start Date
+End Date
+Total Days
+Reason
+Attachment
+Request Date
+Approval Status
+Approved By
+Leave Status
+Pending
+Approved
+Rejected
+Cancelled
+Features
+Apply Leave
+Approve Leave
+Reject Leave
+Cancel Leave
+Leave Balance
+Leave History
+Leave Calendar
+Department-wise Leave
+Pending Leave Requests
+
+
+7. Payroll
+Staff salary ও payroll processing manage করা যাবে।
+Payroll Summary
+Total Payroll
+Pending Salary
+Paid Salary
+Total Deductions
+Bonuses
+Upcoming Payroll
+Salary Structure
+Basic Salary
+Allowances
+Bonuses
+Overtime
+Deductions
+Advance
+Net Salary
+Payroll Management
+Create Payroll
+Monthly Payroll
+Employee-wise Payroll
+Salary Calculation
+Salary Adjustment
+Bonus
+Deduction
+Advance Salary
+Payroll Approval
+Payroll Payment
+Salary History
+Payroll Status
+Draft
+Pending Approval
+Approved
+Processing
+Paid
+Actions
+View Payroll
+Edit Draft
+Approve Payroll
+Record Payment
+Generate Payslip
+Print Payslip
+Export Payroll
+Payroll data শুধুমাত্র authorized user access করতে পারবে।
+
+
+8. Performance & Training
+8.1 Performance
+Staff performance evaluation manage করা যাবে।
+Performance Overview
+Total Evaluations
+Average Performance Score
+Top Performers
+Needs Improvement
+Pending Reviews
+Performance Management
+Employee Goals
+KPI
+Performance Score
+Performance Review
+Manager Feedback
+Employee Feedback
+Achievements
+Improvement Plans
+Review Period
+Monthly
+Quarterly
+Half-Yearly
+Yearly
+Custom
+Performance Status
+Excellent
+Good
+Average
+Needs Improvement
+Actions
+Create Review
+Assign Goals
+Update KPI
+Add Feedback
+Submit Review
+Approve Review
+View History
+
+
+8.2 Training
+Employee training ও development manage করা যাবে।
+Training Management
+Training Programs
+Training Title
+Training Description
+Trainer
+Training Schedule
+Participants
+Training Duration
+Training Materials
+Training Cost
+Training Status
+Upcoming
+In Progress
+Completed
+Cancelled
+Features
+Create Training
+Assign Staff
+Schedule Training
+Upload Materials
+Track Attendance
+Record Completion
+Training Evaluation
+Training History
+
+
+9. Documents
+Staff-related documents central location-এ manage করা যাবে।
+Document Types
+Appointment Letter
+Employment Contract
+CV / Resume
+Certificates
+Training Certificates
+Policy Documents
+Staff ID
+Other HR Documents
+Document Information
+Document Name
+Document Type
+Employee
+Upload Date
+Expiry Date
+Uploaded By
+File
+Description
+Actions
+Upload Document
+View Document
+Download
+Replace
+Edit Details
+Delete (permission অনুযায়ী)
+Expiry Reminder
+Sensitive employee documents permission অনুযায়ী restricted থাকবে।
+
+
+10. Self Service
+Employee নিজস্ব HR information manage করার portal থাকবে।
+Employee Dashboard
+My Profile
+My Attendance
+My Leave
+My Payroll
+My Documents
+My Performance
+My Training
+My Tasks
+Notifications
+Self Service Features
+View Own Profile
+Update Allowed Information
+Request Profile Update
+Check Attendance
+Apply Leave
+View Leave Balance
+View Payslip
+Download Documents
+View Performance
+View Training
+Submit Requests
+Employee শুধুমাত্র নিজের information access করতে পারবে। অন্য employee-এর information access করতে পারবে না, যদি permission না থাকে।
+
+
+11. Activity
+Staff ও HR-related activities tracking করার central page থাকবে।
+Activity Types
+Staff Created
+Staff Profile Updated
+Staff Activated
+Staff Deactivated
+Role Changed
+Permission Changed
+Attendance Updated
+Leave Requested
+Leave Approved
+Leave Rejected
+Payroll Created
+Payroll Approved
+Payroll Paid
+Document Uploaded
+Recruitment Updated
+Onboarding Updated
+Offboarding Updated
+Login Activity
+Activity Information
+Activity ID
+Activity Type
+Staff Name
+Performed By
+Date & Time
+Related Module
+Related Record
+Description
+IP / Device Information (if available and appropriate)
+Filters
+Date Range
+Employee
+Activity Type
+Department
+Performed By
+Activity history-তে sensitive actions-এর audit record থাকবে।
+
+
+12. Reports
+Staff & HR-এর সব report এই section-এ থাকবে।
+Staff Reports
+Staff List Report
+Active Staff Report
+Inactive Staff Report
+New Employee Report
+Department-wise Staff Report
+Role-wise Staff Report
+Attendance Reports
+Daily Attendance
+Monthly Attendance
+Late Report
+Absence Report
+Working Hours Report
+Attendance Summary
+Leave Reports
+Leave Summary
+Leave Balance Report
+Leave History
+Department-wise Leave
+Payroll Reports
+Payroll Summary
+Salary Report
+Bonus Report
+Deduction Report
+Salary Payment Report
+Performance Reports
+Performance Summary
+Employee Performance
+KPI Report
+Review History
+Recruitment Reports
+Recruitment Summary
+Candidate Report
+Hiring Report
+Recruitment Conversion
+Training Reports
+Training Summary
+Staff Training Report
+Training Completion Report
+Report Features
+Date Range Filter
+Department Filter
+Role Filter
+Employee Filter
+Status Filter
+Export Excel
+Export CSV
+Export PDF
+Print
+
+
+FINAL SIDEBAR NAVIGATION
+STAFF & HR
+Overview
+Staff
+Staff List
+Add Staff
+Recruitment
+Recruitment
+Onboarding
+Offboarding
+Access Control
+Roles
+Permissions
+Attendance & Leave
+Attendance
+Leave
+Payroll
+Performance & Training
+Performance
+Training
+Documents
+Self Service
+Activity
+Reports
+
+
+STAFF MANAGEMENT UI REQUIREMENTS
+Staff List Page UI
+Screenshot reference অনুযায়ী modern staff management table তৈরি করতে হবে।
+Top Summary Cards
+Total Users
+Active
+Inactive
+Toolbar
+Search by Name / Email
+Role Filter
+Department Filter
+Status Filter
+List View Toggle
+Grid View Toggle
+Add Staff Button
+Table Columns
+Checkbox
+ID
+Employee
+Role
+Email
+Department
+Permissions
+Status
+Actions
+Actions Column
+View Profile
+Edit Profile
+Activate / Deactivate
+Permissions Button
+প্রতিটি staff-এর assigned permissions দেখার button থাকবে। Click করলে permission details modal/page open হবে।
+View Profile
+View icon বা employee name click করলে full Staff Profile Details page open হবে।
+Edit
+Edit icon click করলে employee information edit page/modal open হবে।
+Activate / Deactivate
+Admin permission থাকলে staff/user account Active অথবা Inactive করতে পারবে।
+
+
+STAFF ACCOUNT STATUS MANAGEMENT
+Active Account
+User dashboard access করতে পারবে।
+Assigned role অনুযায়ী permissions ব্যবহার করতে পারবে।
+Login ও work activity record হবে।
+Inactive Account
+User login করতে পারবে না।
+Existing sessions revoke হবে।
+Account data delete হবে না।
+Historical records preserve থাকবে।
+Admin profile view করতে পারবে।
+Admin account পুনরায় Active করতে পারবে।
+Admin Controls
+View Staff Profile
+Edit Staff Information
+Activate User
+Deactivate User
+Change Role
+Manage Permissions
+Reset Password
+Send Invitation
+View Activity History
+Deactivation Confirmation
+Deactivate করার আগে confirmation dialog থাকবে।
+Admin চাইলে deactivation reason select বা লিখতে পারবে:
+Resigned
+Terminated
+Temporary Suspension
+Long-term Inactive
+Duplicate Account
+Other
+Confirmation-এর পর account deactivate হবে এবং activity log-এ record তৈরি হবে।
+Reactivation
+Inactive staff-এর profile থেকে Activate button থাকবে।
+Activate করার আগে confirmation থাকবে। Reactivate করলে account status Active হবে, activation date record হবে এবং user login access ফিরে পাবে।
+
+
+IMPORTANT SYSTEM RULES
+Staff List ও Add Staff থাকবে Staff menu-এর ভিতরে।
+Staff List একটি central employee management page হবে।
+প্রতিটি staff-এর পৃথক profile details page থাকবে।
+Admin authorized permission থাকলে যেকোনো staff profile view করতে পারবে।
+Admin staff profile edit করতে পারবে।
+Admin staff account Active / Inactive করতে পারবে।
+Inactive account-এর login access বন্ধ থাকবে।
+Reactivate করলে login access আবার চালু হবে।
+Staff deactivate করলে historical data delete করা যাবে না।
+Role ও permission change-এর history রাখতে হবে।
+Staff profile, salary ও sensitive documents role-based access দিয়ে secure করতে হবে।
+Bulk activate/deactivate support করতে হবে, confirmationসহ।
+Founder/Super Admin account accidental deactivation থেকে protected থাকবে।
+Staff-related actions audit log-এ record হবে।
+Search, filters, sorting, pagination ও export functional হতে হবে।
+Responsive desktop, tablet ও mobile layout থাকতে হবে।
+Existing dashboard functionality preserve করতে হবে।
+কোনো demo staff, fake attendance বা fake payroll data ব্যবহার করা যাবে না।
+UI, backend, database ও permissions real functionality সহ implement করতে হবে।
+
+
+CUSTOMERS & CRM – IMPLEMENTATION REQUIREMENTS
+Sidebar
+Customers & CRM-এর সব menu expandable/collapsible হবে।
+আলাদা category heading/group ব্যবহার করা যাবে না।
+Main menu click করলে submenu expand/collapse হবে।
+Submenu click করলে নির্দিষ্ট page open হবে।
+Active page-এর menu highlight থাকবে।
+Sidebar design existing dashboard design অনুসরণ করবে।
+Menu icon, spacing, typography ও active state consistent থাকবে।
+Customer Management
+Customer List ও Add Customer থাকবে Customers menu-এর ভিতরে।
+প্রতিটি customer-এর পৃথক profile থাকবে।
+Customer name অথবা View button click করলে Customer 360 Profile open হবে।
+Customer profile-এ orders, purchases, payments, returns, refunds, reviews, notes ও activities দেখা যাবে।
+Admin permission অনুযায়ী customer information edit করতে পারবে।
+Customer status Active / Inactive / Blocked manage করা যাবে।
+Customer duplicate detection support করতে হবে।
+Customer Group ও Segment assign করা যাবে।
+Customer Insights / Management
+Customer 360 individual customer profile হিসেবে কাজ করবে।
+Purchase History customer ও product-wise searchable হবে।
+Segments customer behavior ও conditions অনুযায়ী dynamic হতে পারবে।
+Groups manually create ও customer assign করা যাবে।
+একজন customer একাধিক group-এ থাকতে পারবে।
+Segment ও Group আলাদাভাবে maintain করতে হবে।
+Engagement
+Reviews moderation system থাকবে।
+Notes internal ও permission-protected থাকবে।
+Referrals code, referral relationship ও rewards track করবে।
+Discounts customer, group ও segment অনুযায়ী assign করা যাবে।
+সব engagement activity customer profile-এ history হিসেবে থাকবে।
+Customer Protection
+Fraud Check suspicious customer/order flag করবে।
+Risk score ও detection reason show করবে।
+Admin review করতে পারবে।
+Admin permission থাকলে customer block/restrict করতে পারবে।
+Fraud alert ও action history preserve করতে হবে।
+Defaultভাবে automatic customer blocking করা যাবে না।
+Import
+CSV ও Excel import support করতে হবে।
+Column mapping থাকবে।
+Import preview থাকবে।
+Data validation থাকবে।
+Duplicate detection থাকবে।
+Skip / Update / Review options থাকবে।
+Import History maintain করতে হবে।
+Failed import report download করা যাবে।
+Retry করলে duplicate records create হওয়া prevent করতে হবে।
+Common Page Requirements
+Search
+Filters
+Sorting
+Pagination
+Bulk Actions
+Export CSV / Excel
+Responsive Layout
+Loading State
+Empty State
+Error State
+Confirmation Dialog
+Toast Notification
+Business Category
+Dress
+Skincare
+Beauty Parlour
+All Businesses
+Customer-এর combined profile ও history Customer 360-তে দেখা যাবে। Category filter ব্যবহার করে business-specific purchases, orders, spending ও activities দেখা যাবে।
+Data & Security
+Real database data ব্যবহার করতে হবে।
+Demo / fake customer data ব্যবহার করা যাবে না।
+Customer ID unique হতে হবে।
+Duplicate phone/email detection থাকতে হবে।
+Customer history delete না করে preserve করতে হবে।
+Internal Notes customer-facing website-এ show করা যাবে না।
+Sensitive customer data permission অনুযায়ী protect করতে হবে।
+Customer blocking ও status changes audit log-এ record করতে হবে।
+Import ও bulk actions-এর audit history রাখতে হবে।
+Preserve Existing System
+Existing Customers & CRM functionality অকারণে remove করা যাবে না।
+Existing data ও database records preserve করতে হবে।
+Existing order, payment, refund ও product relationship break করা যাবে না।
+নতুন menu structure existing system-এর সঙ্গে integrate করতে হবে।
+Frontend, backend, database ও API properly connected থাকতে হবে।
+শুধু UI design নয়, সব button ও action functional হতে হবে।
+
+
+
+
+
+
+
+
+
+
+
+

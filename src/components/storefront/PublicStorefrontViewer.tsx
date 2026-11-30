@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  GitCompareArrows,
   Lock,
   MessageCircle,
   Monitor,
@@ -40,6 +41,7 @@ import {
   PromoCode,
   PromotionalBannerItem,
   RegisteredWebCustomer,
+  ReturnRefund,
   SearchQueryLog,
   ShopLookConfig,
   SizeGuideEntry,
@@ -85,6 +87,7 @@ import { AlvinaCartDrawer } from './AlvinaCartDrawer';
 import { AlvinaCheckoutModal } from './AlvinaCheckoutModal';
 import { AlvinaAccountModal } from './AlvinaAccountModal';
 import { AlvinaInfoModal } from './AlvinaInfoModal';
+import { AlvinaSkincareCompareModal } from './AlvinaSkincareCompareModal';
 import { AlvinaFooter } from './AlvinaFooter';
 import { AlvinaMobileBottomNav } from './AlvinaMobileBottomNav';
 import { LandingAttributionPayload, PublicLandingRenderer } from './PublicLandingRenderer';
@@ -138,6 +141,8 @@ export interface PublicStorefrontViewerProps {
   lang?: Language;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   onSaveOrder?: (order: Order) => void;
+  erpReturns?: ReturnRefund[];
+  onReturnRequested?: (ret: ReturnRefund) => void;
   onCustomerRegistered?: (customer: RegisteredWebCustomer) => void;
   onCustomerUpdated?: (customer: RegisteredWebCustomer) => void;
   onReviewSubmitted?: (review: CustomerReview) => void;
@@ -219,6 +224,9 @@ const AlvinaStorefrontInner: React.FC<{
     helpfulReviewIds,
     toggleReviewHelpful,
     submitProductReview,
+    compareSkincareIds,
+    toggleCompareSkincare,
+    clearCompareSkincare,
   } = useAlvinaWebsite();
 
   const {
@@ -239,6 +247,7 @@ const AlvinaStorefrontInner: React.FC<{
   const [pendingOfferAfterLogin, setPendingOfferAfterLogin] = useState<OfferBanner | null>(null);
   const [offersModalMode, setOffersModalMode] = useState<'public' | 'member' | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<AlvinaProduct | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutCoupon, setCheckoutCoupon] = useState<string | undefined>();
@@ -1177,7 +1186,21 @@ const AlvinaStorefrontInner: React.FC<{
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {currentDivision === 'skincare' && (
+                  <button
+                    type="button"
+                    onClick={() => setCompareOpen(true)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 border tabular-nums ${
+                      compareSkincareIds.length > 0
+                        ? 'bg-[#C86D7E] text-white border-[#C86D7E]'
+                        : 'bg-[#FAF8F4] dark:bg-[#22201E] border-[#E6E1D8] dark:border-[#2C2926] hover:border-[#C86D7E]'
+                    }`}
+                  >
+                    <GitCompareArrows className="w-3.5 h-3.5" />
+                    <span>{isBn ? `তুলনা (${compareSkincareIds.length})` : `Compare (${compareSkincareIds.length})`}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleHeaderSelectSection('dress')}
@@ -1836,6 +1859,83 @@ const AlvinaStorefrontInner: React.FC<{
           />
         )}
 
+        {/* Floating Skincare Compare Bar */}
+        {!isBeautyActive && currentDivision === 'skincare' && compareSkincareIds.length > 0 && !selectedProduct && (
+          <div className="fixed bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 z-[110] w-[94%] max-w-3xl rounded-2xl bg-[#FFFFFF]/95 dark:bg-[#1A1918]/95 backdrop-blur-md border border-[#E6E1D8] dark:border-[#2C2926] shadow-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center -space-x-2">
+                {compareSkincareIds.map((cid) => {
+                  const p = catalog.find((item) => item.id === cid && item.department === 'skincare');
+                  if (!p) return null;
+                  return (
+                    <div key={cid} className="relative group">
+                      <img
+                        src={p.images[0]}
+                        alt={p.name}
+                        className="w-9 h-9 rounded-lg object-cover border-2 border-[#FFFFFF] dark:border-[#1A1918]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleCompareSkincare(cid)}
+                        aria-label="Remove item"
+                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#171717] text-white text-[9px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <X className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="text-xs min-w-0">
+                <p className="font-bold truncate tabular-nums">
+                  {isBn
+                    ? `স্কিনকেয়ার তুলনা (${compareSkincareIds.length}/৪)`
+                    : `Skincare Compare (${compareSkincareIds.length}/4)`}
+                </p>
+                <p className="text-[11px] opacity-65 truncate">
+                  {compareSkincareIds.length < 2
+                    ? isBn
+                      ? 'পাশাপাশি তুলনা করতে আরও ১টি পণ্য যোগ করুন'
+                      : 'Select at least 1 more item to compare'
+                    : isBn
+                    ? 'উপাদান, উপকারিতা ও দাম তুলনা করতে প্রস্তুত'
+                    : 'Ready to compare ingredients, benefits & price'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={clearCompareSkincare}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium opacity-75 hover:opacity-100 hover:bg-[#F5F2EA] dark:hover:bg-[#262421] cursor-pointer"
+              >
+                {isBn ? 'মুছুন' : 'Clear'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCompareOpen(true)}
+                className="px-4 py-1.5 rounded-lg bg-[#C86D7E] hover:bg-[#B35869] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <GitCompareArrows className="w-3.5 h-3.5" />
+                <span>{isBn ? 'তুলনা দেখুন' : 'Compare Now'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        <AlvinaSkincareCompareModal
+          open={compareOpen}
+          onClose={() => setCompareOpen(false)}
+          onSelectProduct={(p) => {
+            setCompareOpen(false);
+            setSelectedProduct(p);
+          }}
+          onBuyNow={(p, sz) => {
+            setCompareOpen(false);
+            handleBuyNow(p, sz);
+          }}
+        />
+
         <AlvinaInfoModal section={infoSection} onClose={() => setInfoSection(null)} />
       </div>
     </div>
@@ -1874,6 +1974,8 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
   lang = 'en',
   onNotify,
   onSaveOrder,
+  erpReturns = [],
+  onReturnRequested,
   onCustomerRegistered,
   onCustomerUpdated,
   onReviewSubmitted,
@@ -1912,6 +2014,7 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
     <AlvinaWebsiteProvider
       erpProducts={products}
       erpOrders={orders}
+      erpReturns={erpReturns}
       erpCoupons={coupons}
       erpReviews={reviews}
       erpBankAccounts={bankMfsAccounts}
@@ -1926,6 +2029,7 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
       storeId={storeId}
       onNotify={onNotify}
       onSaveOrder={onSaveOrder}
+      onReturnRequested={onReturnRequested}
       onCustomerRegistered={onCustomerRegistered}
       onCustomerUpdated={onCustomerUpdated}
       onReviewSubmitted={onReviewSubmitted}

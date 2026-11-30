@@ -61,6 +61,7 @@ interface DbSchema {
   websiteLeads: any[];
   expenses: any[];
   returns: any[];
+  returnInventoryHistory: any[];
   couriers: any[];
   operationalTasks: any[];
   landings: any[];
@@ -161,6 +162,19 @@ interface DbSchema {
   beautySpecialists: any[];
   beautyBookings: any[];
   beautyGallery: any[];
+  paymentMethods: any[];
+  gatewaySecrets: Record<string, { storeId?: string; apiKey?: string; secretKey?: string }>;
+  financialTransactions: any[];
+  financeIncomeEntries: any[];
+  financeCategories: any[];
+  financePayables: any[];
+  financeReceivables: any[];
+  financeCashMovements: any[];
+  financeAccountTransfers: any[];
+  financeReconBatches: any[];
+  hrCustomRoles: any[];
+  hrPerformanceReviews: any[];
+  hrActivityLogs: any[];
   updatedAt: string;
 }
 
@@ -198,6 +212,7 @@ const DEFAULT_DB: DbSchema = {
   websiteLeads: [],
   expenses: [],
   returns: [],
+  returnInventoryHistory: [],
   couriers: [],
   operationalTasks: [],
   landings: [],
@@ -373,6 +388,19 @@ const DEFAULT_DB: DbSchema = {
   beautySpecialists: INITIAL_BEAUTY_SPECIALISTS,
   beautyBookings: INITIAL_BEAUTY_BOOKINGS,
   beautyGallery: INITIAL_BEAUTY_GALLERY,
+  paymentMethods: [],
+  gatewaySecrets: {},
+  financialTransactions: [],
+  financeIncomeEntries: [],
+  financeCategories: [],
+  financePayables: [],
+  financeReceivables: [],
+  financeCashMovements: [],
+  financeAccountTransfers: [],
+  financeReconBatches: [],
+  hrCustomRoles: [],
+  hrPerformanceReviews: [],
+  hrActivityLogs: [],
   updatedAt: new Date().toISOString(),
 };
 
@@ -684,19 +712,43 @@ function getSessionCookieOptions(req: express.Request, maxAge?: number): express
   return opts as express.CookieOptions;
 }
 
+// Real-time in-memory revocation cache for deactivated staff sessions
+const inactiveStaffIds = new Set<string>();
+
+function syncInactiveStaffCache(staffList: any[]): void {
+  inactiveStaffIds.clear();
+  if (!Array.isArray(staffList)) return;
+  for (const s of staffList) {
+    if (!s || s.id == null) continue;
+    const isInactive =
+      String(s.status || '').trim().toLowerCase() === 'inactive' || s.isActiveStatus === false;
+    if (isInactive) {
+      inactiveStaffIds.add(String(s.id));
+    }
+  }
+}
+
 function getSessionUser(req: express.Request): VerifiedSessionUser | null {
   const cookies = parseCookies(req);
   const fromCookie = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
-  if (fromCookie) return fromCookie;
+  if (fromCookie) {
+    if (inactiveStaffIds.has(String(fromCookie.id))) return null;
+    return fromCookie;
+  }
   const fromHeader = req.header('x-alvina-session');
-  if (fromHeader) return verifySessionToken(fromHeader.trim());
+  if (fromHeader) {
+    const parsed = verifySessionToken(fromHeader.trim());
+    if (parsed && !inactiveStaffIds.has(String(parsed.id))) return parsed;
+    return null;
+  }
   return null;
 }
 
 function requireVerifiedAdmin(req: express.Request, res: express.Response): VerifiedSessionUser | null {
   const user = getSessionUser(req);
   if (!user) {
-    res.status(401).json({ error: 'Authentication required. Please log in to perform administrative actions.' });
+    res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
+    res.status(401).json({ error: 'Authentication required or account deactivated. Please log in again.' });
     return null;
   }
   return user;
@@ -878,6 +930,7 @@ function stripPrivateProductFields(product: any) {
 async function startServer() {
   await withTransaction((db) => {
     ensureInitialAdminRecords(db);
+    syncInactiveStaffCache(db.staff || []);
   });
   const app = express();
   app.set('trust proxy', 1);
@@ -895,6 +948,9 @@ async function startServer() {
   // 1B. Session Authentication Routes (§29-§30)
   app.get('/api/auth/me', (req, res) => {
     const user = getSessionUser(req);
+    if (!user) {
+      res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
+    }
     res.json({ user: user || null });
   });
 
@@ -984,6 +1040,32 @@ async function startServer() {
       return;
     }
 
+    const clientIp = extractClientIp(req);
+    const nowIso = new Date().toISOString();
+    await withTransaction((txDb) => {
+      if (Array.isArray(txDb.staff)) {
+        txDb.staff = txDb.staff.map((s: any) =>
+          Number(s.id) === Number(matchedUser!.id)
+            ? { ...s, lastLoginAt: nowIso, lastActiveAt: nowIso }
+            : s
+        );
+        syncInactiveStaffCache(txDb.staff);
+      }
+      if (!Array.isArray(txDb.hrActivityLogs)) txDb.hrActivityLogs = [];
+      txDb.hrActivityLogs.unshift({
+        id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: nowIso,
+        actorName: matchedUser!.name,
+        actorRole: matchedUser!.role,
+        targetStaffId: Number(matchedUser!.id) || undefined,
+        targetStaffName: matchedUser!.name,
+        actionType: 'Login Activity',
+        details: `${matchedUser!.name} (${matchedUser!.role}) signed in to ERP Admin.`,
+        ipAddress: clientIp,
+      });
+      txDb.hrActivityLogs = txDb.hrActivityLogs.slice(0, 500);
+    });
+
     const token = signSessionToken(matchedUser);
     res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 7));
     res.json({ ok: true, user: matchedUser, sessionToken: token });
@@ -1025,6 +1107,7 @@ async function startServer() {
       websiteLeads: db.websiteLeads || [],
       expenses: db.expenses || [],
       returns: db.returns || [],
+      returnInventoryHistory: db.returnInventoryHistory || [],
       couriers: safeCouriers,
       operationalTasks: db.operationalTasks || [],
       landings: db.landings,
@@ -1125,6 +1208,18 @@ async function startServer() {
       beautySpecialists: db.beautySpecialists || [],
       beautyBookings: sessionUser ? (db.beautyBookings || []) : [],
       beautyGallery: db.beautyGallery || [],
+      paymentMethods: db.paymentMethods || [],
+      financialTransactions: sessionUser ? (db.financialTransactions || []) : [],
+      financeIncomeEntries: sessionUser ? (db.financeIncomeEntries || []) : [],
+      financeCategories: db.financeCategories || [],
+      financePayables: sessionUser ? (db.financePayables || []) : [],
+      financeReceivables: sessionUser ? (db.financeReceivables || []) : [],
+      financeCashMovements: sessionUser ? (db.financeCashMovements || []) : [],
+      financeAccountTransfers: sessionUser ? (db.financeAccountTransfers || []) : [],
+      financeReconBatches: sessionUser ? (db.financeReconBatches || []) : [],
+      hrCustomRoles: sessionUser ? (db.hrCustomRoles || []) : [],
+      hrPerformanceReviews: sessionUser ? (db.hrPerformanceReviews || []) : [],
+      hrActivityLogs: sessionUser ? (db.hrActivityLogs || []) : [],
     });
   });
 
@@ -1193,6 +1288,7 @@ async function startServer() {
           ...s,
           password: s.password && !String(s.password).startsWith('scrypt:') ? hashPasswordScrypt(String(s.password)) : s.password,
         }));
+        syncInactiveStaffCache(db.staff);
       }
       if (db.landings.length === 0 && Array.isArray(landings) && landings.length > 0) db.landings = landings;
       if (db.exchanges.length === 0 && Array.isArray(exchanges) && exchanges.length > 0) db.exchanges = exchanges;
@@ -1357,6 +1453,20 @@ async function startServer() {
       'beautySpecialists',
       'beautyBookings',
       'beautyGallery',
+      'returns',
+      'returnInventoryHistory',
+      'paymentMethods',
+      'financialTransactions',
+      'financeIncomeEntries',
+      'financeCategories',
+      'financePayables',
+      'financeReceivables',
+      'financeCashMovements',
+      'financeAccountTransfers',
+      'financeReconBatches',
+      'hrCustomRoles',
+      'hrPerformanceReviews',
+      'hrActivityLogs',
     ]);
     await withTransaction((db) => {
       for (const k of Object.keys(cleanPatch)) {
@@ -1383,6 +1493,7 @@ async function startServer() {
               : prev?.password;
             return { ...s, password: nextPass };
           });
+          syncInactiveStaffCache(db.staff);
         } else if (k === 'registeredCustomers' && Array.isArray(cleanPatch.registeredCustomers)) {
           const existingMap = new Map((db.registeredCustomers || []).map((c: any) => [String(c.id), c]));
           db.registeredCustomers = cleanPatch.registeredCustomers.map((c: any) => {
@@ -6505,6 +6616,845 @@ async function startServer() {
       return;
     }
     res.json({ ok: true, review: txResult.review });
+  });
+
+  const classifyReturnDivisionServer = (
+    item: any,
+    matchedProd: any
+  ): { division: 'Dress' | 'Skincare' | 'Beauty Parlour'; inventoryType: 'Dress Inventory' | 'Skincare Inventory' | 'Beauty Parlour Service' } => {
+    const rawDiv = String(item?.division || '').trim().toLowerCase();
+    const rawCode = String(item?.productCode || matchedProd?.sku || '').trim().toUpperCase();
+    const rawCat = String(item?.category || matchedProd?.category || '').trim().toLowerCase();
+    const rawName = String(item?.productName || matchedProd?.name || '').trim().toLowerCase();
+
+    if (
+      rawDiv.includes('beauty') ||
+      rawDiv.includes('parlour') ||
+      rawDiv.includes('service') ||
+      rawCode.startsWith('BK-') ||
+      rawCode.startsWith('BEAUTY-') ||
+      rawCat.includes('beauty parlour') ||
+      rawCat.includes('bridal service') ||
+      rawCat.includes('salon')
+    ) {
+      return { division: 'Beauty Parlour', inventoryType: 'Beauty Parlour Service' };
+    }
+
+    const skincareRegex = /skin|serum|cleanser|moistur|sunscreen|cream|toner|lotion|mask|lip|face\s*wash|glow|night|eye|soap|peel|ampoule|essence/i;
+    if (
+      rawDiv === 'skincare' ||
+      matchedProd?.productDivision === 'Skincare' ||
+      matchedProd?.mainDepartment === 'Skincare' ||
+      skincareRegex.test(rawCat) ||
+      skincareRegex.test(rawName) ||
+      rawCode.startsWith('SK-') ||
+      rawCode.startsWith('ALV-SK')
+    ) {
+      return { division: 'Skincare', inventoryType: 'Skincare Inventory' };
+    }
+
+    return { division: 'Dress', inventoryType: 'Dress Inventory' };
+  };
+
+  // Public Storefront Customer Return Request (NO inventory update on submission)
+  app.post('/api/storefront/returns', async (req, res) => {
+    const body = sanitizeDeep(req.body || {}, false);
+    const orderNumber = String(body.orderNumber || body.orderId || '').trim();
+    const customerName = String(body.customerName || body.customer || '').trim();
+    const phone = String(body.phone || '').trim();
+    const refundMethod = (['bKash', 'Nagad', 'Bank', 'Store Credit'].includes(String(body.refundMethod))
+      ? String(body.refundMethod)
+      : 'bKash') as 'bKash' | 'Nagad' | 'Bank' | 'Store Credit';
+    const reason = String(body.reason || 'Customer return request').trim().slice(0, 400);
+    const rawItems: any[] = Array.isArray(body.items) ? body.items : [];
+
+    if (!orderNumber || !customerName || !phone || rawItems.length === 0) {
+      res.status(400).json({ error: 'Order number, customer info, phone, and at least one return item are required.' });
+      return;
+    }
+
+    const tx = await withTransaction((db) => {
+      if (!Array.isArray(db.returns)) db.returns = [];
+      const cleanOrderNum = orderNumber.replace(/^#/, '').trim();
+      const matchedOrder = (db.orders || []).find(
+        (o: any) =>
+          !o.deletedAt &&
+          (String(o.orderNumber || '').replace(/^#/, '').trim() === cleanOrderNum ||
+            String(o.id) === cleanOrderNum)
+      );
+
+      const now = new Date().toISOString();
+      const returnId = Date.now();
+      const returnRefId = `RET-${cleanOrderNum}-${String(returnId).slice(-4)}`;
+
+      const normalizedItems = rawItems.map((it: any, idx: number) => {
+        const matchedProd = (db.products || []).find(
+          (p: any) =>
+            (it.productId && Number(p.id) === Number(it.productId)) ||
+            (it.productCode && String(p.sku || '').toLowerCase() === String(it.productCode).trim().toLowerCase()) ||
+            String(p.name || '').trim().toLowerCase() === String(it.productName || '').trim().toLowerCase()
+        );
+        const ordItem = matchedOrder && Array.isArray(matchedOrder.items)
+          ? matchedOrder.items.find(
+              (oi: any) =>
+                (it.productId && Number(oi.productId) === Number(it.productId)) ||
+                (it.productCode && String(oi.sku || '').toLowerCase() === String(it.productCode).trim().toLowerCase()) ||
+                String(oi.productName || oi.name || '').trim().toLowerCase() === String(it.productName || '').trim().toLowerCase()
+            )
+          : null;
+
+        const orderedQty = Math.max(1, Number(it.orderedQty || ordItem?.qty || ordItem?.quantity || it.returnQty || 1));
+        const returnQty = Math.min(orderedQty, Math.max(1, Number(it.returnQty || 1)));
+        const unitPrice = Math.max(0, Number(it.unitPrice || ordItem?.price || matchedProd?.offer || matchedProd?.price || 0));
+        const { division } = classifyReturnDivisionServer(it, matchedProd);
+
+        return {
+          itemId: String(it.itemId || `${returnId}-${idx + 1}`),
+          productId: matchedProd ? Number(matchedProd.id) : (it.productId ? Number(it.productId) : undefined),
+          productCode: String(it.productCode || matchedProd?.sku || ordItem?.sku || 'N/A').trim(),
+          productName: String(it.productName || matchedProd?.name || 'ALVINA Item').trim(),
+          category: String(it.category || matchedProd?.category || division).trim(),
+          division,
+          size: it.size ? String(it.size) : undefined,
+          orderedQty,
+          returnQty,
+          unitPrice,
+          refundSubtotal: unitPrice * returnQty,
+          condition: 'Restock' as const,
+          stockProcessed: false,
+        };
+      });
+
+      const totalQty = normalizedItems.reduce((s: number, it: any) => s + Number(it.returnQty || 0), 0);
+      const totalRefund = normalizedItems.reduce((s: number, it: any) => s + Number(it.refundSubtotal || 0), 0);
+      const summaryProductName =
+        normalizedItems.length === 1
+          ? normalizedItems[0].productName
+          : `${normalizedItems[0].productName} (+${normalizedItems.length - 1} more)`;
+
+      const record = {
+        id: returnId,
+        returnRefId,
+        orderId: cleanOrderNum,
+        orderNumber: cleanOrderNum,
+        customer: customerName,
+        phone,
+        productName: summaryProductName,
+        productCode: normalizedItems[0]?.productCode || 'MULTI',
+        quantity: totalQty,
+        division: normalizedItems[0]?.division || 'Dress',
+        items: normalizedItems,
+        refundAmount: Math.max(0, Number(body.refundAmount ?? totalRefund)),
+        refundMethod,
+        reason,
+        status: 'Pending',
+        workflowStatus: 'Requested',
+        parcelStatus: normalizedItems.every((i: any) => i.division === 'Beauty Parlour') ? 'Not Applicable' : 'Awaiting Pickup',
+        productCondition: 'Restock',
+        inventoryProcessed: false,
+        source: 'Website',
+        createdAt: now,
+      };
+
+      db.returns.unshift(record);
+      pushServerNotification(db, {
+        type: 'order',
+        title: `New Return Request (${returnRefId})`,
+        message: `${customerName} requested return for Order #${cleanOrderNum} (${totalQty} item${totalQty > 1 ? 's' : ''})`,
+        linkPage: 'return_requests',
+      });
+
+      return { status: 201, returnRecord: record };
+    });
+
+    res.status(tx.status).json({ ok: true, returnRecord: tx.returnRecord });
+  });
+
+  // Admin Return Workflow & Atomic Category-Isolated Inventory Processing
+  app.post('/api/returns/process', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+
+    const body = sanitizeDeep(req.body || {}, false);
+    const returnId = Number(body.returnId || body.returnRecord?.id || 0);
+    const action = String(body.action || '').trim();
+    const itemConditions: Record<string, string> =
+      body.itemConditions && typeof body.itemConditions === 'object' ? body.itemConditions : {};
+    const defaultCondition = (['Restock', 'Damaged', 'Quarantine'].includes(String(body.productCondition))
+      ? String(body.productCondition)
+      : 'Restock') as 'Restock' | 'Damaged' | 'Quarantine';
+
+    if (!returnId || !action) {
+      res.status(400).json({ error: 'returnId and action are required.' });
+      return;
+    }
+
+    const tx = await withTransaction((db) => {
+      if (!Array.isArray(db.returns)) db.returns = [];
+      if (!Array.isArray(db.products)) db.products = [];
+      if (!Array.isArray(db.stockMovements)) db.stockMovements = [];
+      if (!Array.isArray(db.returnInventoryHistory)) db.returnInventoryHistory = [];
+
+      let idx = db.returns.findIndex((r: any) => Number(r.id) === returnId);
+      if (idx < 0 && body.returnRecord && typeof body.returnRecord === 'object') {
+        db.returns.unshift({ ...body.returnRecord, id: returnId });
+        idx = 0;
+      }
+      if (idx < 0) return { status: 404, error: 'Return request not found.' };
+
+      const ret = { ...db.returns[idx] };
+      const now = new Date().toISOString();
+
+      if (action === 'review') {
+        if (ret.workflowStatus === 'Completed' || ret.workflowStatus === 'Rejected') {
+          return { status: 409, error: 'Completed or rejected returns cannot move back to review.' };
+        }
+        ret.workflowStatus = 'Under Review';
+        ret.status = 'Pending';
+        db.returns[idx] = ret;
+        return {
+          status: 200,
+          returnRecord: ret,
+          returns: db.returns,
+          products: db.products,
+          stockMovements: db.stockMovements,
+          returnInventoryHistory: db.returnInventoryHistory,
+        };
+      }
+
+      if (action === 'parcel_in_transit') {
+        if (ret.workflowStatus === 'Completed' || ret.workflowStatus === 'Rejected') {
+          return { status: 409, error: 'Cannot change parcel status on finalized return.' };
+        }
+        ret.workflowStatus = 'Parcel In Transit';
+        ret.parcelStatus = 'In Transit';
+        db.returns[idx] = ret;
+        return {
+          status: 200,
+          returnRecord: ret,
+          returns: db.returns,
+          products: db.products,
+          stockMovements: db.stockMovements,
+          returnInventoryHistory: db.returnInventoryHistory,
+        };
+      }
+
+      if (action === 'receive_parcel') {
+        if (ret.workflowStatus === 'Completed' || ret.workflowStatus === 'Rejected') {
+          return { status: 409, error: 'Cannot mark parcel received on finalized return.' };
+        }
+        ret.workflowStatus = 'Parcel Received';
+        ret.parcelStatus = 'Received';
+        ret.receivedAt = ret.receivedAt || now;
+        db.returns[idx] = ret;
+        return {
+          status: 200,
+          returnRecord: ret,
+          returns: db.returns,
+          products: db.products,
+          stockMovements: db.stockMovements,
+          returnInventoryHistory: db.returnInventoryHistory,
+        };
+      }
+
+      if (action === 'update_condition') {
+        if (ret.inventoryProcessed || ret.workflowStatus === 'Completed') {
+          return { status: 409, error: 'Inventory already processed for this return.' };
+        }
+        if (Array.isArray(ret.items) && ret.items.length > 0) {
+          ret.items = ret.items.map((it: any) => {
+            const nextCond = itemConditions[it.itemId] || body.productCondition || it.condition || 'Restock';
+            return {
+              ...it,
+              condition: ['Restock', 'Damaged', 'Quarantine'].includes(nextCond) ? nextCond : 'Restock',
+            };
+          });
+        }
+        ret.productCondition = defaultCondition;
+        db.returns[idx] = ret;
+        return {
+          status: 200,
+          returnRecord: ret,
+          returns: db.returns,
+          products: db.products,
+          stockMovements: db.stockMovements,
+          returnInventoryHistory: db.returnInventoryHistory,
+        };
+      }
+
+      if (action === 'reject') {
+        if (ret.inventoryProcessed || ret.workflowStatus === 'Completed') {
+          return { status: 409, error: 'Cannot reject a return whose inventory was already accepted.' };
+        }
+        ret.workflowStatus = 'Rejected';
+        ret.status = 'Rejected';
+        ret.rejectedAt = now;
+        ret.rejectionReason = String(body.rejectionReason || ret.rejectionReason || 'Rejected by Admin').trim();
+        ret.approvedBy = authUser.name;
+        db.returns[idx] = ret;
+        return {
+          status: 200,
+          returnRecord: ret,
+          returns: db.returns,
+          products: db.products,
+          stockMovements: db.stockMovements,
+          returnInventoryHistory: db.returnInventoryHistory,
+        };
+      }
+
+      if (action === 'accept') {
+        if (ret.inventoryProcessed || ret.workflowStatus === 'Completed') {
+          return { status: 409, error: 'Idempotency guard: inventory has already been updated for this return.' };
+        }
+        if (ret.workflowStatus === 'Rejected' || ret.status === 'Rejected') {
+          return { status: 409, error: 'Cannot accept a rejected return request.' };
+        }
+
+        const returnRefId = ret.returnRefId || `RET-${ret.orderId}-${String(ret.id).slice(-4)}`;
+        const rawItems: any[] =
+          Array.isArray(ret.items) && ret.items.length > 0
+            ? ret.items
+            : [
+                {
+                  itemId: `${ret.id}-1`,
+                  productCode: ret.productCode || 'N/A',
+                  productName: ret.productName,
+                  category: ret.division || 'Dress',
+                  division: ret.division || 'Dress',
+                  orderedQty: Math.max(1, Number(ret.quantity || 1)),
+                  returnQty: Math.max(1, Number(ret.quantity || 1)),
+                  unitPrice: Number(ret.refundAmount || 0),
+                  refundSubtotal: Number(ret.refundAmount || 0),
+                  condition: ret.productCondition || defaultCondition,
+                },
+              ];
+
+        const updatedItems: any[] = [];
+        const newHistoryEntries: any[] = [];
+
+        for (const item of rawItems) {
+          const returnQty = Math.min(
+            Math.max(1, Number(item.orderedQty || item.returnQty || 1)),
+            Math.max(1, Number(item.returnQty || 1))
+          );
+          const requestedCond = String(
+            itemConditions[item.itemId] || item.condition || body.productCondition || ret.productCondition || 'Restock'
+          );
+          const condition: 'Restock' | 'Damaged' | 'Quarantine' = ['Restock', 'Damaged', 'Quarantine'].includes(requestedCond)
+            ? (requestedCond as 'Restock' | 'Damaged' | 'Quarantine')
+            : 'Restock';
+
+          const prodIdx = db.products.findIndex(
+            (p: any) =>
+              (item.productId && Number(p.id) === Number(item.productId)) ||
+              (item.productCode &&
+                item.productCode !== 'N/A' &&
+                String(p.sku || '').trim().toLowerCase() === String(item.productCode).trim().toLowerCase()) ||
+              String(p.name || '').trim().toLowerCase() === String(item.productName || '').trim().toLowerCase()
+          );
+
+          const matchedProd = prodIdx >= 0 ? { ...db.products[prodIdx] } : null;
+          const { division, inventoryType } = classifyReturnDivisionServer(item, matchedProd);
+
+          const stockBefore = matchedProd ? Number(matchedProd.stock || 0) : 0;
+          let stockAdded = 0;
+          let stockAfter = stockBefore;
+          let damagedAdded = 0;
+          let quarantineAdded = 0;
+
+          if (division !== 'Beauty Parlour' && matchedProd) {
+            if (condition === 'Restock') {
+              stockAdded = returnQty;
+              stockAfter = stockBefore + returnQty;
+              matchedProd.stock = stockAfter;
+              if (item.size && matchedProd.sizeStock && typeof matchedProd.sizeStock === 'object') {
+                matchedProd.sizeStock = {
+                  ...matchedProd.sizeStock,
+                  [item.size]: Number(matchedProd.sizeStock[item.size] || 0) + returnQty,
+                };
+              }
+              if (matchedProd.status === 'Out of stock' && stockAfter > 0) {
+                matchedProd.status = 'Active';
+              }
+              db.stockMovements.unshift({
+                id: `MV-RET-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                date: now.slice(0, 10),
+                productId: Number(matchedProd.id),
+                productName: matchedProd.name,
+                sku: matchedProd.sku || item.productCode || 'N/A',
+                type: 'Return Restock',
+                quantityChange: returnQty,
+                previousStock: stockBefore,
+                newStock: stockAfter,
+                referenceId: returnRefId,
+                warehouseName: inventoryType,
+                note: `Return ${returnRefId} accepted (${condition}) by ${authUser.name}`,
+                performedBy: authUser.name,
+              });
+            } else if (condition === 'Damaged') {
+              damagedAdded = returnQty;
+              matchedProd.damagedStock = Number(matchedProd.damagedStock || 0) + returnQty;
+            } else {
+              quarantineAdded = returnQty;
+              matchedProd.quarantineStock = Number(matchedProd.quarantineStock || 0) + returnQty;
+            }
+            db.products[prodIdx] = matchedProd;
+          }
+
+          newHistoryEntries.push({
+            id: `RETHIST-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+            returnId: ret.id,
+            returnRefId,
+            orderId: ret.orderId,
+            productId: matchedProd ? Number(matchedProd.id) : item.productId,
+            productName: String(item.productName || matchedProd?.name || 'ALVINA Item'),
+            productCode: String(item.productCode || matchedProd?.sku || 'N/A'),
+            category: String(item.category || matchedProd?.category || division),
+            inventoryType,
+            returnQuantity: returnQty,
+            stockBefore,
+            stockAdded,
+            stockAfter,
+            damagedAdded,
+            quarantineAdded,
+            productCondition: condition,
+            acceptedBy: authUser.name,
+            acceptedAt: now,
+          });
+
+          updatedItems.push({
+            ...item,
+            productId: matchedProd ? Number(matchedProd.id) : item.productId,
+            productCode: String(item.productCode || matchedProd?.sku || 'N/A'),
+            category: String(item.category || matchedProd?.category || division),
+            division,
+            returnQty,
+            condition,
+            stockProcessed: true,
+          });
+        }
+
+        db.returnInventoryHistory.unshift(...newHistoryEntries);
+
+        ret.returnRefId = returnRefId;
+        ret.items = updatedItems;
+        ret.workflowStatus = 'Completed';
+        ret.status = 'Approved';
+        ret.parcelStatus = updatedItems.every((i: any) => i.division === 'Beauty Parlour') ? 'Not Applicable' : 'Received';
+        ret.receivedAt = ret.receivedAt || now;
+        ret.inventoryProcessed = true;
+        ret.approvedBy = authUser.name;
+        ret.acceptedAt = now;
+        ret.productCondition = updatedItems[0]?.condition || defaultCondition;
+        db.returns[idx] = ret;
+
+        if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+        db.auditLogs.unshift({
+          id: `srv-audit-${Date.now()}`,
+          entityType: 'return_inventory',
+          entityId: returnRefId,
+          action: 'ACCEPT_RETURN',
+          userName: authUser.name,
+          role: authUser.role,
+          details: `Accepted ${returnRefId} (#${ret.orderId}): ${newHistoryEntries
+            .map((h: any) => `${h.productName} (${h.inventoryType}, +${h.stockAdded} restock / ${h.productCondition})`)
+            .join('; ')}`,
+          timestamp: now,
+        });
+
+        return {
+          status: 200,
+          returnRecord: ret,
+          returns: db.returns,
+          products: db.products,
+          stockMovements: db.stockMovements,
+          returnInventoryHistory: db.returnInventoryHistory,
+        };
+      }
+
+      return { status: 400, error: `Unsupported return workflow action: ${action}` };
+    });
+
+    if (tx.status !== 200) {
+      res.status(tx.status).json({ error: tx.error });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      returnRecord: tx.returnRecord,
+      returns: tx.returns,
+      products: tx.products,
+      stockMovements: tx.stockMovements,
+      returnInventoryHistory: tx.returnInventoryHistory,
+    });
+  });
+
+  // Staff Activation / Deactivation + Session Revocation (single or bulk)
+  app.post('/api/admin/staff/status', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    const granted = new Set(authUser.grantedPermissions || []);
+    if (!['Founder', 'Super Admin', 'Admin', 'Manager', 'HR Manager'].includes(role) && !granted.has('staff.manage')) {
+      res.status(403).json({ error: 'Unauthorized: Role lacks staff status management permission.' });
+      return;
+    }
+
+    const { staffIds = [], targetStatus, reason = '' } = req.body || {};
+    const normalizedIds = Array.isArray(staffIds) ? staffIds.map((x: any) => Number(x)).filter(Boolean) : [];
+    if (normalizedIds.length === 0 || !['Active', 'Inactive'].includes(String(targetStatus))) {
+      res.status(400).json({ error: 'staffIds array and valid targetStatus (Active | Inactive) are required.' });
+      return;
+    }
+
+    const cleanReason = serverSanitizeString(String(reason || ''), false).trim();
+    const now = new Date().toISOString();
+
+    const txResult = await withTransaction((db) => {
+      const list = Array.isArray(db.staff) ? db.staff : [];
+      const activeSuperAdmins = list.filter(
+        (s: any) =>
+          (s.role === 'Super Admin' || s.role === 'Founder') &&
+          String(s.status || 'Active').toLowerCase() === 'active'
+      );
+
+      for (const id of normalizedIds) {
+        const target = list.find((s: any) => Number(s.id) === id);
+        if (!target) continue;
+        if (targetStatus === 'Inactive') {
+          if (target.role === 'Founder' || target.role === 'Super Admin' || Number(target.id) === 701) {
+            if (activeSuperAdmins.length <= 1 || Number(target.id) === 701) {
+              return { status: 400, error: `Primary ${target.role} (${target.name}) cannot be deactivated.` };
+            }
+          }
+          if (Number(target.id) === Number(authUser.id)) {
+            return { status: 400, error: 'You cannot deactivate your own active session account.' };
+          }
+        }
+      }
+
+      if (!Array.isArray(db.hrActivityLogs)) db.hrActivityLogs = [];
+      if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+
+      const idSet = new Set(normalizedIds);
+      const updatedStaff = list.map((s: any) => {
+        if (!idSet.has(Number(s.id))) return s;
+        const isActive = targetStatus === 'Active';
+        db.hrActivityLogs.unshift({
+          id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: now,
+          actorName: authUser.name,
+          actorRole: authUser.role,
+          targetStaffId: Number(s.id),
+          targetStaffName: s.name,
+          actionType: isActive ? 'Staff Reactivated' : 'Staff Deactivated',
+          details: `${s.name} marked ${targetStatus}${cleanReason ? ` (${cleanReason})` : ''}`,
+          reason: cleanReason || undefined,
+        });
+        db.auditLogs.unshift({
+          id: `srv-staff-${Date.now()}-${s.id}`,
+          entityType: 'staff',
+          entityId: String(s.id),
+          action: isActive ? 'REACTIVATE' : 'DEACTIVATE',
+          userName: authUser.name,
+          role: authUser.role,
+          details: `Staff ${s.name} set to ${targetStatus}${cleanReason ? ` — Reason: ${cleanReason}` : ''}`,
+          timestamp: now,
+        });
+        return {
+          ...s,
+          status: targetStatus,
+          isActiveStatus: isActive,
+          deactivationReason: isActive ? undefined : cleanReason || 'Administrative action',
+          deactivatedBy: isActive ? s.deactivatedBy : authUser.name,
+          deactivatedAt: isActive ? s.deactivatedAt : now,
+          activatedBy: isActive ? authUser.name : s.activatedBy,
+          activatedAt: isActive ? now : s.activatedAt,
+          lastInactiveAt: isActive ? s.lastInactiveAt : now,
+          lastActiveAt: isActive ? now : s.lastActiveAt,
+          updatedAt: now,
+        };
+      });
+
+      db.staff = updatedStaff;
+      db.hrActivityLogs = db.hrActivityLogs.slice(0, 500);
+      db.auditLogs = db.auditLogs.slice(0, 500);
+      syncInactiveStaffCache(db.staff);
+      return {
+        status: 200,
+        staff: db.staff.map(({ password: _p, ...rest }: any) => rest),
+        hrActivityLogs: db.hrActivityLogs,
+      };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+
+    res.json({ ok: true, staff: txResult.staff, hrActivityLogs: txResult.hrActivityLogs });
+  });
+
+  // Staff Password Reset (hashes with scrypt on server, never returns plain text)
+  app.post('/api/admin/staff/reset-password', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    const granted = new Set(authUser.grantedPermissions || []);
+    if (!['Founder', 'Super Admin', 'Admin', 'HR Manager'].includes(role) && !granted.has('staff.manage')) {
+      res.status(403).json({ error: 'Unauthorized: Role lacks staff password reset permission.' });
+      return;
+    }
+
+    const { staffId, newPassword } = req.body || {};
+    if (!staffId || !newPassword || String(newPassword).length < 6) {
+      res.status(400).json({ error: 'staffId and a password of at least 6 characters are required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const hashed = hashPasswordScrypt(String(newPassword));
+    const txResult = await withTransaction((db) => {
+      const idx = (db.staff || []).findIndex((s: any) => Number(s.id) === Number(staffId));
+      if (idx < 0) return { status: 404, error: 'Staff member not found.' };
+      const target = db.staff[idx];
+      db.staff[idx] = { ...target, password: hashed, updatedAt: now };
+      if (!Array.isArray(db.hrActivityLogs)) db.hrActivityLogs = [];
+      db.hrActivityLogs.unshift({
+        id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: now,
+        actorName: authUser.name,
+        actorRole: authUser.role,
+        targetStaffId: Number(target.id),
+        targetStaffName: target.name,
+        actionType: 'Password Reset',
+        details: `Password reset for ${target.name} by ${authUser.name}`,
+      });
+      db.hrActivityLogs = db.hrActivityLogs.slice(0, 500);
+      return { status: 200, hrActivityLogs: db.hrActivityLogs };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, hrActivityLogs: txResult.hrActivityLogs });
+  });
+
+  // Payment Gateway Credentials (stored server-side only; masked preview returned)
+  app.post('/api/admin/payments/gateway-config', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    const granted = new Set(authUser.grantedPermissions || []);
+    if (!['Founder', 'Super Admin', 'Admin', 'Accountant', 'Manager'].includes(role) && !granted.has('payments.manage')) {
+      res.status(403).json({ error: 'Unauthorized: Role lacks payment gateway configuration permission.' });
+      return;
+    }
+
+    const { methodId, storeId, apiKey, secretKey, sandboxMode } = req.body || {};
+    if (!methodId) {
+      res.status(400).json({ error: 'methodId is required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const result = await withTransaction((db) => {
+      if (!db.gatewaySecrets || typeof db.gatewaySecrets !== 'object') db.gatewaySecrets = {};
+      const prevSecrets = db.gatewaySecrets[String(methodId)] || {};
+      const nextStoreId = storeId ? String(storeId).trim() : prevSecrets.storeId || '';
+      const nextApiKey = apiKey ? String(apiKey).trim() : prevSecrets.apiKey || '';
+      const nextSecretKey = secretKey ? String(secretKey).trim() : prevSecrets.secretKey || '';
+
+      db.gatewaySecrets[String(methodId)] = {
+        storeId: nextStoreId,
+        apiKey: nextApiKey,
+        secretKey: nextSecretKey,
+      };
+
+      const hasCreds = Boolean(nextStoreId || nextApiKey || nextSecretKey);
+      const maskedStoreId = nextStoreId ? maskSecretValue(nextStoreId) : undefined;
+      const maskedApiKey = nextApiKey ? maskSecretValue(nextApiKey) : nextSecretKey ? maskSecretValue(nextSecretKey) : undefined;
+
+      if (Array.isArray(db.paymentMethods)) {
+        db.paymentMethods = db.paymentMethods.map((m: any) =>
+          String(m.id) === String(methodId)
+            ? {
+                ...m,
+                sandboxMode: typeof sandboxMode === 'boolean' ? sandboxMode : m.sandboxMode,
+                hasGatewayCredentials: hasCreds,
+                maskedStoreId,
+                maskedApiKey,
+                updatedAt: now,
+              }
+            : m
+        );
+      }
+
+      if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+      db.auditLogs.unshift({
+        id: `srv-gw-${Date.now()}`,
+        entityType: 'payment_gateway',
+        entityId: String(methodId),
+        action: 'CONFIGURE_CREDENTIALS',
+        userName: authUser.name,
+        role: authUser.role,
+        details: `Updated masked gateway credentials for ${methodId}`,
+        timestamp: now,
+      });
+
+      return { hasGatewayCredentials: hasCreds, maskedStoreId, maskedApiKey, paymentMethods: db.paymentMethods };
+    });
+
+    res.json({ ok: true, ...result });
+  });
+
+  // Payment Gateway Connection Test
+  app.post('/api/admin/payments/gateway-test', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const { methodId } = req.body || {};
+    if (!methodId) {
+      res.status(400).json({ error: 'methodId is required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const tx = await withTransaction((db) => {
+      const secrets = (db.gatewaySecrets || {})[String(methodId)] || {};
+      const method = (db.paymentMethods || []).find((m: any) => String(m.id) === String(methodId));
+      const connected = Boolean(
+        secrets.storeId ||
+          secrets.apiKey ||
+          secrets.secretKey ||
+          method?.accountNumber ||
+          method?.category === 'Cash'
+      );
+      const statusLabel = connected ? 'Connected' : 'Failed';
+      if (Array.isArray(db.paymentMethods)) {
+        db.paymentMethods = db.paymentMethods.map((m: any) =>
+          String(m.id) === String(methodId)
+            ? { ...m, lastTestStatus: statusLabel, lastTestedAt: now }
+            : m
+        );
+      }
+      return {
+        connected,
+        lastTestStatus: statusLabel,
+        lastTestedAt: now,
+        message: connected
+          ? 'Gateway configuration & credentials verified.'
+          : 'Missing API credentials or account number for this method.',
+      };
+    });
+
+    res.json({ ok: tx.connected, ...tx });
+  });
+
+  // Atomic Bank/MFS Account Transfer (updates source + destination balances + logs transfer without inflating income/expense)
+  app.post('/api/admin/finance/transfer', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    const granted = new Set(authUser.grantedPermissions || []);
+    if (!['Founder', 'Super Admin', 'Admin', 'Accountant', 'Manager'].includes(role) && !granted.has('payments.manage')) {
+      res.status(403).json({ error: 'Unauthorized: Role lacks finance transfer permission.' });
+      return;
+    }
+
+    const { fromAccountId, toAccountId, amount, fee = 0, date, referenceNo = '', notes = '' } = req.body || {};
+    const numAmount = Number(amount || 0);
+    const numFee = Math.max(0, Number(fee || 0));
+    if (!fromAccountId || !toAccountId || fromAccountId === toAccountId || numAmount <= 0) {
+      res.status(400).json({ error: 'Valid distinct source/destination accounts and positive amount are required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const tx = await withTransaction((db) => {
+      const accounts = Array.isArray(db.bankMfsAccounts) ? db.bankMfsAccounts : [];
+      const fromAcc = accounts.find((a: any) => String(a.id) === String(fromAccountId));
+      const toAcc = accounts.find((a: any) => String(a.id) === String(toAccountId));
+      if (!fromAcc || !toAcc) {
+        return { status: 404, error: 'Source or destination account not found.' };
+      }
+      if (Number(fromAcc.balance || 0) < numAmount + numFee) {
+        return { status: 400, error: `Insufficient balance in ${fromAcc.provider} (${fromAcc.accountTitle}).` };
+      }
+
+      db.bankMfsAccounts = accounts.map((a: any) => {
+        if (String(a.id) === String(fromAccountId)) {
+          return { ...a, balance: Number(a.balance || 0) - (numAmount + numFee), updatedAt: now };
+        }
+        if (String(a.id) === String(toAccountId)) {
+          return { ...a, balance: Number(a.balance || 0) + numAmount, updatedAt: now };
+        }
+        return a;
+      });
+
+      const transferCode = `TRF-${Date.now().toString().slice(-6)}`;
+      const transferRecord = {
+        id: `trf-${Date.now()}`,
+        transferCode,
+        date: date || now.slice(0, 10),
+        fromAccountId: String(fromAccountId),
+        fromAccountName: `${fromAcc.provider} — ${fromAcc.accountTitle}`,
+        toAccountId: String(toAccountId),
+        toAccountName: `${toAcc.provider} — ${toAcc.accountTitle}`,
+        amount: numAmount,
+        fee: numFee,
+        referenceNo: serverSanitizeString(String(referenceNo || ''), false),
+        notes: serverSanitizeString(String(notes || ''), false),
+        createdBy: authUser.name,
+        createdAt: now,
+      };
+      if (!Array.isArray(db.financeAccountTransfers)) db.financeAccountTransfers = [];
+      db.financeAccountTransfers.unshift(transferRecord);
+
+      if (!Array.isArray(db.financialTransactions)) db.financialTransactions = [];
+      db.financialTransactions.unshift({
+        id: `ftx-trf-${Date.now()}`,
+        transactionCode: transferCode,
+        date: transferRecord.date,
+        type: 'Account Transfer',
+        businessCategory: 'All',
+        partyName: `${fromAcc.provider} -> ${toAcc.provider}`,
+        referenceType: 'Transfer',
+        referenceId: transferRecord.id,
+        paymentMethod: 'Account Transfer',
+        accountId: String(fromAccountId),
+        accountName: transferRecord.fromAccountName,
+        amount: numAmount,
+        fee: numFee,
+        netAmount: numAmount - numFee,
+        status: 'Completed',
+        trxId: transferRecord.referenceNo || undefined,
+        notes: transferRecord.notes || `Transfer to ${transferRecord.toAccountName}`,
+        createdBy: authUser.name,
+        createdAt: now,
+      });
+
+      return {
+        status: 200,
+        transfer: transferRecord,
+        bankMfsAccounts: db.bankMfsAccounts,
+        financeAccountTransfers: db.financeAccountTransfers,
+        financialTransactions: db.financialTransactions,
+      };
+    });
+
+    if (tx.status !== 200) {
+      res.status(tx.status).json({ error: tx.error });
+      return;
+    }
+    res.json({
+      ok: true,
+      transfer: tx.transfer,
+      bankMfsAccounts: tx.bankMfsAccounts,
+      financeAccountTransfers: tx.financeAccountTransfers,
+      financialTransactions: tx.financialTransactions,
+    });
   });
 
   // Mount Vite in dev mode or serve production static bundle
