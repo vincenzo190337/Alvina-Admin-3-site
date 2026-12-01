@@ -48,6 +48,7 @@ export const CustomerGroupsSection: React.FC<CustomerGroupsSectionProps> = ({
   const isBn = lang === 'bn';
   const canManage = permissionService.hasPermission(userRole, 'customer_groups.manage', staffGrantedPermissions);
 
+  const [activeTab, setActiveTab] = useState<'list' | 'create' | 'customers'>('list');
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -91,6 +92,7 @@ export const CustomerGroupsSection: React.FC<CustomerGroupsSectionProps> = ({
     setName('');
     setDescription('');
     setDiscountPercent('5');
+    setActiveTab('customers');
     onNotify?.('success', isBn ? 'গ্রুপ সংরক্ষিত হয়েছে' : `Group "${nextRec.name}" saved.`);
   };
 
@@ -202,153 +204,229 @@ export const CustomerGroupsSection: React.FC<CustomerGroupsSectionProps> = ({
         </div>
       </div>
 
+      {/* Sub-view Tabs: Group List | Create Group | Group Customers */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-[var(--admin-surface)] p-1.5 rounded-2xl border border-[var(--admin-border)] text-xs w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveTab('list')}
+          className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+            activeTab === 'list'
+              ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+              : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+          }`}
+        >
+          {isBn ? `গ্রুপ তালিকা (${customerGroups.length})` : `Group List (${customerGroups.length})`}
+        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('create')}
+            className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+              activeTab === 'create'
+                ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+            }`}
+          >
+            {editingGroupId ? (isBn ? 'গ্রুপ সম্পাদনা' : 'Edit Group') : isBn ? 'নতুন গ্রুপ' : 'Create Group'}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setActiveTab('customers')}
+          className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+            activeTab === 'customers'
+              ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+              : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+          }`}
+        >
+          {isBn ? `গ্রুপ কাস্টমার (${activeMembers.length})` : `Group Customers (${activeMembers.length})`}
+        </button>
+      </div>
+
       {/* Create / Edit Group Form */}
-      {canManage && (
+      {activeTab === 'create' && canManage && (
         <form
           onSubmit={handleSaveGroup}
-          className="bg-[var(--admin-surface)] p-4 rounded-2xl border border-[var(--admin-border)] grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs items-end"
+          className="bg-[var(--admin-surface)] p-5 rounded-2xl border border-[var(--admin-border)] space-y-4 text-xs"
         >
-          <div className="sm:col-span-4">
-            <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
-              {isBn ? 'গ্রুপের নাম *' : 'Group Name *'}
-            </label>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Platinum VIP, Wholesale Buyers"
-              className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-            />
+          <div className="font-bold text-sm text-[var(--admin-text)]">
+            {editingGroupId ? (isBn ? 'গ্রুপ তথ্য আপডেট করুন' : 'Edit Customer Group') : isBn ? 'নতুন কাস্টমার গ্রুপ তৈরি করুন' : 'Create Customer Group'}
           </div>
-          <div className="sm:col-span-4">
-            <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
-              {isBn ? 'বিবরণ' : 'Description'}
-            </label>
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Eligibility or campaign focus"
-              className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
-              {isBn ? 'ডিফল্ট ছাড় %' : 'Group Discount %'}
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={80}
-              value={discountPercent}
-              onChange={(e) => setDiscountPercent(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono text-[var(--admin-text)]"
-            />
-          </div>
-          <div className="sm:col-span-2 flex gap-2">
-            {editingGroupId && (
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div className="sm:col-span-4">
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'গ্রুপের নাম *' : 'Group Name *'}
+              </label>
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Platinum VIP, Wholesale Buyers"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div className="sm:col-span-4">
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'বিবরণ' : 'Description'}
+              </label>
+              <input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Eligibility or campaign focus"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'ডিফল্ট ছাড় %' : 'Group Discount %'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={discountPercent}
+                onChange={(e) => setDiscountPercent(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono text-[var(--admin-text)]"
+              />
+            </div>
+            <div className="sm:col-span-2 flex gap-2">
+              {editingGroupId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingGroupId(null);
+                    setName('');
+                    setDescription('');
+                    setDiscountPercent('5');
+                    setActiveTab('list');
+                  }}
+                  className="px-3 py-2 rounded-xl border border-[var(--admin-border)] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
               <button
-                type="button"
-                onClick={() => {
-                  setEditingGroupId(null);
-                  setName('');
-                  setDescription('');
-                  setDiscountPercent('5');
-                }}
-                className="px-3 py-2 rounded-xl border border-[var(--admin-border)] cursor-pointer"
+                type="submit"
+                className="flex-1 px-4 py-2 rounded-xl bg-[#FDF2F8] border border-[#F9A8D4] hover:bg-[#FBCFE8] text-[#831843] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
+                <span>{editingGroupId ? (isBn ? 'আপডেট' : 'Update') : isBn ? 'তৈরি করুন' : 'Create Group'}</span>
               </button>
-            )}
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2 rounded-xl bg-[#FDF2F8] border border-[#F9A8D4] hover:bg-[#FBCFE8] text-[#831843] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{editingGroupId ? (isBn ? 'আপডেট' : 'Update') : isBn ? 'তৈরি করুন' : 'Create Group'}</span>
-            </button>
+            </div>
           </div>
         </form>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Group List */}
-        <div className="lg:col-span-5 space-y-2.5">
-          {customerGroups.map((g) => {
-            const m = groupMetrics.get(g.id) || { members: [], orders: 0, spend: 0 };
-            const isSelected = activeGroup?.id === g.id;
-            return (
-              <div
-                key={g.id}
-                onClick={() => setSelectedGroupId(g.id)}
-                className={`p-4 rounded-2xl border cursor-pointer transition-colors ${
-                  isSelected
-                    ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843]'
-                    : 'bg-[var(--admin-surface)] border-[var(--admin-border)] hover:bg-[#FDF2F8]/60'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-bold text-sm">{g.name}</div>
-                    {g.description && (
-                      <div className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#831843]/80' : 'text-[var(--admin-text-muted)]'}`}>
-                        {g.description}
-                      </div>
-                    )}
+      {/* Group List */}
+      {activeTab === 'list' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {customerGroups.length === 0 ? (
+            <div className="md:col-span-2 lg:col-span-3 p-10 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-center text-xs text-[var(--admin-text-muted)]">
+              No customer groups created yet. Click Create Group to add one.
+            </div>
+          ) : (
+            customerGroups.map((g) => {
+              const m = groupMetrics.get(g.id) || { members: [], orders: 0, spend: 0 };
+              const isSelected = activeGroup?.id === g.id;
+              return (
+                <div
+                  key={g.id}
+                  onClick={() => {
+                    setSelectedGroupId(g.id);
+                    setActiveTab('customers');
+                  }}
+                  className={`p-4 rounded-2xl border cursor-pointer transition-colors ${
+                    isSelected
+                      ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843]'
+                      : 'bg-[var(--admin-surface)] border-[var(--admin-border)] hover:bg-[#FDF2F8]/60'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-sm">{g.name}</div>
+                      {g.description && (
+                        <div className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#831843]/80' : 'text-[var(--admin-text-muted)]'}`}>
+                          {g.description}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[10px] font-mono font-bold text-[#831843]">
+                        {g.discountPercent || 0}% Off
+                      </span>
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingGroupId(g.id);
+                              setName(g.name);
+                              setDescription(g.description || '');
+                              setDiscountPercent(String(g.discountPercent || 0));
+                              setActiveTab('create');
+                            }}
+                            className="p-1 rounded hover:bg-white/60 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteGroup(g.id);
+                            }}
+                            className="p-1 rounded text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[10px] font-mono font-bold text-[#831843]">
-                      {g.discountPercent || 0}% Off
-                    </span>
-                    {canManage && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingGroupId(g.id);
-                            setName(g.name);
-                            setDescription(g.description || '');
-                            setDiscountPercent(String(g.discountPercent || 0));
-                          }}
-                          className="p-1 rounded hover:bg-white/60 cursor-pointer"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteGroup(g.id);
-                          }}
-                          className="p-1 rounded text-rose-600 hover:bg-rose-500/10 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
+                  <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-black/10 text-[11px] font-mono tabular-nums">
+                    <div>
+                      <span className="block text-[9px] uppercase opacity-70">Members</span>
+                      <span className="font-bold">{m.members.length}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[9px] uppercase opacity-70">ALVINA Orders</span>
+                      <span className="font-bold">{m.orders}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[9px] uppercase opacity-70">Revenue</span>
+                      <span className="font-bold">৳{m.spend.toLocaleString()}</span>
+                    </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-black/10 text-[11px] font-mono tabular-nums">
-                  <div>
-                    <span className="block text-[9px] uppercase opacity-70">Members</span>
-                    <span className="font-bold">{m.members.length}</span>
-                  </div>
-                  <div>
-                    <span className="block text-[9px] uppercase opacity-70">ALVINA Orders</span>
-                    <span className="font-bold">{m.orders}</span>
-                  </div>
-                  <div>
-                    <span className="block text-[9px] uppercase opacity-70">Revenue</span>
-                    <span className="font-bold">৳{m.spend.toLocaleString()}</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
+      )}
 
-        {/* Selected Group Members & Bulk Assignment */}
-        <div className="lg:col-span-7 bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] p-4 space-y-4 text-xs">
+      {/* Group Customers */}
+      {activeTab === 'customers' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] p-4 space-y-4 text-xs">
+          {customerGroups.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[var(--admin-border)]">
+              {customerGroups.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setSelectedGroupId(g.id)}
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                    activeGroup?.id === g.id
+                      ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                      : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
+                  }`}
+                >
+                  {g.name} ({groupMetrics.get(g.id)?.members.length || 0})
+                </button>
+              ))}
+            </div>
+          )}
+
           {!activeGroup ? (
             <div className="py-12 text-center text-[var(--admin-text-muted)]">Select or create a group.</div>
           ) : (
@@ -483,7 +561,7 @@ export const CustomerGroupsSection: React.FC<CustomerGroupsSectionProps> = ({
             </>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 };

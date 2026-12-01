@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AffiliatePartner,
   AuditLogEntry,
+  BeautyBooking,
   CrmCustomer,
   CustomerGroupRecord,
   CustomerImportBatch,
@@ -114,6 +115,7 @@ export interface CustomersRouterProps {
   onSaveWebsiteCustomerMessages?: (next: WebsiteCustomerMessage[]) => void;
   orders?: Order[];
   products?: Product[];
+  beautyBookings?: BeautyBooking[];
   exchanges?: ExchangeRecord[];
   returns?: ReturnRefund[];
   staff?: StaffMember[];
@@ -194,6 +196,7 @@ export const CustomersRouter: React.FC<CustomersRouterProps> = ({
   websiteCustomerMessages = [],
   orders = [],
   products = [],
+  beautyBookings = [],
   exchanges = [],
   returns = [],
   staff = [],
@@ -296,8 +299,8 @@ export const CustomersRouter: React.FC<CustomersRouterProps> = ({
     />
   );
 
-  // 1. Customers (All Customers)
-  if (pageId === 'all_customers' || pageId === 'customers') {
+  // 1. Customers (All Customers & Add Customer)
+  if (pageId === 'all_customers' || pageId === 'customers' || pageId === 'add_customer') {
     return (
       <>
         <AllCustomersSection
@@ -315,6 +318,7 @@ export const CustomersRouter: React.FC<CustomersRouterProps> = ({
           userRole={userRole}
           userName={userName}
           staffGrantedPermissions={staffGrantedPermissions}
+          initialOpenAdd={pageId === 'add_customer'}
           lang={lang}
         />
         {renderDrawer()}
@@ -380,6 +384,8 @@ export const CustomersRouter: React.FC<CustomersRouterProps> = ({
           riskLogs={customerRiskLogs}
           websiteCustomerFeedback={websiteCustomerFeedback}
           websiteCustomerMessages={websiteCustomerMessages}
+          products={products}
+          beautyBookings={beautyBookings}
           selectedPhone={selected360Phone}
           onSelectPhone={(ph) => setSelected360Phone(ph)}
           onSaveCustomers={onSaveCustomers}
@@ -428,6 +434,8 @@ export const CustomersRouter: React.FC<CustomersRouterProps> = ({
       <>
         <PurchaseHistorySection
           orders={activeOrders}
+          products={products}
+          beautyBookings={beautyBookings}
           unifiedCustomers={unifiedCustomers}
           initialCustomerPhone={purchaseFilterPhone}
           onOpen360={open360}
@@ -469,6 +477,7 @@ export const CustomersRouter: React.FC<CustomersRouterProps> = ({
       <>
         <CustomerDiscountsSection
           coupons={coupons}
+          orders={activeOrders}
           customerGroups={customerGroups}
           customerSegments={customerSegments}
           unifiedCustomers={unifiedCustomers}

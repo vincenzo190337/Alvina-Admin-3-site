@@ -174,6 +174,37 @@ export const CustomerReviewsSection: React.FC<CustomerReviewsSectionProps> = ({
         </div>
       </div>
 
+      {/* Review Status Tabs: All Reviews | Pending Reviews | Approved Reviews | Rejected Reviews */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-[var(--admin-surface)] p-1.5 rounded-2xl border border-[var(--admin-border)] text-xs w-fit">
+        {(
+          [
+            { id: 'All', labelEn: 'All Reviews', labelBn: 'সকল রিভিউ', count: enrichedReviews.length },
+            { id: 'Pending', labelEn: 'Pending Reviews', labelBn: 'অপেক্ষমাণ রিভিউ', count: enrichedReviews.filter((r) => r.status === 'Pending').length },
+            { id: 'Approved', labelEn: 'Approved Reviews', labelBn: 'অনুমোদিত রিভিউ', count: enrichedReviews.filter((r) => r.status === 'Approved').length },
+            { id: 'Rejected', labelEn: 'Rejected Reviews', labelBn: 'বাতিল রিভিউ', count: enrichedReviews.filter((r) => r.status === 'Rejected').length },
+          ] as const
+        ).map((tab) => {
+          const isActive = viewMode === 'queue' && statusFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setViewMode('queue');
+                setStatusFilter(tab.id);
+              }}
+              className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                  : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+              }`}
+            >
+              {isBn ? tab.labelBn : tab.labelEn} ({tab.count})
+            </button>
+          );
+        })}
+      </div>
+
       {/* Filters */}
       <div className="bg-[var(--admin-surface)] p-3.5 rounded-2xl border border-[var(--admin-border)] grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
         <div className="relative sm:col-span-2">

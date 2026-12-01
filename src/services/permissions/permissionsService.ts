@@ -7,15 +7,19 @@
 import { resolveCanonicalPageId } from '../../app/navigation';
 
 export type UserRole =
+  | 'Founder'
   | 'Super Admin'
   | 'Admin'
   | 'Manager'
+  | 'HR Manager'
   | 'Accountant'
+  | 'Sales Manager'
   | 'Inventory Manager'
   | 'Order Manager'
   | 'Courier Operator'
   | 'Marketing Manager'
   | 'POS Cashier'
+  | 'Support Agent'
   | 'Support Staff'
   | 'Custom Role';
 
@@ -473,6 +477,13 @@ const SUPER_ADMIN_ONLY_PERMISSIONS: GranularPermission[] = [
 ];
 
 export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
+  Founder: {
+    name: 'Founder',
+    description: 'Platform owner & founder with irrevocable full access across finance, HR, system settings, and security governance.',
+    allowedModules: [...ALL_MODULES],
+    allowedActions: ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage_settings'],
+    granularPermissions: [...STANDARD_ADMIN_PERMISSIONS, ...SUPER_ADMIN_ONLY_PERMISSIONS],
+  },
   'Super Admin': {
     name: 'Super Admin',
     description: 'Complete unrestricted control over all orders, Delivered overrides, RBAC grants, code, and system configuration.',
@@ -560,12 +571,39 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'staff.manage',
     ],
   },
+  'HR Manager': {
+    name: 'HR Manager',
+    description: 'Full human resources authority across recruitment, onboarding, attendance, leaves, payroll, documents, and staff lifecycle.',
+    allowedModules: ['overview', 'hr-staff', 'reports', 'notifications'],
+    allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
+    granularPermissions: ['view_website', 'staff.manage', 'customers.view'],
+  },
   Accountant: {
     name: 'Accountant',
-    description: 'Financial ledger, bank/MFS accounts, settlements, reconciliation and P&L reports.',
+    description: 'Financial ledger, bank/MFS accounts, settlements, reconciliation, tax, budget, and P&L reports.',
     allowedModules: ['overview', 'beauty-parlour', 'orders', 'purchase', 'payments', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
-    granularPermissions: ['view_website', 'exchange.view', 'payments.manage', 'beauty.overview.view', 'beauty.bookings.view', 'beauty.bookings.payment', 'beauty.reports.view'],
+    granularPermissions: ['view_website', 'exchange.view', 'payments.manage', 'cashier.approve_deposit', 'beauty.overview.view', 'beauty.bookings.view', 'beauty.bookings.payment', 'beauty.reports.view'],
+  },
+  'Sales Manager': {
+    name: 'Sales Manager',
+    description: 'Showroom POS, orders, CRM insights, discounts, and revenue reporting.',
+    allowedModules: ['overview', 'dress', 'skincare', 'beauty-parlour', 'orders', 'sales-pos', 'customers', 'reports', 'notifications'],
+    allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
+    granularPermissions: [
+      'view_website',
+      'orders.update_status',
+      'orders.approve',
+      'preorders.create',
+      'customers.manage',
+      ...CRM_PERMISSION_KEYS,
+      'exchange.view',
+      'exchange.create',
+      'beauty.overview.view',
+      'beauty.bookings.view',
+      'beauty.bookings.create',
+      'beauty.reports.view',
+    ],
   },
   'Inventory Manager': {
     name: 'Inventory Manager',
@@ -681,6 +719,29 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'beauty.calendar.view',
     ],
   },
+  'Support Agent': {
+    name: 'Support Agent',
+    description: 'Customer service desk, CRM notes, reviews, order tracking, and exchange assistance.',
+    allowedModules: ['overview', 'beauty-parlour', 'orders', 'customers', 'notifications'],
+    allowedActions: ['view', 'create', 'edit'],
+    granularPermissions: [
+      'view_website',
+      'customers.view',
+      'customer_360.view',
+      'customer_notes.view',
+      'customer_notes.create',
+      'customer_notes.edit',
+      'customer_reviews.manage',
+      'customer_fraud.view',
+      'exchange.view',
+      'exchange.create',
+      'beauty.bookings.view',
+      'beauty.bookings.confirm',
+      'beauty.bookings.reschedule',
+      'beauty.calendar.view',
+      'beauty.reviews.manage',
+    ],
+  },
   'Support Staff': {
     name: 'Support Staff',
     description: 'Customer profiles, notes, exchange requests and order tracking assistance.',
@@ -720,6 +781,13 @@ const ROLE_ALIASES: Record<string, UserRole> = {
   'Showroom Staff': 'POS Cashier',
   'Sales Executive': 'POS Cashier',
   'Delivery Staff': 'Courier Operator',
+  'Staff': 'Support Staff',
+  'Accounts Manager': 'Accountant',
+  'Inventory & Stock Manager': 'Inventory Manager',
+  'Product Manager': 'Inventory Manager',
+  'Delivery & Courier Manager': 'Courier Operator',
+  'Customer Support Executive': 'Support Agent',
+  'Marketing & Growth': 'Marketing Manager',
 };
 
 export class PermissionService {
@@ -807,7 +875,7 @@ export class PermissionService {
     permission: GranularPermission,
     staffGrantedPermissions?: string[]
   ): boolean {
-    if (userRole === 'Super Admin') return true;
+    if (userRole === 'Super Admin' || userRole === 'Founder') return true;
     if (permission === 'custom_code_access') {
       return false;
     }
@@ -880,10 +948,11 @@ export class PermissionService {
     pageId: string,
     staffGrantedPermissions?: string[]
   ): boolean {
-    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
     const canonical = resolveCanonicalPageId(pageId);
     const map: Record<string, GranularPermission[]> = {
       all_customers: ['customers.view', 'customers.manage'],
+      add_customer: ['customers.create', 'customers.manage'],
       customer_groups: ['customer_groups.manage', 'customers.manage'],
       customer_segments: ['customer_segments.manage', 'customers.manage'],
       customer_360: ['customer_360.view', 'customers.view', 'customers.manage'],
@@ -961,7 +1030,7 @@ export class PermissionService {
   }
 
   canAccessModule(userRole: UserRole | string, module: LegacyAppModule): boolean {
-    if (userRole === 'Super Admin') return true;
+    if (userRole === 'Super Admin' || userRole === 'Founder') return true;
     const roleKey = this.normalizeRole(userRole);
     const roleDef = SYSTEM_ROLES[roleKey];
     if (module === 'marketing-website') {
@@ -978,7 +1047,7 @@ export class PermissionService {
   }
 
   canAccessPage(userRole: UserRole | string, pageId: string, staffAllowedPages?: string[]): boolean {
-    if (userRole === 'Super Admin') return true;
+    if (userRole === 'Super Admin' || userRole === 'Founder') return true;
     const canonicalTarget = resolveCanonicalPageId(pageId);
     const matchesAllowedList = (allowed: string[]) =>
       allowed.some((entry) => {
@@ -1020,7 +1089,7 @@ export class PermissionService {
   }
 
   canPerformAction(userRole: UserRole | string, action: PermissionAction): boolean {
-    if (userRole === 'Super Admin') return true;
+    if (userRole === 'Super Admin' || userRole === 'Founder') return true;
     const roleKey = this.normalizeRole(userRole);
     const roleDef = SYSTEM_ROLES[roleKey];
     return roleDef.allowedActions.includes(action);

@@ -2892,6 +2892,7 @@ export interface CustomerNoteRecord {
   invoiceId?: string;
   tags: string[];
   note: string;
+  isPinned?: boolean;
   internalComments?: CustomerNoteComment[];
   createdBy?: string;
   createdAt: string;

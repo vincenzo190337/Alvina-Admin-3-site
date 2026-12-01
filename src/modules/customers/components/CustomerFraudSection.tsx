@@ -68,9 +68,9 @@ export const CustomerFraudSection: React.FC<CustomerFraudSectionProps> = ({
   const isBn = lang === 'bn';
   const canManage = permissionService.hasPermission(userRole, 'customer_fraud.manage', staffGrantedPermissions);
 
+  const [activeTab, setActiveTab] = useState<'alerts' | 'queue' | 'rules'>('alerts');
   const [search, setSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState<'All' | 'Low' | 'Medium' | 'High' | 'Critical' | 'Blocked'>('All');
-  const [showConfig, setShowConfig] = useState(false);
   const [cfgDraft, setCfgDraft] = useState<CustomerRiskConfig>(customerRiskConfig);
 
   // Action Modals
@@ -79,6 +79,20 @@ export const CustomerFraudSection: React.FC<CustomerFraudSectionProps> = ({
   const [reasonDraft, setReasonDraft] = useState('');
 
   const activeCustomers = useMemo(() => unifiedCustomers.filter((c) => !c.isArchived), [unifiedCustomers]);
+
+  const alertCustomers = useMemo(
+    () =>
+      activeCustomers
+        .filter(
+          (c) =>
+            c.risk.level === 'Critical' ||
+            c.risk.level === 'High' ||
+            c.isBlacklisted ||
+            c.status === 'Blocked'
+        )
+        .sort((a, b) => b.risk.score - a.risk.score),
+    [activeCustomers]
+  );
 
   const kpis = useMemo(() => {
     return {
@@ -265,7 +279,7 @@ export const CustomerFraudSection: React.FC<CustomerFraudSectionProps> = ({
       <div className="bg-[var(--admin-surface)] p-5 rounded-2xl border border-[var(--admin-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase tracking-wider">
-            Customers & CRM / Fraud Check
+            Customers &amp; CRM / Fraud Check
           </div>
           <h2 className="text-xl font-bold text-[var(--admin-text)] mt-0.5 flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-[#EC4899]" />
@@ -277,246 +291,130 @@ export const CustomerFraudSection: React.FC<CustomerFraudSectionProps> = ({
               : 'Explainable multi-factor risk assessment (never flags from a single cancellation) with threshold controls and audit trail'}
           </p>
         </div>
-
-        {canManage && onSaveCustomerRiskConfig && (
-          <button
-            type="button"
-            onClick={() => {
-              setCfgDraft(customerRiskConfig);
-              setShowConfig(!showConfig);
-            }}
-            className="px-3.5 py-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] hover:bg-[#FDF2F8] hover:text-[#831843] hover:border-[#F9A8D4] text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{showConfig ? 'Hide Thresholds' : 'Configure Risk Thresholds'}</span>
-          </button>
-        )}
       </div>
 
-      {/* Configurable Thresholds Panel */}
-      {showConfig && canManage && onSaveCustomerRiskConfig && (
-        <div className="bg-[var(--admin-surface)] p-4 rounded-2xl border border-[#F9A8D4] space-y-3 text-xs">
-          <div className="font-bold text-sm text-[#831843]">Configurable Fraud &amp; Risk Thresholds</div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="block mb-1 text-[var(--admin-text-muted)]">Min Orders Before Flag</label>
-              <input
-                type="number"
-                min={2}
-                value={cfgDraft.minOrdersForAutoFlag ?? 3}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, minOrdersForAutoFlag: Number(e.target.value) || 3 })}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-              />
-            </div>
-            <div>
-              <label className="block mb-1 text-[var(--admin-text-muted)]">Medium Risk Cancel/Return %</label>
-              <input
-                type="number"
-                min={10}
-                max={95}
-                value={cfgDraft.mediumRiskReturnRatePercent ?? cfgDraft.mediumRiskFailedDeliveryRate ?? 30}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, mediumRiskReturnRatePercent: Number(e.target.value) || 30 })}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-              />
-            </div>
-            <div>
-              <label className="block mb-1 text-[var(--admin-text-muted)]">High Risk Cancel/Return %</label>
-              <input
-                type="number"
-                min={20}
-                max={95}
-                value={cfgDraft.highRiskReturnRatePercent ?? cfgDraft.highRiskFailedDeliveryRate ?? 50}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, highRiskReturnRatePercent: Number(e.target.value) || 50 })}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-              />
-            </div>
-            <div>
-              <label className="block mb-1 text-[var(--admin-text-muted)]">Critical Risk Cancel/Return %</label>
-              <input
-                type="number"
-                min={40}
-                max={100}
-                value={cfgDraft.criticalRiskReturnRatePercent ?? 75}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, criticalRiskReturnRatePercent: Number(e.target.value) || 75 })}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-              />
-            </div>
-            <div>
-              <label className="block mb-1 text-[var(--admin-text-muted)]">Failed Delivery Alert Count</label>
-              <input
-                type="number"
-                min={1}
-                value={cfgDraft.flagMultipleFailedDeliveriesCount ?? 2}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, flagMultipleFailedDeliveriesCount: Number(e.target.value) || 2 })}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-              />
-            </div>
-            <div>
-              <label className="block mb-1 text-[var(--admin-text-muted)]">Shared Phone Name Conflict</label>
-              <input
-                type="number"
-                min={2}
-                value={cfgDraft.flagDuplicatePhoneDiffNamesCount ?? 3}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, flagDuplicatePhoneDiffNamesCount: Number(e.target.value) || 3 })}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-              />
-            </div>
-            <div>
-              <label className="block mb-1 text-[var(--admin-text-muted)]">High COD Cancel Threshold</label>
-              <input
-                type="number"
-                min={1}
-                value={cfgDraft.flagHighCodCancellationThreshold ?? 2}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, flagHighCodCancellationThreshold: Number(e.target.value) || 2 })}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-              />
-            </div>
-            <label className="flex items-center gap-2 pt-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(cfgDraft.autoAdvanceFeeOnHighRisk ?? true)}
-                onChange={(e) => setCfgDraft({ ...cfgDraft, autoAdvanceFeeOnHighRisk: e.target.checked })}
-                className="accent-[#EC4899]"
-              />
-              <span>Recommend Advance Fee on High/Critical</span>
-            </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--admin-border)]">
-            <button type="button" onClick={() => setShowConfig(false)} className="px-3 py-1.5 rounded-lg border border-[var(--admin-border)] cursor-pointer">Cancel</button>
-            <button
-              type="button"
-              onClick={() => {
-                onSaveCustomerRiskConfig(cfgDraft);
-                setShowConfig(false);
-                onNotify?.('success', 'Fraud & risk thresholds updated.');
-              }}
-              className="px-4 py-1.5 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] font-bold cursor-pointer"
-            >
-              Save Thresholds
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[
-          { key: 'Low' as const, label: 'Low Risk', val: kpis.low, tone: 'text-emerald-600' },
-          { key: 'Medium' as const, label: 'Medium Risk', val: kpis.medium, tone: 'text-amber-600' },
-          { key: 'High' as const, label: 'High Risk', val: kpis.high, tone: 'text-orange-600' },
-          { key: 'Critical' as const, label: 'Critical Risk', val: kpis.critical, tone: 'text-rose-600' },
-          { key: 'Blocked' as const, label: 'Blocked', val: kpis.blocked, tone: 'text-rose-700' },
-        ].map((k) => (
-          <button
-            key={k.key}
-            type="button"
-            onClick={() => setLevelFilter(levelFilter === k.key ? 'All' : k.key)}
-            className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-colors ${
-              levelFilter === k.key
-                ? 'bg-[#FDF2F8] border-[#F9A8D4]'
-                : 'bg-[var(--admin-surface)] border-[var(--admin-border)]'
-            }`}
-          >
-            <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">{k.label}</div>
-            <div className={`text-2xl font-bold font-mono tabular-nums mt-0.5 ${k.tone}`}>{k.val}</div>
-          </button>
-        ))}
+      {/* Sub-navigation Tabs */}
+      <div className="flex flex-wrap items-center gap-2 bg-[var(--admin-surface)] p-2 rounded-2xl border border-[var(--admin-border)]">
+        <button
+          type="button"
+          onClick={() => setActiveTab('alerts')}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+            activeTab === 'alerts'
+              ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843]'
+              : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-alt)] border border-transparent'
+          }`}
+        >
+          <ShieldAlert className="w-3.5 h-3.5" />
+          <span>{isBn ? `ফ্রড অ্যালার্ট (${alertCustomers.length})` : `Fraud Alerts (${alertCustomers.length})`}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('queue')}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+            activeTab === 'queue'
+              ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843]'
+              : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-alt)] border border-transparent'
+          }`}
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span>{isBn ? `রিভিউ কিউ (${activeCustomers.length})` : `Review Queue (${activeCustomers.length})`}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCfgDraft(customerRiskConfig);
+            setActiveTab('rules');
+          }}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+            activeTab === 'rules'
+              ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843]'
+              : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-alt)] border border-transparent'
+          }`}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>{isBn ? 'ফ্রড রুলস' : 'Fraud Rules'}</span>
+        </button>
       </div>
 
-      {/* Live Courier Fraud Checker Tool */}
-      <LiveFraudCheckerWidget crmCustomers={crmCustomers} lang={lang} />
-
-      {/* Customer Risk Assessment Queue */}
-      <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
-        <div className="p-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="relative w-full sm:w-80">
-            <Search className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search customer, phone, or risk driver..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]"
-            />
-          </div>
-          <div className="flex items-center gap-1.5">
-            {(['All', 'Critical', 'High', 'Medium', 'Low', 'Blocked'] as const).map((lv) => (
+      {/* Tab 1: Fraud Alerts */}
+      {activeTab === 'alerts' && (
+        <div className="space-y-4">
+          {/* KPI Summary Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {[
+              { key: 'Low' as const, label: 'Low Risk', val: kpis.low, tone: 'text-emerald-600' },
+              { key: 'Medium' as const, label: 'Medium Risk', val: kpis.medium, tone: 'text-amber-600' },
+              { key: 'High' as const, label: 'High Risk', val: kpis.high, tone: 'text-orange-600' },
+              { key: 'Critical' as const, label: 'Critical Risk', val: kpis.critical, tone: 'text-rose-600' },
+              { key: 'Blocked' as const, label: 'Blocked', val: kpis.blocked, tone: 'text-rose-700' },
+            ].map((k) => (
               <button
-                key={lv}
+                key={k.key}
                 type="button"
-                onClick={() => setLevelFilter(lv)}
-                className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
-                  levelFilter === lv
-                    ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
-                    : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
-                }`}
+                onClick={() => {
+                  setLevelFilter(k.key);
+                  setActiveTab('queue');
+                }}
+                className="p-3.5 rounded-2xl border bg-[var(--admin-surface)] border-[var(--admin-border)] hover:border-[#F9A8D4] text-left cursor-pointer transition-colors"
               >
-                {lv}
+                <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">{k.label}</div>
+                <div className={`text-2xl font-bold font-mono tabular-nums mt-0.5 ${k.tone}`}>{k.val}</div>
               </button>
             ))}
           </div>
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-[var(--admin-surface-alt)] text-[10px] uppercase text-[var(--admin-text-muted)] border-b border-[var(--admin-border)]">
-              <tr>
-                <th className="p-3">Customer</th>
-                <th className="p-3 text-right">ALVINA Orders</th>
-                <th className="p-3 text-right">Delv. Rate</th>
-                <th className="p-3 text-right">Cancel/Ret</th>
-                <th className="p-3">Risk Level</th>
-                <th className="p-3">Explainable Drivers</th>
-                <th className="p-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--admin-border)]">
-              {filteredQueue.slice(0, 80).map((c) => (
-                <tr key={c.normalizedPhone} className="hover:bg-[#FDF2F8]/40">
-                  <td className="p-3">
-                    <div className="font-bold text-[var(--admin-text)]">{c.name}</div>
-                    <div className="text-[10px] font-mono text-[var(--admin-text-muted)]">
-                      {c.customerCode} · {c.phone}
-                    </div>
-                  </td>
-                  <td className="p-3 text-right font-mono tabular-nums">{c.alvinaTotalOrders}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold">
-                    <span className={c.risk.deliverySuccessRate >= 80 ? 'text-emerald-600' : 'text-rose-600'}>
-                      {c.risk.deliverySuccessRate}%
-                    </span>
-                  </td>
-                  <td className="p-3 text-right font-mono tabular-nums">
-                    {c.alvinaCancelledOrders + c.alvinaReturnedOrders}
-                  </td>
-                  <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${RISK_BADGE[c.risk.level]}`}>
-                      {c.risk.level} ({c.risk.score})
-                    </span>
-                  </td>
-                  <td className="p-3 max-w-xs">
-                    <div className="text-[11px] text-[var(--admin-text)]">{c.risk.drivers[0]}</div>
-                    {c.risk.advanceFeeRecommended && (
-                      <div className="text-[10px] font-semibold text-amber-700 mt-0.5">
-                        Advance delivery fee recommended
+          {/* Live Courier Fraud Checker Tool */}
+          <LiveFraudCheckerWidget crmCustomers={crmCustomers} lang={lang} />
+
+          {/* Flagged High / Critical / Blocked Alert Cards */}
+          <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
+            <div className="p-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex items-center justify-between">
+              <div className="font-bold text-sm flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-rose-500" />
+                <span>High-Risk &amp; Flagged Customer Alerts ({alertCustomers.length})</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('queue')}
+                className="text-[11px] font-bold text-[#831843] hover:underline cursor-pointer"
+              >
+                Open Full Review Queue →
+              </button>
+            </div>
+            {alertCustomers.length === 0 ? (
+              <div className="p-6 text-center text-[var(--admin-text-muted)]">
+                No High Risk, Critical, or Blocked customer alerts right now.
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--admin-border)]">
+                {alertCustomers.slice(0, 20).map((c) => (
+                  <div key={c.normalizedPhone} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FDF2F8]/30">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-[var(--admin-text)]">{c.name}</span>
+                        <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">
+                          {c.customerCode} · {c.phone}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${RISK_BADGE[c.risk.level]}`}>
+                          {c.risk.level} ({c.risk.score})
+                        </span>
+                        {c.isBlacklisted && (
+                          <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                            Blocked
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    <div className="flex items-center justify-end gap-1">
+                      <div className="text-[11px] text-[var(--admin-text-muted)] mt-1">
+                        {c.risk.drivers.join(' · ')}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => onOpen360(c.normalizedPhone)}
-                        className="px-2 py-1 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[10px] font-bold cursor-pointer"
-                        title="Open Customer 360"
+                        className="px-2.5 py-1 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[11px] font-bold cursor-pointer"
                       >
                         360°
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenPurchaseHistory(c.normalizedPhone)}
-                        className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[#FDF2F8] cursor-pointer"
-                        title="View Orders"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
                       </button>
                       {canManage && (
                         <>
@@ -527,22 +425,9 @@ export const CustomerFraudSection: React.FC<CustomerFraudSectionProps> = ({
                               setActionMode('review');
                               setReasonDraft('');
                             }}
-                            className="p-1.5 rounded-lg border border-[var(--admin-border)] text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
-                            title="Mark Reviewed"
+                            className="px-2.5 py-1 rounded-lg border border-[var(--admin-border)] text-emerald-600 font-semibold cursor-pointer"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActionTarget(c);
-                              setActionMode('note');
-                              setReasonDraft('');
-                            }}
-                            className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[#FDF2F8] cursor-pointer"
-                            title="Add Internal Risk Note"
-                          >
-                            <StickyNote className="w-3.5 h-3.5" />
+                            Review
                           </button>
                           <button
                             type="button"
@@ -551,53 +436,318 @@ export const CustomerFraudSection: React.FC<CustomerFraudSectionProps> = ({
                               setActionMode('block');
                               setReasonDraft('');
                             }}
-                            className={`p-1.5 rounded-lg border cursor-pointer ${
-                              c.isBlacklisted
-                                ? 'border-emerald-500/40 text-emerald-600'
-                                : 'border-rose-500/40 text-rose-600'
+                            className={`px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+                              c.isBlacklisted ? 'border-emerald-500/40 text-emerald-600' : 'border-rose-500/40 text-rose-600'
                             }`}
-                            title={c.isBlacklisted ? 'Unblock Customer' : 'Block Customer'}
                           >
-                            <Ban className="w-3.5 h-3.5" />
+                            {c.isBlacklisted ? 'Unblock' : 'Block'}
                           </button>
                         </>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Audit Log */}
-      <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
-        <div className="p-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex items-center gap-2 font-bold text-sm">
-          <History className="w-4 h-4 text-[#EC4899]" />
-          <span>Fraud &amp; Risk Audit Log ({customerRiskLogs.length})</span>
-        </div>
-        <div className="divide-y divide-[var(--admin-border)] max-h-64 overflow-y-auto">
-          {customerRiskLogs.length === 0 ? (
-            <div className="p-6 text-center text-[var(--admin-text-muted)]">No fraud review or block audit entries yet.</div>
-          ) : (
-            customerRiskLogs.slice(0, 40).map((rl) => (
-              <div key={rl.id} className="p-3 flex items-center justify-between gap-3">
-                <div>
-                  <span className="font-bold text-[var(--admin-text)]">{rl.customerName}</span>{' '}
-                  <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">({rl.customerPhone})</span> ·{' '}
-                  <span className="font-bold text-[#831843]">{rl.action}</span>
-                  <div className="text-[11px] text-[var(--admin-text-muted)]">{rl.reason}</div>
-                </div>
-                <div className="text-right text-[10px] font-mono text-[var(--admin-text-muted)] shrink-0">
-                  <div>{rl.reviewedBy || rl.performedBy}</div>
-                  <div>{(rl.reviewedAt || rl.timestamp || '').slice(0, 16).replace('T', ' ')}</div>
-                </div>
+                  </div>
+                ))}
               </div>
-            ))
-          )}
+            )}
+          </div>
+
+          {/* Audit Log */}
+          <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
+            <div className="p-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex items-center gap-2 font-bold text-sm">
+              <History className="w-4 h-4 text-[#EC4899]" />
+              <span>Fraud &amp; Risk Audit Log ({customerRiskLogs.length})</span>
+            </div>
+            <div className="divide-y divide-[var(--admin-border)] max-h-64 overflow-y-auto">
+              {customerRiskLogs.length === 0 ? (
+                <div className="p-6 text-center text-[var(--admin-text-muted)]">No fraud review or block audit entries yet.</div>
+              ) : (
+                customerRiskLogs.slice(0, 40).map((rl) => (
+                  <div key={rl.id} className="p-3 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-bold text-[var(--admin-text)]">{rl.customerName}</span>{' '}
+                      <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">({rl.customerPhone})</span> ·{' '}
+                      <span className="font-bold text-[#831843]">{rl.action}</span>
+                      <div className="text-[11px] text-[var(--admin-text-muted)]">{rl.reason}</div>
+                    </div>
+                    <div className="text-right text-[10px] font-mono text-[var(--admin-text-muted)] shrink-0">
+                      <div>{rl.reviewedBy || rl.performedBy}</div>
+                      <div>{(rl.reviewedAt || rl.timestamp || '').slice(0, 16).replace('T', ' ')}</div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Tab 2: Review Queue */}
+      {activeTab === 'queue' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
+          <div className="p-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="relative w-full sm:w-80">
+              <Search className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search customer, phone, or risk driver..."
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['All', 'Critical', 'High', 'Medium', 'Low', 'Blocked'] as const).map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  onClick={() => setLevelFilter(lv)}
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                    levelFilter === lv
+                      ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                      : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
+                  }`}
+                >
+                  {lv}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-[var(--admin-surface-alt)] text-[10px] uppercase text-[var(--admin-text-muted)] border-b border-[var(--admin-border)]">
+                <tr>
+                  <th className="p-3">Customer</th>
+                  <th className="p-3 text-right">ALVINA Orders</th>
+                  <th className="p-3 text-right">Delv. Rate</th>
+                  <th className="p-3 text-right">Cancel/Ret</th>
+                  <th className="p-3">Risk Level</th>
+                  <th className="p-3">Explainable Drivers</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {filteredQueue.slice(0, 80).map((c) => (
+                  <tr key={c.normalizedPhone} className="hover:bg-[#FDF2F8]/40">
+                    <td className="p-3">
+                      <div className="font-bold text-[var(--admin-text)]">{c.name}</div>
+                      <div className="text-[10px] font-mono text-[var(--admin-text-muted)]">
+                        {c.customerCode} · {c.phone}
+                      </div>
+                    </td>
+                    <td className="p-3 text-right font-mono tabular-nums">{c.alvinaTotalOrders}</td>
+                    <td className="p-3 text-right font-mono tabular-nums font-bold">
+                      <span className={c.risk.deliverySuccessRate >= 80 ? 'text-emerald-600' : 'text-rose-600'}>
+                        {c.risk.deliverySuccessRate}%
+                      </span>
+                    </td>
+                    <td className="p-3 text-right font-mono tabular-nums">
+                      {c.alvinaCancelledOrders + c.alvinaReturnedOrders}
+                    </td>
+                    <td className="p-3">
+                      <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${RISK_BADGE[c.risk.level]}`}>
+                        {c.risk.level} ({c.risk.score})
+                      </span>
+                    </td>
+                    <td className="p-3 max-w-xs">
+                      <div className="text-[11px] text-[var(--admin-text)]">{c.risk.drivers[0]}</div>
+                      {c.risk.advanceFeeRecommended && (
+                        <div className="text-[10px] font-semibold text-amber-700 mt-0.5">
+                          Advance delivery fee recommended
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onOpen360(c.normalizedPhone)}
+                          className="px-2 py-1 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[10px] font-bold cursor-pointer"
+                          title="Open Customer 360"
+                        >
+                          360°
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenPurchaseHistory(c.normalizedPhone)}
+                          className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[#FDF2F8] cursor-pointer"
+                          title="View Orders"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        {canManage && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionTarget(c);
+                                setActionMode('review');
+                                setReasonDraft('');
+                              }}
+                              className="p-1.5 rounded-lg border border-[var(--admin-border)] text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
+                              title="Mark Reviewed"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionTarget(c);
+                                setActionMode('note');
+                                setReasonDraft('');
+                              }}
+                              className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[#FDF2F8] cursor-pointer"
+                              title="Add Internal Risk Note"
+                            >
+                              <StickyNote className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionTarget(c);
+                                setActionMode('block');
+                                setReasonDraft('');
+                              }}
+                              className={`p-1.5 rounded-lg border cursor-pointer ${
+                                c.isBlacklisted
+                                  ? 'border-emerald-500/40 text-emerald-600'
+                                  : 'border-rose-500/40 text-rose-600'
+                              }`}
+                              title={c.isBlacklisted ? 'Unblock Customer' : 'Block Customer'}
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Fraud Rules */}
+      {activeTab === 'rules' && (
+        canManage && onSaveCustomerRiskConfig ? (
+          <div className="bg-[var(--admin-surface)] p-5 rounded-2xl border border-[#F9A8D4] space-y-4 text-xs">
+            <div>
+              <div className="font-bold text-sm text-[#831843]">Configurable Fraud &amp; Risk Thresholds</div>
+              <p className="text-[var(--admin-text-muted)] mt-0.5">
+                Adjust automated risk scoring thresholds and courier safety safeguards.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Min Orders Before Flag</label>
+                <input
+                  type="number"
+                  min={2}
+                  value={cfgDraft.minOrdersForAutoFlag ?? 3}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, minOrdersForAutoFlag: Number(e.target.value) || 3 })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Medium Risk Cancel/Return %</label>
+                <input
+                  type="number"
+                  min={10}
+                  max={95}
+                  value={cfgDraft.mediumRiskReturnRatePercent ?? cfgDraft.mediumRiskFailedDeliveryRate ?? 30}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, mediumRiskReturnRatePercent: Number(e.target.value) || 30 })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">High Risk Cancel/Return %</label>
+                <input
+                  type="number"
+                  min={20}
+                  max={95}
+                  value={cfgDraft.highRiskReturnRatePercent ?? cfgDraft.highRiskFailedDeliveryRate ?? 50}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, highRiskReturnRatePercent: Number(e.target.value) || 50 })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Critical Risk Cancel/Return %</label>
+                <input
+                  type="number"
+                  min={40}
+                  max={100}
+                  value={cfgDraft.criticalRiskReturnRatePercent ?? 75}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, criticalRiskReturnRatePercent: Number(e.target.value) || 75 })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Failed Delivery Alert Count</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={cfgDraft.flagMultipleFailedDeliveriesCount ?? 2}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, flagMultipleFailedDeliveriesCount: Number(e.target.value) || 2 })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Shared Phone Name Conflict</label>
+                <input
+                  type="number"
+                  min={2}
+                  value={cfgDraft.flagDuplicatePhoneDiffNamesCount ?? 3}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, flagDuplicatePhoneDiffNamesCount: Number(e.target.value) || 3 })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">High COD Cancel Threshold</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={cfgDraft.flagHighCodCancellationThreshold ?? 2}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, flagHighCodCancellationThreshold: Number(e.target.value) || 2 })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+              </div>
+              <label className="flex items-center gap-2 pt-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfgDraft.autoAdvanceFeeOnHighRisk ?? true)}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, autoAdvanceFeeOnHighRisk: e.target.checked })}
+                  className="accent-[#EC4899]"
+                />
+                <span>Recommend Advance Fee on High/Critical</span>
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--admin-border)]">
+              <button
+                type="button"
+                onClick={() => setCfgDraft(customerRiskConfig)}
+                className="px-3 py-1.5 rounded-lg border border-[var(--admin-border)] cursor-pointer"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveCustomerRiskConfig(cfgDraft);
+                  onNotify?.('success', 'Fraud & risk thresholds updated.');
+                }}
+                className="px-4 py-1.5 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] font-bold cursor-pointer"
+              >
+                Save Thresholds
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-[var(--admin-surface)] p-6 rounded-2xl border border-[var(--admin-border)] text-center text-xs text-[var(--admin-text-muted)]">
+            You do not have permission to edit fraud rules.
+          </div>
+        )
+      )}
 
       {/* Action Modal */}
       {actionTarget && actionMode && (

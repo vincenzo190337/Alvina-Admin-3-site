@@ -17,6 +17,7 @@ import {
   Lock,
   Send,
   Globe,
+  Pin,
 } from 'lucide-react';
 
 interface CustomerNotesSectionProps {
@@ -52,6 +53,7 @@ export const CustomerNotesSection: React.FC<CustomerNotesSectionProps> = ({
   const canCreate = permissionService.hasPermission(userRole, 'customer_notes.create', staffGrantedPermissions);
   const canEdit = permissionService.hasPermission(userRole, 'customer_notes.edit', staffGrantedPermissions);
 
+  const [activeTab, setActiveTab] = useState<'all' | 'followups' | 'pinned'>('all');
   const [search, setSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Open' | 'Resolved'>('All');
@@ -120,6 +122,15 @@ export const CustomerNotesSection: React.FC<CustomerNotesSectionProps> = ({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return websiteUnifiedNotes.filter((n) => {
+      if (activeTab === 'followups') {
+        const hasFollowUp = Boolean(
+          n.followUpDate ||
+            n.followUpStaff ||
+            (n.tags || []).some((t) => t.toLowerCase().includes('follow'))
+        );
+        if (!hasFollowUp) return false;
+      }
+      if (activeTab === 'pinned' && !n.isPinned) return false;
       if (sourceFilter !== 'All' && (n.source || 'Admin') !== sourceFilter) return false;
       const effStatus = n.status || 'Open';
       if (statusFilter !== 'All' && effStatus !== statusFilter) return false;
@@ -136,7 +147,7 @@ export const CustomerNotesSection: React.FC<CustomerNotesSectionProps> = ({
       }
       return true;
     });
-  }, [websiteUnifiedNotes, sourceFilter, statusFilter, staffFilter, dateFrom, search]);
+  }, [websiteUnifiedNotes, activeTab, sourceFilter, statusFilter, staffFilter, dateFrom, search]);
 
   const handleSaveNote = (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,6 +235,18 @@ export const CustomerNotesSection: React.FC<CustomerNotesSectionProps> = ({
     onNotify?.('info', 'Note deleted.');
   };
 
+  const handleTogglePin = (note: CustomerNoteRecord) => {
+    if (!canEdit || !onSaveCustomerNotes) return;
+    const nextPinned = !note.isPinned;
+    const exists = customerNotes.some((n) => n.id === note.id);
+    const updated: CustomerNoteRecord = { ...note, isPinned: nextPinned };
+    const next = exists
+      ? customerNotes.map((n) => (n.id === note.id ? updated : n))
+      : [updated, ...customerNotes];
+    onSaveCustomerNotes(next);
+    onNotify?.('success', nextPinned ? 'Note pinned.' : 'Note unpinned.');
+  };
+
   return (
     <div className="space-y-4">
       <div className="bg-[var(--admin-surface)] p-5 rounded-2xl border border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -241,6 +264,38 @@ export const CustomerNotesSection: React.FC<CustomerNotesSectionProps> = ({
               : 'Synced website customer requests/complaints and staff internal notes — internal staff comments remain strictly Admin-only'}
           </p>
         </div>
+      </div>
+
+      {/* Sub-view Tabs: All Notes | Follow-ups | Pinned Notes */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-[var(--admin-surface)] p-1.5 rounded-2xl border border-[var(--admin-border)] text-xs w-fit">
+        {(
+          [
+            { id: 'all', labelEn: `All Notes (${websiteUnifiedNotes.length})`, labelBn: `সকল নোটস (${websiteUnifiedNotes.length})` },
+            {
+              id: 'followups',
+              labelEn: `Follow-ups (${websiteUnifiedNotes.filter((n) => Boolean(n.followUpDate || n.followUpStaff || (n.tags || []).some((t) => t.toLowerCase().includes('follow')))).length})`,
+              labelBn: `ফলো-আপ (${websiteUnifiedNotes.filter((n) => Boolean(n.followUpDate || n.followUpStaff || (n.tags || []).some((t) => t.toLowerCase().includes('follow')))).length})`,
+            },
+            {
+              id: 'pinned',
+              labelEn: `Pinned Notes (${websiteUnifiedNotes.filter((n) => Boolean(n.isPinned)).length})`,
+              labelBn: `পিন করা নোট (${websiteUnifiedNotes.filter((n) => Boolean(n.isPinned)).length})`,
+            },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+              activeTab === tab.id
+                ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+            }`}
+          >
+            {isBn ? tab.labelBn : tab.labelEn}
+          </button>
+        ))}
       </div>
 
       {/* Add / Edit Note Form */}
@@ -451,6 +506,19 @@ export const CustomerNotesSection: React.FC<CustomerNotesSectionProps> = ({
                     )}
                     {canEdit && (
                       <>
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePin(n)}
+                          title={n.isPinned ? 'Unpin Note' : 'Pin Note'}
+                          className={`px-2 py-1 rounded-lg border font-semibold flex items-center gap-1 cursor-pointer ${
+                            n.isPinned
+                              ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843]'
+                              : 'border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:bg-[#FDF2F8] hover:text-[#831843]'
+                          }`}
+                        >
+                          <Pin className="w-3 h-3" />
+                          <span>{n.isPinned ? 'Pinned' : 'Pin'}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleResolveToggle(n)}

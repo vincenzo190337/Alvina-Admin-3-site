@@ -1,0 +1,183 @@
+
+
+
+ REPORTS & ANALYTICS-
+১. Business Overview — সরাসরি page, কোনো submenu নেই
+Dress, Skincare আর Beauty Parlour — তিনটা ব্যবসার combined summary একসাথে দেখা যাবে। এখানে থাকবে Total Sales, Total Orders, Total Revenue, Net Revenue, Total Profit, Pending / Completed / Cancelled / Return Orders, Total Customers, Website Visitors, Top Selling Products, Sales Growth, Revenue Overview আর Business Performance Charts। Category filter দিয়ে আলাদা করেও দেখা যাবে।
+২. Sales & Orders — ভেতরে ৩টা page
+• Sales Report: Daily, Weekly, Monthly, Yearly sales, Total Sales, Total Revenue, Net Sales, Sales Growth, Sales Comparison, Category-wise Sales, আর Sales Graph ও Charts।
+• Order Report: Total Orders, Pending, Confirmed, Processing, Shipped, Delivered, Cancelled, Returned Orders, Order Status Summary, Date-wise আর Category-wise Order Report।
+• POS Report: Total POS Sales ও Orders, Cash / Card / Mobile Banking Sales, POS Transaction History, Date-wise POS Sales, Staff-wise POS Sales আর POS Sales Summary।
+৩. Finance — ভেতরে ২টা page
+• Profit & Loss Report: Total Revenue, COGS, Gross Profit, Operating Expenses, Net Profit, Profit Margin, Date-wise ও Category-wise P&L, Product-wise Profit, Sales vs Expenses।
+• Financial Report: Total Income, Total Expenses, Payment Received ও Pending, Refunds, COD Collection ও Pending, Courier Settlement, Bank / Cash / Mobile Banking Transactions আর Financial Transaction History।
+৪. Products & Inventory — ভেতরে ২টা page
+• Product Report: Total, Active ও Inactive Products, Top Selling ও Low Selling Products, Product-wise Sales / Revenue / Profit, Category-wise Product Performance, Product Stock Performance।
+• Inventory Report: Total, Available, Sold, Low ও Out of Stock, Stock Value, Stock Movement, Stock In / Out, Purchase, Returned ও Damaged Stock, Inventory Adjustment History, Category-wise Inventory আর Inventory History। Dress, Skincare ও Beauty Parlour-এর stock আলাদা আলাদা থাকবে।
+৫. Customers & Growth — ভেতরে ৪টা page
+• Customer Report: Total, New, Returning, Active, Inactive ও VIP Customers, Customer-wise Order History ও Purchase Amount, Average Spending, Customer Growth, Retention আর Customer Lifetime Value (CLV)।
+• Referral Report: Total, Successful ও Pending Referrals, Referral Customers, Referral Sales ও Revenue, Referral Performance আর Conversion।
+• Marketing Report: Total Campaigns, Campaign Performance, Ad Spend, Reach, Impressions, Clicks, CTR, Conversion Rate, Campaign থেকে Sales ও Revenue, ROAS আর Campaign-wise Performance।
+• Landing Page Report: Total Landing Pages, Visitors, Page Views, Unique Visitors, Conversion Rate, Leads, Landing Page থেকে Orders ও Revenue, আর Landing Page Performance Comparison।
+৬. Operations — ভেতরে ২টা page
+• Courier Report: Total, Pending, Delivered, Returned ও Cancelled Shipments, Courier-wise Shipment Count, Delivery Success, Return Rate, Delivery Time, COD Collection ও Pending, Courier Charges আর Courier Performance Comparison।
+• Staff Performance Report: Total Staff, Staff-wise Orders, Sales, Revenue, Customer Handling, Conversion, Attendance (যদি থাকে), Staff-wise Performance আর Performance Comparison।
+৭. Beauty Parlour — ভেতরে ১টা page
+• Beauty Parlour Report: Total Bookings ও Appointments, Completed, Pending, Cancelled ও No-show Appointments, Total Service Revenue, Service-wise Revenue, Most Popular Services, Service Booking Trends, Customer-wise Service History, Parlour Staff Performance, Appointment Conversion, আর Daily, Weekly, Monthly ও Yearly Report।
+সব page-এই থাকবে Date Range Filter (Daily, Weekly, Monthly, Yearly, Custom), যেখানে প্রযোজ্য সেখানে Dress / Skincare / Beauty Parlour category filter, Search, Filter, আর Export CSV / Excel / PDF। সব data আসবে real database থেকে, কোনো fake/demo data থাকবে না। সব chart, table, statistics আর filter functional হবে, desktop, tablet ও mobile responsive হবে, আর Admin, Manager ও Staff permission অনুযায়ী access পাবে। Business Overview ছাড়া আর কোনো report-এ এক category-র data আরেকটার সঙ্গে mix হবে না।
+
+
+PAYMENTS & FINANCE
+১. Overview — সরাসরি page, কোনো submenu নেই
+পুরো business-এর financial condition একসাথে দেখা যাবে। থাকবে Total Income, Total Expenses, Total Sales Revenue, Net Profit, Gross Profit, Payments Received, Pending Payments, Total Refunds, Accounts Payable, Accounts Receivable, Cash Balance আর Bank Balance। Charts থাকবে Income vs Expenses, Profit & Loss, Daily Activity, Monthly Overview, Cash Flow, Payment Method Breakdown, Category-wise Income ও Expenses। নিচে Recent Transactions, Payments, Refunds, Expenses, Income, Account Transfers আর Journal Entries। Filter: Today থেকে Custom Date Range, আর Dress / Skincare / Beauty Parlour / All category filter।
+২. Transactions — সরাসরি page, কোনো submenu নেই
+সব financial transaction এক জায়গায় manage হবে — Sales, Purchase, Income, Expense, Refund, Cash, Bank, Mobile Banking, Account Transfer। প্রতিটা transaction-এ থাকবে Transaction ID, Type, Date, Reference Number, Order ID, Customer / Supplier, Business Category, Payment Method, Account, Amount, Fee, Net Amount, Status, Notes, Receipt আর Created By। Status: Completed, Pending, Failed, Cancelled, Reversed। Action: View, Edit, Notes, Receipt Upload, Print, Export, Reverse। Filter: Date, Type, Method, Account, Category, Status, Amount Range — সাথে Search, Sorting, Pagination, CSV/Excel Export।
+৩. Payments & Reconciliation — ভেতরে ৫টা page
+• Methods: Cash, Bank Transfer, bKash, Nagad, Rocket, Upay, Card, SSLCommerz, aamarPay — Add/Edit, Enable/Disable, Display Name, Instructions, Fee, Account Mapping, Gateway Credentials (secureভাবে), Test Connection, Display Order। এখানকার setting অনুযায়ী website checkout, POS আর manual payment-এ method দেখাবে।
+• Reconcile: Bank, Cash, Gateway, COD আর Account Reconciliation। Statement Import, Automatic ও Manual Matching, Matched / Unmatched / Missing / Duplicate, Amount Difference, Discrepancy, History। Status: Unmatched, Matched, Partially Matched, Discrepancy, Reconciled।
+• Payables: Supplier / Vendor / Courier-কে দিতে হবে এমন টাকা। Total, Paid, Unpaid, Overdue, Due Today, Upcoming — Supplier Bills, Purchase Due, Courier Bills, Operational Bills, Salary Payables। Action: Create Payable, Record / Partial Payment, View, Edit, Attach Invoice, Print, Payment History।
+• Receivables: Customer থেকে পাওনা টাকা। Total, Collected, Outstanding, Overdue, Due Today — Customer Due, POS Due, Sales Due, Partial Payments, Outstanding Invoices। Action: Record Payment, Collect Due, Partial Collection, View, Print Receipt, Payment History।
+• Refunds: Order, Product, Partial, Full, POS, Payment Refund। Total, Pending, Approved, Processing, Completed, Rejected। Action: Review, Approve, Reject, Process, Manual Refund, View, History। Refund complete হলে transaction, customer due, payment record আর ledger সঠিকভাবে update হবে।
+৪. Income & Expenses — ভেতরে ৩টা page
+• Income: Sales ছাড়াও অন্য income — Dress, Skincare, Beauty Parlour Service, POS, Other Income। Add/Edit/Delete, View, Receipt, Print, Export। Summary: Total, Category-wise, Daily / Monthly / Yearly Income, Trend।
+• Expenses: Product Purchase, Supplier Payment, Marketing, Facebook Ads, Courier, Packaging, Salary, Rent, Electricity, Internet, Office, Parlour, Maintenance, Travel, Other। Add/Edit/Delete, View, Receipt Upload, Print, Export। Summary: Total, Category-wise, Daily / Monthly / Yearly, Trend, Highest Expense Categories।
+• Categories: Income আর Expense-এর আলাদা category তৈরি ও manage। Create/Edit/Delete, Name, Type, Business Category, Description, Active/Inactive। Category delete করলে পুরনো transaction-এর historical data নষ্ট হবে না।
+৫. Cash & Banking — ভেতরে ২টা page
+• Cash: Opening ও Current Cash Balance, Total Cash In/Out, Cash Received, Payments, Expenses, Sales, Refunds। Cash In/Out Entry, Deposit, Withdrawal, Transfer, Register, Closing, Reconciliation।
+• Accounts: Bank, Cash, bKash, Nagad, Rocket, Upay, Gateway, Other Accounts। Account Name, Number (masked), Type, Bank/Provider, Branch, Opening ও Current Balance, Currency, Category, Status। Action: Add/Edit, Activate/Deactivate, Transfer, Deposit, Withdrawal, Transactions, Statement, Reconcile। এক account থেকে আরেকটায় transfer করলে source থেকে কমবে, destination-এ যোগ হবে — income/expense হিসেবে double-count হবে না।
+৬. Accounting — ভেতরে ৩টা page
+• Ledger: General ও Account-wise Ledger, Opening Balance, Debit, Credit, Running ও Closing Balance। Date, Transaction ID, Journal Reference, Account, Description, Debit, Credit, Running Balance। Filter: Account, Date, Category, Type।
+• Chart of Accounts: Assets, Liabilities, Equity, Income, Expenses — Account Code, Name, Type, Parent/Sub Account, Description, Opening Balance, Active/Inactive। Standard accounting rules অনুযায়ী structure।
+• Journal Entries: Manual, Adjustment, Opening Balance, Transfer, Expense, Income, Refund, Sales Entry। Create, Draft, Post, View, Reverse, Print, Export। নিয়ম: Posted entry-তে total debit = total credit, posted entry delete করা যাবে না — reversal/adjustment ব্যবহার করতে হবে, একই transaction থেকে duplicate entry হবে না।
+৭. Tax & Budget — ভেতরে ২টা page
+• Tax: Tax Configuration, Tax ও VAT Rates, Sales/Purchase Tax, Tax-inclusive/exclusive Pricing, Calculation, History। Reports: Sales Tax, Purchase Tax, VAT, Tax Summary, Collection, Payable।
+• Budget: Monthly, Yearly, Income, Expense, Category-wise, Business-wise Budget। Planned vs Actual Amount, Remaining, Utilization %, Overspending Alerts, Budget Performance।
+৮. Reports — সরাসরি page, কোনো submenu নেই
+Financial Summary, Income, Expense, Profit & Loss, Cash Flow, Balance Sheet, Trial Balance, General Ledger, Accounts, Payables, Receivables, Refund, Tax, Budget, Payment Method, Transaction, Account Statement, Reconciliation Report। Daily/Weekly/Monthly/Yearly, Custom Date, Category/Account/Method/Type Filter, Search, Sorting, Export PDF/Excel/CSV, Print। সব report আসবে real financial records আর accounting data থেকে — কোনো fake/demo data নয়।
+সব page-এই থাকবে Search, Filter, Date Range, Sorting, Pagination, Double-entry accounting, Unique ID ও Reference, সঠিক Account Balance update, Posted entry-তে Reversal system, আর Admin / Manager / Staff permission অনুযায়ী access। Sensitive financial data আর gateway credentials secure থাকবে।
+
+
+STAFF & HR-
+১. Overview — সরাসরি page
+সব staff, attendance, leave, payroll আর performance-এর summary একসাথে। থাকবে Total, Active, Inactive Staff, New Employees, Pending Recruitment ও Onboarding, Today's Attendance (Present / Absent / On Leave), Pending Leave Requests, Total Payroll, Upcoming Birthdays ও Work Anniversaries। সাথে Staff Growth Chart, Department-wise ও Role-wise Staff, Attendance, Leave, Recruitment, Payroll ও Performance Overview, Recent Staff Activity, Recently Added Staff, Upcoming Events। Filter: Date Range, Department, Role, Employment Type, Status, Business Category (Dress / Skincare / Beauty Parlour / All)।
+
+২. Staff — ভেতরে ২টা page
+• Staff List: সব staff ও system user এক table-এ। Summary: Total, Active, Inactive Users। Search by Name / Email / Phone / Employee ID, Filter by Role, Department, Status, Employment Type, List/Grid View। Columns: Checkbox, Employee ID, Profile/Avatar, Name, Role, Email, Phone, Department, Designation, Permissions, Status, Joining Date, Actions। Action: View Profile, Edit, View Permissions, Activate/Deactivate, Reset Password (শুধু authorized Admin), Send Invitation, Bulk Activate/Deactivate, Export।
+• Add Staff: New Staff Creation Form — Personal Info (নাম, ছবি, ইমেইল, ফোন, ঠিকানা, Emergency Contact), Employment Info (Employee ID auto/manual, Department, Designation, Role, Employment Type — Full Time / Part Time / Contract / Intern / Temporary, Joining Date, Work Location, Reporting Manager, Business Category), Salary Info (শুধু authorized access), Account Info (Username/Email, Login, Status, Invitation, Password, Role, Permissions)। Create করলেই Staff List-এ যুক্ত হবে আর Profile তৈরি হবে।
+
+৩. Staff Profile Details — Staff List থেকে View / নাম click করলে খুলবে
+Header-এ ছবি, নাম, Employee ID, Designation, Department, Role, ইমেইল, ফোন, Status, Joining Date। Action: Edit, Activate/Deactivate, View Permissions, Reset Password, Send Invitation, Print।
+Tabs থাকবে ৯টা: Personal Information, Employment Information, Account & Access (Last Login, Created/Updated Date, Password Reset History, Active Sessions), Attendance (Present/Absent/Late/Early Leave, Monthly Summary), Leave (Total/Approved/Pending/Rejected, Balance, History), Payroll (Basic, Allowances, Bonuses, Deductions, Salary History — শুধু authorized Admin/HR), Performance (Score, Reviews, Goals, Achievements, Feedback), Documents (Contract, Appointment Letter, ID, Certificates, Expiry Date — restricted access), Activity History (Created, Updated, Role/Permission Changed, Activated/Deactivated, Attendance, Leave, Payroll, Login History)।
+
+৪. Recruitment — ভেতরে ৩টা page
+• Recruitment: Total/Open Positions, Applications, Shortlisted, Interview Scheduled, Selected, Rejected, Hired। Create Job Vacancy (Title, Department, Designation, Vacancies, Description, Requirements, Type, Salary Range, Deadline, Status)। Candidate Management — Status: Applied, Screening, Shortlisted, Interview, Selected, Rejected, Hired। Action: View/Edit, Schedule Interview, Notes, Update Status, Hire — Hire করলে Add Staff দিয়ে account তৈরি হবে।
+• Onboarding: Checklist — Employee Info, Account Creation, Role/Department/Permission Assignment, Appointment Letter, Documents, Training, Equipment, Orientation, Manager Assignment। Status: Not Started, In Progress, Completed। Complete হলে Staff List ও profile update হবে।
+• Offboarding: Resignation/Termination/Employment End — Last Working Date, Reason, Responsible HR। Checklist: Account Access Revocation, Equipment Return, Documents Clearance, Pending Payments, Payroll Settlement, Handover, Final Approval। Status: Initiated, In Progress, Pending Clearance, Completed। Complete হলে account access বন্ধ হবে, historical records delete হবে না।
+
+৫. Access Control — ভেতরে ২টা page
+• Roles: Default — Founder, Super Admin, Admin, Manager, HR Manager, Accountant, Sales Manager, Staff, Support Agent — সাথে Custom Roles। Create/Edit/Delete (শুধু unused role), Assign Role, Description, Status, Role-wise Staff List, Permission Summary। Role-এর permission বদলালে সেই role-এর সব user-এর access update হবে।
+• Permissions: View, Create, Edit, Delete, Approve, Export, Manage — Modules: Dashboard, Orders, Products, Inventory, Customers, Courier, Payments & Finance, Staff & HR, Reports, Website Settings, Marketing, Beauty Parlour। Role-based ও User-specific Permissions, Module/Action Access, Permission Preview ও History। Founder/Super Admin-এর access protected থাকবে।
+
+৬. Attendance & Leave — ভেতরে ২টা page
+• Attendance: Total Staff, Present, Absent, Late, On Leave, Early Leave। Employee, ID, Department, Date, Check-in/out Time, Working Hours, Late Minutes, Status, Notes। Status: Present, Absent, Late, Half Day, On Leave, Holiday। Manual Attendance, Check-in/out, Correction, Approval, Daily/Monthly Attendance, Employee History, Department-wise Attendance, Export।
+• Leave: Casual, Sick, Annual, Emergency, Unpaid, Other। Employee, Leave Type, Start/End Date, Total Days, Reason, Attachment, Request Date, Approval Status, Approved By। Status: Pending, Approved, Rejected, Cancelled। Apply, Approve, Reject, Cancel, Leave Balance, History, Calendar, Department-wise Leave, Pending Requests।
+
+৭. Payroll — সরাসরি page
+Total Payroll, Pending ও Paid Salary, Total Deductions, Bonuses, Upcoming Payroll। Salary Structure: Basic, Allowances, Bonuses, Overtime, Deductions, Advance, Net Salary। Create Payroll, Monthly ও Employee-wise Payroll, Calculation, Adjustment, Bonus, Deduction, Advance, Approval, Payment, Salary History। Status: Draft, Pending Approval, Approved, Processing, Paid। Action: View, Edit Draft, Approve, Record Payment, Generate/Print Payslip, Export। Payroll data শুধু authorized user দেখতে পারবে।
+
+৮. Performance & Training — ভেতরে ২টা page
+• Performance: Total Evaluations, Average Score, Top Performers, Needs Improvement, Pending Reviews। Goals, KPI, Score, Review, Manager/Employee Feedback, Achievements, Improvement Plans। Review Period: Monthly, Quarterly, Half-Yearly, Yearly, Custom। Status: Excellent, Good, Average, Needs Improvement।
+• Training: Programs, Title, Description, Trainer, Schedule, Participants, Duration, Materials, Cost। Status: Upcoming, In Progress, Completed, Cancelled। Create, Assign Staff, Schedule, Materials Upload, Attendance Track, Completion Record, Evaluation, History।
+
+৯. Documents — সরাসরি page
+Appointment Letter, Employment Contract, CV/Resume, Certificates, Training Certificates, Policy Documents, Staff ID, Other HR Documents। Document Name, Type, Employee, Upload Date, Expiry Date, Uploaded By, File, Description। Upload, View, Download, Replace, Edit, Delete, Expiry Reminder। Sensitive documents permission অনুযায়ী restricted।
+
+১০. Self Service — সরাসরি page
+Employee-দের নিজের portal — My Profile, Attendance, Leave, Payroll, Documents, Performance, Training, Tasks, Notifications। নিজের Profile দেখা, Allowed Info update, Profile Update Request, Attendance দেখা, Leave Apply, Leave Balance, Payslip দেখা, Documents Download, Performance/Training দেখা, Requests Submit। Employee শুধু নিজের information-ই দেখতে পারবে।
+
+১১. Activity — সরাসরি page
+Staff Created, Profile Updated, Activated/Deactivated, Role/Permission Changed, Attendance Updated, Leave Requested/Approved/Rejected, Payroll Created/Approved/Paid, Document Uploaded, Recruitment/Onboarding/Offboarding Updated, Login Activity। Activity ID, Type, Staff Name, Performed By, Date & Time, Related Module/Record, Description, IP/Device। Filter: Date Range, Employee, Activity Type, Department, Performed By।
+
+১২. Reports — সরাসরি page
+Staff Reports, Attendance Reports (Daily, Monthly, Late, Absence, Working Hours), Leave Reports, Payroll Reports, Performance Reports, Recruitment Reports, Training Reports। Filter: Date Range, Department, Role, Employee, Status — Export Excel/CSV/PDF, Print।
+
+Account Status-এর নিয়ম: Active থাকলে dashboard access ও role অনুযায়ী permission চলবে। Deactivate করলে login বন্ধ হবে, session revoke হবে, কিন্তু কোনো historical data delete হবে না — পরে আবার Activate করলে login ফিরে আসবে। Deactivate করার আগে confirmation dialog থাকবে, reason দিতে হবে (Resigned, Terminated, Temporary Suspension, Long-term Inactive, Duplicate Account, Other)। Bulk Activate/Deactivate-ও থাকবে, confirmationসহ। Founder/Super Admin account accidental deactivation থেকে protected থাকবে।
+
+সব page-এ Search, Filter, Sorting, Pagination ও Export functional হবে, responsive হবে, আর কোনো demo staff, fake attendance বা fake payroll data থাকবে না — সব real database থেকে আসবে।
+
+
+
+CUSTOMERS & CRM
+১. Customers — ভেতরে ৩টা page
+• Customer List: Total, New, Active, Returning, VIP, Inactive Customers। Search by Name, Phone, Email, Customer ID। Filter: Status, Type, Date, Category, Orders, Spending, Group, Segment। Customer Table, View Profile, Edit Customer, Customer 360, Purchase History, Add Note, Assign Group, Assign Segment, Apply Discount, Activate/Deactivate, Block/Unblock, Bulk Actions, Export।
+• Add Customer: Create Customer page — নাম, ফোন, Alternative ফোন, ইমেইল, Profile Picture, Date of Birth, Address, District, City, Area, Postal Code, Customer Type, Status, Source, Business Category Preference, Group, Segment, Tags, Notes। Action: Save Customer, Save & Create Order, Save & Add Another, Cancel।
+• Customer Profile: Individual profile — Personal ও Contact Information, Address, Customer Type, Status, Source, Groups, Segments, Tags, Notes, Summary (Total Orders, Total Spending, Total Paid, Total Due, Last Order)। Action: Edit Profile, Create Order, Add Note, Assign Group/Segment, Apply Discount, Activate/Deactivate, Block/Unblock, View Customer 360।
+
+২. Customer 360 — ভেতরে ৭টা page
+• Customer Overview: Profile Summary, Total Orders, Spending, Paid, Due, Refund, Average Order Value, Recent Orders, Purchases, Payments, Returns, Notes, Activities, Groups, Segments।
+• Orders: All, Pending, Confirmed, Processing, Shipped, Delivered, Cancelled, Returned। Table: Order ID, Date, Product, Quantity, Amount, Payment Status, Delivery Status, Order Status। Action: View Order/Product/Payment/Return, Print Order।
+• Payments: Total Paid, Due, Refund, Cash, COD, Online, Bank, Payment History। Table: Payment ID, Order ID, Payment Method, Transaction ID, Amount, Date, Status। Action: View Payment/Transaction/Order, Print Receipt।
+• Returns & Refunds: Total, Pending, Approved, Completed Returns, Refund Amount। Table: Return ID, Order ID, Product, Quantity, Reason, Refund Amount, Status, Date। Action: View Return/Order/Refund, Print Return।
+• Reviews: Customer Reviews, Product Ratings, Review Text, Review Date, Review Status। Action: View Review, View Product।
+• Notes: Internal, Support, Order, Follow-up, Important Notes। Action: Add Note, Edit Note, Pin Note, View Note।
+• Activity: Activity Timeline — Registration, Profile Updates, Orders, Payments, Returns, Refunds, Reviews, Discounts, Group Changes, Segment Changes, Status Changes। Filter: Activity Type, Date, Staff, Channel। Action: View Activity, View Related Order/Payment/Return।
+
+৩. Purchase History — ভেতরে ৩টা page
+• All Purchases: Total Purchases, Orders, Revenue, Items, Average Purchase Value, Purchase Table। Customer ও Product Search, Category, Date, Payment, Order Filter। Table: Order ID, Customer, Product, Product Code, Category, Quantity, Unit Price, Discount, Total, Payment ও Order Status, Date। Action: View Order/Customer/Product, Print, Export।
+• Product History: Total Buyers, Total Quantity Purchased, Total Revenue, Repeat Buyers। Table: Product, Code, Category, Buyers, Quantity, Revenue, Repeat Purchases। Action: View Product/Buyers/Purchase History, Export।
+• Category History: Dress, Skincare, Beauty Parlour, All। Total Customers, Orders, Spending, Products/Services। Table: Customer, Category, Orders, Spending, Last Purchase, Most Purchased Product/Service। Action: View Customer/Purchase, Export।
+
+৪. Segments — ভেতরে ৩টা page
+• Segment List: Total, Active, Dynamic, Manual Segments, Customer Count। Default: New, Returning, VIP, High Value, Inactive, At Risk, Frequent Buyers, One-Time Buyers, Wholesale Customers। Table: Segment Name, Type, Conditions, Customer Count, Created Date, Status। Action: View, Edit, Duplicate, Delete, Export।
+• Create Segment: Segment Builder — Name, Description, Type, Color, Icon। Conditions: Total Orders, Total Spending, Average Order Value, Last Purchase Date, Registration Date, Customer Status/Type, Product Category, Purchase Frequency, Refund History, Due Amount, Source, Business Category। Logic: AND, OR, Multiple Conditions, Condition Groups। Type: Dynamic, Manual। Action: Preview Customers, Save Segment, Cancel।
+• Segment Customers: Customer ID, Name, Phone, Orders, Spending, Last Purchase, Status। Action: View Profile, View Customer 360, Assign Discount, Remove from Manual Segment, Export।
+
+৫. Groups — ভেতরে ৩টা page
+• Group List: Total, Active Groups, Group Customers। উদাহরণ: VIP, Regular, Wholesale, Dress, Skincare, Beauty Parlour Customers। Table: Group Name, Description, Color, Customer Count, Created Date, Created By, Status। Action: View, Edit, Add Customers, Export, Delete।
+• Create Group: Name, Description, Color, Icon, Status। Search Customers, Select Customers, Bulk Assign, Add Existing Customers। Action: Save Group, Save & Add Customers, Cancel।
+• Group Customers: Customer ID, Name, Phone, Email, Orders, Spending, Last Order, Status। Action: View Profile, Add Customer, Remove Customer, Apply Discount, Export। একজন customer একাধিক group-এ থাকতে পারবে।
+
+৬. Reviews — ভেতরে ৪টা page
+• All Reviews: Total, Pending, Approved, Rejected, Average Rating। Table: Review ID, Customer, Product, Product Code, Rating, Review, Date, Status। Filter: Rating, Product, Customer, Date, Category, Status। Action: View, Approve, Reject, Hide, Delete (permission লাগবে)।
+• Pending Reviews: Review Details, Customer, Product, Rating, Text, Images, Date। Action: Approve, Reject, Hide, Add Note।
+• Approved Reviews: Approved ও Website-এ Published Reviews, Review Details। Action: View, Hide, Reply (যদি থাকে)।
+• Rejected Reviews: Rejected Reviews, Rejection Reasons, Moderation History। Action: View, Re-Approve, Delete (permission লাগবে)।
+
+৭. Notes — ভেতরে ৩টা page
+• All Notes: Total Notes, Important Notes, Pending ও Completed Follow-ups। Table: Note ID, Customer, Title, Type, Related Order, Created By, Created Date, Follow-up Date, Status। Action: Add Note, View, Edit, Pin/Unpin, Delete, View Customer।
+• Follow-ups: Today, Upcoming, Overdue, Completed। Table: Customer, Follow-up Title, Assigned Staff, Date, Priority, Status। Action: View Customer, Edit, Reschedule, Assign Staff, Mark Completed, Add Note।
+• Pinned Notes: Pinned Note List, Customer, Title, Content, Created By, Date। Action: View, Unpin, Edit, View Customer।
+
+৮. Referrals — ভেতরে ৩টা page
+• Referral List: Total, Successful, Pending, Rejected Referrals, Referral Revenue। Table: Referral ID, Referrer, Referred Customer, Code, Date, First Order, Order Amount, Reward Status, Referral Status। Action: View, View Referrer/Referred Customer/Order, Approve Reward, Reject, Export।
+• Referral Codes: Create Code, Generate Automatically, Assign Customer, Set Reward, Expiry, Usage Limit, Activate/Deactivate। Table: Code, Customer, Reward Type, Value, Usage, Limit, Expiry, Status।
+• Rewards: Total, Pending, Approved, Issued Rewards, Reward Amount। Table: Reward ID, Customer, Referral ID, Type, Amount, Status, Date। Action: Approve, Issue, Reject, View Referral/Customer, Export।
+
+৯. Discounts — ভেতরে ৩টা page
+• Discount List: Total, Active, Scheduled, Expired, Usage, Discount Amount। Table: Discount Name, Code, Type, Value, Category, Customers, Start, End, Usage, Status। Action: View, Edit, Activate, Deactivate, Duplicate, Delete, View Usage।
+• Create Discount: Discount Builder — Name, Description, Code, Type, Value, Products, Categories, Customers, Groups, Segments, Minimum Order, Maximum Discount, Start/End Date, Usage Limit, Per Customer Limit। Type: Percentage, Fixed, Product, Category, Order, Customer। Action: Save Draft, Activate, Schedule, Preview, Cancel।
+• Discount Usage: Total Usage, Customers, Discount Amount, Orders। Table: Discount Code, Customer, Order, Discount, Order Amount, Date, Category। Action: View Order/Customer/Discount, Export।
+
+১০. Fraud Check — ভেতরে ৩টা page
+• Fraud Alerts: Total, Pending, High Risk, Critical, Confirmed, Resolved Alerts। Detection: Repeated Cancellation, High Return Rate, Fake Orders, Failed Payments, COD Abuse, Duplicate Phone, Multiple Accounts, Suspicious Address, Unusual Order Pattern। Table: Alert ID, Customer, Order, Phone, Risk Score, Risk Level, Reason, Date, Status। Action: View Customer/Customer 360/Order, Review, Add Note, Confirm, False Positive, Resolve, Restrict, Block (Admin permission)।
+• Review Queue: Pending Alerts, Under Review, Assigned Staff, Risk Score, Detection Reason, Customer/Order/Payment/Return History। Action: Start Review, Assign Staff, Add Note, Confirm Fraud, False Positive, Resolve, Block (authorized Admin)।
+• Fraud Rules: Cancellation, Return, COD, Failed Payment Threshold, Duplicate Phone, Multiple Accounts, Order Frequency, Risk Score। Fields: Rule Name, Description, Threshold, Risk Points, Risk Level, Status। Action: Create Rule, Edit, Enable/Disable, Test, Delete। Fraud alert defaultভাবে customer-কে automatic block করবে না — authorized Admin review করে approve করতে হবে।
+
+১১. Import — ভেতরে ২টা page
+• Import Customers: CSV/Excel Upload, Sample Template, Column Mapping, Data Validation, Preview, Duplicate Detection ও Handling, Import Confirmation, Import Results। Fields: Name, Phone, Email, Customer ID, Address, District, City, Postal Code, Customer Type, Status, Group, Tags, Source, Notes। Duplicate Options: Skip, Update Existing, Review Manually, Import as New (Admin permission)। Action: Upload, Download Template, Preview, Confirm, Cancel।
+• Import History: Total, Successful, Failed, With Errors Imports। Table: Import ID, File Name, Type, Total, Imported, Updated, Skipped, Failed, Imported By, Date, Status। Action: View Details, View Imported Customers, View Errors, Download Error Report, Download Original File, Retry Failed Import। Details-এ থাকবে File, Column Mapping, Validation, Duplicate Records, Failed Records, Error Messages, Imported Customer IDs, Results। Retry করলে আগের successful record আবার import হবে না।
+
+সব page-এর common নিয়ম: Real database data — কোনো fake/demo customer নয়। সব Search, Filter, Sorting, Pagination কাজ করবে। সব button-এর আসল action থাকবে। Bulk action selected record-এ কাজ করবে। Customer Profile, Customer 360-এর সঙ্গে connect থাকবে, Customer 360-তে পুরো history দেখা যাবে। Dynamic segment conditions অনুযায়ী automatic update হবে। Internal notes কখনো customer-কে দেখানো যাবে না। Customer data role ও permission দিয়ে protect থাকবে। Activate/Deactivate/Block/Unblock শুধু permission থাকলে, আর সব status change log-এ record হবে। Dress, Skincare, Beauty Parlour — তিনটা category-তেই filter কাজ করবে (Customer List, Purchase History, Customer 360, Orders, Discounts, Reports)। Existing database, orders, payments, products ও customer relationship কিছুই ভাঙা যাবে না, আর existing functionality কিছু remove করা যাবে না।
+প্রতিটা page-এ Date Range (Today থেকে This Year ও Custom), Dress/Skincare/Beauty Parlour filter, Search, Sorting, Pagination, CSV/Excel Export আছে। সব হিসাব আসল database record থেকে — order, POS, expense, refund ও finance record; কোনো fake balance বা demo transaction নেই। Transactions page-এ আসল ledger থেকে ৭টা transaction দেখা গেছে। Double-entry নিয়ম মানা হয়েছে — posted journal-এ debit = credit, duplicate source আটকানো হয়, সংশোধন শুধু reversal দিয়ে; account transfer double-count হয় না, gateway credential শুধু masked থাকে।
+
+
+
+
+
+
+
+
+
+
+
+

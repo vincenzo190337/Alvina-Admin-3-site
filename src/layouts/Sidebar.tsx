@@ -388,10 +388,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return grp?.groupId === 'website_editor';
   });
 
-  const [expandedCustomerGroups, setExpandedCustomerGroups] = useState<Record<string, boolean>>(() => ({
-    'Customer Insights': true,
-    Engagement: true,
-    'Customer Protection': true,
+  const [expandedSubGroups, setExpandedSubGroups] = useState<Record<string, boolean>>(() => ({
+    'customers::Customers': true,
+    'hr-staff::Staff': true,
+    'payments::Payments & Reconciliation': true,
+    'reports::Sales & Orders': true,
   }));
 
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -445,10 +446,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
     const parentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
     if (parentHub) {
-      if (parentHub.id === 'customers') {
+      if (['customers', 'reports', 'payments', 'hr-staff'].includes(parentHub.id)) {
         const matchedPage = parentHub.pages.find((p) => p.id === canonicalPage || p.id === currentPage);
         if (matchedPage?.groupEn) {
-          setExpandedCustomerGroups((prev) => ({ ...prev, [matchedPage.groupEn!]: true }));
+          const groupKey = `${parentHub.id}::${matchedPage.groupEn}`;
+          setExpandedSubGroups((prev) => ({ ...prev, [groupKey]: true }));
         }
       }
       if (parentHub.isStandalone) {
@@ -1024,23 +1026,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 )}
 
-                {isExpanded && isHubExpanded && hub.id === 'customers' && (
+                {isExpanded && isHubExpanded && ['reports', 'payments', 'hr-staff'].includes(hub.id) && (
                   <div
                     style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
                     className="p-1.5 space-y-1 border-t border-[var(--admin-border)]"
                   >
                     {(() => {
-                      type CustomerBlock =
+                      type CollapsibleBlock =
                         | { kind: 'item'; page: (typeof filteredPages)[number] }
                         | { kind: 'group'; groupEn: string; groupBn: string; items: (typeof filteredPages) };
-                      const blocks: CustomerBlock[] = [];
+                      const blocks: CollapsibleBlock[] = [];
                       for (const page of filteredPages) {
                         if (!page.groupEn) {
                           blocks.push({ kind: 'item', page });
                         } else {
-                          const last = blocks[blocks.length - 1];
-                          if (last && last.kind === 'group' && last.groupEn === page.groupEn) {
-                            last.items.push(page);
+                          const existingGroup = blocks.find(
+                            (b): b is Extract<CollapsibleBlock, { kind: 'group' }> =>
+                              b.kind === 'group' && b.groupEn === page.groupEn
+                          );
+                          if (existingGroup) {
+                            existingGroup.items.push(page);
                           } else {
                             blocks.push({
                               kind: 'group',
@@ -1074,18 +1079,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               } ${isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'}`}
                             >
                               <span className="shrink-0 pl-1">
-                                {getMenuIcon(page.iconName || 'Users', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
+                                {getMenuIcon(page.iconName || 'Settings', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
                               </span>
                               <span className="truncate">{isBn ? page.titleBn : page.titleEn}</span>
                             </button>
                           );
                         }
 
+                        const groupKey = `${hub.id}::${block.groupEn}`;
                         const groupActive = block.items.some((p) => canonicalPage === p.id || currentPage === p.id);
-                        const isGrpExpanded = filterText ? true : Boolean(expandedCustomerGroups[block.groupEn]);
+                        const isGrpExpanded = filterText ? true : Boolean(expandedSubGroups[groupKey]);
                         return (
                           <div
-                            key={`cgrp-${block.groupEn}`}
+                            key={`sgrp-${groupKey}`}
                             className={`rounded-xl border transition-colors ${
                               groupActive
                                 ? 'border-[var(--admin-border)] bg-[var(--admin-surface-alt)]'
@@ -1096,9 +1102,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               type="button"
                               aria-expanded={isGrpExpanded}
                               onClick={() =>
-                                setExpandedCustomerGroups((prev) => ({
+                                setExpandedSubGroups((prev) => ({
                                   ...prev,
-                                  [block.groupEn]: !prev[block.groupEn],
+                                  [groupKey]: !prev[groupKey],
                                 }))
                               }
                               className="alvina-nav-btn w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-colors text-left cursor-pointer border border-transparent"
@@ -1134,7 +1140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       } ${isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'}`}
                                     >
                                       <span className="shrink-0">
-                                        {getMenuIcon(page.iconName || 'Users', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
+                                        {getMenuIcon(page.iconName || 'Settings', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
                                       </span>
                                       <span className="truncate">{isBn ? page.titleBn : page.titleEn}</span>
                                     </button>
@@ -1149,7 +1155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 )}
 
-                {isExpanded && isHubExpanded && hub.id !== 'website' && hub.id !== 'customers' && (
+                {isExpanded && isHubExpanded && !['website', 'reports', 'payments', 'hr-staff'].includes(hub.id) && (
                   <div
                     style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
                     className="p-1 space-y-0.5 border-t border-[var(--admin-border)]"

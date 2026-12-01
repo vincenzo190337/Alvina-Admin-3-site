@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BeautyBooking,
+  BusinessCategoryScope,
   CrmCustomer,
   CustomerActivityEvent,
   CustomerGroupRecord,
@@ -12,10 +14,15 @@ import {
   GuestCartSession,
   Language,
   Order,
+  Product,
   ReturnRefund,
   WebsiteCustomerFeedback,
   WebsiteCustomerMessage,
 } from '../../../types';
+import {
+  BUSINESS_CATEGORY_SCOPES,
+  orderMatchesCategoryScope,
+} from '../../../utils/businessCategory';
 import {
   UnifiedCustomerRecord,
   buildCustomer360Timeline,
@@ -60,6 +67,8 @@ interface Customer360PageProps {
   riskLogs?: CustomerRiskLogEntry[];
   websiteCustomerFeedback?: WebsiteCustomerFeedback[];
   websiteCustomerMessages?: WebsiteCustomerMessage[];
+  products?: Product[];
+  beautyBookings?: BeautyBooking[];
   selectedPhone: string | null;
   onSelectPhone: (phone: string) => void;
   onSaveCustomers?: (next: CrmCustomer[]) => void;
@@ -104,6 +113,8 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
   riskLogs = [],
   websiteCustomerFeedback = [],
   websiteCustomerMessages = [],
+  products = [],
+  beautyBookings = [],
   selectedPhone,
   onSelectPhone,
   onSaveCustomers,
@@ -125,6 +136,8 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
   const canManageFraud = permissionService.hasPermission(userRole, 'customer_fraud.manage', staffGrantedPermissions);
 
   const [switcherQuery, setSwitcherQuery] = useState('');
+  const [divisionScope, setDivisionScope] = useState<BusinessCategoryScope>('All');
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'payments' | 'returns' | 'reviews' | 'notes' | 'activity'>('overview');
   const [timelineFilter, setTimelineFilter] = useState<'all' | CustomerActivityEvent['type']>('all');
 
   // Inline Action Modals
@@ -201,10 +214,25 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
     return timeline.filter((ev) => ev.type === timelineFilter);
   }, [timeline, timelineFilter]);
 
+  const customerBookings = useMemo(() => {
+    if (!selectedCustomer) return [];
+    return beautyBookings.filter(
+      (b) => normalizeBdPhone(b.customerPhone) === selectedCustomer.normalizedPhone
+    );
+  }, [selectedCustomer, beautyBookings]);
+
+  const scopedOrders = useMemo(() => {
+    if (!selectedCustomer) return [];
+    if (divisionScope === 'All') return selectedCustomer.customerOrders;
+    return selectedCustomer.customerOrders.filter((o) =>
+      orderMatchesCategoryScope(o, products, divisionScope)
+    );
+  }, [selectedCustomer, divisionScope, products]);
+
   const topProducts = useMemo(() => {
     if (!selectedCustomer) return [];
     const map = new Map<string, { name: string; sku?: string; image?: string; qty: number; spend: number }>();
-    selectedCustomer.customerOrders
+    scopedOrders
       .filter((o) => !['Cancelled', 'Delivery Cancel', 'Lost'].includes(o.status))
       .forEach((o: Order) => {
         (o.items || []).forEach((it) => {
@@ -215,14 +243,13 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
         });
       });
     return Array.from(map.values()).sort((a, b) => b.spend - a.spend).slice(0, 6);
-  }, [selectedCustomer]);
+  }, [selectedCustomer, scopedOrders]);
 
   const codOrdersCount = useMemo(() => {
-    if (!selectedCustomer) return 0;
-    return selectedCustomer.customerOrders.filter((o) =>
+    return scopedOrders.filter((o) =>
       (o.paymentMethod || '').toLowerCase().includes('cash')
     ).length;
-  }, [selectedCustomer]);
+  }, [scopedOrders]);
 
   const customerCartSessions = useMemo(() => {
     if (!selectedCustomer) return [];
@@ -232,6 +259,54 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
         (selectedCustomer.webAccount && s.customerId === selectedCustomer.webAccount.id)
     );
   }, [selectedCustomer, guestCartSessions]);
+
+  const customerReturnsList = useMemo(() => {
+    if (!selectedCustomer) return [];
+    return returns.filter(
+      (r) =>
+        normalizeBdPhone(r.phone) === selectedCustomer.normalizedPhone ||
+        scopedOrders.some((o) => Number(o.id) === Number(r.orderId))
+    );
+  }, [selectedCustomer, returns, scopedOrders]);
+
+  const customerExchangesList = useMemo(() => {
+    if (!selectedCustomer) return [];
+    return exchanges.filter(
+      (ex) =>
+        normalizeBdPhone(ex.phone) === selectedCustomer.normalizedPhone ||
+        scopedOrders.some((o) => Number(o.id) === Number(ex.originalOrderId || ex.orderId))
+    );
+  }, [selectedCustomer, exchanges, scopedOrders]);
+
+  const customerReviewsList = useMemo(() => {
+    if (!selectedCustomer) return [];
+    return customerReviews.filter(
+      (rev) => normalizeBdPhone(rev.customerPhone) === selectedCustomer.normalizedPhone
+    );
+  }, [selectedCustomer, customerReviews]);
+
+  const customerFeedbackList = useMemo(() => {
+    if (!selectedCustomer) return [];
+    return websiteCustomerFeedback.filter(
+      (fb) => normalizeBdPhone(fb.customerPhone) === selectedCustomer.normalizedPhone
+    );
+  }, [selectedCustomer, websiteCustomerFeedback]);
+
+  const customerNotesList = useMemo(() => {
+    if (!selectedCustomer) return [];
+    return customerNotes.filter(
+      (n) => normalizeBdPhone(n.phone) === selectedCustomer.normalizedPhone
+    );
+  }, [selectedCustomer, customerNotes]);
+
+  const paymentSummary = useMemo(() => {
+    const validOrders = scopedOrders.filter((o) => !['Cancelled', 'Delivery Cancel', 'Lost'].includes(o.status));
+    const totalBilled = validOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const totalAdvance = validOrders.reduce((s, o) => s + Number(o.advance || 0), 0);
+    const totalDue = validOrders.reduce((s, o) => s + Number(o.due || 0), 0);
+    const totalPaid = validOrders.reduce((s, o) => s + Math.max(0, Number(o.total || 0) - Number(o.due || 0)), 0);
+    return { totalBilled, totalAdvance, totalDue, totalPaid };
+  }, [scopedOrders]);
 
   const ensureCrmRecord = (cust: UnifiedCustomerRecord): CrmCustomer => {
     const existing = crmCustomers.find((c) => normalizeBdPhone(c.phone) === cust.normalizedPhone);
@@ -415,6 +490,22 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
             <User className="w-5 h-5 text-[#EC4899]" />
             <span>{isBn ? 'কাস্টমার ৩৬০° প্রোফাইল' : 'Customer 360 Profiles'}</span>
           </h2>
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {BUSINESS_CATEGORY_SCOPES.map((sc) => (
+              <button
+                key={sc}
+                type="button"
+                onClick={() => setDivisionScope(sc)}
+                className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                  divisionScope === sc
+                    ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                    : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
+                }`}
+              >
+                {sc}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="relative w-full lg:w-96">
@@ -613,7 +704,35 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
         )}
       </div>
 
-      {/* 3-Column Overview Cards */}
+      {/* Customer 360 Sub-Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-[var(--admin-surface)] p-1.5 rounded-2xl border border-[var(--admin-border)] text-xs">
+        {(
+          [
+            { id: 'overview', label: isBn ? 'কাস্টমার ওভারভিউ' : 'Customer Overview' },
+            { id: 'orders', label: `${isBn ? 'অর্ডারসমূহ' : 'Orders'} (${scopedOrders.length + customerBookings.length})` },
+            { id: 'payments', label: `${isBn ? 'পেমেন্টস' : 'Payments'} (${scopedOrders.length})` },
+            { id: 'returns', label: `${isBn ? 'রিটার্ন ও রিফান্ড' : 'Returns & Refunds'} (${customerReturnsList.length + customerExchangesList.length})` },
+            { id: 'reviews', label: `${isBn ? 'রিভিউ' : 'Reviews'} (${customerReviewsList.length + customerFeedbackList.length})` },
+            { id: 'notes', label: `${isBn ? 'নোটস' : 'Notes'} (${customerNotesList.length})` },
+            { id: 'activity', label: `${isBn ? 'অ্যাক্টিভিটি' : 'Activity'} (${timeline.length})` },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-3 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+              activeTab === tab.id
+                ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'overview' && (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
         {/* Contact & Saved Addresses */}
         <div className="bg-[var(--admin-surface)] p-4 rounded-2xl border border-[var(--admin-border)] space-y-3">
@@ -723,7 +842,25 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
             </div>
           )}
           <div className="space-y-1.5 max-h-52 overflow-y-auto">
-            {topProducts.length === 0 ? (
+            {divisionScope === 'Beauty Parlour' ? (
+              customerBookings.length === 0 ? (
+                <div className="py-6 text-center text-[var(--admin-text-muted)]">No Beauty Parlour bookings yet.</div>
+              ) : (
+                customerBookings.map((bk) => (
+                  <div key={bk.id} className="p-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">{bk.bookingNumber} · {bk.date}</div>
+                      <div className="text-[10px] text-[var(--admin-text-muted)] truncate">
+                        {bk.serviceSnapshots.map((s) => s.nameEn).join(', ') || bk.packageNameEn || 'Salon Booking'}
+                      </div>
+                    </div>
+                    <span className="font-mono font-bold text-[#831843] shrink-0">
+                      ৳{Number(bk.totalAmount || 0).toLocaleString()} ({bk.status})
+                    </span>
+                  </div>
+                ))
+              )
+            ) : topProducts.length === 0 ? (
               <div className="py-6 text-center text-[var(--admin-text-muted)]">No ALVINA product purchases yet.</div>
             ) : (
               topProducts.map((tp) => (
@@ -739,10 +876,240 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
               ))
             )}
           </div>
+          {divisionScope === 'All' && customerBookings.length > 0 && (
+            <div className="p-2 rounded-xl bg-[#FDF2F8]/60 border border-[#F9A8D4] text-[#831843] text-[11px] flex items-center justify-between">
+              <span className="font-bold">Beauty Parlour Bookings</span>
+              <span className="font-mono font-bold">{customerBookings.length}</span>
+            </div>
+          )}
         </div>
       </div>
+      )}
+
+      {/* Orders Tab */}
+      {activeTab === 'orders' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
+          <div className="p-4 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex items-center justify-between">
+            <div className="font-bold text-sm text-[var(--admin-text)]">
+              Customer Orders ({scopedOrders.length})
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenPurchaseHistory(selectedCustomer.normalizedPhone)}
+              className="text-[11px] font-bold text-[#831843] hover:underline cursor-pointer"
+            >
+              Open Full Purchase History →
+            </button>
+          </div>
+          {scopedOrders.length === 0 && customerBookings.length === 0 ? (
+            <div className="p-10 text-center text-[var(--admin-text-muted)]">No orders recorded for this customer yet.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-[var(--admin-surface-alt)] text-[10px] uppercase text-[var(--admin-text-muted)] border-b border-[var(--admin-border)]">
+                  <tr>
+                    <th className="p-3">Order ID</th>
+                    <th className="p-3">Date</th>
+                    <th className="p-3">Source</th>
+                    <th className="p-3">Items</th>
+                    <th className="p-3 text-right">Total</th>
+                    <th className="p-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-border)]">
+                  {scopedOrders.map((o) => (
+                    <tr key={o.id} className="hover:bg-[#FDF2F8]/40">
+                      <td className="p-3 font-mono font-bold text-[#831843]">{o.invoiceNo || o.orderNumber || `#${o.id}`}</td>
+                      <td className="p-3 font-mono">{(o.date || '').slice(0, 10)}</td>
+                      <td className="p-3">{o.source || 'Admin Order'}</td>
+                      <td className="p-3 max-w-xs truncate">{(o.items || []).map((i) => `${i.name} ×${i.qty}`).join(', ')}</td>
+                      <td className="p-3 text-right font-mono font-bold">৳{Number(o.total || 0).toLocaleString()}</td>
+                      <td className="p-3">
+                        <span className="px-2 py-0.5 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[10px] font-bold">
+                          {o.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Payments Tab */}
+      {activeTab === 'payments' && (
+        <div className="space-y-4 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: 'Total Billed', val: `৳${paymentSummary.totalBilled.toLocaleString()}`, tone: 'text-[var(--admin-text)]' },
+              { label: 'Paid / Settled', val: `৳${paymentSummary.totalPaid.toLocaleString()}`, tone: 'text-emerald-600' },
+              { label: 'Advance Collected', val: `৳${paymentSummary.totalAdvance.toLocaleString()}`, tone: 'text-[#831843]' },
+              { label: 'Due / COD Pending', val: `৳${paymentSummary.totalDue.toLocaleString()}`, tone: 'text-amber-600' },
+            ].map((k) => (
+              <div key={k.label} className="p-3.5 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                <div className="text-[10px] font-semibold text-[var(--admin-text-muted)] uppercase">{k.label}</div>
+                <div className={`text-lg font-bold font-mono tabular-nums mt-1 ${k.tone}`}>{k.val}</div>
+              </div>
+            ))}
+          </div>
+          <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-[var(--admin-surface-alt)] text-[10px] uppercase text-[var(--admin-text-muted)] border-b border-[var(--admin-border)]">
+                  <tr>
+                    <th className="p-3">Order / Ref</th>
+                    <th className="p-3">Date</th>
+                    <th className="p-3">Method</th>
+                    <th className="p-3 text-right">Total</th>
+                    <th className="p-3 text-right">Advance</th>
+                    <th className="p-3 text-right">Due</th>
+                    <th className="p-3">Payment Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-border)]">
+                  {scopedOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-[var(--admin-text-muted)]">No payment transactions recorded.</td>
+                    </tr>
+                  ) : (
+                    scopedOrders.map((o) => {
+                      const payStatus = Number(o.due || 0) <= 0 ? 'Paid' : Number(o.advance || 0) > 0 ? 'Partial' : 'COD Pending';
+                      return (
+                        <tr key={o.id} className="hover:bg-[#FDF2F8]/40">
+                          <td className="p-3 font-mono font-bold">{o.invoiceNo || o.orderNumber || `#${o.id}`}</td>
+                          <td className="p-3 font-mono">{(o.date || '').slice(0, 10)}</td>
+                          <td className="p-3">{o.paymentMethod || 'Cash on Delivery'}</td>
+                          <td className="p-3 text-right font-mono font-bold">৳{Number(o.total || 0).toLocaleString()}</td>
+                          <td className="p-3 text-right font-mono text-emerald-600">৳{Number(o.advance || 0).toLocaleString()}</td>
+                          <td className="p-3 text-right font-mono text-amber-600">৳{Number(o.due || 0).toLocaleString()}</td>
+                          <td className="p-3 font-bold">{payStatus}</td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Returns & Refunds Tab */}
+      {activeTab === 'returns' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] p-4 space-y-4 text-xs">
+          <div className="font-bold text-sm text-[var(--admin-text)]">
+            Returns, Refunds &amp; Exchanges ({customerReturnsList.length + customerExchangesList.length})
+          </div>
+          {customerReturnsList.length === 0 && customerExchangesList.length === 0 ? (
+            <div className="py-10 text-center text-[var(--admin-text-muted)]">
+              No returns, refunds, or exchanges recorded for this customer.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {customerReturnsList.map((ret) => (
+                <div key={ret.id} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-[var(--admin-text)]">Return #{ret.id} · Order #{ret.orderId}</div>
+                    <div className="text-[11px] text-[var(--admin-text-muted)]">{ret.reason || 'Return requested'}</div>
+                  </div>
+                  <div className="text-right font-mono">
+                    <div className="font-bold text-[#831843]">৳{Number(ret.refundAmount || 0).toLocaleString()}</div>
+                    <div className="text-[10px] text-[var(--admin-text-muted)]">{ret.status}</div>
+                  </div>
+                </div>
+              ))}
+              {customerExchangesList.map((ex) => (
+                <div key={ex.id} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-[var(--admin-text)]">Exchange {ex.exchangeNumber || `#${ex.id}`} · Order #{ex.originalOrderId || ex.orderId}</div>
+                    <div className="text-[11px] text-[var(--admin-text-muted)]">
+                      {ex.oldDress && ex.newDress ? `${ex.oldDress} → ${ex.newDress}` : 'Product exchange'}
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[10px] font-bold">
+                    {ex.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Reviews Tab */}
+      {activeTab === 'reviews' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] p-4 space-y-3 text-xs">
+          <div className="font-bold text-sm text-[var(--admin-text)]">
+            Customer Reviews &amp; Storefront Feedback ({customerReviewsList.length + customerFeedbackList.length})
+          </div>
+          {customerReviewsList.length === 0 && customerFeedbackList.length === 0 ? (
+            <div className="py-10 text-center text-[var(--admin-text-muted)]">No product reviews or feedback submitted yet.</div>
+          ) : (
+            <div className="space-y-2.5">
+              {customerReviewsList.map((rev) => (
+                <div key={rev.id} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[var(--admin-text)]">{rev.productName} · {'★'.repeat(rev.rating)}</span>
+                    <span className="px-2 py-0.5 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[10px] font-bold">
+                      {rev.status}
+                    </span>
+                  </div>
+                  <p className="text-[var(--admin-text-muted)]">{rev.comment}</p>
+                </div>
+              ))}
+              {customerFeedbackList.map((fb) => (
+                <div key={fb.id} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[var(--admin-text)]">{fb.subject || 'Website Feedback'}</span>
+                    <span className="text-[10px] font-mono text-[var(--admin-text-muted)]">{(fb.createdAt || '').slice(0, 10)}</span>
+                  </div>
+                  <p className="text-[var(--admin-text-muted)]">{fb.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Notes Tab */}
+      {activeTab === 'notes' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between">
+            <div className="font-bold text-sm text-[var(--admin-text)]">
+              Internal Notes &amp; Follow-ups ({customerNotesList.length})
+            </div>
+            {canCreateNote && (
+              <button
+                type="button"
+                onClick={() => setNoteModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <StickyNote className="w-3.5 h-3.5" /> Add Note
+              </button>
+            )}
+          </div>
+          {customerNotesList.length === 0 ? (
+            <div className="py-10 text-center text-[var(--admin-text-muted)]">No notes recorded for this customer yet.</div>
+          ) : (
+            <div className="space-y-2.5">
+              {customerNotesList.map((n) => (
+                <div key={n.id} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#831843]">{n.source || 'Admin'} · {n.status || 'Open'}</span>
+                    <span className="text-[10px] font-mono text-[var(--admin-text-muted)]">{n.date} {n.createdBy ? `· ${n.createdBy}` : ''}</span>
+                  </div>
+                  <p className="text-[var(--admin-text)]">{n.note}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Unified Activity Timeline */}
+      {activeTab === 'activity' && (
       <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
         <div className="p-4 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="font-bold text-sm text-[var(--admin-text)] flex items-center gap-2">
@@ -805,6 +1172,7 @@ export const Customer360Page: React.FC<Customer360PageProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* Add Quick Note Modal */}
       {noteModalOpen && (

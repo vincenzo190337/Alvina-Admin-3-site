@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BusinessCategoryScope,
   CrmCustomer,
   CustomerGroupRecord,
   CustomerSegmentRecord,
@@ -8,6 +9,7 @@ import {
   CustomerStatusRuleConfig,
   Language,
 } from '../../../types';
+import { BUSINESS_CATEGORY_SCOPES } from '../../../utils/businessCategory';
 import {
   UnifiedCustomerRecord,
   evaluateSegmentCustomers,
@@ -51,6 +53,7 @@ interface AllCustomersSectionProps {
   userRole: string;
   userName: string;
   staffGrantedPermissions?: string[];
+  initialOpenAdd?: boolean;
   lang: Language;
 }
 
@@ -78,6 +81,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
   userRole,
   userName,
   staffGrantedPermissions,
+  initialOpenAdd = false,
   lang,
 }) => {
   const isBn = lang === 'bn';
@@ -93,6 +97,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [groupFilter, setGroupFilter] = useState<string>('All');
   const [segmentFilter, setSegmentFilter] = useState<string>('All');
+  const [categoryFilter, setCategoryFilter] = useState<BusinessCategoryScope>('All');
   const [purchaseTierFilter, setPurchaseTierFilter] = useState<string>('All');
   const [regFrom, setRegFrom] = useState('');
   const [regTo, setRegTo] = useState('');
@@ -101,7 +106,8 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
   const [page, setPage] = useState(1);
   const pageSize = 15;
 
-  // Add / Edit Customer Modal
+  // Page Tab ('list' | 'add') & Add / Edit Customer Modal
+  const [activeTab, setActiveTab] = useState<'list' | 'add'>(() => (initialOpenAdd && canCreate ? 'add' : 'list'));
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<UnifiedCustomerRecord | null>(null);
   const [formName, setFormName] = useState('');
@@ -112,6 +118,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
   const [formArea, setFormArea] = useState('');
   const [formSource, setFormSource] = useState<CustomerSource>('Manual');
   const [formStatus, setFormStatus] = useState<CustomerStatus>('Active');
+  const [formPreferredCategory, setFormPreferredCategory] = useState<BusinessCategoryScope>('All');
   const [formStatusOverride, setFormStatusOverride] = useState(false);
   const [formGroupIds, setFormGroupIds] = useState<string[]>([]);
   const [formNotes, setFormNotes] = useState('');
@@ -120,6 +127,14 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
   // Status Rules Modal
   const [rulesModalOpen, setRulesModalOpen] = useState(false);
   const [rulesDraft, setRulesDraft] = useState<CustomerStatusRuleConfig>(statusRules);
+
+  useEffect(() => {
+    if (initialOpenAdd && canCreate) {
+      resetAddForm();
+      setActiveTab('add');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOpenAdd]);
 
   const segmentMatchPhoneSet = useMemo(() => {
     if (segmentFilter === 'All') return null;
@@ -145,6 +160,18 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
       if (statusFilter !== 'All' && c.status !== statusFilter) return false;
       if (groupFilter !== 'All' && !c.groupIds.includes(groupFilter)) return false;
       if (segmentMatchPhoneSet && !segmentMatchPhoneSet.has(c.normalizedPhone)) return false;
+      if (categoryFilter !== 'All') {
+        const pref = c.crmRecord?.preferredCategory;
+        const cats = c.purchasedCategories.join(' ').toLowerCase();
+        const matchesPref = pref === categoryFilter;
+        const matchesPurchased =
+          categoryFilter === 'Skincare'
+            ? /skincare|serum|cleanser|moisturizer|sunscreen|cream|toner/i.test(cats)
+            : categoryFilter === 'Dress'
+            ? c.purchasedCategories.some((cat) => !/skincare|beauty|parlour/i.test(cat))
+            : /beauty|parlour|salon/i.test(cats);
+        if (!matchesPref && !matchesPurchased) return false;
+      }
 
       if (purchaseTierFilter === 'no_orders' && c.alvinaTotalOrders > 0) return false;
       if (purchaseTierFilter === 'repeat' && c.alvinaTotalOrders < 2) return false;
@@ -188,6 +215,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
     statusFilter,
     groupFilter,
     segmentMatchPhoneSet,
+    categoryFilter,
     purchaseTierFilter,
     regFrom,
     regTo,
@@ -198,7 +226,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
 
-  const openAddModal = () => {
+  const resetAddForm = () => {
     setEditingCustomer(null);
     setFormName('');
     setFormPhone('');
@@ -208,11 +236,17 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
     setFormArea('');
     setFormSource('Manual');
     setFormStatus('Active');
+    setFormPreferredCategory('All');
     setFormStatusOverride(false);
     setFormGroupIds([]);
     setFormNotes('');
     setFormBirthday('');
-    setModalOpen(true);
+  };
+
+  const openAddTab = () => {
+    resetAddForm();
+    setModalOpen(false);
+    setActiveTab('add');
   };
 
   const openEditModal = (c: UnifiedCustomerRecord) => {
@@ -225,6 +259,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
     setFormArea(c.area || '');
     setFormSource(c.source);
     setFormStatus(c.status);
+    setFormPreferredCategory(c.crmRecord?.preferredCategory || 'All');
     setFormStatusOverride(c.statusOverridden);
     setFormGroupIds(c.groupIds);
     setFormNotes(c.notes || '');
@@ -275,6 +310,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
       status: formStatus,
       statusOverridden: formStatusOverride || formStatus === 'Blocked',
       source: formSource,
+      preferredCategory: formPreferredCategory === 'All' ? undefined : formPreferredCategory,
       groupIds: formGroupIds,
       notes: formNotes.trim(),
       birthday: formBirthday || undefined,
@@ -293,6 +329,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
       : [record, ...crmCustomers];
     onSaveCustomers(next);
     setModalOpen(false);
+    setActiveTab('list');
     onNotify?.('success', isBn ? 'কাস্টমার তথ্য সংরক্ষিত হয়েছে।' : `Customer "${record.name}" saved.`);
   };
 
@@ -460,7 +497,7 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
           {canCreate && (
             <button
               type="button"
-              onClick={openAddModal}
+              onClick={openAddTab}
               className="px-4 py-2 rounded-xl bg-[#FDF2F8] border border-[#F9A8D4] hover:bg-[#FBCFE8] text-[#831843] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -470,6 +507,259 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
         </div>
       </div>
 
+      {/* Sub-view Tabs: Customer List | Add Customer */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-[var(--admin-surface)] p-1.5 rounded-2xl border border-[var(--admin-border)] text-xs w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveTab('list')}
+          className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+            activeTab === 'list'
+              ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+              : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+          }`}
+        >
+          {isBn ? `কাস্টমার তালিকা (${filtered.length})` : `Customer List (${filtered.length})`}
+        </button>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={openAddTab}
+            className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'add'
+                ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+            }`}
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>{isBn ? 'নতুন কাস্টমার যোগ' : 'Add Customer'}</span>
+          </button>
+        )}
+      </div>
+
+      {activeTab === 'add' && canCreate ? (
+        <form
+          onSubmit={handleSubmitCustomer}
+          className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4 text-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-3">
+            <div>
+              <h3 className="text-base font-bold text-[var(--admin-text)]">
+                {isBn ? 'নতুন কাস্টমার যোগ করুন' : 'Add New Customer'}
+              </h3>
+              <p className="text-[11px] text-[var(--admin-text-muted)]">
+                {isBn
+                  ? 'স্বয়ংক্রিয় মোবাইল ডুপ্লিকেট যাচাই সহ নতুন কাস্টমার প্রোফাইল তৈরি করুন'
+                  : 'Create a unified customer record with automatic mobile duplicate protection'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('list')}
+              className="px-3 py-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] text-[var(--admin-text)] font-semibold cursor-pointer"
+            >
+              {isBn ? 'তালিকায় ফিরুন' : 'Back to List'}
+            </button>
+          </div>
+
+          {duplicateMatch && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Duplicate Mobile Detected:</span>{' '}
+                {duplicateMatch.name} ({duplicateMatch.customerCode}, {duplicateMatch.alvinaTotalOrders} orders). Saving will update and merge safely without creating a duplicate customer.
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'কাস্টমার নাম *' : 'Customer Name *'}
+              </label>
+              <input
+                required
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'মোবাইল নম্বর *' : 'Mobile Number *'}
+              </label>
+              <input
+                required
+                value={formPhone}
+                onChange={(e) => setFormPhone(e.target.value)}
+                placeholder="01XXXXXXXXX"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono text-[var(--admin-text)]"
+              />
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">Email</label>
+              <input
+                type="email"
+                value={formEmail}
+                onChange={(e) => setFormEmail(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'পূর্ণ ঠিকানা' : 'Delivery Address'}
+              </label>
+              <input
+                value={formAddress}
+                onChange={(e) => setFormAddress(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'জন্মদিন' : 'Birthday'}
+              </label>
+              <input
+                type="date"
+                value={formBirthday}
+                onChange={(e) => setFormBirthday(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'জেলা' : 'District'}
+              </label>
+              <input
+                value={formDistrict}
+                onChange={(e) => setFormDistrict(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'এলাকা' : 'Area'}
+              </label>
+              <input
+                value={formArea}
+                onChange={(e) => setFormArea(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              />
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'কাস্টমার সোর্স' : 'Customer Source'}
+              </label>
+              <select
+                value={formSource}
+                onChange={(e) => setFormSource(e.target.value as CustomerSource)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              >
+                <option value="Manual">Manual</option>
+                <option value="Website">Website</option>
+                <option value="Showroom / POS">Showroom / POS</option>
+                <option value="Admin Order">Admin Order</option>
+                <option value="Imported">Imported</option>
+              </select>
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'কাস্টমার স্ট্যাটাস' : 'Customer Status'}
+              </label>
+              <select
+                value={formStatus}
+                onChange={(e) => {
+                  setFormStatus(e.target.value as CustomerStatus);
+                  setFormStatusOverride(true);
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              >
+                <option value="Active">Active</option>
+                <option value="New">New</option>
+                <option value="Returning">Returning</option>
+                <option value="VIP">VIP</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Blocked">Blocked</option>
+              </select>
+            </div>
+            <div>
+              <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'পছন্দের বিজনেস ডিভিশন' : 'Preferred Business Division'}
+              </label>
+              <select
+                value={formPreferredCategory}
+                onChange={(e) => setFormPreferredCategory(e.target.value as BusinessCategoryScope)}
+                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+              >
+                {BUSINESS_CATEGORY_SCOPES.map((sc) => (
+                  <option key={sc} value={sc}>
+                    {sc}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {customerGroups.length > 0 && (
+            <div>
+              <label className="block mb-1.5 font-semibold text-[var(--admin-text-muted)]">
+                {isBn ? 'কাস্টমার গ্রুপসমূহ' : 'Assign Customer Groups'}
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {customerGroups.map((g) => {
+                  const checked = formGroupIds.includes(g.id);
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() =>
+                        setFormGroupIds((prev) =>
+                          checked ? prev.filter((id) => id !== g.id) : [...prev, g.id]
+                        )
+                      }
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                        checked
+                          ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843]'
+                          : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
+                      }`}
+                    >
+                      {g.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+              {isBn ? 'নোট' : 'Internal Profile Notes'}
+            </label>
+            <textarea
+              rows={2}
+              value={formNotes}
+              onChange={(e) => setFormNotes(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--admin-border)]">
+            <button
+              type="button"
+              onClick={() => setActiveTab('list')}
+              className="px-4 py-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] text-[var(--admin-text)] font-semibold cursor-pointer"
+            >
+              {isBn ? 'বাতিল' : 'Cancel'}
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-[#FDF2F8] border border-[#F9A8D4] hover:bg-[#FBCFE8] text-[#831843] font-bold cursor-pointer"
+            >
+              {isBn ? 'কাস্টমার সংরক্ষণ করুন' : 'Save Customer'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
       {/* KPI Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
@@ -570,6 +860,20 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-[var(--admin-border)]">
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value as BusinessCategoryScope);
+                setPage(1);
+              }}
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-semibold"
+            >
+              {BUSINESS_CATEGORY_SCOPES.map((sc) => (
+                <option key={sc} value={sc}>
+                  {sc === 'All' ? (isBn ? 'ডিভিশন: সব' : 'Division: All') : sc}
+                </option>
+              ))}
+            </select>
             <select
               value={purchaseTierFilter}
               onChange={(e) => {
@@ -811,6 +1115,8 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Add / Edit Customer Modal */}
       {modalOpen && (
@@ -966,6 +1272,22 @@ export const AllCustomersSection: React.FC<AllCustomersSectionProps> = ({
                   />
                   <span>{isBn ? 'ম্যানুয়াল স্ট্যাটাস লক রাখুন' : 'Lock status (prevent auto-rules override)'}</span>
                 </label>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                  {isBn ? 'পছন্দের বিজনেস ডিভিশন' : 'Preferred Business Division'}
+                </label>
+                <select
+                  value={formPreferredCategory}
+                  onChange={(e) => setFormPreferredCategory(e.target.value as BusinessCategoryScope)}
+                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                >
+                  {BUSINESS_CATEGORY_SCOPES.map((sc) => (
+                    <option key={sc} value={sc}>
+                      {sc}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

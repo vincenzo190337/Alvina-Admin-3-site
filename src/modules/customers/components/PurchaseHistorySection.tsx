@@ -1,5 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Order, Language } from '../../../types';
+import {
+  BeautyBooking,
+  BusinessCategoryScope,
+  Language,
+  Order,
+  Product,
+} from '../../../types';
+import {
+  BUSINESS_CATEGORY_SCOPES,
+  orderMatchesCategoryScope,
+} from '../../../utils/businessCategory';
 import {
   UnifiedCustomerRecord,
   exportRowsToCsv,
@@ -18,6 +28,8 @@ import {
 
 interface PurchaseHistorySectionProps {
   orders: Order[];
+  products?: Product[];
+  beautyBookings?: BeautyBooking[];
   unifiedCustomers: UnifiedCustomerRecord[];
   initialCustomerPhone?: string | null;
   onOpen360: (phone: string) => void;
@@ -29,6 +41,8 @@ interface PurchaseHistorySectionProps {
 
 export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
   orders,
+  products = [],
+  beautyBookings = [],
   unifiedCustomers,
   initialCustomerPhone,
   onOpen360,
@@ -41,6 +55,7 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
   const canExport = permissionService.hasPermission(userRole, 'customers.export', staffGrantedPermissions);
 
   const [search, setSearch] = useState(initialCustomerPhone || '');
+  const [categoryFilter, setCategoryFilter] = useState<BusinessCategoryScope>('All');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('All');
   const [deliveryStatusFilter, setDeliveryStatusFilter] = useState('All');
@@ -48,6 +63,7 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
   const [dateTo, setDateTo] = useState('');
   const [showImportedExternal, setShowImportedExternal] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [activeTab, setActiveTab] = useState<'all' | 'products' | 'categories'>('all');
 
   const customerMap = useMemo(() => {
     const m = new Map<string, UnifiedCustomerRecord>();
@@ -60,6 +76,7 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
     return orders
       .filter((o) => !o.deletedAt)
       .filter((o) => {
+        if (!orderMatchesCategoryScope(o, products, categoryFilter)) return false;
         const src = o.source || 'Admin Order';
         if (sourceFilter === 'Website' && !src.toLowerCase().includes('web') && !src.toLowerCase().includes('landing')) return false;
         if (sourceFilter === 'Showroom / POS' && !src.toLowerCase().includes('pos') && !src.toLowerCase().includes('showroom')) return false;
@@ -88,7 +105,24 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
         return true;
       })
       .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
-  }, [orders, search, sourceFilter, paymentStatusFilter, deliveryStatusFilter, dateFrom, dateTo, customerMap]);
+  }, [orders, products, categoryFilter, search, sourceFilter, paymentStatusFilter, deliveryStatusFilter, dateFrom, dateTo, customerMap]);
+
+  const matchingBookings = useMemo(() => {
+    if (categoryFilter !== 'All' && categoryFilter !== 'Beauty Parlour') return [];
+    const q = search.trim().toLowerCase();
+    return beautyBookings.filter((b) => {
+      if (dateFrom && b.date < dateFrom) return false;
+      if (dateTo && b.date > dateTo) return false;
+      if (q) {
+        const hit =
+          b.bookingNumber.toLowerCase().includes(q) ||
+          b.customerName.toLowerCase().includes(q) ||
+          b.customerPhone.includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [beautyBookings, categoryFilter, search, dateFrom, dateTo]);
 
   const externalImportedSummaries = useMemo(
     () =>
@@ -97,6 +131,113 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
         : [],
     [showImportedExternal, unifiedCustomers]
   );
+
+  const productMetaMap = useMemo(() => {
+    const byId = new Map<number, Product>();
+    const byName = new Map<string, Product>();
+    products.forEach((p) => {
+      byId.set(Number(p.id), p);
+      byName.set(p.name.trim().toLowerCase(), p);
+    });
+    return { byId, byName };
+  }, [products]);
+
+  const productHistory = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        name: string;
+        sku: string;
+        category: string;
+        ordersCount: number;
+        totalQty: number;
+        totalRevenue: number;
+        lastOrderDate: string;
+        phones: Set<string>;
+      }
+    >();
+    rows.forEach((o) => {
+      const ph = normalizeBdPhone(o.phone) || o.phone;
+      const day = (o.date || '').slice(0, 10);
+      const seenInOrder = new Set<string>();
+      (o.items || []).forEach((it) => {
+        const matchedProd =
+          productMetaMap.byId.get(Number(it.productId)) ||
+          productMetaMap.byName.get((it.name || '').trim().toLowerCase());
+        const key = `${it.productId || it.name}`;
+        const cur = map.get(key) || {
+          key,
+          name: it.name,
+          sku: it.sku || matchedProd?.sku || '—',
+          category: matchedProd?.category || 'General',
+          ordersCount: 0,
+          totalQty: 0,
+          totalRevenue: 0,
+          lastOrderDate: day,
+          phones: new Set<string>(),
+        };
+        if (!seenInOrder.has(key)) {
+          cur.ordersCount += 1;
+          seenInOrder.add(key);
+        }
+        cur.totalQty += Number(it.qty || 1);
+        cur.totalRevenue += Number(it.price || 0) * Number(it.qty || 1);
+        if (day && day > cur.lastOrderDate) cur.lastOrderDate = day;
+        if (ph) cur.phones.add(ph);
+        map.set(key, cur);
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => b.totalRevenue - a.totalRevenue);
+  }, [rows, productMetaMap]);
+
+  const categoryHistory = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        category: string;
+        ordersCount: number;
+        totalQty: number;
+        totalRevenue: number;
+        phones: Set<string>;
+        lastOrderDate: string;
+      }
+    >();
+    rows.forEach((o) => {
+      const ph = normalizeBdPhone(o.phone) || o.phone;
+      const day = (o.date || '').slice(0, 10);
+      const seenCats = new Set<string>();
+      (o.items || []).forEach((it) => {
+        const matchedProd =
+          productMetaMap.byId.get(Number(it.productId)) ||
+          productMetaMap.byName.get((it.name || '').trim().toLowerCase());
+        const cat = matchedProd?.category || 'General';
+        const cur = map.get(cat) || {
+          category: cat,
+          ordersCount: 0,
+          totalQty: 0,
+          totalRevenue: 0,
+          phones: new Set<string>(),
+          lastOrderDate: day,
+        };
+        if (!seenCats.has(cat)) {
+          cur.ordersCount += 1;
+          seenCats.add(cat);
+        }
+        cur.totalQty += Number(it.qty || 1);
+        cur.totalRevenue += Number(it.price || 0) * Number(it.qty || 1);
+        if (day && day > cur.lastOrderDate) cur.lastOrderDate = day;
+        if (ph) cur.phones.add(ph);
+        map.set(cat, cur);
+      });
+    });
+    const arr = Array.from(map.values()).sort((a, b) => b.totalRevenue - a.totalRevenue);
+    const grandTotal = arr.reduce((s, c) => s + c.totalRevenue, 0);
+    return arr.map((c) => ({
+      ...c,
+      sharePct: grandTotal > 0 ? Math.round((c.totalRevenue / grandTotal) * 100) : 0,
+    }));
+  }, [rows, productMetaMap]);
 
   const handleExport = (format: 'csv' | 'xlsx') => {
     const cols = [
@@ -179,6 +320,30 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
         )}
       </div>
 
+      {/* Sub-view Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-[var(--admin-surface)] p-1.5 rounded-2xl border border-[var(--admin-border)] text-xs w-fit">
+        {(
+          [
+            { id: 'all', labelEn: `All Purchases (${rows.length})`, labelBn: `সকল ক্রয় (${rows.length})` },
+            { id: 'products', labelEn: `Product History (${productHistory.length})`, labelBn: `পণ্য ইতিহাস (${productHistory.length})` },
+            { id: 'categories', labelEn: `Category History (${categoryHistory.length})`, labelBn: `ক্যাটাগরি ইতিহাস (${categoryHistory.length})` },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-3.5 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer ${
+              activeTab === tab.id
+                ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
+            }`}
+          >
+            {isBn ? tab.labelBn : tab.labelEn}
+          </button>
+        ))}
+      </div>
+
       {/* Filters */}
       <div className="bg-[var(--admin-surface)] p-4 rounded-2xl border border-[var(--admin-border)] space-y-3 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
@@ -235,8 +400,24 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
           </label>
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-[var(--admin-text-muted)]">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--admin-text-muted)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1">
+              {BUSINESS_CATEGORY_SCOPES.map((sc) => (
+                <button
+                  key={sc}
+                  type="button"
+                  onClick={() => setCategoryFilter(sc)}
+                  className={`px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+                    categoryFilter === sc
+                      ? 'bg-[#FDF2F8] border-[#F9A8D4] text-[#831843] font-bold'
+                      : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)]'
+                  }`}
+                >
+                  {sc}
+                </button>
+              ))}
+            </div>
             <span>Date:</span>
             <input
               type="date"
@@ -257,96 +438,210 @@ export const PurchaseHistorySection: React.FC<PurchaseHistorySectionProps> = ({
       </div>
 
       {/* Purchase Table (All 14 Required Columns) */}
-      <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)] border-b border-[var(--admin-border)] uppercase text-[10px] font-bold">
-              <tr>
-                <th className="p-3 whitespace-nowrap">Customer ID</th>
-                <th className="p-3 whitespace-nowrap">Customer Name</th>
-                <th className="p-3 whitespace-nowrap">Mobile Number</th>
-                <th className="p-3 whitespace-nowrap">Order ID</th>
-                <th className="p-3 whitespace-nowrap">Order Source</th>
-                <th className="p-3 whitespace-nowrap">Order Date</th>
-                <th className="p-3 whitespace-nowrap">Products</th>
-                <th className="p-3 text-right whitespace-nowrap">Qty</th>
-                <th className="p-3 text-right whitespace-nowrap">Order Total</th>
-                <th className="p-3 whitespace-nowrap">Payment Method</th>
-                <th className="p-3 whitespace-nowrap">Payment Status</th>
-                <th className="p-3 whitespace-nowrap">Delivery Status</th>
-                <th className="p-3 whitespace-nowrap">Courier & Tracking</th>
-                <th className="p-3 text-right whitespace-nowrap">View</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--admin-border)]">
-              {rows.slice(0, 120).map((o) => {
-                const cust = customerMap.get(normalizeBdPhone(o.phone));
-                const qtySum = (o.items || []).reduce((s, it) => s + Number(it.qty || 1), 0);
-                const payStatus = Number(o.due || 0) <= 0 ? 'Paid' : Number(o.advance || 0) > 0 ? 'Partial' : 'COD Pending';
-                return (
-                  <tr key={o.id} className="hover:bg-[#FDF2F8]/50">
-                    <td className="p-3 font-mono font-bold text-[#831843] whitespace-nowrap">
-                      {cust?.customerCode || '—'}
-                    </td>
-                    <td className="p-3">
-                      <button
-                        type="button"
-                        onClick={() => onOpen360(normalizeBdPhone(o.phone))}
-                        className="font-bold text-[var(--admin-text)] hover:text-[#831843] text-left cursor-pointer"
-                      >
-                        {o.customer}
-                      </button>
-                    </td>
-                    <td className="p-3 font-mono whitespace-nowrap">{o.phone}</td>
-                    <td className="p-3 font-mono font-bold whitespace-nowrap">{o.invoiceNo || o.orderNumber || `#${o.id}`}</td>
-                    <td className="p-3 whitespace-nowrap">{o.source || 'Admin Order'}</td>
-                    <td className="p-3 font-mono whitespace-nowrap">{(o.date || '').slice(0, 10)}</td>
-                    <td className="p-3 max-w-[180px] truncate">{(o.items || []).map((i) => i.name).join(', ')}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{qtySum}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold">৳{Number(o.total || 0).toLocaleString()}</td>
-                    <td className="p-3 whitespace-nowrap">{o.paymentMethod}</td>
-                    <td className="p-3 whitespace-nowrap">{payStatus}</td>
-                    <td className="p-3 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[10px] font-bold">
-                        {o.status}
-                      </span>
-                    </td>
-                    <td className="p-3 whitespace-nowrap">
-                      <div>{o.courierService || o.deliveryMethod || '—'}</div>
-                      {o.courierTrackingCode && <div className="text-[10px] font-mono text-[var(--admin-text-muted)]">{o.courierTrackingCode}</div>}
-                    </td>
-                    <td className="p-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedOrder(o)}
-                        className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[#FDF2F8] hover:text-[#831843] cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
+      {activeTab === 'all' && (
+        <>
+          <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)] border-b border-[var(--admin-border)] uppercase text-[10px] font-bold">
+                  <tr>
+                    <th className="p-3 whitespace-nowrap">Customer ID</th>
+                    <th className="p-3 whitespace-nowrap">Customer Name</th>
+                    <th className="p-3 whitespace-nowrap">Mobile Number</th>
+                    <th className="p-3 whitespace-nowrap">Order ID</th>
+                    <th className="p-3 whitespace-nowrap">Order Source</th>
+                    <th className="p-3 whitespace-nowrap">Order Date</th>
+                    <th className="p-3 whitespace-nowrap">Products</th>
+                    <th className="p-3 text-right whitespace-nowrap">Qty</th>
+                    <th className="p-3 text-right whitespace-nowrap">Order Total</th>
+                    <th className="p-3 whitespace-nowrap">Payment Method</th>
+                    <th className="p-3 whitespace-nowrap">Payment Status</th>
+                    <th className="p-3 whitespace-nowrap">Delivery Status</th>
+                    <th className="p-3 whitespace-nowrap">Courier & Tracking</th>
+                    <th className="p-3 text-right whitespace-nowrap">View</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-border)]">
+                  {rows.slice(0, 120).map((o) => {
+                    const cust = customerMap.get(normalizeBdPhone(o.phone));
+                    const qtySum = (o.items || []).reduce((s, it) => s + Number(it.qty || 1), 0);
+                    const payStatus = Number(o.due || 0) <= 0 ? 'Paid' : Number(o.advance || 0) > 0 ? 'Partial' : 'COD Pending';
+                    return (
+                      <tr key={o.id} className="hover:bg-[#FDF2F8]/50">
+                        <td className="p-3 font-mono font-bold text-[#831843] whitespace-nowrap">
+                          {cust?.customerCode || '—'}
+                        </td>
+                        <td className="p-3">
+                          <button
+                            type="button"
+                            onClick={() => onOpen360(normalizeBdPhone(o.phone))}
+                            className="font-bold text-[var(--admin-text)] hover:text-[#831843] text-left cursor-pointer"
+                          >
+                            {o.customer}
+                          </button>
+                        </td>
+                        <td className="p-3 font-mono whitespace-nowrap">{o.phone}</td>
+                        <td className="p-3 font-mono font-bold whitespace-nowrap">{o.invoiceNo || o.orderNumber || `#${o.id}`}</td>
+                        <td className="p-3 whitespace-nowrap">{o.source || 'Admin Order'}</td>
+                        <td className="p-3 font-mono whitespace-nowrap">{(o.date || '').slice(0, 10)}</td>
+                        <td className="p-3 max-w-[180px] truncate">{(o.items || []).map((i) => i.name).join(', ')}</td>
+                        <td className="p-3 text-right font-mono tabular-nums">{qtySum}</td>
+                        <td className="p-3 text-right font-mono tabular-nums font-bold">৳{Number(o.total || 0).toLocaleString()}</td>
+                        <td className="p-3 whitespace-nowrap">{o.paymentMethod}</td>
+                        <td className="p-3 whitespace-nowrap">{payStatus}</td>
+                        <td className="p-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-lg bg-[#FDF2F8] border border-[#F9A8D4] text-[#831843] text-[10px] font-bold">
+                            {o.status}
+                          </span>
+                        </td>
+                        <td className="p-3 whitespace-nowrap">
+                          <div>{o.courierService || o.deliveryMethod || '—'}</div>
+                          {o.courierTrackingCode && <div className="text-[10px] font-mono text-[var(--admin-text-muted)]">{o.courierTrackingCode}</div>}
+                        </td>
+                        <td className="p-3 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOrder(o)}
+                            className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[#FDF2F8] hover:text-[#831843] cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Beauty Parlour Bookings History */}
+          {matchingBookings.length > 0 && (
+            <div className="bg-[var(--admin-surface)] p-4 rounded-2xl border border-[#F9A8D4] space-y-2 text-xs">
+              <div className="font-bold text-[#831843]">
+                Beauty Parlour Appointments ({matchingBookings.length})
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {matchingBookings.slice(0, 30).map((bk) => (
+                  <div
+                    key={bk.id}
+                    onClick={() => onOpen360(normalizeBdPhone(bk.customerPhone))}
+                    className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer hover:border-[#F9A8D4]"
+                  >
+                    <div className="flex justify-between font-bold">
+                      <span>{bk.customerName}</span>
+                      <span className="font-mono text-[#831843]">৳{Number(bk.totalAmount || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="text-[11px] text-[var(--admin-text-muted)]">
+                      {bk.bookingNumber} · {bk.date} {bk.startTime} · {bk.status}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Isolated Imported External Summary */}
+          {showImportedExternal && externalImportedSummaries.length > 0 && (
+            <div className="bg-[var(--admin-surface)] p-4 rounded-2xl border border-amber-500/30 space-y-2 text-xs">
+              <div className="font-bold text-amber-700 dark:text-amber-300">
+                Imported External Historical Summaries (Strictly Separated from ALVINA Sales)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {externalImportedSummaries.map((c) => (
+                  <div key={c.normalizedPhone} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                    <div className="font-bold">{c.name} ({c.phone})</div>
+                    <div className="font-mono text-[11px] text-[var(--admin-text-muted)]">
+                      External Orders: {c.externalOrdersCount} · Spend: ৳{c.externalTotalSpent.toLocaleString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {activeTab === 'products' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-[var(--admin-surface-alt)] text-[10px] uppercase text-[var(--admin-text-muted)] border-b border-[var(--admin-border)] font-bold">
+                <tr>
+                  <th className="p-3.5">Product</th>
+                  <th className="p-3.5">SKU</th>
+                  <th className="p-3.5">Category</th>
+                  <th className="p-3.5 text-right">Unique Buyers</th>
+                  <th className="p-3.5 text-right">Orders</th>
+                  <th className="p-3.5 text-right">Qty Sold</th>
+                  <th className="p-3.5 text-right">Total Spend</th>
+                  <th className="p-3.5">Last Purchased</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {productHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="p-8 text-center text-[var(--admin-text-muted)]">
+                      No product purchases match the current filters.
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Isolated Imported External Summary */}
-      {showImportedExternal && externalImportedSummaries.length > 0 && (
-        <div className="bg-[var(--admin-surface)] p-4 rounded-2xl border border-amber-500/30 space-y-2 text-xs">
-          <div className="font-bold text-amber-700 dark:text-amber-300">
-            Imported External Historical Summaries (Strictly Separated from ALVINA Sales)
+                ) : (
+                  productHistory.slice(0, 120).map((ph) => (
+                    <tr key={ph.key} className="hover:bg-[#FDF2F8]/50">
+                      <td className="p-3.5 font-bold text-[var(--admin-text)]">{ph.name}</td>
+                      <td className="p-3.5 font-mono text-[var(--admin-text-muted)]">{ph.sku}</td>
+                      <td className="p-3.5">{ph.category}</td>
+                      <td className="p-3.5 text-right font-mono">{ph.phones.size}</td>
+                      <td className="p-3.5 text-right font-mono">{ph.ordersCount}</td>
+                      <td className="p-3.5 text-right font-mono font-bold">{ph.totalQty}</td>
+                      <td className="p-3.5 text-right font-mono font-bold text-[#831843]">৳{ph.totalRevenue.toLocaleString()}</td>
+                      <td className="p-3.5 font-mono text-[var(--admin-text-muted)]">{ph.lastOrderDate || '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {externalImportedSummaries.map((c) => (
-              <div key={c.normalizedPhone} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
-                <div className="font-bold">{c.name} ({c.phone})</div>
-                <div className="font-mono text-[11px] text-[var(--admin-text-muted)]">
-                  External Orders: {c.externalOrdersCount} · Spend: ৳{c.externalTotalSpent.toLocaleString()}
-                </div>
-              </div>
-            ))}
+        </div>
+      )}
+
+      {activeTab === 'categories' && (
+        <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] overflow-hidden text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-[var(--admin-surface-alt)] text-[10px] uppercase text-[var(--admin-text-muted)] border-b border-[var(--admin-border)] font-bold">
+                <tr>
+                  <th className="p-3.5">Category</th>
+                  <th className="p-3.5 text-right">Unique Buyers</th>
+                  <th className="p-3.5 text-right">Orders</th>
+                  <th className="p-3.5 text-right">Units Sold</th>
+                  <th className="p-3.5 text-right">Total Spend</th>
+                  <th className="p-3.5 text-right">Revenue Share</th>
+                  <th className="p-3.5">Last Purchased</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {categoryHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-8 text-center text-[var(--admin-text-muted)]">
+                      No category purchase data matches the current filters.
+                    </td>
+                  </tr>
+                ) : (
+                  categoryHistory.map((ch) => (
+                    <tr key={ch.category} className="hover:bg-[#FDF2F8]/50">
+                      <td className="p-3.5 font-bold text-[var(--admin-text)]">{ch.category}</td>
+                      <td className="p-3.5 text-right font-mono">{ch.phones.size}</td>
+                      <td className="p-3.5 text-right font-mono">{ch.ordersCount}</td>
+                      <td className="p-3.5 text-right font-mono font-bold">{ch.totalQty}</td>
+                      <td className="p-3.5 text-right font-mono font-bold text-[#831843]">৳{ch.totalRevenue.toLocaleString()}</td>
+                      <td className="p-3.5 text-right font-mono">{ch.sharePct}%</td>
+                      <td className="p-3.5 font-mono text-[var(--admin-text-muted)]">{ch.lastOrderDate || '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

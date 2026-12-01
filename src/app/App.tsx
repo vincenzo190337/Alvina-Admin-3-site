@@ -150,6 +150,18 @@ import {
   BeautyBooking,
   BeautyBookingStatus,
   BeautyGalleryItem,
+  PaymentMethodConfig,
+  FinancialTransactionRecord,
+  FinanceIncomeRecord,
+  FinanceCategoryRecord,
+  FinancePayableRecord,
+  FinanceReceivableRecord,
+  FinanceCashMovement,
+  FinanceAccountTransfer,
+  FinanceReconciliationBatch,
+  HrCustomRoleRecord,
+  HrPerformanceReview,
+  HrActivityLog,
 } from '../types';
 
 import {
@@ -307,6 +319,11 @@ import {
   performBeautyReviewAction,
   fetchLiveGuestCartSessions,
   processAdminReturnAction,
+  updateStaffStatusOnServer,
+  resetStaffPasswordOnServer,
+  savePaymentGatewayConfigOnServer,
+  testPaymentGatewayOnServer,
+  executeFinanceTransferOnServer,
 } from '../services/api/backendSyncService';
 
 export const App: React.FC = () => {
@@ -673,6 +690,42 @@ export const App: React.FC = () => {
   );
   const [hrOffboardings, setHrOffboardings] = useState<HrOffboardingRecord[]>(() =>
     getStoredData('hrOffboardings', [])
+  );
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(() =>
+    getStoredData('paymentMethods', [])
+  );
+  const [financialTransactions, setFinancialTransactions] = useState<FinancialTransactionRecord[]>(() =>
+    getStoredData('financialTransactions', [])
+  );
+  const [financeIncomeEntries, setFinanceIncomeEntries] = useState<FinanceIncomeRecord[]>(() =>
+    getStoredData('financeIncomeEntries', [])
+  );
+  const [financeCategories, setFinanceCategories] = useState<FinanceCategoryRecord[]>(() =>
+    getStoredData('financeCategories', [])
+  );
+  const [financePayables, setFinancePayables] = useState<FinancePayableRecord[]>(() =>
+    getStoredData('financePayables', [])
+  );
+  const [financeReceivables, setFinanceReceivables] = useState<FinanceReceivableRecord[]>(() =>
+    getStoredData('financeReceivables', [])
+  );
+  const [financeCashMovements, setFinanceCashMovements] = useState<FinanceCashMovement[]>(() =>
+    getStoredData('financeCashMovements', [])
+  );
+  const [financeAccountTransfers, setFinanceAccountTransfers] = useState<FinanceAccountTransfer[]>(() =>
+    getStoredData('financeAccountTransfers', [])
+  );
+  const [financeReconBatches, setFinanceReconBatches] = useState<FinanceReconciliationBatch[]>(() =>
+    getStoredData('financeReconBatches', [])
+  );
+  const [hrCustomRoles, setHrCustomRoles] = useState<HrCustomRoleRecord[]>(() =>
+    getStoredData('hrCustomRoles', [])
+  );
+  const [hrPerformanceReviews, setHrPerformanceReviews] = useState<HrPerformanceReview[]>(() =>
+    getStoredData('hrPerformanceReviews', [])
+  );
+  const [hrActivityLogs, setHrActivityLogs] = useState<HrActivityLog[]>(() =>
+    getStoredData('hrActivityLogs', [])
   );
   const [preorders, setPreorders] = useState<PreOrder[]>(() => getStoredData('preorders', INITIAL_PREORDERS));
   const [returns, setReturns] = useState<ReturnRefund[]>(() => getStoredData('returns', INITIAL_RETURNS));
@@ -1065,6 +1118,18 @@ export const App: React.FC = () => {
     setHrNotices([]);
     setHrHolidays([]);
     setHrOffboardings([]);
+    setPaymentMethods([]);
+    setFinancialTransactions([]);
+    setFinanceIncomeEntries([]);
+    setFinanceCategories([]);
+    setFinancePayables([]);
+    setFinanceReceivables([]);
+    setFinanceCashMovements([]);
+    setFinanceAccountTransfers([]);
+    setFinanceReconBatches([]);
+    setHrCustomRoles([]);
+    setHrPerformanceReviews([]);
+    setHrActivityLogs([]);
     setIntegrationSyncLogs([]);
     setBeautyConfig(INITIAL_BEAUTY_PARLOUR_CONFIG);
     setBeautyBranches(INITIAL_BEAUTY_BRANCHES);
@@ -1464,6 +1529,54 @@ export const App: React.FC = () => {
       setHrOffboardings(serverData.hrOffboardings);
       setStoredData('hrOffboardings', serverData.hrOffboardings);
     }
+    if (Array.isArray(serverData.paymentMethods)) {
+      setPaymentMethods(serverData.paymentMethods);
+      setStoredData('paymentMethods', serverData.paymentMethods);
+    }
+    if (Array.isArray(serverData.financialTransactions)) {
+      setFinancialTransactions(serverData.financialTransactions);
+      setStoredData('financialTransactions', serverData.financialTransactions);
+    }
+    if (Array.isArray(serverData.financeIncomeEntries)) {
+      setFinanceIncomeEntries(serverData.financeIncomeEntries);
+      setStoredData('financeIncomeEntries', serverData.financeIncomeEntries);
+    }
+    if (Array.isArray(serverData.financeCategories)) {
+      setFinanceCategories(serverData.financeCategories);
+      setStoredData('financeCategories', serverData.financeCategories);
+    }
+    if (Array.isArray(serverData.financePayables)) {
+      setFinancePayables(serverData.financePayables);
+      setStoredData('financePayables', serverData.financePayables);
+    }
+    if (Array.isArray(serverData.financeReceivables)) {
+      setFinanceReceivables(serverData.financeReceivables);
+      setStoredData('financeReceivables', serverData.financeReceivables);
+    }
+    if (Array.isArray(serverData.financeCashMovements)) {
+      setFinanceCashMovements(serverData.financeCashMovements);
+      setStoredData('financeCashMovements', serverData.financeCashMovements);
+    }
+    if (Array.isArray(serverData.financeAccountTransfers)) {
+      setFinanceAccountTransfers(serverData.financeAccountTransfers);
+      setStoredData('financeAccountTransfers', serverData.financeAccountTransfers);
+    }
+    if (Array.isArray(serverData.financeReconBatches)) {
+      setFinanceReconBatches(serverData.financeReconBatches);
+      setStoredData('financeReconBatches', serverData.financeReconBatches);
+    }
+    if (Array.isArray(serverData.hrCustomRoles)) {
+      setHrCustomRoles(serverData.hrCustomRoles);
+      setStoredData('hrCustomRoles', serverData.hrCustomRoles);
+    }
+    if (Array.isArray(serverData.hrPerformanceReviews)) {
+      setHrPerformanceReviews(serverData.hrPerformanceReviews);
+      setStoredData('hrPerformanceReviews', serverData.hrPerformanceReviews);
+    }
+    if (Array.isArray(serverData.hrActivityLogs)) {
+      setHrActivityLogs(serverData.hrActivityLogs);
+      setStoredData('hrActivityLogs', serverData.hrActivityLogs);
+    }
     if (serverData.beautyParlourConfig) {
       setBeautyConfig(serverData.beautyParlourConfig);
       setStoredData('beautyParlourConfig', serverData.beautyParlourConfig);
@@ -1571,6 +1684,18 @@ export const App: React.FC = () => {
       hrNotices,
       hrHolidays,
       hrOffboardings,
+      paymentMethods,
+      financialTransactions,
+      financeIncomeEntries,
+      financeCategories,
+      financePayables,
+      financeReceivables,
+      financeCashMovements,
+      financeAccountTransfers,
+      financeReconBatches,
+      hrCustomRoles,
+      hrPerformanceReviews,
+      hrActivityLogs,
       integrationSyncLogs,
       beautyConfig,
       beautyBranches,
@@ -1666,6 +1791,18 @@ export const App: React.FC = () => {
         setHrNotices(snap.hrNotices || getStoredData('hrNotices', []));
         setHrHolidays(snap.hrHolidays || getStoredData('hrHolidays', []));
         setHrOffboardings(snap.hrOffboardings || getStoredData('hrOffboardings', []));
+        setPaymentMethods(snap.paymentMethods || getStoredData('paymentMethods', []));
+        setFinancialTransactions(snap.financialTransactions || getStoredData('financialTransactions', []));
+        setFinanceIncomeEntries(snap.financeIncomeEntries || getStoredData('financeIncomeEntries', []));
+        setFinanceCategories(snap.financeCategories || getStoredData('financeCategories', []));
+        setFinancePayables(snap.financePayables || getStoredData('financePayables', []));
+        setFinanceReceivables(snap.financeReceivables || getStoredData('financeReceivables', []));
+        setFinanceCashMovements(snap.financeCashMovements || getStoredData('financeCashMovements', []));
+        setFinanceAccountTransfers(snap.financeAccountTransfers || getStoredData('financeAccountTransfers', []));
+        setFinanceReconBatches(snap.financeReconBatches || getStoredData('financeReconBatches', []));
+        setHrCustomRoles(snap.hrCustomRoles || getStoredData('hrCustomRoles', []));
+        setHrPerformanceReviews(snap.hrPerformanceReviews || getStoredData('hrPerformanceReviews', []));
+        setHrActivityLogs(snap.hrActivityLogs || getStoredData('hrActivityLogs', []));
         setIntegrationSyncLogs(snap.integrationSyncLogs || getStoredData('integrationSyncLogs', []));
         setBeautyConfig(snap.beautyConfig || getStoredData('beautyParlourConfig', INITIAL_BEAUTY_PARLOUR_CONFIG));
         setBeautyBranches(snap.beautyBranches || getStoredData('beautyBranches', INITIAL_BEAUTY_BRANCHES));
@@ -2349,6 +2486,109 @@ export const App: React.FC = () => {
     persistIfReal('staff', next);
     syncErpCollectionsToServer({ staff: next }, activeUser.name, activeRole);
     addToast('info', getToastMessage('staff_deleted', lang));
+  };
+
+  const handleStaffStatusTransition = async (payload: {
+    staffIds: number[];
+    targetStatus: 'Active' | 'Inactive';
+    reason: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (isDemoModeActive()) {
+      const now = new Date().toISOString();
+      const idSet = new Set(payload.staffIds.map((x) => Number(x)));
+      const isActivating = payload.targetStatus === 'Active';
+      const newLogs: HrActivityLog[] = [];
+      const nextStaff = staff.map((s) => {
+        if (!idSet.has(Number(s.id))) return s;
+        newLogs.push({
+          id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: now,
+          actorName: activeUser.name || config.user,
+          actorRole: activeRole,
+          targetStaffId: Number(s.id),
+          targetStaffName: s.name,
+          actionType: isActivating ? 'Staff Reactivated' : 'Staff Deactivated',
+          details: `${s.name} marked ${payload.targetStatus}${payload.reason ? ` (${payload.reason})` : ''}`,
+          reason: payload.reason || undefined,
+        });
+        return {
+          ...s,
+          status: payload.targetStatus,
+          isActiveStatus: isActivating,
+          deactivationReason: isActivating ? undefined : payload.reason || 'Administrative action',
+          deactivatedBy: isActivating ? s.deactivatedBy : activeUser.name,
+          deactivatedAt: isActivating ? s.deactivatedAt : now,
+          activatedBy: isActivating ? activeUser.name : s.activatedBy,
+          activatedAt: isActivating ? now : s.activatedAt,
+          updatedAt: now,
+        };
+      });
+      setStaff(nextStaff);
+      setHrActivityLogs((prev) => [...newLogs, ...prev].slice(0, 500));
+      addToast('success', `Staff status updated to ${payload.targetStatus} (Demo Mode).`);
+      if (!isActivating && idSet.has(Number(activeUser.id))) {
+        handleLogout();
+      }
+      return { ok: true };
+    }
+
+    const res = await updateStaffStatusOnServer(payload);
+    if (!res.ok) {
+      addToast('error', res.error || 'Failed to update staff status.');
+      return { ok: false, error: res.error };
+    }
+    if (Array.isArray(res.staff)) {
+      setStaff(res.staff);
+      persistIfReal('staff', res.staff);
+      const currentTarget = res.staff.find(
+        (s) =>
+          String(s.id) === String(activeUser.id) ||
+          (activeUser.account && s.email?.toLowerCase() === activeUser.account.toLowerCase())
+      );
+      if (currentTarget && String(currentTarget.status).toLowerCase() === 'inactive') {
+        handleLogout();
+      }
+    }
+    if (Array.isArray(res.hrActivityLogs)) {
+      setHrActivityLogs(res.hrActivityLogs);
+      persistIfReal('hrActivityLogs', res.hrActivityLogs);
+    }
+    addToast('success', `Staff updated to ${payload.targetStatus}.`);
+    return { ok: true };
+  };
+
+  const handleResetStaffPassword = async (payload: {
+    staffId: number;
+    newPassword: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (isDemoModeActive()) {
+      const target = staff.find((s) => Number(s.id) === Number(payload.staffId));
+      const logEntry: HrActivityLog = {
+        id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toISOString(),
+        actorName: activeUser.name || config.user,
+        actorRole: activeRole,
+        targetStaffId: Number(payload.staffId),
+        targetStaffName: target?.name || `Staff #${payload.staffId}`,
+        actionType: 'Password Reset',
+        details: `Password reset performed for ${target?.name || payload.staffId}`,
+      };
+      setHrActivityLogs((prev) => [logEntry, ...prev].slice(0, 500));
+      addToast('success', 'Staff password reset simulated in Demo Mode.');
+      return { ok: true };
+    }
+
+    const res = await resetStaffPasswordOnServer(payload);
+    if (!res.ok) {
+      addToast('error', res.error || 'Failed to reset staff password.');
+      return { ok: false, error: res.error };
+    }
+    if (Array.isArray(res.hrActivityLogs)) {
+      setHrActivityLogs(res.hrActivityLogs);
+      persistIfReal('hrActivityLogs', res.hrActivityLogs);
+    }
+    addToast('success', 'Staff password updated securely.');
+    return { ok: true };
   };
 
   // Extended Two-Way Exchange, Receiving Lock & Inspection Handlers
@@ -4479,6 +4719,245 @@ export const App: React.FC = () => {
     syncErpCollectionsToServer({ hrOffboardings: next }, activeUser.name || config.user, activeRole);
   };
 
+  const handleSaveHrCustomRoles = (next: HrCustomRoleRecord[]) => {
+    setHrCustomRoles(next);
+    persistIfReal('hrCustomRoles', next);
+    syncErpCollectionsToServer({ hrCustomRoles: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrPerformanceReviews = (next: HrPerformanceReview[]) => {
+    setHrPerformanceReviews(next);
+    persistIfReal('hrPerformanceReviews', next);
+    syncErpCollectionsToServer({ hrPerformanceReviews: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveHrActivityLogs = (next: HrActivityLog[]) => {
+    setHrActivityLogs(next);
+    persistIfReal('hrActivityLogs', next);
+    syncErpCollectionsToServer({ hrActivityLogs: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSavePaymentMethods = (next: PaymentMethodConfig[]) => {
+    setPaymentMethods(next);
+    persistIfReal('paymentMethods', next);
+    syncErpCollectionsToServer({ paymentMethods: next }, activeUser.name || config.user, activeRole);
+    if (next.length > 0) {
+      const findWebToggle = (pred: (m: PaymentMethodConfig) => boolean) => {
+        const match = next.find(pred);
+        return match ? match.enabled && match.showOnWebsiteCheckout : undefined;
+      };
+      const cod = findWebToggle((m) => m.category === 'Cash' || m.name.toLowerCase().includes('cod'));
+      const bkash = findWebToggle((m) => m.type === 'bKash' || m.name.toLowerCase().includes('bkash'));
+      const nagad = findWebToggle((m) => m.type === 'Nagad' || m.name.toLowerCase().includes('nagad'));
+      const rocket = findWebToggle((m) => m.type === 'Rocket' || m.name.toLowerCase().includes('rocket'));
+      const bank = findWebToggle((m) => m.type === 'Bank Transfer' || m.category === 'Bank');
+      const bkashMethod = next.find((m) => m.type === 'bKash' || m.name.toLowerCase().includes('bkash'));
+      const nagadMethod = next.find((m) => m.type === 'Nagad' || m.name.toLowerCase().includes('nagad'));
+      const rocketMethod = next.find((m) => m.type === 'Rocket' || m.name.toLowerCase().includes('rocket'));
+      if (cod !== undefined || bkash !== undefined || nagad !== undefined || rocket !== undefined || bank !== undefined) {
+        const nextPayCfg: WebsitePaymentConfig = {
+          ...paymentConfig,
+          ...(cod !== undefined ? { codEnabled: cod } : {}),
+          ...(bkash !== undefined ? { bkashEnabled: bkash } : {}),
+          ...(nagad !== undefined ? { nagadEnabled: nagad } : {}),
+          ...(rocket !== undefined ? { rocketEnabled: rocket } : {}),
+          ...(bank !== undefined ? { bankTransferEnabled: bank } : {}),
+          ...(bkashMethod?.accountNumber ? { bkashNumber: bkashMethod.accountNumber } : {}),
+          ...(nagadMethod?.accountNumber ? { nagadNumber: nagadMethod.accountNumber } : {}),
+          ...(rocketMethod?.accountNumber ? { rocketNumber: rocketMethod.accountNumber } : {}),
+        };
+        setPaymentConfig(nextPayCfg);
+        persistIfReal('paymentConfig', nextPayCfg);
+        syncErpCollectionsToServer({ paymentConfig: nextPayCfg }, activeUser.name || config.user, activeRole);
+      }
+    }
+  };
+  const handleSaveFinancialTransactions = (next: FinancialTransactionRecord[]) => {
+    setFinancialTransactions(next);
+    persistIfReal('financialTransactions', next);
+    syncErpCollectionsToServer({ financialTransactions: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinanceIncomeEntries = (next: FinanceIncomeRecord[]) => {
+    setFinanceIncomeEntries(next);
+    persistIfReal('financeIncomeEntries', next);
+    syncErpCollectionsToServer({ financeIncomeEntries: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinanceCategories = (next: FinanceCategoryRecord[]) => {
+    setFinanceCategories(next);
+    persistIfReal('financeCategories', next);
+    syncErpCollectionsToServer({ financeCategories: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinancePayables = (next: FinancePayableRecord[]) => {
+    setFinancePayables(next);
+    persistIfReal('financePayables', next);
+    syncErpCollectionsToServer({ financePayables: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinanceReceivables = (next: FinanceReceivableRecord[]) => {
+    setFinanceReceivables(next);
+    persistIfReal('financeReceivables', next);
+    syncErpCollectionsToServer({ financeReceivables: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinanceCashMovements = (next: FinanceCashMovement[]) => {
+    setFinanceCashMovements(next);
+    persistIfReal('financeCashMovements', next);
+    syncErpCollectionsToServer({ financeCashMovements: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinanceAccountTransfers = (next: FinanceAccountTransfer[]) => {
+    setFinanceAccountTransfers(next);
+    persistIfReal('financeAccountTransfers', next);
+    syncErpCollectionsToServer({ financeAccountTransfers: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinanceReconBatches = (next: FinanceReconciliationBatch[]) => {
+    setFinanceReconBatches(next);
+    persistIfReal('financeReconBatches', next);
+    syncErpCollectionsToServer({ financeReconBatches: next }, activeUser.name || config.user, activeRole);
+  };
+
+  const handleSavePaymentGatewayCredentials = async (payload: {
+    methodId: string;
+    storeId?: string;
+    apiKey?: string;
+    secretKey?: string;
+    sandboxMode?: boolean;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (isDemoModeActive()) {
+      const mask = (v?: string) => (v && v.trim() ? `••••${v.trim().slice(-4)}` : undefined);
+      const next = paymentMethods.map((m) =>
+        m.id === payload.methodId
+          ? {
+              ...m,
+              hasGatewayCredentials: true,
+              maskedStoreId: mask(payload.storeId) || m.maskedStoreId,
+              maskedApiKey: mask(payload.apiKey) || m.maskedApiKey,
+              sandboxMode: payload.sandboxMode ?? m.sandboxMode,
+              updatedAt: new Date().toISOString(),
+            }
+          : m
+      );
+      setPaymentMethods(next);
+      addToast('success', 'Gateway credentials saved in Demo Mode.');
+      return { ok: true };
+    }
+    const res = await savePaymentGatewayConfigOnServer(payload);
+    if (!res.ok) {
+      addToast('error', res.error || 'Failed to save payment gateway credentials.');
+      return { ok: false, error: res.error };
+    }
+    if (Array.isArray(res.paymentMethods)) {
+      setPaymentMethods(res.paymentMethods);
+      persistIfReal('paymentMethods', res.paymentMethods);
+    } else {
+      const next = paymentMethods.map((m) =>
+        m.id === payload.methodId
+          ? {
+              ...m,
+              hasGatewayCredentials: res.hasGatewayCredentials ?? true,
+              maskedStoreId: res.maskedStoreId ?? m.maskedStoreId,
+              maskedApiKey: res.maskedApiKey ?? m.maskedApiKey,
+              sandboxMode: payload.sandboxMode ?? m.sandboxMode,
+              updatedAt: new Date().toISOString(),
+            }
+          : m
+      );
+      setPaymentMethods(next);
+      persistIfReal('paymentMethods', next);
+    }
+    addToast('success', 'Payment gateway credentials encrypted and saved on server.');
+    return { ok: true };
+  };
+
+  const handleTestPaymentGateway = async (
+    methodId: string
+  ): Promise<{ ok: boolean; connected?: boolean; message?: string; error?: string }> => {
+    if (isDemoModeActive()) {
+      const now = new Date().toISOString();
+      setPaymentMethods((prev) =>
+        prev.map((m) => (m.id === methodId ? { ...m, lastTestStatus: 'Connected', lastTestedAt: now } : m))
+      );
+      addToast('success', 'Demo gateway connection check passed.');
+      return { ok: true, connected: true, message: 'Demo gateway connection verified.' };
+    }
+    const res = await testPaymentGatewayOnServer(methodId);
+    const nextStatus: 'Connected' | 'Failed' = res.lastTestStatus || (res.connected ? 'Connected' : 'Failed');
+    const now = res.lastTestedAt || new Date().toISOString();
+    const next = paymentMethods.map((m) =>
+      m.id === methodId ? { ...m, lastTestStatus: nextStatus, lastTestedAt: now } : m
+    );
+    setPaymentMethods(next);
+    persistIfReal('paymentMethods', next);
+    if (res.ok && res.connected) {
+      addToast('success', res.message || 'Gateway connection verified.');
+    } else {
+      addToast('error', res.error || res.message || 'Gateway connection test failed.');
+    }
+    return { ok: res.ok, connected: res.connected, message: res.message, error: res.error };
+  };
+
+  const handleExecuteFinanceTransfer = async (payload: {
+    fromAccountId: string;
+    toAccountId: string;
+    amount: number;
+    fee?: number;
+    date?: string;
+    referenceNo?: string;
+    notes?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (isDemoModeActive()) {
+      if (payload.fromAccountId === payload.toAccountId) {
+        return { ok: false, error: 'Source and destination accounts must differ.' };
+      }
+      if (!(payload.amount > 0)) {
+        return { ok: false, error: 'Transfer amount must be positive.' };
+      }
+      const fromAcc = bankMfsAccounts.find((a) => a.id === payload.fromAccountId);
+      const toAcc = bankMfsAccounts.find((a) => a.id === payload.toAccountId);
+      if (!fromAcc || !toAcc) return { ok: false, error: 'Invalid account selection.' };
+      const fee = Number(payload.fee || 0);
+      const nextAccounts = bankMfsAccounts.map((a) => {
+        if (a.id === fromAcc.id) return { ...a, balance: Math.max(0, (a.balance || 0) - payload.amount - fee) };
+        if (a.id === toAcc.id) return { ...a, balance: (a.balance || 0) + payload.amount };
+        return a;
+      });
+      const transferRec: FinanceAccountTransfer = {
+        id: `TRF-${Date.now()}`,
+        transferCode: `TRF-${Date.now().toString().slice(-5)}`,
+        fromAccountId: fromAcc.id,
+        fromAccountName: fromAcc.accountTitle || fromAcc.provider,
+        toAccountId: toAcc.id,
+        toAccountName: toAcc.accountTitle || toAcc.provider,
+        amount: payload.amount,
+        fee,
+        date: payload.date || new Date().toISOString().slice(0, 10),
+        referenceNo: payload.referenceNo,
+        notes: payload.notes,
+        createdBy: activeUser.name || config.user,
+        createdAt: new Date().toISOString(),
+      };
+      setBankMfsAccounts(nextAccounts);
+      setFinanceAccountTransfers((prev) => [transferRec, ...prev]);
+      addToast('success', 'Transfer completed (Demo Mode).');
+      return { ok: true };
+    }
+
+    const res = await executeFinanceTransferOnServer(payload);
+    if (!res.ok) {
+      addToast('error', res.error || 'Transfer failed.');
+      return { ok: false, error: res.error };
+    }
+    if (Array.isArray(res.bankMfsAccounts)) {
+      setBankMfsAccounts(res.bankMfsAccounts);
+      persistIfReal('bankMfsAccounts', res.bankMfsAccounts);
+    }
+    if (Array.isArray(res.financeAccountTransfers)) {
+      setFinanceAccountTransfers(res.financeAccountTransfers);
+      persistIfReal('financeAccountTransfers', res.financeAccountTransfers);
+    }
+    if (Array.isArray(res.financialTransactions)) {
+      setFinancialTransactions(res.financialTransactions);
+      persistIfReal('financialTransactions', res.financialTransactions);
+    }
+    addToast('success', 'Fund transfer recorded and account balances updated.');
+    return { ok: true };
+  };
+
   const handleRecordLandingImport = async (record: LandingImportRecord, page?: LandingPage) => {
     const nextHistory = [record, ...landingImportHistory].slice(0, 200);
     setLandingImportHistory(nextHistory);
@@ -5235,6 +5714,18 @@ export const App: React.FC = () => {
         hrNotices={hrNotices}
         hrHolidays={hrHolidays}
         hrOffboardings={hrOffboardings}
+        hrCustomRoles={hrCustomRoles}
+        hrPerformanceReviews={hrPerformanceReviews}
+        hrActivityLogs={hrActivityLogs}
+        paymentMethods={paymentMethods}
+        financialTransactions={financialTransactions}
+        financeIncomeEntries={financeIncomeEntries}
+        financeCategories={financeCategories}
+        financePayables={financePayables}
+        financeReceivables={financeReceivables}
+        financeCashMovements={financeCashMovements}
+        financeAccountTransfers={financeAccountTransfers}
+        financeReconBatches={financeReconBatches}
         onSaveMarketingAutomations={handleSaveMarketingAutomations}
         onSaveMarketingAudiences={handleSaveMarketingAudiences}
         onSaveMarketingEmailCampaigns={handleSaveMarketingEmailCampaigns}
@@ -5247,6 +5738,18 @@ export const App: React.FC = () => {
         onSaveTaxRules={handleSaveTaxRules}
         onSaveTaxRecords={handleSaveTaxRecords}
         onSaveFinanceBudgets={handleSaveFinanceBudgets}
+        onSavePaymentMethods={handleSavePaymentMethods}
+        onSaveFinancialTransactions={handleSaveFinancialTransactions}
+        onSaveFinanceIncomeEntries={handleSaveFinanceIncomeEntries}
+        onSaveFinanceCategories={handleSaveFinanceCategories}
+        onSaveFinancePayables={handleSaveFinancePayables}
+        onSaveFinanceReceivables={handleSaveFinanceReceivables}
+        onSaveFinanceCashMovements={handleSaveFinanceCashMovements}
+        onSaveFinanceAccountTransfers={handleSaveFinanceAccountTransfers}
+        onSaveFinanceReconBatches={handleSaveFinanceReconBatches}
+        onSavePaymentGatewayCredentials={handleSavePaymentGatewayCredentials}
+        onTestPaymentGateway={handleTestPaymentGateway}
+        onExecuteFinanceTransfer={handleExecuteFinanceTransfer}
         onSaveHrVacancies={handleSaveHrVacancies}
         onSaveHrCandidates={handleSaveHrCandidates}
         onSaveHrOnboardings={handleSaveHrOnboardings}
@@ -5256,6 +5759,11 @@ export const App: React.FC = () => {
         onSaveHrNotices={handleSaveHrNotices}
         onSaveHrHolidays={handleSaveHrHolidays}
         onSaveHrOffboardings={handleSaveHrOffboardings}
+        onSaveHrCustomRoles={handleSaveHrCustomRoles}
+        onSaveHrPerformanceReviews={handleSaveHrPerformanceReviews}
+        onSaveHrActivityLogs={handleSaveHrActivityLogs}
+        onStaffStatusTransition={handleStaffStatusTransition}
+        onResetStaffPassword={handleResetStaffPassword}
         onSavePreOrder={handleSavePreOrder}
         onDeletePreOrder={handleDeletePreOrder}
         onSaveReturn={handleSaveReturn}

@@ -70,22 +70,22 @@ export const HrSelfServiceView: React.FC<HrSelfServiceViewProps> = ({
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const canManageHr =
+    userRole === 'Founder' ||
     userRole === 'Super Admin' ||
     userRole === 'Admin' ||
-    userRole === 'Manager' ||
+    userRole === 'HR Manager' ||
     staffGrantedPermissions.includes('staff.manage');
 
-  // Identify logged-in employee strictly first; HR managers can optionally preview another staff member
+  // Identify logged-in employee strictly; never leak another employee's record via staff[0] fallback for non-HR users
   const loggedInStaff = useMemo(() => {
     const emailLower = userEmail.trim().toLowerCase();
     const nameLower = userName.trim().toLowerCase();
-    return (
+    const matched =
       staff.find((s) => emailLower && s.email.toLowerCase() === emailLower) ||
-      staff.find((s) => nameLower && s.name.toLowerCase() === nameLower) ||
-      staff.find((s) => s.role === userRole) ||
-      staff[0]
-    );
-  }, [staff, userEmail, userName, userRole]);
+      staff.find((s) => nameLower && s.name.toLowerCase() === nameLower);
+    if (matched) return matched;
+    return canManageHr ? staff[0] : undefined;
+  }, [staff, userEmail, userName, canManageHr]);
 
   const [previewStaffId, setPreviewStaffId] = useState<number>(loggedInStaff?.id || 0);
   const activeStaff = canManageHr
@@ -249,6 +249,22 @@ export const HrSelfServiceView: React.FC<HrSelfServiceViewProps> = ({
     setHolidayTitle('');
     onNotify?.('success', isBn ? 'ছুটির দিন যোগ করা হয়েছে' : 'Holiday added to calendar');
   };
+
+  if (!activeStaff) {
+    return (
+      <div className="p-8 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-center space-y-2">
+        <UserRound className="w-8 h-8 mx-auto text-[#2563EB]" />
+        <h3 className="text-base font-bold text-[var(--admin-text)]">
+          {isBn ? 'স্টাফ প্রোফাইল লিংক করা নেই' : 'Staff profile not linked'}
+        </h3>
+        <p className="text-xs text-[var(--admin-text-muted)]">
+          {isBn
+            ? 'আপনার লগইন অ্যাকাউন্টের ইমেইল বা নাম কোনো সক্রিয় স্টাফ রেকর্ডের সাথে মেলেনি।'
+            : 'Your login email or name does not match any linked staff directory record. Contact HR Admin.'}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

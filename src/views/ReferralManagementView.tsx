@@ -391,7 +391,7 @@ export const ReferralManagementView: React.FC<ReferralManagementViewProps> = ({
                 : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
             }`}
           >
-            {isBn ? 'সারসংক্ষেপ' : 'Overview'}
+            {isBn ? 'রেফারেল তালিকা' : 'Referral List'}
           </button>
           <button
             onClick={() => setActiveTab('referrers')}
@@ -401,7 +401,7 @@ export const ReferralManagementView: React.FC<ReferralManagementViewProps> = ({
                 : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
             }`}
           >
-            {isBn ? 'রেফারার ও লিংক' : 'Referrers & Links'} ({allReferrers.length})
+            {isBn ? 'রেফারেল কোডস' : 'Referral Codes'} ({allReferrers.length})
           </button>
           <button
             onClick={() => setActiveTab('rewards')}
@@ -411,7 +411,7 @@ export const ReferralManagementView: React.FC<ReferralManagementViewProps> = ({
                 : 'border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[#FDF2F8]/50'
             }`}
           >
-            {isBn ? 'অর্ডার রিওয়ার্ড' : 'Order Rewards'} ({rewards.length})
+            {isBn ? 'রিওয়ার্ডস' : 'Rewards'} ({rewards.length})
           </button>
           <button
             onClick={() => setActiveTab('settings')}

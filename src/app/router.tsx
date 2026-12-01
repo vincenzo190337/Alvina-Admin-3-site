@@ -152,6 +152,18 @@ import {
   BeautySpecialist,
   BeautyBooking,
   BeautyGalleryItem,
+  PaymentMethodConfig,
+  FinancialTransactionRecord,
+  FinanceIncomeRecord,
+  FinanceCategoryRecord,
+  FinancePayableRecord,
+  FinanceReceivableRecord,
+  FinanceCashMovement,
+  FinanceAccountTransfer,
+  FinanceReconciliationBatch,
+  HrCustomRoleRecord,
+  HrPerformanceReview,
+  HrActivityLog,
 } from '../types';
 
 export interface AppRouterProps {
@@ -277,6 +289,15 @@ export interface AppRouterProps {
   taxRules?: FinanceTaxRule[];
   taxRecords?: FinanceTaxRecord[];
   financeBudgets?: FinanceBudgetPlan[];
+  paymentMethods?: PaymentMethodConfig[];
+  financialTransactions?: FinancialTransactionRecord[];
+  financeIncomeEntries?: FinanceIncomeRecord[];
+  financeCategories?: FinanceCategoryRecord[];
+  financePayables?: FinancePayableRecord[];
+  financeReceivables?: FinanceReceivableRecord[];
+  financeCashMovements?: FinanceCashMovement[];
+  financeAccountTransfers?: FinanceAccountTransfer[];
+  financeReconBatches?: FinanceReconciliationBatch[];
   onSaveMarketingAutomations?: (next: MarketingAutomation[]) => void;
   onSaveMarketingAudiences?: (next: MarketingAudience[]) => void;
   onSaveMarketingEmailCampaigns?: (next: MarketingEmailCampaign[]) => void;
@@ -289,6 +310,32 @@ export interface AppRouterProps {
   onSaveTaxRules?: (next: FinanceTaxRule[]) => void;
   onSaveTaxRecords?: (next: FinanceTaxRecord[]) => void;
   onSaveFinanceBudgets?: (next: FinanceBudgetPlan[]) => void;
+  onSavePaymentMethods?: (next: PaymentMethodConfig[]) => void;
+  onSaveFinancialTransactions?: (next: FinancialTransactionRecord[]) => void;
+  onSaveFinanceIncomeEntries?: (next: FinanceIncomeRecord[]) => void;
+  onSaveFinanceCategories?: (next: FinanceCategoryRecord[]) => void;
+  onSaveFinancePayables?: (next: FinancePayableRecord[]) => void;
+  onSaveFinanceReceivables?: (next: FinanceReceivableRecord[]) => void;
+  onSaveFinanceCashMovements?: (next: FinanceCashMovement[]) => void;
+  onSaveFinanceAccountTransfers?: (next: FinanceAccountTransfer[]) => void;
+  onSaveFinanceReconBatches?: (next: FinanceReconciliationBatch[]) => void;
+  onSavePaymentGatewayCredentials?: (payload: {
+    methodId: string;
+    storeId?: string;
+    apiKey?: string;
+    secretKey?: string;
+    sandboxMode?: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onTestPaymentGateway?: (methodId: string) => Promise<{ ok: boolean; connected?: boolean; message?: string; error?: string }>;
+  onExecuteFinanceTransfer?: (payload: {
+    fromAccountId: string;
+    toAccountId: string;
+    amount: number;
+    fee?: number;
+    date?: string;
+    referenceNo?: string;
+    notes?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   hrVacancies?: HrJobVacancy[];
   hrCandidates?: HrCandidate[];
   hrOnboardings?: HrOnboardingRecord[];
@@ -298,6 +345,9 @@ export interface AppRouterProps {
   hrNotices?: HrStaffNotice[];
   hrHolidays?: HrHolidayItem[];
   hrOffboardings?: HrOffboardingRecord[];
+  hrCustomRoles?: HrCustomRoleRecord[];
+  hrPerformanceReviews?: HrPerformanceReview[];
+  hrActivityLogs?: HrActivityLog[];
   onSaveHrVacancies?: (next: HrJobVacancy[]) => void;
   onSaveHrCandidates?: (next: HrCandidate[]) => void;
   onSaveHrOnboardings?: (next: HrOnboardingRecord[]) => void;
@@ -307,6 +357,18 @@ export interface AppRouterProps {
   onSaveHrNotices?: (next: HrStaffNotice[]) => void;
   onSaveHrHolidays?: (next: HrHolidayItem[]) => void;
   onSaveHrOffboardings?: (next: HrOffboardingRecord[]) => void;
+  onSaveHrCustomRoles?: (next: HrCustomRoleRecord[]) => void;
+  onSaveHrPerformanceReviews?: (next: HrPerformanceReview[]) => void;
+  onSaveHrActivityLogs?: (next: HrActivityLog[]) => void;
+  onStaffStatusTransition?: (payload: {
+    staffIds: number[];
+    targetStatus: 'Active' | 'Inactive';
+    reason: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onResetStaffPassword?: (payload: {
+    staffId: number;
+    newPassword: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   onSavePreOrder?: (po: PreOrder) => void;
   onDeletePreOrder?: (id: number) => void;
   onSaveReturn?: (ret: ReturnRefund) => void;
@@ -751,6 +813,7 @@ const PURCHASE_PAGES = [
 
 const CUSTOMER_PAGES = [
   'all_customers',
+  'add_customer',
   'customers',
   'crm',
   'customer_groups',
@@ -1080,6 +1143,10 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         beautyPackages={props.beautyPackages}
         beautyBranches={props.beautyBranches}
         beautySpecialists={props.beautySpecialists}
+        guestCartSessions={props.guestCartSessions}
+        userRole={String(userRole)}
+        staffGrantedPermissions={props.staffGrantedPermissions}
+        onNotify={props.onNotify}
         onNavigate={props.onNavigate}
         lang={props.lang}
       />
@@ -1423,6 +1490,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSaveWebsiteCustomerMessages={props.onSaveWebsiteCustomerMessages}
         orders={activeOrders}
         products={props.products}
+        beautyBookings={props.beautyBookings}
         exchanges={props.exchanges}
         returns={props.returns}
         staff={props.staff}
@@ -1601,6 +1669,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
       <PaymentsRouter
         pageId={PAYMENT_PAGES.includes(canonicalPage) ? canonicalPage : currentPage}
         orders={activeOrders}
+        products={props.products}
         expenses={props.expenses}
         reconciliations={props.reconciliations}
         settlements={props.settlements}
@@ -1609,22 +1678,47 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         purchases={props.purchases}
         suppliers={props.suppliers}
         returns={props.returns}
+        beautyBookings={props.beautyBookings}
         chartOfAccounts={props.chartOfAccounts}
         journalEntries={props.journalEntries}
         taxRules={props.taxRules}
         taxRecords={props.taxRecords}
         financeBudgets={props.financeBudgets}
+        paymentMethods={props.paymentMethods}
+        financialTransactions={props.financialTransactions}
+        financeIncomeEntries={props.financeIncomeEntries}
+        financeCategories={props.financeCategories}
+        financePayables={props.financePayables}
+        financeReceivables={props.financeReceivables}
+        financeCashMovements={props.financeCashMovements}
+        financeAccountTransfers={props.financeAccountTransfers}
+        financeReconBatches={props.financeReconBatches}
         onSaveChartOfAccounts={props.onSaveChartOfAccounts}
         onSaveJournalEntries={props.onSaveJournalEntries}
         onSaveTaxRules={props.onSaveTaxRules}
         onSaveTaxRecords={props.onSaveTaxRecords}
         onSaveFinanceBudgets={props.onSaveFinanceBudgets}
+        onSavePaymentMethods={props.onSavePaymentMethods}
+        onSaveFinancialTransactions={props.onSaveFinancialTransactions}
+        onSaveFinanceIncomeEntries={props.onSaveFinanceIncomeEntries}
+        onSaveFinanceCategories={props.onSaveFinanceCategories}
+        onSaveFinancePayables={props.onSaveFinancePayables}
+        onSaveFinanceReceivables={props.onSaveFinanceReceivables}
+        onSaveFinanceCashMovements={props.onSaveFinanceCashMovements}
+        onSaveFinanceReconBatches={props.onSaveFinanceReconBatches}
+        onSavePaymentGatewayCredentials={props.onSavePaymentGatewayCredentials}
+        onTestPaymentGateway={props.onTestPaymentGateway}
+        onExecuteFinanceTransfer={props.onExecuteFinanceTransfer}
+        onVerifyBankTransfer={props.onVerifyBankTransfer}
+        paymentConfig={props.paymentConfig}
+        onSavePaymentConfig={props.onSavePaymentConfig}
         config={props.config}
         onSaveConfig={props.onSaveConfig}
         userName={props.userName || props.config.user}
         onSaveExpense={props.onSaveExpense}
         onSaveReconciliation={props.onSaveReconciliation}
         onSaveSettlement={props.onSaveSettlement}
+        onSaveReturn={props.onSaveReturn}
         onNotify={props.onNotify}
         onNavigate={props.onNavigate}
         lang={props.lang}
@@ -1654,6 +1748,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSavePayroll={props.onSavePayroll}
         onSaveStaff={props.onSaveStaff}
         onDeleteStaff={props.onDeleteStaff}
+        onStaffStatusTransition={props.onStaffStatusTransition}
+        onResetStaffPassword={props.onResetStaffPassword}
         staffNotifications={props.staffNotifications}
         onClearNotifications={props.onClearNotifications}
         hrVacancies={props.hrVacancies}
@@ -1665,6 +1761,9 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         hrNotices={props.hrNotices}
         hrHolidays={props.hrHolidays}
         hrOffboardings={props.hrOffboardings}
+        hrCustomRoles={props.hrCustomRoles}
+        hrPerformanceReviews={props.hrPerformanceReviews}
+        hrActivityLogs={props.hrActivityLogs}
         onSaveHrVacancies={props.onSaveHrVacancies}
         onSaveHrCandidates={props.onSaveHrCandidates}
         onSaveHrOnboardings={props.onSaveHrOnboardings}
@@ -1674,6 +1773,9 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSaveHrNotices={props.onSaveHrNotices}
         onSaveHrHolidays={props.onSaveHrHolidays}
         onSaveHrOffboardings={props.onSaveHrOffboardings}
+        onSaveHrCustomRoles={props.onSaveHrCustomRoles}
+        onSaveHrPerformanceReviews={props.onSaveHrPerformanceReviews}
+        onSaveHrActivityLogs={props.onSaveHrActivityLogs}
         userName={props.userName || props.config.user}
         userEmail={props.userEmail}
         userRole={userRole}
