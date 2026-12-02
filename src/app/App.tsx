@@ -159,6 +159,7 @@ import {
   FinanceCashMovement,
   FinanceAccountTransfer,
   FinanceReconciliationBatch,
+  FinanceAdvanceRecord,
   HrCustomRoleRecord,
   HrPerformanceReview,
   HrActivityLog,
@@ -717,6 +718,9 @@ export const App: React.FC = () => {
   );
   const [financeReconBatches, setFinanceReconBatches] = useState<FinanceReconciliationBatch[]>(() =>
     getStoredData('financeReconBatches', [])
+  );
+  const [financeAdvances, setFinanceAdvances] = useState<FinanceAdvanceRecord[]>(() =>
+    getStoredData('financeAdvances', [])
   );
   const [hrCustomRoles, setHrCustomRoles] = useState<HrCustomRoleRecord[]>(() =>
     getStoredData('hrCustomRoles', [])
@@ -1565,6 +1569,14 @@ export const App: React.FC = () => {
       setFinanceReconBatches(serverData.financeReconBatches);
       setStoredData('financeReconBatches', serverData.financeReconBatches);
     }
+    if (Array.isArray(serverData.financeAdvances)) {
+      setFinanceAdvances(serverData.financeAdvances);
+      setStoredData('financeAdvances', serverData.financeAdvances);
+    }
+    if (Array.isArray(serverData.settlements) && serverData.settlements.length > 0) {
+      setSettlements(serverData.settlements);
+      setStoredData('codSettlement', serverData.settlements);
+    }
     if (Array.isArray(serverData.hrCustomRoles)) {
       setHrCustomRoles(serverData.hrCustomRoles);
       setStoredData('hrCustomRoles', serverData.hrCustomRoles);
@@ -1693,6 +1705,7 @@ export const App: React.FC = () => {
       financeCashMovements,
       financeAccountTransfers,
       financeReconBatches,
+      financeAdvances,
       hrCustomRoles,
       hrPerformanceReviews,
       hrActivityLogs,
@@ -1800,6 +1813,7 @@ export const App: React.FC = () => {
         setFinanceCashMovements(snap.financeCashMovements || getStoredData('financeCashMovements', []));
         setFinanceAccountTransfers(snap.financeAccountTransfers || getStoredData('financeAccountTransfers', []));
         setFinanceReconBatches(snap.financeReconBatches || getStoredData('financeReconBatches', []));
+        setFinanceAdvances(snap.financeAdvances || getStoredData('financeAdvances', []));
         setHrCustomRoles(snap.hrCustomRoles || getStoredData('hrCustomRoles', []));
         setHrPerformanceReviews(snap.hrPerformanceReviews || getStoredData('hrPerformanceReviews', []));
         setHrActivityLogs(snap.hrActivityLogs || getStoredData('hrActivityLogs', []));
@@ -4450,6 +4464,7 @@ export const App: React.FC = () => {
     const next = exists ? settlements.map((s) => (s.id === st.id ? st : s)) : [st, ...settlements];
     setSettlements(next);
     persistIfReal('codSettlement', next);
+    syncErpCollectionsToServer({ settlements: next }, activeUser.name || config.user, activeRole);
     addToast('success', getToastMessage('settlement_saved', lang));
   };
 
@@ -4461,6 +4476,12 @@ export const App: React.FC = () => {
     persistIfReal('expenses', next);
     syncErpCollectionsToServer({ expenses: next }, activeUser.name, activeRole);
     addToast('success', getToastMessage('expense_added', lang, { amount: exp.amount }));
+  };
+
+  const handleSaveExpenses = (next: ExpenseRecord[]) => {
+    setExpenses(next);
+    persistIfReal('expenses', next);
+    syncErpCollectionsToServer({ expenses: next }, activeUser.name || config.user, activeRole);
   };
 
   const handleSaveReconciliation = (rec: ReconciliationRecord) => {
@@ -4809,6 +4830,11 @@ export const App: React.FC = () => {
     setFinanceReconBatches(next);
     persistIfReal('financeReconBatches', next);
     syncErpCollectionsToServer({ financeReconBatches: next }, activeUser.name || config.user, activeRole);
+  };
+  const handleSaveFinanceAdvances = (next: FinanceAdvanceRecord[]) => {
+    setFinanceAdvances(next);
+    persistIfReal('financeAdvances', next);
+    syncErpCollectionsToServer({ financeAdvances: next }, activeUser.name || config.user, activeRole);
   };
 
   const handleSavePaymentGatewayCredentials = async (payload: {
@@ -5726,6 +5752,7 @@ export const App: React.FC = () => {
         financeCashMovements={financeCashMovements}
         financeAccountTransfers={financeAccountTransfers}
         financeReconBatches={financeReconBatches}
+        financeAdvances={financeAdvances}
         onSaveMarketingAutomations={handleSaveMarketingAutomations}
         onSaveMarketingAudiences={handleSaveMarketingAudiences}
         onSaveMarketingEmailCampaigns={handleSaveMarketingEmailCampaigns}
@@ -5747,6 +5774,7 @@ export const App: React.FC = () => {
         onSaveFinanceCashMovements={handleSaveFinanceCashMovements}
         onSaveFinanceAccountTransfers={handleSaveFinanceAccountTransfers}
         onSaveFinanceReconBatches={handleSaveFinanceReconBatches}
+        onSaveFinanceAdvances={handleSaveFinanceAdvances}
         onSavePaymentGatewayCredentials={handleSavePaymentGatewayCredentials}
         onTestPaymentGateway={handleTestPaymentGateway}
         onExecuteFinanceTransfer={handleExecuteFinanceTransfer}
@@ -5832,6 +5860,7 @@ export const App: React.FC = () => {
         onDeleteCourier={handleDeleteCourier}
         onSaveSettlement={handleSaveSettlement}
         onSaveExpense={handleSaveExpense}
+        onSaveExpenses={handleSaveExpenses}
         onSaveReconciliation={handleSaveReconciliation}
         onSaveConfig={(next) => {
           setConfig(next);

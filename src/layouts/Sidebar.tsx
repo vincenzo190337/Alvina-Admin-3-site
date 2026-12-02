@@ -390,9 +390,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const [expandedSubGroups, setExpandedSubGroups] = useState<Record<string, boolean>>(() => ({
     'customers::Customers': true,
-    'hr-staff::Staff': true,
-    'payments::Payments & Reconciliation': true,
-    'reports::Sales & Orders': true,
   }));
 
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -446,7 +443,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
     const parentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
     if (parentHub) {
-      if (['customers', 'reports', 'payments', 'hr-staff'].includes(parentHub.id)) {
+      if (parentHub.id === 'customers') {
         const matchedPage = parentHub.pages.find((p) => p.id === canonicalPage || p.id === currentPage);
         if (matchedPage?.groupEn) {
           const groupKey = `${parentHub.id}::${matchedPage.groupEn}`;
@@ -1026,136 +1023,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 )}
 
-                {isExpanded && isHubExpanded && ['reports', 'payments', 'hr-staff'].includes(hub.id) && (
-                  <div
-                    style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
-                    className="p-1.5 space-y-1 border-t border-[var(--admin-border)]"
-                  >
-                    {(() => {
-                      type CollapsibleBlock =
-                        | { kind: 'item'; page: (typeof filteredPages)[number] }
-                        | { kind: 'group'; groupEn: string; groupBn: string; items: (typeof filteredPages) };
-                      const blocks: CollapsibleBlock[] = [];
-                      for (const page of filteredPages) {
-                        if (!page.groupEn) {
-                          blocks.push({ kind: 'item', page });
-                        } else {
-                          const existingGroup = blocks.find(
-                            (b): b is Extract<CollapsibleBlock, { kind: 'group' }> =>
-                              b.kind === 'group' && b.groupEn === page.groupEn
-                          );
-                          if (existingGroup) {
-                            existingGroup.items.push(page);
-                          } else {
-                            blocks.push({
-                              kind: 'group',
-                              groupEn: page.groupEn,
-                              groupBn: page.groupBn || page.groupEn,
-                              items: [page],
-                            });
-                          }
-                        }
-                      }
-
-                      return blocks.map((block) => {
-                        if (block.kind === 'item') {
-                          const page = block.page;
-                          const isActive = canonicalPage === page.id || currentPage === page.id;
-                          const isSubAnimating = animatingPage?.id === page.id;
-                          return (
-                            <button
-                              key={page.id}
-                              type="button"
-                              data-nav-item="submenu"
-                              data-nav-active={isActive ? 'true' : 'false'}
-                              onClick={() => {
-                                triggerNavSlide('page', page.id);
-                                window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
-                                onNavigate(page.id);
-                                if (window.innerWidth < 1024) onClose();
-                              }}
-                              className={`alvina-nav-btn w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer border border-transparent focus-visible:outline-2 focus-visible:outline-[#F472B6] ${
-                                isSubAnimating ? 'alvina-nav-slide-right' : ''
-                              } ${isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'}`}
-                            >
-                              <span className="shrink-0 pl-1">
-                                {getMenuIcon(page.iconName || 'Settings', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
-                              </span>
-                              <span className="truncate">{isBn ? page.titleBn : page.titleEn}</span>
-                            </button>
-                          );
-                        }
-
-                        const groupKey = `${hub.id}::${block.groupEn}`;
-                        const groupActive = block.items.some((p) => canonicalPage === p.id || currentPage === p.id);
-                        const isGrpExpanded = filterText ? true : Boolean(expandedSubGroups[groupKey]);
-                        return (
-                          <div
-                            key={`sgrp-${groupKey}`}
-                            className={`rounded-xl border transition-colors ${
-                              groupActive
-                                ? 'border-[var(--admin-border)] bg-[var(--admin-surface-alt)]'
-                                : 'border-[var(--admin-border)]/50 bg-transparent'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              aria-expanded={isGrpExpanded}
-                              onClick={() =>
-                                setExpandedSubGroups((prev) => ({
-                                  ...prev,
-                                  [groupKey]: !prev[groupKey],
-                                }))
-                              }
-                              className="alvina-nav-btn w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-colors text-left cursor-pointer border border-transparent"
-                            >
-                              <span className="truncate text-[var(--admin-text-muted)]">
-                                {isBn ? block.groupBn : block.groupEn}
-                              </span>
-                              {isGrpExpanded ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
-                              ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-[var(--admin-text-muted)] shrink-0" />
-                              )}
-                            </button>
-                            {isGrpExpanded && (
-                              <div className="pl-2 pr-1 pb-1 pt-0.5 space-y-0.5">
-                                {block.items.map((page) => {
-                                  const isActive = canonicalPage === page.id || currentPage === page.id;
-                                  const isSubAnimating = animatingPage?.id === page.id;
-                                  return (
-                                    <button
-                                      key={page.id}
-                                      type="button"
-                                      data-nav-item="submenu"
-                                      data-nav-active={isActive ? 'true' : 'false'}
-                                      onClick={() => {
-                                        triggerNavSlide('page', page.id);
-                                        window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
-                                        onNavigate(page.id);
-                                        if (window.innerWidth < 1024) onClose();
-                                      }}
-                                      className={`alvina-nav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer border border-transparent focus-visible:outline-2 focus-visible:outline-[#F472B6] ${
-                                        isSubAnimating ? 'alvina-nav-slide-right' : ''
-                                      } ${isActive ? 'font-bold' : 'font-medium text-[var(--admin-text-muted)]'}`}
-                                    >
-                                      <span className="shrink-0">
-                                        {getMenuIcon(page.iconName || 'Settings', isActive ? '' : 'text-[var(--admin-text-muted)]', 'w-3.5 h-3.5')}
-                                      </span>
-                                      <span className="truncate">{isBn ? page.titleBn : page.titleEn}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      });
-                    })()}
-                  </div>
-                )}
-
-                {isExpanded && isHubExpanded && !['website', 'reports', 'payments', 'hr-staff'].includes(hub.id) && (
+                {isExpanded && isHubExpanded && hub.id !== 'website' && (
                   <div
                     style={{ backgroundColor: 'var(--admin-surface, #FFFFFF)' }}
                     className="p-1 space-y-0.5 border-t border-[var(--admin-border)]"

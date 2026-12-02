@@ -3,8 +3,10 @@ import {
   AttendanceEntry,
   BusinessCategoryScope,
   HrActivityLog,
+  HrCandidate,
   HrCustomRoleRecord,
   HrEmployeeDocument,
+  HrJobVacancy,
   HrPerformanceReview,
   Language,
   LeaveRequestRecord,
@@ -19,16 +21,23 @@ import {
   EXCHANGE_PERMISSION_KEYS,
   GRANULAR_PERMISSION_LABELS,
 } from '../services/permissions/permissionsService';
+import { auditService } from '../services/audit/auditService';
 import {
   BUSINESS_CATEGORY_SCOPES,
   exportRowsToCsv,
+  exportRowsToExcel,
 } from '../utils/businessCategory';
+import {
+  maskAccountNumber,
+  printHtmlViaIframe,
+  readFileAsDataUrl,
+} from '../modules/payments/utils/financeHelpers';
 import { sounds } from '../utils/soundEffects';
 import {
   AlertTriangle,
+  ArrowUpDown,
   Bell,
-  Briefcase,
-  Building2,
+  Camera,
   Check,
   CheckCircle2,
   Clock,
@@ -36,6 +45,7 @@ import {
   Edit2,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   FileText,
   KeyRound,
   LayoutGrid,
@@ -46,6 +56,7 @@ import {
   Plus,
   Power,
   Printer,
+  Save,
   Search,
   Send,
   Shield,
@@ -53,6 +64,7 @@ import {
   Trash2,
   Upload,
   UserCheck,
+  UserPlus,
   Users,
   UserX,
   X,
@@ -80,8 +92,15 @@ interface StaffViewProps {
     staffId: number;
     newPassword: string;
   }) => Promise<{ ok: boolean; error?: string }>;
+  onRecordActivity?: (entry: Omit<HrActivityLog, 'id' | 'timestamp'>) => void;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   initialOpenAdd?: boolean;
+  initialViewTab?: 'list' | 'add' | 'profile';
+  prefillCandidate?: { candidate: HrCandidate; vacancy?: HrJobVacancy } | null;
+  onConsumePrefill?: () => void;
+  userRole?: string;
+  userName?: string;
+  staffGrantedPermissions?: string[];
   lang?: Language;
 }
 
@@ -96,6 +115,13 @@ const DEACTIVATION_REASONS = [
 
 const isProtectedExecutive = (role: string) =>
   role === 'Founder' || role === 'Super Admin';
+
+const escapeHtml = (value: string | number | undefined | null) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
 export const StaffView: React.FC<StaffViewProps> = ({
   staff,
@@ -112,29 +138,62 @@ export const StaffView: React.FC<StaffViewProps> = ({
   hrCustomRoles = [],
   onStaffStatusTransition,
   onResetStaffPassword,
+  onRecordActivity,
   onNotify,
   initialOpenAdd = false,
+  initialViewTab,
+  prefillCandidate = null,
+  onConsumePrefill,
+  userRole = 'Admin',
+  userName = 'Admin',
+  staffGrantedPermissions = [],
   lang = 'en',
 }) => {
   const isBn = lang === 'bn';
 
-  const [activeTab, setActiveTab] = useState<'staffList' | 'activityLogs'>('staffList');
+  const canViewSalary =
+    [
+      'Founder',
+      'Super Admin',
+      'Admin',
+      'HR Manager',
+      'Accountant',
+      'Accounts Manager',
+      'Manager',
+    ].includes(userRole) ||
+    staffGrantedPermissions.includes('staff.manage') ||
+    staffGrantedPermissions.includes('payments.manage');
+
+  const canManageProtectedExec =
+    userRole === 'Founder' || userRole === 'Super Admin';
+
+  const resolvedInitialTab: 'list' | 'add' | 'profile' = initialViewTab
+    ? initialViewTab
+    : initialOpenAdd
+    ? 'add'
+    : 'list';
+
+  const [mainTab, setMainTab] = useState<'list' | 'add' | 'profile'>(resolvedInitialTab);
+  const [showAlertsDrawer, setShowAlertsDrawer] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
-  // Directory filters
+  // Directory filters, sort, pagination
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [deptFilter, setDeptFilter] = useState('All');
-  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive'>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive' | 'Draft'>('All');
   const [empTypeFilter, setEmpTypeFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState<BusinessCategoryScope>('All');
+  const [sortField, setSortField] = useState<'name' | 'employeeId' | 'department' | 'joiningDate' | 'salaryAmount' | 'status'>('name');
+  const [sortAsc, setSortAsc] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
-  // Modals
-  const [isFormOpen, setIsFormOpen] = useState(initialOpenAdd);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [confirmDeleteMember, setConfirmDeleteMember] = useState<StaffMember | null>(null);
-  const [profileMember, setProfileMember] = useState<StaffMember | null>(null);
+  // Selected Profile & Modals
+  const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
+    staff[0]?.id ?? null
+  );
   const [profileTab, setProfileTab] = useState<
     | 'personal'
     | 'employment'
@@ -146,6 +205,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
     | 'documents'
     | 'activity'
   >('personal');
+  const [confirmDeleteMember, setConfirmDeleteMember] = useState<StaffMember | null>(null);
   const [permPreviewMember, setPermPreviewMember] = useState<StaffMember | null>(null);
 
   // Reset Password Modal
@@ -167,10 +227,12 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const [statusSaving, setStatusSaving] = useState(false);
 
   // Add/Edit Form Fields
-  const [employeeId, setEmployeeId] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [employeeId, setEmployeeId] = useState(`EMP-${String(staff.length + 101).padStart(3, '0')}`);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [profilePhoto, setProfilePhoto] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<StaffMember['role']>('Staff');
@@ -184,6 +246,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const [reportingManager, setReportingManager] = useState('');
   const [businessCategory, setBusinessCategory] =
     useState<BusinessCategoryScope>('All');
+  const [shiftName, setShiftName] = useState('Morning Shift');
+  const [shiftStartTime, setShiftStartTime] = useState('10:00');
+  const [shiftEndTime, setShiftEndTime] = useState('19:00');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState<StaffMember['gender']>('');
   const [nidNumber, setNidNumber] = useState('');
@@ -195,6 +260,10 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const [internalNotes, setInternalNotes] = useState('');
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
   const [salaryAmount, setSalaryAmount] = useState<number>(25000);
+  const [allowances, setAllowances] = useState<number>(0);
+  const [paymentMethod, setPaymentMethod] =
+    useState<NonNullable<StaffMember['paymentMethod']>>('bKash');
+  const [paymentAccountNumber, setPaymentAccountNumber] = useState('');
   const [isVerified, setIsVerified] = useState(true);
   const [verificationCode, setVerificationCode] = useState('');
   const [codeSentMessage, setCodeSentMessage] = useState<string | null>(null);
@@ -219,32 +288,6 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const [newDocTitle, setNewDocTitle] = useState('');
   const [newDocType, setNewDocType] =
     useState<MerchantDocument['type']>('NID/Passport');
-
-  useEffect(() => {
-    if (initialOpenAdd) openAdd();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialOpenAdd]);
-
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (confirmDeleteMember) setConfirmDeleteMember(null);
-      else if (resetPwdMember) setResetPwdMember(null);
-      else if (statusModalPayload) setStatusModalPayload(null);
-      else if (permPreviewMember) setPermPreviewMember(null);
-      else if (profileMember) setProfileMember(null);
-      else if (isFormOpen) setIsFormOpen(false);
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [
-    confirmDeleteMember,
-    resetPwdMember,
-    statusModalPayload,
-    permPreviewMember,
-    profileMember,
-    isFormOpen,
-  ]);
 
   const coreRoles = [
     {
@@ -332,12 +375,13 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setGrantedPermissions([...custom.granularPermissions]);
   };
 
-  const openAdd = () => {
+  const resetFormForAdd = () => {
     setEditingId(null);
     setEmployeeId(`EMP-${String(staff.length + 101).padStart(3, '0')}`);
     setName('');
     setEmail('');
     setPhone('');
+    setProfilePhoto('');
     setPassword('');
     setShowPassword(false);
     applyDefaultRolePermissions('Staff');
@@ -348,6 +392,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setWorkLocation('Dhaka Flagship Showroom');
     setReportingManager('');
     setBusinessCategory('All');
+    setShiftName('Morning Shift');
+    setShiftStartTime('10:00');
+    setShiftEndTime('19:00');
     setDateOfBirth('');
     setGender('');
     setNidNumber('');
@@ -359,6 +406,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setInternalNotes('');
     setStatus('Active');
     setSalaryAmount(25000);
+    setAllowances(0);
+    setPaymentMethod('bKash');
+    setPaymentAccountNumber('');
     setIsVerified(true);
     setVerificationCode('');
     setCodeSentMessage(null);
@@ -366,15 +416,20 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setDocuments([]);
     setAllowedPageIds([]);
     setGrantedPermissions([]);
-    setIsFormOpen(true);
   };
 
-  const openEdit = (s: StaffMember) => {
+  const openAddTab = () => {
+    resetFormForAdd();
+    setMainTab('add');
+  };
+
+  const openEditTab = (s: StaffMember) => {
     setEditingId(s.id);
     setEmployeeId(s.employeeId || `EMP-${String(s.id).slice(-4)}`);
     setName(s.name);
     setEmail(s.email);
     setPhone(s.phone || '');
+    setProfilePhoto(s.profilePhoto || '');
     // SECURITY: Never load/prefill plaintext password on edit
     setPassword('');
     setShowPassword(false);
@@ -384,9 +439,12 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setDesignation(s.designation || s.role);
     setEmploymentType(s.employmentType || 'Full Time');
     setJoiningDate(s.joiningDate || '');
-    setWorkLocation(s.workLocation || '');
+    setWorkLocation(s.workLocation || 'Dhaka Flagship Showroom');
     setReportingManager(s.reportingManager || '');
     setBusinessCategory(s.businessCategory || 'All');
+    setShiftName(s.shiftName || 'Morning Shift');
+    setShiftStartTime(s.shiftStartTime || '10:00');
+    setShiftEndTime(s.shiftEndTime || '19:00');
     setDateOfBirth(s.dateOfBirth || '');
     setGender(s.gender || '');
     setNidNumber(s.nidNumber || '');
@@ -398,6 +456,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setInternalNotes(s.internalNotes || '');
     setStatus(s.status);
     setSalaryAmount(s.salaryAmount ?? 25000);
+    setAllowances(s.allowances ?? 0);
+    setPaymentMethod(s.paymentMethod || 'bKash');
+    setPaymentAccountNumber(s.paymentAccountNumber || '');
     setIsVerified(s.isVerified ?? true);
     setVerificationCode(s.verificationCode || '');
     setCodeSentMessage(null);
@@ -413,8 +474,70 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setCanShowroomPOS(s.permissions?.canShowroomPOS ?? false);
     setCanCourierSend(s.permissions?.canCourierSend ?? true);
     setCanExportData(s.permissions?.canExportData ?? false);
-    setIsFormOpen(true);
+    setMainTab('add');
   };
+
+  useEffect(() => {
+    if (initialViewTab) {
+      if (initialViewTab === 'add') {
+        resetFormForAdd();
+      }
+      setMainTab(initialViewTab);
+    } else if (initialOpenAdd) {
+      resetFormForAdd();
+      setMainTab('add');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialViewTab, initialOpenAdd]);
+
+  useEffect(() => {
+    if (!prefillCandidate) return;
+    resetFormForAdd();
+    const { candidate, vacancy } = prefillCandidate;
+    setName(candidate.name || '');
+    setEmail(candidate.email || '');
+    setPhone(candidate.phone || '');
+    setDepartment(vacancy?.department || 'Operations');
+    setDesignation(vacancy?.title || 'Staff Executive');
+    applyDefaultRolePermissions('Staff');
+    setSalaryAmount(candidate.expectedSalary || 25000);
+    setInternalNotes(
+      `Hired via Recruitment (${vacancy?.title || 'Open Position'}). ${candidate.interviewNote || candidate.cvNote || ''}`.trim()
+    );
+    setMainTab('add');
+    onConsumePrefill?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefillCandidate]);
+
+  useEffect(() => {
+    if (!selectedProfileId && staff.length > 0) {
+      setSelectedProfileId(staff[0].id);
+    }
+  }, [staff, selectedProfileId]);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (confirmDeleteMember) setConfirmDeleteMember(null);
+      else if (resetPwdMember) setResetPwdMember(null);
+      else if (statusModalPayload) setStatusModalPayload(null);
+      else if (permPreviewMember) setPermPreviewMember(null);
+      else if (showAlertsDrawer) setShowAlertsDrawer(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [
+    confirmDeleteMember,
+    resetPwdMember,
+    statusModalPayload,
+    permPreviewMember,
+    showAlertsDrawer,
+  ]);
+
+  const profileMember = useMemo(
+    () => staff.find((s) => s.id === selectedProfileId) || staff[0] || null,
+    [staff, selectedProfileId]
+  );
 
   const toggleAllowedPage = (pageId: string) => {
     setAllowedPageIds((prev) =>
@@ -425,6 +548,61 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const toggleGrantedPermission = (permKey: string) => {
     setGrantedPermissions((prev) =>
       prev.includes(permKey) ? prev.filter((k) => k !== permKey) : [...prev, permKey]
+    );
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      onNotify?.('error', isBn ? 'সঠিক ছবি ফাইল নির্বাচন করুন।' : 'Please select an image file.');
+      return;
+    }
+    try {
+      const { dataUrl } = await readFileAsDataUrl(file, 1024 * 1024);
+      setProfilePhoto(dataUrl);
+      onNotify?.('success', isBn ? 'প্রোফাইল ছবি আপলোড হয়েছে' : 'Profile photo attached.');
+    } catch (err) {
+      onNotify?.(
+        'error',
+        err instanceof Error ? err.message : 'Photo must be smaller than 1MB.'
+      );
+    }
+  };
+
+  const handleSendInvitation = (member: StaffMember) => {
+    const nowIso = new Date().toISOString();
+    onSaveStaff({
+      ...member,
+      invitationStatus: 'Sent',
+      invitedAt: nowIso,
+      updatedAt: nowIso,
+    });
+    auditService.logEvent({
+      entityType: 'staff',
+      entityId: String(member.id),
+      action: 'UPDATE',
+      changedBy: {
+        userId: userName,
+        userName,
+        role: userRole,
+      },
+      details: `Sent onboarding & login invitation to ${member.email}`,
+    });
+    onRecordActivity?.({
+      actorName: userName,
+      actorRole: userRole,
+      targetStaffId: member.id,
+      targetStaffName: member.name,
+      actionType: 'Profile Updated',
+      details: `Login invitation sent to ${member.email}`,
+    });
+    sounds.playBeep();
+    onNotify?.(
+      'success',
+      isBn
+        ? `${member.name}-কে (${member.email}) লগইন ইনভাইটেশন পাঠানো হয়েছে`
+        : `Invitation marked sent to ${member.name} (${member.email}).`
     );
   };
 
@@ -516,6 +694,15 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const handleConfirmResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetPwdMember) return;
+    if (isProtectedExecutive(resetPwdMember.role) && !canManageProtectedExec) {
+      onNotify?.(
+        'error',
+        isBn
+          ? 'Founder বা Super Admin পাসওয়ার্ড রিসেট অনুমোদিত নয়।'
+          : 'Only Founder or Super Admin can reset executive credentials.'
+      );
+      return;
+    }
     if (newPwd.trim().length < 6) {
       onNotify?.(
         'error',
@@ -583,7 +770,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
       title: newDocTitle.trim(),
       type: newDocType,
       date: new Date().toISOString().slice(0, 10),
-      fileSize: '1.4 MB',
+      fileSize: 'Attached',
     };
     setDocuments((prev) => [...prev, newDoc]);
     setNewDocTitle('');
@@ -594,15 +781,14 @@ export const StaffView: React.FC<StaffViewProps> = ({
     setDocuments((prev) => prev.filter((d) => d.id !== id));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveMember = (mode: 'create' | 'invite' | 'draft') => {
     if (!name.trim() || !email.trim()) {
       setFormError(
         isBn ? 'স্টাফের নাম ও ইমেইল আবশ্যক।' : 'Staff display name and email are required.'
       );
       return;
     }
-    if (!editingId && password.trim().length < 6) {
+    if (mode !== 'draft' && !editingId && password.trim().length < 6) {
       setFormError(
         isBn
           ? 'নতুন স্টাফের জন্য কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'
@@ -615,16 +801,22 @@ export const StaffView: React.FC<StaffViewProps> = ({
     const existing = staff.find((s) => s.id === editingId);
     const nowIso = new Date().toISOString();
     const safeStatus: 'Active' | 'Inactive' =
-      existing && isProtectedExecutive(existing.role) ? 'Active' : status;
+      mode === 'draft'
+        ? 'Inactive'
+        : existing && isProtectedExecutive(existing.role)
+        ? 'Active'
+        : status;
 
     const member: StaffMember = {
       id: editingId ? editingId : Date.now(),
-      employeeId: employeeId.trim() || existing?.employeeId || `EMP-${String(Date.now()).slice(-4)}`,
+      employeeId:
+        employeeId.trim() || existing?.employeeId || `EMP-${String(Date.now()).slice(-4)}`,
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
-      // Keep existing stored password untouched during edits unless explicitly changed via Reset Password modal
-      password: editingId ? existing?.password : password.trim(),
+      profilePhoto: profilePhoto || existing?.profilePhoto || undefined,
+      // SECURITY: Never re-write plaintext or overwrite password on edit
+      password: editingId ? existing?.password : password.trim() || undefined,
       role,
       customRoleName: role === 'Custom Role' ? customRoleName.trim() || undefined : undefined,
       department: department.trim() || 'Operations',
@@ -634,6 +826,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
       workLocation: workLocation.trim() || undefined,
       reportingManager: reportingManager.trim() || undefined,
       businessCategory,
+      shiftName: shiftName.trim() || 'Morning Shift',
+      shiftStartTime: shiftStartTime || '10:00',
+      shiftEndTime: shiftEndTime || '19:00',
       dateOfBirth: dateOfBirth || undefined,
       gender: gender || undefined,
       nidNumber: nidNumber.trim() || undefined,
@@ -643,7 +838,20 @@ export const StaffView: React.FC<StaffViewProps> = ({
       emergencyContactPhone: emergencyContactPhone.trim() || undefined,
       emergencyRelation: emergencyRelation.trim() || undefined,
       internalNotes: internalNotes.trim() || undefined,
-      salaryAmount: Math.max(0, Number(salaryAmount) || 0),
+      salaryAmount: canViewSalary
+        ? Math.max(0, Number(salaryAmount) || 0)
+        : existing?.salaryAmount ?? 25000,
+      allowances: canViewSalary
+        ? Math.max(0, Number(allowances) || 0)
+        : existing?.allowances ?? 0,
+      paymentMethod: canViewSalary ? paymentMethod : existing?.paymentMethod,
+      paymentAccountNumber: canViewSalary
+        ? paymentAccountNumber.trim() || undefined
+        : existing?.paymentAccountNumber,
+      invitationStatus:
+        mode === 'invite' ? 'Sent' : existing?.invitationStatus || 'Not Sent',
+      invitedAt: mode === 'invite' ? nowIso : existing?.invitedAt,
+      isDraft: mode === 'draft',
       permissions: {
         canEditOrders,
         canDeleteOrders,
@@ -671,16 +879,46 @@ export const StaffView: React.FC<StaffViewProps> = ({
 
     sounds.playCashRegister();
     onSaveStaff(member);
+    onRecordActivity?.({
+      actorName: userName,
+      actorRole: userRole,
+      targetStaffId: member.id,
+      targetStaffName: member.name,
+      actionType: editingId ? 'Profile Updated' : 'Staff Created',
+      details:
+        mode === 'draft'
+          ? `Saved draft staff profile (${member.employeeId})`
+          : mode === 'invite'
+          ? `Saved & sent login invitation to ${member.email}`
+          : editingId
+          ? `Updated staff profile & permissions (${member.role})`
+          : `Created new staff member (${member.role})`,
+    });
+    setSelectedProfileId(member.id);
     onNotify?.(
       'success',
-      isBn ? `${member.name} সংরক্ষণ করা হয়েছে` : `${member.name} saved successfully`
+      mode === 'draft'
+        ? `${member.name} saved as draft.`
+        : mode === 'invite'
+        ? `${member.name} saved & invitation sent to ${member.email}.`
+        : isBn
+        ? `${member.name} সংরক্ষণ করা হয়েছে`
+        : `${member.name} saved successfully.`
     );
-    setIsFormOpen(false);
+    resetFormForAdd();
+    setMainTab('list');
   };
 
   // Unique departments & roles for filters
   const departments = useMemo(() => {
-    const set = new Set<string>(['Operations', 'Sales & POS', 'Inventory', 'Finance', 'HR', 'Beauty Parlour']);
+    const set = new Set<string>([
+      'Operations',
+      'Sales & POS',
+      'Inventory',
+      'Finance',
+      'HR',
+      'Beauty Parlour',
+    ]);
     staff.forEach((s) => s.department && set.add(s.department));
     return Array.from(set);
   }, [staff]);
@@ -693,12 +931,19 @@ export const StaffView: React.FC<StaffViewProps> = ({
 
   const filteredStaff = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return staff.filter((s) => {
+    const list = staff.filter((s) => {
       if (roleFilter !== 'All' && s.role !== roleFilter) return false;
       if (deptFilter !== 'All' && (s.department || 'Operations') !== deptFilter) return false;
-      if (statusFilter !== 'All' && s.status !== statusFilter) return false;
-      if (empTypeFilter !== 'All' && (s.employmentType || 'Full Time') !== empTypeFilter) return false;
-      if (categoryFilter !== 'All' && (s.businessCategory || 'All') !== categoryFilter) return false;
+      if (statusFilter === 'Draft' && !s.isDraft) return false;
+      if (
+        (statusFilter === 'Active' || statusFilter === 'Inactive') &&
+        s.status !== statusFilter
+      )
+        return false;
+      if (empTypeFilter !== 'All' && (s.employmentType || 'Full Time') !== empTypeFilter)
+        return false;
+      if (categoryFilter !== 'All' && (s.businessCategory || 'All') !== categoryFilter)
+        return false;
       if (q) {
         const hit =
           s.name.toLowerCase().includes(q) ||
@@ -711,22 +956,62 @@ export const StaffView: React.FC<StaffViewProps> = ({
       }
       return true;
     });
-  }, [staff, search, roleFilter, deptFilter, statusFilter, empTypeFilter, categoryFilter]);
+
+    const sorted = [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortField === 'salaryAmount') {
+        cmp = (a.salaryAmount ?? 0) - (b.salaryAmount ?? 0);
+      } else if (sortField === 'joiningDate') {
+        cmp = (a.joiningDate || '').localeCompare(b.joiningDate || '');
+      } else if (sortField === 'employeeId') {
+        cmp = (a.employeeId || '').localeCompare(b.employeeId || '');
+      } else if (sortField === 'department') {
+        cmp = (a.department || '').localeCompare(b.department || '');
+      } else if (sortField === 'status') {
+        cmp = a.status.localeCompare(b.status);
+      } else {
+        cmp = a.name.localeCompare(b.name);
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+    return sorted;
+  }, [
+    staff,
+    search,
+    roleFilter,
+    deptFilter,
+    statusFilter,
+    empTypeFilter,
+    categoryFilter,
+    sortField,
+    sortAsc,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredStaff.length / pageSize));
+  const pagedStaff = useMemo(
+    () => filteredStaff.slice((page - 1) * pageSize, page * pageSize),
+    [filteredStaff, page]
+  );
 
   const kpis = useMemo(() => {
     const total = staff.length;
     const active = staff.filter((s) => s.status === 'Active').length;
     const inactive = staff.filter((s) => s.status === 'Inactive').length;
-    const verified = staff.filter((s) => s.isVerified !== false).length;
-    return { total, active, inactive, verified };
+    const invited = staff.filter((s) => s.invitationStatus === 'Sent').length;
+    return { total, active, inactive, invited };
   }, [staff]);
 
   const allSelectedOnPage =
-    filteredStaff.length > 0 && filteredStaff.every((s) => selectedIds.includes(s.id));
+    pagedStaff.length > 0 && pagedStaff.every((s) => selectedIds.includes(s.id));
 
   const toggleSelectAll = () => {
-    if (allSelectedOnPage) setSelectedIds([]);
-    else setSelectedIds(filteredStaff.map((s) => s.id));
+    if (allSelectedOnPage) {
+      const pageIds = new Set(pagedStaff.map((s) => s.id));
+      setSelectedIds((prev) => prev.filter((id) => !pageIds.has(id)));
+    } else {
+      const merged = new Set([...selectedIds, ...pagedStaff.map((s) => s.id)]);
+      setSelectedIds(Array.from(merged));
+    }
   };
 
   const toggleSelectOne = (id: number) => {
@@ -735,58 +1020,115 @@ export const StaffView: React.FC<StaffViewProps> = ({
     );
   };
 
+  const handleToggleSort = (field: typeof sortField) => {
+    if (sortField === field) setSortAsc((p) => !p);
+    else {
+      setSortField(field);
+      setSortAsc(true);
+    }
+    setPage(1);
+  };
+
+  const buildExportColumns = (subset: StaffMember[]) => {
+    const headers = [
+      'Employee ID',
+      'Name',
+      'Email',
+      'Phone',
+      'Role',
+      'Department',
+      'Designation',
+      'Employment Type',
+      'Business Category',
+      ...(canViewSalary ? ['Base Salary', 'Allowances', 'Payment Method'] : []),
+      'Status',
+      'Invitation',
+      'Joining Date',
+    ];
+    const rows = subset.map((s) => [
+      s.employeeId || `STF-${s.id}`,
+      s.name,
+      s.email,
+      s.phone || '',
+      s.customRoleName || s.role,
+      s.department || 'Operations',
+      s.designation || s.role,
+      s.employmentType || 'Full Time',
+      s.businessCategory || 'All',
+      ...(canViewSalary
+        ? [s.salaryAmount ?? 25000, s.allowances ?? 0, s.paymentMethod || 'bKash']
+        : []),
+      s.isDraft ? 'Draft' : s.status,
+      s.invitationStatus || 'Not Sent',
+      s.joiningDate || '',
+    ]);
+    return { headers, rows };
+  };
+
   const handleExportStaffCsv = (subset: StaffMember[]) => {
+    const { headers, rows } = buildExportColumns(subset);
     exportRowsToCsv(
       `alvina-staff-directory-${new Date().toISOString().slice(0, 10)}.csv`,
-      [
-        'Employee ID',
-        'Name',
-        'Email',
-        'Phone',
-        'Role',
-        'Department',
-        'Designation',
-        'Employment Type',
-        'Business Category',
-        'Salary',
-        'Status',
-        'Joining Date',
-      ],
-      subset.map((s) => [
-        s.employeeId || `STF-${s.id}`,
-        s.name,
-        s.email,
-        s.phone || '',
-        s.customRoleName || s.role,
-        s.department || 'Operations',
-        s.designation || s.role,
-        s.employmentType || 'Full Time',
-        s.businessCategory || 'All',
-        s.salaryAmount ?? 25000,
-        s.status,
-        s.joiningDate || '',
-      ])
+      headers,
+      rows
     );
-    onNotify?.('success', isBn ? 'স্টাফ তালিকা CSV এক্সপোর্ট হয়েছে' : 'Staff directory exported.');
+    onNotify?.('success', isBn ? 'স্টাফ তালিকা CSV এক্সপোর্ট হয়েছে' : 'Staff CSV exported.');
+  };
+
+  const handleExportStaffExcel = (subset: StaffMember[]) => {
+    const { headers, rows } = buildExportColumns(subset);
+    exportRowsToExcel(
+      `alvina-staff-directory-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      'Staff Directory',
+      headers,
+      rows
+    );
+    onNotify?.('success', isBn ? 'স্টাফ তালিকা Excel এক্সপোর্ট হয়েছে' : 'Staff Excel exported.');
+  };
+
+  const handlePrintProfile = (member: StaffMember) => {
+    const bodyHtml = `
+      <h2>Employee Profile — ${escapeHtml(member.name)}</h2>
+      <p class="muted">${escapeHtml(member.employeeId || `EMP-${member.id}`)} · ${escapeHtml(
+      member.customRoleName || member.role
+    )} · ${escapeHtml(member.department || 'Operations')}</p>
+      <table>
+        <tbody>
+          <tr><th>Email</th><td>${escapeHtml(member.email)}</td><th>Phone</th><td>${escapeHtml(member.phone || '—')}</td></tr>
+          <tr><th>Designation</th><td>${escapeHtml(member.designation || member.role)}</td><th>Employment Type</th><td>${escapeHtml(member.employmentType || 'Full Time')}</td></tr>
+          <tr><th>Joining Date</th><td>${escapeHtml(member.joiningDate || '—')}</td><th>Shift</th><td>${escapeHtml(member.shiftName || 'Morning Shift')} (${escapeHtml(member.shiftStartTime || '10:00')} - ${escapeHtml(member.shiftEndTime || '19:00')})</td></tr>
+          <tr><th>Work Location</th><td>${escapeHtml(member.workLocation || '—')}</td><th>Reporting Manager</th><td>${escapeHtml(member.reportingManager || '—')}</td></tr>
+          <tr><th>NID / Passport</th><td>${escapeHtml(member.nidNumber || '—')}</td><th>Emergency Contact</th><td>${escapeHtml(member.emergencyContactName || '—')} (${escapeHtml(member.emergencyContactPhone || '—')})</td></tr>
+          ${
+            canViewSalary
+              ? `<tr><th>Base Salary</th><td>৳${Number(member.salaryAmount ?? 25000).toLocaleString()}</td><th>Allowances</th><td>৳${Number(member.allowances ?? 0).toLocaleString()}</td></tr>
+                 <tr><th>Payment Method</th><td>${escapeHtml(member.paymentMethod || 'bKash')}</td><th>Account</th><td>${escapeHtml(maskAccountNumber(member.paymentAccountNumber))}</td></tr>`
+              : ''
+          }
+          <tr><th>Account Status</th><td>${escapeHtml(member.status)}</td><th>Division</th><td>${escapeHtml(member.businessCategory || 'All')}</td></tr>
+        </tbody>
+      </table>
+    `;
+    printHtmlViaIframe(`Staff Profile — ${member.name}`, bodyHtml);
   };
 
   const unreadCount = staffNotifications.filter((n) => !n.isRead).length;
 
   return (
     <div className="space-y-5">
-      {/* Header */}
+      {/* Header + 3 Canonical Tabs: Staff List | Add Staff | Staff Profile Details */}
       <div className="p-4 sm:p-5 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#2563EB]" />
+            <Users className="w-5 h-5 text-[#831843]" />
             <h2 className="text-base font-bold text-[var(--admin-text)]">
-              {isBn ? 'স্টাফ ডিরেক্টরি ও প্রোফাইল ম্যানেজমেন্ট' : 'Staff Directory & Access Control'}
+              {isBn ? 'স্টাফ ডিরেক্টরি ও প্রোফাইল ম্যানেজমেন্ট' : 'Staff Management'}
             </h2>
           </div>
           <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">
             {isBn
-              ? 'কর্মীদের প্রোফাইল, বিভাগ, রোল পারমিশন, নিরাপদ পাসওয়ার্ড রিসেট এবং সফট স্ট্যাটাস ম্যানেজমেন্ট'
-              : 'Manage employee profiles, departments, RBAC permissions, password resets, and audited activation'}
+              ? 'কর্মী তালিকা, নতুন কর্মী যোগ, প্রোফাইল ডিটেইলস, পাসওয়ার্ড রিসেট এবং ইনভাইটেশন ম্যানেজমেন্ট'
+              : 'Staff directory, employee onboarding form, 9-tab profile details, credentials & invitations'}
           </p>
         </div>
 
@@ -794,10 +1136,10 @@ export const StaffView: React.FC<StaffViewProps> = ({
           <div className="flex items-center bg-[var(--admin-surface-alt)] p-1 rounded-xl border border-[var(--admin-border)]">
             <button
               type="button"
-              onClick={() => setActiveTab('staffList')}
+              onClick={() => setMainTab('list')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'staffList'
-                  ? 'bg-[#2563EB] text-white shadow-sm'
+                mainTab === 'list'
+                  ? 'bg-[#831843] text-white keep-white shadow-sm'
                   : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
               }`}
             >
@@ -805,22 +1147,42 @@ export const StaffView: React.FC<StaffViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('activityLogs')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'activityLogs'
-                  ? 'bg-[#2563EB] text-white shadow-sm'
+              onClick={openAddTab}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                mainTab === 'add'
+                  ? 'bg-[#831843] text-white keep-white shadow-sm'
                   : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
               }`}
             >
-              <Bell className="w-3.5 h-3.5" />
-              <span>{isBn ? 'অ্যাডমিন অ্যালার্ট' : 'Admin Alerts'}</span>
-              {unreadCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-mono">
-                  {unreadCount}
-                </span>
-              )}
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{editingId ? (isBn ? 'স্টাফ এডিট' : 'Edit Staff') : isBn ? 'নতুন স্টাফ যোগ' : 'Add Staff'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainTab('profile')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                mainTab === 'profile'
+                  ? 'bg-[#831843] text-white keep-white shadow-sm'
+                  : 'text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]'
+              }`}
+            >
+              {isBn ? 'স্টাফ প্রোফাইল ডিটেইলস' : 'Staff Profile Details'}
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAlertsDrawer(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] text-[var(--admin-text)] cursor-pointer"
+            title="Live Admin Alerts"
+          >
+            <Bell className="w-3.5 h-3.5 text-[#831843]" />
+            {unreadCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-mono">
+                {unreadCount}
+              </span>
+            )}
+          </button>
 
           <button
             type="button"
@@ -829,14 +1191,12 @@ export const StaffView: React.FC<StaffViewProps> = ({
           >
             <Download className="w-3.5 h-3.5" /> CSV
           </button>
-
           <button
             type="button"
-            onClick={openAdd}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors cursor-pointer"
+            onClick={() => handleExportStaffExcel(filteredStaff)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] text-[var(--admin-text)] cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>{isBn ? 'নতুন স্টাফ যোগ' : 'Add Staff Member'}</span>
+            <FileSpreadsheet className="w-3.5 h-3.5" /> Excel
           </button>
         </div>
       </div>
@@ -844,10 +1204,10 @@ export const StaffView: React.FC<StaffViewProps> = ({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: isBn ? 'মোট স্টাফ' : 'Total Staff', val: kpis.total, icon: Users, tone: 'text-[#2563EB]' },
+          { label: isBn ? 'মোট স্টাফ' : 'Total Staff', val: kpis.total, icon: Users, tone: 'text-[#831843]' },
           { label: isBn ? 'সক্রিয় কর্মী' : 'Active Staff', val: kpis.active, icon: UserCheck, tone: 'text-emerald-500' },
           { label: isBn ? 'নিষ্ক্রিয় / বিরতি' : 'Inactive Staff', val: kpis.inactive, icon: UserX, tone: 'text-rose-500' },
-          { label: isBn ? 'ভেরিফায়েড অ্যাকাউন্ট' : 'Verified Profiles', val: kpis.verified, icon: ShieldCheck, tone: 'text-sky-500' },
+          { label: isBn ? 'ইনভাইট পাঠানো হয়েছে' : 'Invitations Sent', val: kpis.invited, icon: Send, tone: 'text-sky-500' },
         ].map((card) => (
           <div
             key={card.label}
@@ -866,7 +1226,8 @@ export const StaffView: React.FC<StaffViewProps> = ({
         ))}
       </div>
 
-      {activeTab === 'staffList' && (
+      {/* TAB 1: STAFF LIST */}
+      {mainTab === 'list' && (
         <>
           {/* Filters & View Mode Toolbar */}
           <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-3 text-xs">
@@ -875,14 +1236,20 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 <Search className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   placeholder={isBn ? 'নাম, আইডি, ইমেইল বা ফোন খুঁজুন...' : 'Search name, ID, email, phone...'}
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
                 />
               </div>
               <select
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
               >
                 <option value="All">Role: All</option>
@@ -894,7 +1261,10 @@ export const StaffView: React.FC<StaffViewProps> = ({
               </select>
               <select
                 value={deptFilter}
-                onChange={(e) => setDeptFilter(e.target.value)}
+                onChange={(e) => {
+                  setDeptFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
               >
                 <option value="All">Dept: All</option>
@@ -906,16 +1276,23 @@ export const StaffView: React.FC<StaffViewProps> = ({
               </select>
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as 'All' | 'Active' | 'Inactive')}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as typeof statusFilter);
+                  setPage(1);
+                }}
                 className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
               >
                 <option value="All">Status: All</option>
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
+                <option value="Draft">Drafts</option>
               </select>
               <select
                 value={empTypeFilter}
-                onChange={(e) => setEmpTypeFilter(e.target.value)}
+                onChange={(e) => {
+                  setEmpTypeFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
               >
                 <option value="All">Type: All</option>
@@ -928,7 +1305,10 @@ export const StaffView: React.FC<StaffViewProps> = ({
               <div className="flex items-center gap-1.5">
                 <select
                   value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value as BusinessCategoryScope)}
+                  onChange={(e) => {
+                    setCategoryFilter(e.target.value as BusinessCategoryScope);
+                    setPage(1);
+                  }}
                   className="flex-1 px-2.5 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
                 >
                   {BUSINESS_CATEGORY_SCOPES.map((sc) => (
@@ -942,7 +1322,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     type="button"
                     onClick={() => setViewMode('list')}
                     className={`p-1.5 rounded-lg cursor-pointer ${
-                      viewMode === 'list' ? 'bg-[#2563EB] text-white' : 'text-[var(--admin-text-muted)]'
+                      viewMode === 'list' ? 'bg-[#831843] text-white keep-white' : 'text-[var(--admin-text-muted)]'
                     }`}
                     title="List View"
                   >
@@ -952,7 +1332,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     type="button"
                     onClick={() => setViewMode('grid')}
                     className={`p-1.5 rounded-lg cursor-pointer ${
-                      viewMode === 'grid' ? 'bg-[#2563EB] text-white' : 'text-[var(--admin-text-muted)]'
+                      viewMode === 'grid' ? 'bg-[#831843] text-white keep-white' : 'text-[var(--admin-text-muted)]'
                     }`}
                     title="Grid View"
                   >
@@ -963,8 +1343,8 @@ export const StaffView: React.FC<StaffViewProps> = ({
             </div>
 
             {selectedIds.length > 0 && (
-              <div className="p-2.5 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/30 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-[#2563EB]">
+              <div className="p-2.5 rounded-xl bg-[#831843]/10 border border-[#831843]/30 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-[#831843]">
                   {selectedIds.length} staff selected
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1017,26 +1397,62 @@ export const StaffView: React.FC<StaffViewProps> = ({
                           type="checkbox"
                           checked={allSelectedOnPage}
                           onChange={toggleSelectAll}
-                          className="accent-[#2563EB]"
+                          className="accent-[#831843]"
                         />
                       </th>
-                      <th className="py-3 px-3 font-semibold">{isBn ? 'কর্মী ও যোগাযোগ' : 'Employee & Contact'}</th>
-                      <th className="py-3 px-3 font-semibold">{isBn ? 'বিভাগ ও রোল' : 'Dept & Role'}</th>
-                      <th className="py-3 px-3 font-semibold">{isBn ? 'ডিভিশন ও বেতন' : 'Division & Salary'}</th>
-                      <th className="py-3 px-3 font-semibold">{isBn ? 'অনুমতি' : 'Access'}</th>
-                      <th className="py-3 px-3 font-semibold">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                      <th className="py-3 px-3 font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('name')}
+                          className="inline-flex items-center gap-1 cursor-pointer hover:text-[var(--admin-text)]"
+                        >
+                          <span>{isBn ? 'কর্মী ও যোগাযোগ' : 'Employee & Contact'}</span>
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="py-3 px-3 font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('department')}
+                          className="inline-flex items-center gap-1 cursor-pointer hover:text-[var(--admin-text)]"
+                        >
+                          <span>{isBn ? 'বিভাগ ও রোল' : 'Dept & Role'}</span>
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="py-3 px-3 font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('joiningDate')}
+                          className="inline-flex items-center gap-1 cursor-pointer hover:text-[var(--admin-text)]"
+                        >
+                          <span>{canViewSalary ? 'Joining & Salary' : 'Joining & Division'}</span>
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="py-3 px-3 font-semibold">{isBn ? 'অনুমতি' : 'Permissions'}</th>
+                      <th className="py-3 px-3 font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('status')}
+                          className="inline-flex items-center gap-1 cursor-pointer hover:text-[var(--admin-text)]"
+                        >
+                          <span>{isBn ? 'স্ট্যাটাস' : 'Status'}</span>
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
                       <th className="py-3 px-3 font-semibold text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--admin-border)]">
-                    {filteredStaff.length === 0 ? (
+                    {pagedStaff.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-12 text-center text-[var(--admin-text-muted)]">
                           {isBn ? 'কোনো স্টাফ অ্যাকাউন্ট পাওয়া যায়নি।' : 'No matching staff accounts found.'}
                         </td>
                       </tr>
                     ) : (
-                      filteredStaff.map((s) => {
+                      pagedStaff.map((s) => {
                         const protectedExec = isProtectedExecutive(s.role);
                         return (
                           <tr key={s.id} className="hover:bg-[var(--admin-soft-bg)] transition-colors">
@@ -1045,38 +1461,54 @@ export const StaffView: React.FC<StaffViewProps> = ({
                                 type="checkbox"
                                 checked={selectedIds.includes(s.id)}
                                 onChange={() => toggleSelectOne(s.id)}
-                                className="accent-[#2563EB]"
+                                className="accent-[#831843]"
                               />
                             </td>
                             <td className="py-3 px-3">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setProfileMember(s);
-                                  setProfileTab('personal');
-                                }}
-                                className="font-bold text-[var(--admin-text)] hover:text-[#2563EB] text-sm text-left cursor-pointer"
-                              >
-                                {s.name}
-                              </button>
-                              <div className="text-[11px] font-mono text-[var(--admin-text-muted)] flex flex-wrap items-center gap-2 mt-0.5">
-                                <span className="font-bold text-[#2563EB]">
-                                  {s.employeeId || `EMP-${String(s.id).slice(-4)}`}
-                                </span>
-                                <span>{s.email}</span>
-                                {s.phone && <span>{s.phone}</span>}
+                              <div className="flex items-center gap-2.5">
+                                {s.profilePhoto ? (
+                                  <img
+                                    src={s.profilePhoto}
+                                    alt={s.name}
+                                    className="w-9 h-9 rounded-full object-cover border border-[var(--admin-border)] shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-9 h-9 rounded-full bg-[#831843]/15 text-[#831843] font-bold flex items-center justify-center shrink-0">
+                                    {s.name.slice(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedProfileId(s.id);
+                                      setProfileTab('personal');
+                                      setMainTab('profile');
+                                    }}
+                                    className="font-bold text-[var(--admin-text)] hover:text-[#831843] text-sm text-left cursor-pointer"
+                                  >
+                                    {s.name}
+                                  </button>
+                                  <div className="text-[11px] font-mono text-[var(--admin-text-muted)] flex flex-wrap items-center gap-2 mt-0.5">
+                                    <span className="font-bold text-[#831843]">
+                                      {s.employeeId || `EMP-${String(s.id).slice(-4)}`}
+                                    </span>
+                                    <span>{s.email}</span>
+                                    {s.phone && <span>{s.phone}</span>}
+                                  </div>
+                                </div>
                               </div>
                             </td>
                             <td className="py-3 px-3">
                               <div className="font-semibold text-[var(--admin-text)]">
-                                {s.department || 'Operations'}
+                                {s.department || 'Operations'} · {s.designation || s.role}
                               </div>
                               <div className="flex flex-wrap items-center gap-1 mt-1">
                                 <span
                                   className={`px-2 py-0.5 rounded-full font-bold text-[10px] border ${
                                     protectedExec
                                       ? 'bg-amber-500/15 text-amber-500 border-amber-500/30'
-                                      : 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/30'
+                                      : 'bg-[#831843]/10 text-[#831843] border-[#831843]/30'
                                   }`}
                                 >
                                   {s.customRoleName || s.role}
@@ -1088,19 +1520,25 @@ export const StaffView: React.FC<StaffViewProps> = ({
                             </td>
                             <td className="py-3 px-3">
                               <div className="text-[11px] font-semibold">
-                                {s.businessCategory || 'All'}
+                                {s.joiningDate || '—'} · {s.businessCategory || 'All'}
                               </div>
-                              <div className="text-[11px] text-emerald-500 font-mono tabular-nums mt-0.5 font-bold">
-                                ৳{(s.salaryAmount ?? 25000).toLocaleString()}
-                              </div>
+                              {canViewSalary ? (
+                                <div className="text-[11px] text-emerald-500 font-mono tabular-nums mt-0.5 font-bold">
+                                  ৳{(s.salaryAmount ?? 25000).toLocaleString()}
+                                </div>
+                              ) : (
+                                <div className="text-[10px] text-[var(--admin-text-muted)] mt-0.5">
+                                  {s.shiftName || 'Morning Shift'}
+                                </div>
+                              )}
                             </td>
                             <td className="py-3 px-3">
                               <button
                                 type="button"
                                 onClick={() => setPermPreviewMember(s)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] hover:border-[#2563EB] text-[11px] font-semibold cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] hover:border-[#831843] text-[11px] font-semibold cursor-pointer"
                               >
-                                <Shield className="w-3 h-3 text-[#2563EB]" />
+                                <Shield className="w-3 h-3 text-[#831843]" />
                                 <span>
                                   {(s.grantedPermissions?.length || 0) > 0
                                     ? `+${s.grantedPermissions?.length} RBAC`
@@ -1109,70 +1547,81 @@ export const StaffView: React.FC<StaffViewProps> = ({
                               </button>
                             </td>
                             <td className="py-3 px-3">
-                              <button
-                                type="button"
-                                disabled={protectedExec}
-                                onClick={() =>
-                                  openStatusTransitionModal(
-                                    [s],
-                                    s.status === 'Active' ? 'Inactive' : 'Active'
-                                  )
-                                }
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                                  protectedExec ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'
-                                } ${
-                                  s.status === 'Active'
-                                    ? 'bg-emerald-500/15 text-emerald-500'
-                                    : 'bg-rose-500/15 text-rose-500'
-                                }`}
-                                title={
-                                  protectedExec
-                                    ? 'Executive account protected'
-                                    : 'Click to Activate/Deactivate with reason'
-                                }
-                              >
-                                <Power className="w-3 h-3" />
-                                <span>{s.status}</span>
-                              </button>
-                              {s.status === 'Inactive' && s.deactivationReason && (
-                                <div className="text-[10px] text-rose-400 mt-0.5 truncate max-w-[140px]">
-                                  {s.deactivationReason}
-                                </div>
-                              )}
+                              <div className="flex flex-col gap-1 items-start">
+                                <button
+                                  type="button"
+                                  disabled={protectedExec}
+                                  onClick={() =>
+                                    openStatusTransitionModal(
+                                      [s],
+                                      s.status === 'Active' ? 'Inactive' : 'Active'
+                                    )
+                                  }
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                                    protectedExec ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'
+                                  } ${
+                                    s.status === 'Active'
+                                      ? 'bg-emerald-500/15 text-emerald-500'
+                                      : 'bg-rose-500/15 text-rose-500'
+                                  }`}
+                                  title={
+                                    protectedExec
+                                      ? 'Executive account protected'
+                                      : 'Click to Activate/Deactivate with reason'
+                                  }
+                                >
+                                  <Power className="w-3 h-3" />
+                                  <span>{s.isDraft ? 'Draft' : s.status}</span>
+                                </button>
+                                <span className="text-[10px] text-[var(--admin-text-muted)]">
+                                  Invite: {s.invitationStatus || 'Not Sent'}
+                                </span>
+                              </div>
                             </td>
                             <td className="py-3 px-3 text-right">
                               <div className="inline-flex items-center gap-1">
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setProfileMember(s);
+                                    setSelectedProfileId(s.id);
                                     setProfileTab('personal');
+                                    setMainTab('profile');
                                   }}
-                                  className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:text-[#2563EB] cursor-pointer"
-                                  title="View Full Profile"
+                                  className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:text-[#831843] cursor-pointer"
+                                  title="View Profile"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => openEdit(s)}
-                                  className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:text-[#2563EB] cursor-pointer"
+                                  onClick={() => openEditTab(s)}
+                                  className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:text-[#831843] cursor-pointer"
                                   title="Edit Staff"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setResetPwdMember(s);
-                                    setNewPwd('');
-                                    setConfirmNewPwd('');
-                                  }}
-                                  className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:text-amber-500 cursor-pointer"
-                                  title="Reset Password"
+                                  onClick={() => handleSendInvitation(s)}
+                                  className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:text-sky-500 cursor-pointer"
+                                  title="Send Invitation"
                                 >
-                                  <KeyRound className="w-3.5 h-3.5" />
+                                  <Send className="w-3.5 h-3.5" />
                                 </button>
+                                {(!protectedExec || canManageProtectedExec) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setResetPwdMember(s);
+                                      setNewPwd('');
+                                      setConfirmNewPwd('');
+                                    }}
+                                    className="p-1.5 rounded-lg border border-[var(--admin-border)] hover:text-amber-500 cursor-pointer"
+                                    title="Reset Password"
+                                  >
+                                    <KeyRound className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                                 {protectedExec ? (
                                   <span
                                     className="p-1.5 rounded-lg text-[var(--admin-text-muted)] cursor-not-allowed"
@@ -1185,7 +1634,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                                     type="button"
                                     onClick={() => setConfirmDeleteMember(s)}
                                     className="p-1.5 rounded-lg border border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-rose-500 cursor-pointer"
-                                    title="Remove (Archive preferred via Deactivate)"
+                                    title="Remove (Deactivate recommended)"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1199,11 +1648,41 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   </tbody>
                 </table>
               </div>
+
+              {totalPages > 1 && (
+                <div className="px-4 py-3 border-t border-[var(--admin-border)] flex items-center justify-between text-xs">
+                  <span className="text-[var(--admin-text-muted)]">
+                    Showing {(page - 1) * pageSize + 1}–
+                    {Math.min(page * pageSize, filteredStaff.length)} of {filteredStaff.length}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="px-2.5 py-1 rounded-lg border border-[var(--admin-border)] disabled:opacity-40 cursor-pointer"
+                    >
+                      Prev
+                    </button>
+                    <span className="font-mono px-2">
+                      {page} / {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="px-2.5 py-1 rounded-lg border border-[var(--admin-border)] disabled:opacity-40 cursor-pointer"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             /* Grid View */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredStaff.map((s) => {
+              {pagedStaff.map((s) => {
                 const protectedExec = isProtectedExecutive(s.role);
                 return (
                   <div
@@ -1211,22 +1690,36 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-3 text-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="text-[10px] font-mono font-bold text-[#2563EB]">
-                          {s.employeeId || `EMP-${String(s.id).slice(-4)}`} · {s.businessCategory || 'All'}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProfileMember(s);
-                            setProfileTab('personal');
-                          }}
-                          className="text-sm font-bold text-[var(--admin-text)] hover:text-[#2563EB] cursor-pointer text-left"
-                        >
-                          {s.name}
-                        </button>
-                        <div className="text-[11px] text-[var(--admin-text-muted)]">
-                          {s.designation || s.role} · {s.department || 'Operations'}
+                      <div className="flex items-center gap-2.5">
+                        {s.profilePhoto ? (
+                          <img
+                            src={s.profilePhoto}
+                            alt={s.name}
+                            className="w-10 h-10 rounded-full object-cover border border-[var(--admin-border)]"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-[#831843]/15 text-[#831843] font-bold flex items-center justify-center">
+                            {s.name.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <div>
+                          <div className="text-[10px] font-mono font-bold text-[#831843]">
+                            {s.employeeId || `EMP-${String(s.id).slice(-4)}`} · {s.businessCategory || 'All'}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedProfileId(s.id);
+                              setProfileTab('personal');
+                              setMainTab('profile');
+                            }}
+                            className="text-sm font-bold text-[var(--admin-text)] hover:text-[#831843] cursor-pointer text-left"
+                          >
+                            {s.name}
+                          </button>
+                          <div className="text-[11px] text-[var(--admin-text-muted)]">
+                            {s.designation || s.role} · {s.department || 'Operations'}
+                          </div>
                         </div>
                       </div>
                       <span
@@ -1236,7 +1729,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                             : 'bg-rose-500/15 text-rose-500'
                         }`}
                       >
-                        {s.status}
+                        {s.isDraft ? 'Draft' : s.status}
                       </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] space-y-1 text-[11px]">
@@ -1248,42 +1741,43 @@ export const StaffView: React.FC<StaffViewProps> = ({
                         <span className="text-[var(--admin-text-muted)]">Email</span>
                         <span className="font-mono">{s.email}</span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[var(--admin-text-muted)]">Salary</span>
-                        <span className="font-mono font-bold text-emerald-500">
-                          ৳{(s.salaryAmount ?? 25000).toLocaleString()}
-                        </span>
-                      </div>
+                      {canViewSalary && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-[var(--admin-text-muted)]">Salary</span>
+                          <span className="font-mono font-bold text-emerald-500">
+                            ৳{(s.salaryAmount ?? 25000).toLocaleString()}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center justify-between pt-1">
                       <button
                         type="button"
                         onClick={() => {
-                          setProfileMember(s);
+                          setSelectedProfileId(s.id);
                           setProfileTab('personal');
+                          setMainTab('profile');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#2563EB]/10 text-[#2563EB] font-bold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#831843] text-white keep-white font-bold cursor-pointer"
                       >
-                        Full Profile
+                        View Profile
                       </button>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => openEdit(s)}
+                          onClick={() => openEditTab(s)}
                           className="p-1.5 rounded-lg border border-[var(--admin-border)] cursor-pointer"
+                          title="Edit"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setResetPwdMember(s);
-                            setNewPwd('');
-                            setConfirmNewPwd('');
-                          }}
+                          onClick={() => handleSendInvitation(s)}
                           className="p-1.5 rounded-lg border border-[var(--admin-border)] cursor-pointer"
+                          title="Send Invitation"
                         >
-                          <KeyRound className="w-3.5 h-3.5" />
+                          <Send className="w-3.5 h-3.5" />
                         </button>
                         {!protectedExec && (
                           <button
@@ -1295,6 +1789,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                               )
                             }
                             className="p-1.5 rounded-lg border border-[var(--admin-border)] cursor-pointer"
+                            title="Activate/Deactivate"
                           >
                             <Power className="w-3.5 h-3.5" />
                           </button>
@@ -1309,237 +1804,322 @@ export const StaffView: React.FC<StaffViewProps> = ({
         </>
       )}
 
-      {/* Activity Alerts Tab */}
-      {activeTab === 'activityLogs' && (
-        <div className="rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--admin-border)]">
-            <div>
-              <h3 className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#2563EB]" />
-                <span>
-                  {isBn
-                    ? 'স্টাফ অ্যাক্টিভিটি ও অ্যাডমিন অ্যালার্ট লগ'
-                    : 'Live Staff Activity & Admin Alert Feed'}
-                </span>
+      {/* TAB 2: ADD / EDIT STAFF */}
+      {mainTab === 'add' && (
+        <div className="p-5 sm:p-6 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm space-y-5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--admin-border)]">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#831843]" />
+              <h3 className="text-base font-bold text-[var(--admin-text)]">
+                {editingId
+                  ? isBn
+                    ? 'স্টাফ প্রোফাইল ও পারমিশন এডিট'
+                    : 'Edit Staff Profile & Permissions'
+                  : isBn
+                  ? 'নতুন স্টাফ অ্যাকাউন্ট তৈরি'
+                  : 'Create New Staff Account'}
               </h3>
             </div>
-            {onClearNotifications && (
-              <button
-                type="button"
-                onClick={onClearNotifications}
-                className="px-2.5 py-1 text-xs rounded bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer"
-              >
-                {isBn ? 'সব ক্লিয়ার করুন' : 'Clear All'}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                resetFormForAdd();
+                setMainTab('list');
+              }}
+              className="px-3 py-1.5 rounded-xl border border-[var(--admin-border)] font-semibold cursor-pointer"
+            >
+              Back to Staff List
+            </button>
           </div>
-          <div className="space-y-2.5">
-            {staffNotifications.length === 0 ? (
-              <div className="py-10 text-center text-[var(--admin-text-muted)] text-xs">
-                {isBn ? 'কোনো নতুন স্টাফ নোটিফিকেশন নেই।' : 'No recent staff activity alerts.'}
-              </div>
-            ) : (
-              staffNotifications.map((notif) => (
-                <div
-                  key={notif.id}
-                  className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 rounded-lg bg-[#2563EB]/20 text-[#2563EB] flex items-center justify-center shrink-0">
-                      <Clock className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <div className="font-semibold flex flex-wrap items-center gap-2">
-                        <span>{notif.staffName}</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--admin-surface)]">
-                          {notif.staffRole}
-                        </span>
-                        <span className="text-[var(--admin-text-muted)] font-normal">
-                          {notif.action}
-                        </span>
-                      </div>
-                      <div className="text-[11px] mt-0.5">{notif.target}</div>
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-[var(--admin-text-muted)] font-mono">
-                    {notif.timestamp}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
 
-      {/* Staff Add/Edit Modal */}
-      {isFormOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
-          onClick={() => setIsFormOpen(false)}
-        >
-          <div
-            className="w-full max-w-4xl my-6 p-5 sm:p-6 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--admin-border)]">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
-                <h3 className="text-base font-bold text-[var(--admin-text)]">
-                  {editingId
-                    ? isBn
-                      ? 'স্টাফ প্রোফাইল ও পারমিশন এডিট'
-                      : 'Edit Staff Profile & Permissions'
-                    : isBn
-                    ? 'নতুন স্টাফ অ্যাকাউন্ট তৈরি'
-                    : 'Add New Staff Member'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsFormOpen(false)}
-                className="p-1.5 rounded-lg text-[var(--admin-text-muted)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+          {formError && (
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-500 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{formError}</span>
             </div>
+          )}
 
-            {formError && (
-              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-500 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-              {/* Personal & Contact */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label className="block mb-1 font-medium">Employee ID</label>
-                  <input
-                    value={employeeId}
-                    onChange={(e) => setEmployeeId(e.target.value)}
-                    placeholder="EMP-101"
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
-                  />
+          {/* Profile Photo & Identity */}
+          <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex items-center gap-3">
+              {profilePhoto ? (
+                <img
+                  src={profilePhoto}
+                  alt="Preview"
+                  className="w-16 h-16 rounded-2xl object-cover border border-[var(--admin-border)]"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-[#831843]/15 text-[#831843] font-bold text-lg flex items-center justify-center">
+                  {name ? name.slice(0, 2).toUpperCase() : <Camera className="w-6 h-6" />}
                 </div>
-                <div>
-                  <label className="block mb-1 font-medium">Full / Desk Name *</label>
-                  <input
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Nusrat Jahan"
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Email Address *</label>
-                  <div className="relative">
-                    <Mail className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              )}
+              <div>
+                <div className="font-bold text-[var(--admin-text)]">Profile Photo</div>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">PNG/JPG up to 1MB</p>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <label className="px-2.5 py-1 rounded-lg bg-[#831843] text-white keep-white font-semibold cursor-pointer inline-flex items-center gap-1">
+                    <Upload className="w-3 h-3" />
+                    <span>Upload Photo</span>
                     <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="staff@alvina.com.bd"
-                      className="w-full pl-8 pr-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
                     />
-                  </div>
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Phone Number</label>
-                  <div className="relative">
-                    <Phone className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="017XXXXXXXX"
-                      className="w-full pl-8 pr-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
-                    />
-                  </div>
+                  </label>
+                  {profilePhoto && (
+                    <button
+                      type="button"
+                      onClick={() => setProfilePhoto('')}
+                      className="px-2 py-1 rounded-lg border border-[var(--admin-border)] text-rose-500 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
               </div>
+            </div>
+          </div>
 
-              {/* Employment Metadata */}
+          {/* 1. Personal Info */}
+          <div className="space-y-3">
+            <h4 className="font-bold text-sm text-[#831843]">1. Personal Information</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block mb-1 font-medium">Employee ID</label>
+                <input
+                  value={employeeId}
+                  onChange={(e) => setEmployeeId(e.target.value)}
+                  placeholder="EMP-101"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Full / Display Name *</label>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Nusrat Jahan"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Email / Login Username *</label>
+                <div className="relative">
+                  <Mail className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="staff@alvina.com.bd"
+                    className="w-full pl-8 pr-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Phone Number</label>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="017XXXXXXXX"
+                    className="w-full pl-8 pr-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Date of Birth</label>
+                <input
+                  type="date"
+                  value={dateOfBirth}
+                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Gender</label>
+                <select
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value as StaffMember['gender'])}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                >
+                  <option value="">Unspecified</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">NID / Passport</label>
+                <input
+                  value={nidNumber}
+                  onChange={(e) => setNidNumber(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Present Address</label>
+                <input
+                  value={presentAddress}
+                  onChange={(e) => setPresentAddress(e.target.value)}
+                  placeholder="House, Road, Dhaka"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Permanent Address</label>
+                <input
+                  value={permanentAddress}
+                  onChange={(e) => setPermanentAddress(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Emergency Contact Name</label>
+                <input
+                  value={emergencyContactName}
+                  onChange={(e) => setEmergencyContactName(e.target.value)}
+                  placeholder="Contact Person"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Emergency Phone</label>
+                <input
+                  value={emergencyContactPhone}
+                  onChange={(e) => setEmergencyContactPhone(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[var(--admin-text-muted)]">Relation</label>
+                <input
+                  value={emergencyRelation}
+                  onChange={(e) => setEmergencyRelation(e.target.value)}
+                  placeholder="Parent / Spouse"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Employment & Shift Info */}
+          <div className="space-y-3 pt-2 border-t border-[var(--admin-border)]">
+            <h4 className="font-bold text-sm text-[#831843]">2. Employment & Shift Schedule</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block mb-1 font-medium">Department</label>
+                <input
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  placeholder="Operations / Sales / HR"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Designation</label>
+                <input
+                  value={designation}
+                  onChange={(e) => setDesignation(e.target.value)}
+                  placeholder="Senior Executive"
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Employment Type</label>
+                <select
+                  value={employmentType}
+                  onChange={(e) =>
+                    setEmploymentType(
+                      e.target.value as NonNullable<StaffMember['employmentType']>
+                    )
+                  }
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                >
+                  <option value="Full Time">Full Time</option>
+                  <option value="Part Time">Part Time</option>
+                  <option value="Contract">Contract</option>
+                  <option value="Intern">Intern</option>
+                  <option value="Temporary">Temporary</option>
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Business Category</label>
+                <select
+                  value={businessCategory}
+                  onChange={(e) => setBusinessCategory(e.target.value as BusinessCategoryScope)}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                >
+                  {BUSINESS_CATEGORY_SCOPES.map((sc) => (
+                    <option key={sc} value={sc}>
+                      {sc}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Joining Date</label>
+                <input
+                  type="date"
+                  value={joiningDate}
+                  onChange={(e) => setJoiningDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Work Location / Branch</label>
+                <input
+                  value={workLocation}
+                  onChange={(e) => setWorkLocation(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Reporting Manager</label>
+                <input
+                  value={reportingManager}
+                  onChange={(e) => setReportingManager(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">Shift / Duty Time</label>
+                <div className="grid grid-cols-3 gap-1">
+                  <input
+                    value={shiftName}
+                    onChange={(e) => setShiftName(e.target.value)}
+                    placeholder="Morning"
+                    className="px-2 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                  />
+                  <input
+                    type="time"
+                    value={shiftStartTime}
+                    onChange={(e) => setShiftStartTime(e.target.value)}
+                    className="px-1.5 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                  />
+                  <input
+                    type="time"
+                    value={shiftEndTime}
+                    onChange={(e) => setShiftEndTime(e.target.value)}
+                    className="px-1.5 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Salary & Payment Info (Gated) */}
+          {canViewSalary && (
+            <div className="space-y-3 pt-2 border-t border-[var(--admin-border)]">
+              <h4 className="font-bold text-sm text-[#831843]">
+                3. Salary & Payment Configuration (Authorized Access)
+              </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                  <label className="block mb-1 font-medium">Department</label>
-                  <input
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    placeholder="Operations / Sales / HR"
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Designation</label>
-                  <input
-                    value={designation}
-                    onChange={(e) => setDesignation(e.target.value)}
-                    placeholder="Senior Executive"
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Employment Type</label>
-                  <select
-                    value={employmentType}
-                    onChange={(e) =>
-                      setEmploymentType(
-                        e.target.value as NonNullable<StaffMember['employmentType']>
-                      )
-                    }
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  >
-                    <option value="Full Time">Full Time</option>
-                    <option value="Part Time">Part Time</option>
-                    <option value="Contract">Contract</option>
-                    <option value="Intern">Intern</option>
-                    <option value="Temporary">Temporary</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Business Division</label>
-                  <select
-                    value={businessCategory}
-                    onChange={(e) => setBusinessCategory(e.target.value as BusinessCategoryScope)}
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  >
-                    {BUSINESS_CATEGORY_SCOPES.map((sc) => (
-                      <option key={sc} value={sc}>
-                        {sc}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Joining Date</label>
-                  <input
-                    type="date"
-                    value={joiningDate}
-                    onChange={(e) => setJoiningDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Work Location / Branch</label>
-                  <input
-                    value={workLocation}
-                    onChange={(e) => setWorkLocation(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Reporting Manager</label>
-                  <input
-                    value={reportingManager}
-                    onChange={(e) => setReportingManager(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">Monthly Base Salary (৳)</label>
+                  <label className="block mb-1 font-medium">Monthly Basic Salary (৳)</label>
                   <input
                     type="number"
                     min={0}
@@ -1548,43 +2128,82 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
                   />
                 </div>
+                <div>
+                  <label className="block mb-1 font-medium">Monthly Allowances (৳)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={allowances}
+                    onChange={(e) => setAllowances(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 font-medium">Payment Method</label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) =>
+                      setPaymentMethod(
+                        e.target.value as NonNullable<StaffMember['paymentMethod']>
+                      )
+                    }
+                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                  >
+                    <option value="bKash">bKash</option>
+                    <option value="Nagad">Nagad</option>
+                    <option value="Bank">Bank Transfer</option>
+                    <option value="Cash">Cash</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block mb-1 font-medium">Account / Wallet Number</label>
+                  <input
+                    value={paymentAccountNumber}
+                    onChange={(e) => setPaymentAccountNumber(e.target.value)}
+                    placeholder="Account / MFS Number"
+                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
+                  />
+                </div>
               </div>
+            </div>
+          )}
 
-              {/* Password (Create only) or Secure Reset Trigger (Edit only) */}
-              {!editingId ? (
-                <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                  <div>
-                    <label className="block mb-1 font-semibold">Initial Login Password *</label>
-                    <div className="relative">
-                      <KeyRound className="w-3.5 h-3.5 text-[#2563EB] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        minLength={6}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimum 6 characters"
-                        className="w-full pl-8 pr-8 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-[var(--admin-text-muted)]">
-                    Passkey is stored securely without exposing plaintext passwords after creation.
+          {/* 4. Account Info & Security */}
+          <div className="space-y-3 pt-2 border-t border-[var(--admin-border)]">
+            <h4 className="font-bold text-sm text-[#831843]">4. Account Credentials & Role Access</h4>
+            {!editingId ? (
+              <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div>
+                  <label className="block mb-1 font-semibold">Initial Login Password *</label>
+                  <div className="relative">
+                    <KeyRound className="w-3.5 h-3.5 text-[#831843] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 6 characters (optional for drafts)"
+                      className="w-full pl-8 pr-8 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
                 </div>
-              ) : (
-                <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between">
-                  <span className="text-[11px] text-[var(--admin-text-muted)] flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#2563EB]" />
-                    Existing password is hidden for security.
-                  </span>
+                <div className="text-[11px] text-[var(--admin-text-muted)]">
+                  Passwords are hashed server-side and never displayed in plaintext after creation.
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between">
+                <span className="text-[11px] text-[var(--admin-text-muted)] flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-[#831843]" />
+                  Existing password is hidden for security.
+                </span>
+                {(!isProtectedExecutive(role) || canManageProtectedExec) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1599,342 +2218,704 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   >
                     Reset Password
                   </button>
-                </div>
-              )}
-
-              {/* Personal & Emergency Optional Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label className="block mb-1 text-[var(--admin-text-muted)]">NID / Passport</label>
-                  <input
-                    value={nidNumber}
-                    onChange={(e) => setNidNumber(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 text-[var(--admin-text-muted)]">Gender</label>
-                  <select
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value as StaffMember['gender'])}
-                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  >
-                    <option value="">Unspecified</option>
-                    <option value="Female">Female</option>
-                    <option value="Male">Male</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block mb-1 text-[var(--admin-text-muted)]">Emergency Contact</label>
-                  <input
-                    value={emergencyContactName}
-                    onChange={(e) => setEmergencyContactName(e.target.value)}
-                    placeholder="Name"
-                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 text-[var(--admin-text-muted)]">Emergency Phone</label>
-                  <input
-                    value={emergencyContactPhone}
-                    onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                    placeholder="01XXXXXXXXX"
-                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl font-mono"
-                  />
-                </div>
+                )}
               </div>
+            )}
 
-              {/* Role Selection */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div>
-                  <label className="block mb-1.5 font-medium">Primary Roles</label>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {coreRoles.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        onClick={() => applyDefaultRolePermissions(r.id as StaffMember['role'])}
-                        className={`p-2 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
-                          role === r.id
-                            ? 'bg-[var(--admin-surface-alt)] border-[#2563EB] font-bold'
-                            : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)]'
-                        }`}
-                      >
-                        <span>{r.label}</span>
-                        {role === r.id && <Check className="w-4 h-4 text-[#2563EB]" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <label className="block mb-1.5 font-medium">Specialized Roles</label>
-                    <select
-                      value={optionalRoles.some((o) => o.id === role) ? role : ''}
-                      onChange={(e) => {
-                        if (e.target.value)
-                          applyDefaultRolePermissions(e.target.value as StaffMember['role']);
-                      }}
-                      className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label className="block mb-1.5 font-medium">Primary Roles</label>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {coreRoles.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => applyDefaultRolePermissions(r.id as StaffMember['role'])}
+                      className={`p-2 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
+                        role === r.id
+                          ? 'bg-[#831843]/10 border-[#831843] font-bold text-[#831843]'
+                          : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)]'
+                      }`}
                     >
-                      <option value="">-- Select Specialized Role --</option>
-                      {optionalRoles.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {hrCustomRoles.length > 0 && (
-                    <div>
-                      <label className="block mb-1.5 font-medium">Custom Created Roles</label>
-                      <select
-                        value={role === 'Custom Role' ? customRoleName : ''}
-                        onChange={(e) => {
-                          const found = hrCustomRoles.find((cr) => cr.name === e.target.value);
-                          if (found) applyCustomRole(found);
-                        }}
-                        className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
-                      >
-                        <option value="">-- Apply Custom Role Template --</option>
-                        {hrCustomRoles.map((cr) => (
-                          <option key={cr.id} value={cr.name}>
-                            {cr.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold">Account Status:</span>
-                      <select
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
-                        disabled={Boolean(editingId && isProtectedExecutive(role))}
-                        className="px-2.5 py-1 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg"
-                      >
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                      </select>
-                    </div>
-
-                    <div className="pt-2 border-t border-[var(--admin-border)] flex items-center justify-between">
-                      <span className="text-[11px] text-[var(--admin-text-muted)]">
-                        Verification Code:
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleSendVerificationCode}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] flex items-center gap-1 font-bold cursor-pointer"
-                      >
-                        <Send className="w-3 h-3" /> Generate Code
-                      </button>
-                    </div>
-                    {codeSentMessage && (
-                      <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-500 text-[11px] flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{codeSentMessage}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Permissions */}
-              <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-                <div className="font-bold">Action Permissions Control</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {[
-                    { label: 'Edit Orders & Status', val: canEditOrders, set: setCanEditOrders },
-                    { label: 'Delete Orders', val: canDeleteOrders, set: setCanDeleteOrders },
-                    { label: 'Approve Refunds', val: canApproveRefund, set: setCanApproveRefund },
-                    { label: 'View Profit & Margin', val: canViewProfit, set: setCanViewProfit },
-                    { label: 'Manage Products', val: canManageProducts, set: setCanManageProducts },
-                    { label: 'Showroom POS Billing', val: canShowroomPOS, set: setCanShowroomPOS },
-                    { label: 'Dispatch to Courier', val: canCourierSend, set: setCanCourierSend },
-                    { label: 'Export CSV & Reports', val: canExportData, set: setCanExportData },
-                  ].map((item) => (
-                    <label
-                      key={item.label}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={item.val}
-                        onChange={(e) => item.set(e.target.checked)}
-                        className="accent-[#2563EB]"
-                      />
-                      <span>{item.label}</span>
-                    </label>
+                      <span>{r.label}</span>
+                      {role === r.id && <Check className="w-4 h-4 text-[#831843]" />}
+                    </button>
                   ))}
                 </div>
               </div>
 
-              {/* Granular RBAC */}
-              {!isProtectedExecutive(role) && (
-                <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold">
-                      Per-Staff Granular RBAC Grants ({grantedPermissions.length})
-                    </span>
-                    {grantedPermissions.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setGrantedPermissions([])}
-                        className="text-[#2563EB] cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
+              <div className="space-y-3">
+                <div>
+                  <label className="block mb-1.5 font-medium">Specialized Roles</label>
+                  <select
+                    value={optionalRoles.some((o) => o.id === role) ? role : ''}
+                    onChange={(e) => {
+                      if (e.target.value)
+                        applyDefaultRolePermissions(e.target.value as StaffMember['role']);
+                    }}
+                    className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                  >
+                    <option value="">-- Select Specialized Role --</option>
+                    {optionalRoles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {hrCustomRoles.length > 0 && (
+                  <div>
+                    <label className="block mb-1.5 font-medium">Custom Created Roles</label>
+                    <select
+                      value={role === 'Custom Role' ? customRoleName : ''}
+                      onChange={(e) => {
+                        const found = hrCustomRoles.find((cr) => cr.name === e.target.value);
+                        if (found) applyCustomRole(found);
+                      }}
+                      className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl"
+                    >
+                      <option value="">-- Apply Custom Role Template --</option>
+                      {hrCustomRoles.map((cr) => (
+                        <option key={cr.id} value={cr.name}>
+                          {cr.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
-                    {[...ERP_GRANULAR_PERMISSION_KEYS, ...EXCHANGE_PERMISSION_KEYS].map((pk) => {
-                      const label = GRANULAR_PERMISSION_LABELS[pk];
-                      const checked = grantedPermissions.includes(pk);
-                      return (
-                        <label
-                          key={pk}
-                          className={`flex items-start gap-2 p-2 rounded-lg border text-[11px] cursor-pointer ${
-                            checked
-                              ? 'bg-[var(--admin-surface)] border-[#2563EB]'
-                              : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
-                          }`}
-                        >
+                )}
+
+                <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold">Account Status:</span>
+                    <select
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                      disabled={Boolean(editingId && isProtectedExecutive(role))}
+                      className="px-2.5 py-1 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg"
+                    >
+                      <option value="Active">Active</option>
+                      <option value="Inactive">Inactive</option>
+                    </select>
+                  </div>
+
+                  <div className="pt-2 border-t border-[var(--admin-border)] flex items-center justify-between">
+                    <span className="text-[11px] text-[var(--admin-text-muted)]">
+                      Verification Code:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSendVerificationCode}
+                      className="px-2.5 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] flex items-center gap-1 font-bold cursor-pointer"
+                    >
+                      <Send className="w-3 h-3" /> Generate Code
+                    </button>
+                  </div>
+                  {codeSentMessage && (
+                    <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-500 text-[11px] flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{codeSentMessage}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 5. Action Permissions & Granular RBAC */}
+          <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+            <div className="font-bold">Action Permissions Control</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {[
+                { label: 'Edit Orders & Status', val: canEditOrders, set: setCanEditOrders },
+                { label: 'Delete Orders', val: canDeleteOrders, set: setCanDeleteOrders },
+                { label: 'Approve Refunds', val: canApproveRefund, set: setCanApproveRefund },
+                { label: 'View Profit & Margin', val: canViewProfit, set: setCanViewProfit },
+                { label: 'Manage Products', val: canManageProducts, set: setCanManageProducts },
+                { label: 'Showroom POS Billing', val: canShowroomPOS, set: setCanShowroomPOS },
+                { label: 'Dispatch to Courier', val: canCourierSend, set: setCanCourierSend },
+                { label: 'Export CSV & Reports', val: canExportData, set: setCanExportData },
+              ].map((item) => (
+                <label
+                  key={item.label}
+                  className="flex items-center gap-2 p-2 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={item.val}
+                    onChange={(e) => item.set(e.target.checked)}
+                    className="accent-[#831843]"
+                  />
+                  <span>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {!isProtectedExecutive(role) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold">
+                    Granular RBAC Grants ({grantedPermissions.length})
+                  </span>
+                  {grantedPermissions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setGrantedPermissions([])}
+                      className="text-[#831843] cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto">
+                  {[...ERP_GRANULAR_PERMISSION_KEYS, ...EXCHANGE_PERMISSION_KEYS].map((pk) => {
+                    const label = GRANULAR_PERMISSION_LABELS[pk];
+                    const checked = grantedPermissions.includes(pk);
+                    return (
+                      <label
+                        key={pk}
+                        className={`flex items-start gap-2 p-2 rounded-lg border text-[11px] cursor-pointer ${
+                          checked
+                            ? 'bg-[var(--admin-surface)] border-[#831843]'
+                            : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleGrantedPermission(pk)}
+                          className="mt-0.5 accent-[#831843]"
+                        />
+                        <div>
+                          <div className="font-semibold">{isBn ? label.bn : label.en}</div>
+                          <div className="text-[9px] font-mono opacity-75">{pk}</div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold">
+                    Sidebar Page Whitelist ({allowedPageIds.length === 0 ? 'Role Default' : `${allowedPageIds.length} Selected`})
+                  </span>
+                  {allowedPageIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setAllowedPageIds([])}
+                      className="text-[#831843] cursor-pointer"
+                    >
+                      Reset Default
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto">
+                  {MAIN_MENUS.map((menu) => (
+                    <div
+                      key={menu.id}
+                      className="p-2.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-1"
+                    >
+                      <div className="text-[10px] font-bold text-[#831843] uppercase">
+                        {isBn ? menu.titleBn : menu.titleEn}
+                      </div>
+                      {menu.pages.map((pg) => (
+                        <label key={pg.id} className="flex items-center gap-1.5 text-[11px] cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleGrantedPermission(pk)}
-                            className="mt-0.5 accent-[#2563EB]"
+                            checked={allowedPageIds.includes(pg.id)}
+                            onChange={() => toggleAllowedPage(pg.id)}
+                            className="accent-[#831843]"
                           />
-                          <div>
-                            <div className="font-semibold">{isBn ? label.bn : label.en}</div>
-                            <div className="text-[9px] font-mono opacity-75">{pk}</div>
-                          </div>
+                          <span className="truncate">{isBn ? pg.titleBn : pg.titleEn}</span>
                         </label>
-                      );
-                    })}
-                  </div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
-              )}
+              </div>
+            </div>
+          )}
 
-              {/* Sidebar Whitelist */}
-              {!isProtectedExecutive(role) && (
-                <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold">
-                      Sidebar Page Whitelist ({allowedPageIds.length === 0 ? 'Role Default' : `${allowedPageIds.length} Selected`})
-                    </span>
-                    {allowedPageIds.length > 0 && (
+          {/* Documents & Internal Notes */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+              <span className="font-bold flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-[#831843]" /> ID &amp; Agreement Documents
+              </span>
+              <div className="flex flex-col sm:flex-row items-center gap-2">
+                <input
+                  value={newDocTitle}
+                  onChange={(e) => setNewDocTitle(e.target.value)}
+                  placeholder="Document title (e.g. National ID Card)"
+                  className="flex-1 w-full px-3 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg"
+                />
+                <select
+                  value={newDocType}
+                  onChange={(e) => setNewDocType(e.target.value as MerchantDocument['type'])}
+                  className="w-full sm:w-auto px-3 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg"
+                >
+                  <option value="NID/Passport">NID / Passport</option>
+                  <option value="Trade License">Trade License</option>
+                  <option value="Bank Cheque">Bank Document</option>
+                  <option value="Other">Employee Contract</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddDocument}
+                  className="px-3 py-1.5 rounded-lg font-bold bg-[#831843] text-white keep-white flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Attach
+                </button>
+              </div>
+              {documents.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {documents.map((d) => (
+                    <div
+                      key={d.id}
+                      className="px-2.5 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] flex items-center gap-2 text-[11px]"
+                    >
+                      <FileText className="w-3 h-3 text-[#831843]" />
+                      <span>
+                        {d.title} ({d.type})
+                      </span>
                       <button
                         type="button"
-                        onClick={() => setAllowedPageIds([])}
-                        className="text-[#2563EB] cursor-pointer"
+                        onClick={() => handleRemoveDocument(d.id)}
+                        className="text-rose-500 cursor-pointer"
                       >
-                        Reset Default
+                        <X className="w-3 h-3" />
                       </button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
-                    {MAIN_MENUS.map((menu) => (
-                      <div
-                        key={menu.id}
-                        className="p-2.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-1"
-                      >
-                        <div className="text-[10px] font-bold text-[#2563EB] uppercase">
-                          {isBn ? menu.titleBn : menu.titleEn}
-                        </div>
-                        {menu.pages.map((pg) => (
-                          <label key={pg.id} className="flex items-center gap-1.5 text-[11px] cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={allowedPageIds.includes(pg.id)}
-                              onChange={() => toggleAllowedPage(pg.id)}
-                              className="accent-[#2563EB]"
-                            />
-                            <span className="truncate">{isBn ? pg.titleBn : pg.titleEn}</span>
-                          </label>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
               )}
+            </div>
 
-              {/* Documents */}
-              <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-                <span className="font-bold flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-[#2563EB]" /> ID &amp; Agreement Documents
-                </span>
-                <div className="flex flex-col sm:flex-row items-center gap-2">
-                  <input
-                    value={newDocTitle}
-                    onChange={(e) => setNewDocTitle(e.target.value)}
-                    placeholder="Document title (e.g. National ID Card)"
-                    className="flex-1 w-full px-3 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg"
-                  />
+            <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+              <label className="font-bold block">Internal HR Notes</label>
+              <textarea
+                rows={3}
+                value={internalNotes}
+                onChange={(e) => setInternalNotes(e.target.value)}
+                placeholder="Probation terms, remarks, showroom floor assignment..."
+                className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-[var(--admin-border)]">
+            <button
+              type="button"
+              onClick={() => {
+                resetFormForAdd();
+                setMainTab('list');
+              }}
+              className="px-4 py-2 rounded-xl border border-[var(--admin-border)] font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => saveMember('draft')}
+              className="px-4 py-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" /> Save as Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => saveMember('invite')}
+              className="px-4 py-2 rounded-xl bg-sky-600 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" /> {editingId ? 'Save & Send Invite' : 'Create & Send Invitation'}
+            </button>
+            <button
+              type="button"
+              onClick={() => saveMember('create')}
+              className="px-5 py-2 rounded-xl bg-[#831843] text-white keep-white font-bold cursor-pointer"
+            >
+              {editingId ? 'Save Changes' : 'Create Staff'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: STAFF PROFILE DETAILS (9-TAB PROFILE) */}
+      {mainTab === 'profile' && (
+        <div className="p-5 sm:p-6 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-sm space-y-5 text-xs">
+          {!profileMember ? (
+            <div className="py-12 text-center text-[var(--admin-text-muted)]">
+              No staff profiles found yet. Add a staff member first.
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--admin-border)]">
+                <div className="flex items-center gap-3.5">
+                  {profileMember.profilePhoto ? (
+                    <img
+                      src={profileMember.profilePhoto}
+                      alt={profileMember.name}
+                      className="w-14 h-14 rounded-2xl object-cover border border-[var(--admin-border)]"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-2xl bg-[#831843]/15 text-[#831843] font-bold text-lg flex items-center justify-center">
+                      {profileMember.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <div className="text-[11px] font-mono text-[#831843] font-bold">
+                      {profileMember.employeeId || `EMP-${String(profileMember.id).slice(-4)}`} ·{' '}
+                      {profileMember.department || 'Operations'}
+                    </div>
+                    <h3 className="text-lg font-bold text-[var(--admin-text)]">
+                      {profileMember.name} ({profileMember.customRoleName || profileMember.role})
+                    </h3>
+                    <div className="text-[11px] text-[var(--admin-text-muted)]">
+                      {profileMember.designation || profileMember.role} · Status:{' '}
+                      <b>{profileMember.isDraft ? 'Draft' : profileMember.status}</b> · Invite:{' '}
+                      <b>{profileMember.invitationStatus || 'Not Sent'}</b>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   <select
-                    value={newDocType}
-                    onChange={(e) => setNewDocType(e.target.value as MerchantDocument['type'])}
-                    className="w-full sm:w-auto px-3 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg"
+                    value={profileMember.id}
+                    onChange={(e) => setSelectedProfileId(Number(e.target.value))}
+                    className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold"
                   >
-                    <option value="NID/Passport">NID / Passport</option>
-                    <option value="Trade License">Trade License</option>
-                    <option value="Bank Cheque">Bank Document</option>
-                    <option value="Other">Employee Contract</option>
+                    {staff.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.employeeId || m.role})
+                      </option>
+                    ))}
                   </select>
                   <button
                     type="button"
-                    onClick={handleAddDocument}
-                    className="px-3 py-1.5 rounded-lg font-bold bg-[#2563EB] text-white flex items-center gap-1 cursor-pointer"
+                    onClick={() => handlePrintProfile(profileMember)}
+                    className="px-3 py-2 rounded-xl border border-[var(--admin-border)] inline-flex items-center gap-1 font-semibold cursor-pointer"
                   >
-                    <Upload className="w-3.5 h-3.5" /> Attach
+                    <Printer className="w-3.5 h-3.5" /> Print Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSendInvitation(profileMember)}
+                    className="px-3 py-2 rounded-xl border border-[var(--admin-border)] inline-flex items-center gap-1 font-semibold cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" /> Send Invitation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditTab(profileMember)}
+                    className="px-3 py-2 rounded-xl bg-[#831843] text-white keep-white font-bold cursor-pointer"
+                  >
+                    Edit Profile
                   </button>
                 </div>
-                {documents.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {documents.map((d) => (
-                      <div
-                        key={d.id}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] flex items-center gap-2 text-[11px]"
-                      >
-                        <FileText className="w-3 h-3 text-[#2563EB]" />
-                        <span>
-                          {d.title} ({d.type})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveDocument(d.id)}
-                          className="text-rose-500 cursor-pointer"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[var(--admin-border)]">
+              {/* Internal Profile Sub-Tabs */}
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: 'personal', label: '1. Personal Info' },
+                    { id: 'employment', label: '2. Employment Info' },
+                    { id: 'access', label: '3. Account & Access' },
+                    { id: 'attendance', label: '4. Attendance History' },
+                    { id: 'leave', label: '5. Leave History' },
+                    ...(canViewSalary ? [{ id: 'payroll', label: '6. Payroll Info' }] : []),
+                    { id: 'performance', label: '7. Performance' },
+                    { id: 'documents', label: '8. Documents' },
+                    { id: 'activity', label: '9. Activity History' },
+                  ] as Array<{ id: typeof profileTab; label: string }>
+                ).map((pt) => (
+                  <button
+                    key={pt.id}
+                    type="button"
+                    onClick={() => setProfileTab(pt.id)}
+                    className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${
+                      profileTab === pt.id
+                        ? 'bg-[#831843] text-white keep-white'
+                        : 'bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]'
+                    }`}
+                  >
+                    {pt.label}
+                  </button>
+                ))}
+              </div>
+
+              {profileTab === 'personal' && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[var(--admin-surface-alt)]">
+                  <div><span className="text-[var(--admin-text-muted)] block">Full Name</span><b>{profileMember.name}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Email</span><b className="font-mono">{profileMember.email}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Phone</span><b className="font-mono">{profileMember.phone || '—'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Date of Birth</span><b className="font-mono">{profileMember.dateOfBirth || '—'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">NID / Passport</span><b className="font-mono">{profileMember.nidNumber || '—'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Gender</span><b>{profileMember.gender || '—'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Emergency Contact</span><b>{profileMember.emergencyContactName || '—'} ({profileMember.emergencyContactPhone || '—'})</b></div>
+                  <div className="col-span-2"><span className="text-[var(--admin-text-muted)] block">Present Address</span><b>{profileMember.presentAddress || '—'}</b></div>
+                  <div className="col-span-2 sm:col-span-3"><span className="text-[var(--admin-text-muted)] block">Permanent Address</span><b>{profileMember.permanentAddress || '—'}</b></div>
+                </div>
+              )}
+
+              {profileTab === 'employment' && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[var(--admin-surface-alt)]">
+                  <div><span className="text-[var(--admin-text-muted)] block">Department</span><b>{profileMember.department || 'Operations'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Designation</span><b>{profileMember.designation || profileMember.role}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Employment Type</span><b>{profileMember.employmentType || 'Full Time'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Division</span><b>{profileMember.businessCategory || 'All'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Joining Date</span><b className="font-mono">{profileMember.joiningDate || '—'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Work Location</span><b>{profileMember.workLocation || '—'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Reporting Manager</span><b>{profileMember.reportingManager || '—'}</b></div>
+                  <div><span className="text-[var(--admin-text-muted)] block">Shift / Duty Time</span><b>{profileMember.shiftName || 'Morning Shift'} ({profileMember.shiftStartTime || '10:00'}–{profileMember.shiftEndTime || '19:00'})</b></div>
+                  {canViewSalary && (
+                    <div><span className="text-[var(--admin-text-muted)] block">Basic Salary + Allowances</span><b className="font-mono text-emerald-500">৳{(profileMember.salaryAmount ?? 25000).toLocaleString()} + ৳{(profileMember.allowances ?? 0).toLocaleString()}</b></div>
+                  )}
+                </div>
+              )}
+
+              {profileTab === 'access' && (
+                <div className="space-y-3 p-4 rounded-xl bg-[var(--admin-surface-alt)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>Status: <b>{profileMember.status}</b></div>
+                    <div>Role: <b>{profileMember.customRoleName || profileMember.role}</b></div>
+                    <div className="flex items-center gap-2">
+                      {(!isProtectedExecutive(profileMember.role) || canManageProtectedExec) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetPwdMember(profileMember);
+                            setNewPwd('');
+                            setConfirmNewPwd('');
+                          }}
+                          className="px-3 py-1 rounded-lg bg-amber-500/15 text-amber-500 font-bold cursor-pointer"
+                        >
+                          Reset Password
+                        </button>
+                      )}
+                      {!isProtectedExecutive(profileMember.role) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openStatusTransitionModal(
+                              [profileMember],
+                              profileMember.status === 'Active' ? 'Inactive' : 'Active'
+                            )
+                          }
+                          className="px-3 py-1 rounded-lg border border-[var(--admin-border)] font-bold cursor-pointer"
+                        >
+                          {profileMember.status === 'Active' ? 'Deactivate' : 'Activate'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {profileMember.deactivationReason && (
+                    <div className="p-2 rounded-lg bg-rose-500/10 text-rose-500">
+                      Deactivation Reason: {profileMember.deactivationReason}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {(profileMember.grantedPermissions || []).map((k) => (
+                      <span key={k} className="px-2 py-0.5 rounded bg-[#831843]/10 text-[#831843] font-mono text-[10px]">
+                        {k}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {profileTab === 'attendance' && (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {attendanceRecords
+                    .filter((a) => a.staffId === profileMember.id || a.staffName === profileMember.name)
+                    .slice(0, 30)
+                    .map((a) => (
+                      <div key={a.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
+                        <span>{a.date} · {a.timeIn} → {a.timeOut || '--'}</span>
+                        <span className="font-bold">{a.status} ({a.totalDurationLabel || '--'})</span>
+                      </div>
+                    ))}
+                  {attendanceRecords.filter((a) => a.staffId === profileMember.id || a.staffName === profileMember.name).length === 0 && (
+                    <div className="py-8 text-center text-[var(--admin-text-muted)]">No attendance records logged yet.</div>
+                  )}
+                </div>
+              )}
+
+              {profileTab === 'leave' && (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {leaveRequests
+                    .filter((l) => l.staffId === profileMember.id || l.staffName === profileMember.name)
+                    .map((l) => (
+                      <div key={l.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
+                        <span>{l.leaveType}: {l.startDate} → {l.endDate} ({l.days}d)</span>
+                        <span className="font-bold">{l.status}</span>
+                      </div>
+                    ))}
+                  {leaveRequests.filter((l) => l.staffId === profileMember.id || l.staffName === profileMember.name).length === 0 && (
+                    <div className="py-8 text-center text-[var(--admin-text-muted)]">No leave history recorded yet.</div>
+                  )}
+                </div>
+              )}
+
+              {profileTab === 'payroll' && canViewSalary && (
+                <div className="space-y-3">
+                  <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] flex flex-wrap justify-between gap-2">
+                    <span>Payment Method: <b>{profileMember.paymentMethod || 'bKash'}</b></span>
+                    <span>Account: <b className="font-mono">{maskAccountNumber(profileMember.paymentAccountNumber)}</b></span>
+                    <span>Base + Allowance: <b className="font-mono text-emerald-500">৳{((profileMember.salaryAmount ?? 25000) + (profileMember.allowances ?? 0)).toLocaleString()}</b></span>
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {payrollRecords
+                      .filter((p) => p.staffId === profileMember.id)
+                      .map((p) => (
+                        <div key={p.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
+                          <span>{p.month} · Net Payable: ৳{p.netPayable.toLocaleString()}</span>
+                          <span className="font-bold">{p.status}</span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {profileTab === 'performance' && (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {performanceReviews
+                    .filter((r) => r.staffId === profileMember.id)
+                    .map((r) => (
+                      <div key={r.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
+                        <span>{r.periodType} ({r.periodLabel}) · {r.ratingLabel}</span>
+                        <span className="font-mono font-bold">{r.overallScore}% ({r.status})</span>
+                      </div>
+                    ))}
+                  {performanceReviews.filter((r) => r.staffId === profileMember.id).length === 0 && (
+                    <div className="py-8 text-center text-[var(--admin-text-muted)]">No performance appraisals logged yet.</div>
+                  )}
+                </div>
+              )}
+
+              {profileTab === 'documents' && (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {[
+                    ...(profileMember.documents || []).map((d) => ({
+                      id: String(d.id),
+                      title: d.title,
+                      type: d.type,
+                      date: d.date,
+                    })),
+                    ...hrEmployeeDocuments
+                      .filter((d) => d.staffId === profileMember.id)
+                      .map((d) => ({
+                        id: d.id,
+                        title: d.title,
+                        type: d.category,
+                        date: d.uploadedAt,
+                      })),
+                  ].map((doc) => (
+                    <div key={doc.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
+                      <span>{doc.title} ({doc.type})</span>
+                      <span className="font-mono text-[var(--admin-text-muted)]">{doc.date}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {profileTab === 'activity' && (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {hrActivityLogs
+                    .filter(
+                      (log) =>
+                        log.targetStaffId === profileMember.id ||
+                        log.targetStaffName === profileMember.name
+                    )
+                    .map((log) => (
+                      <div key={log.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
+                        <div>
+                          <span className="font-bold">{log.actionType}</span> — {log.details}
+                        </div>
+                        <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">
+                          {log.timestamp.slice(0, 16).replace('T', ' ')}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Alerts Drawer Modal */}
+      {showAlertsDrawer && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setShowAlertsDrawer(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4 text-xs max-h-[85vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--admin-border)]">
+              <h3 className="text-sm font-bold flex items-center gap-2">
+                <Bell className="w-4 h-4 text-[#831843]" />
+                <span>Live Staff Activity &amp; Admin Alert Feed</span>
+              </h3>
+              <div className="flex items-center gap-2">
+                {onClearNotifications && (
+                  <button
+                    type="button"
+                    onClick={onClearNotifications}
+                    className="px-2.5 py-1 rounded bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setIsFormOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[var(--admin-border)] cursor-pointer"
+                  onClick={() => setShowAlertsDrawer(false)}
+                  className="p-1 cursor-pointer"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#2563EB] text-white font-bold cursor-pointer"
-                >
-                  {editingId ? 'Save Changes' : 'Save Staff Member'}
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-            </form>
+            </div>
+            {staffNotifications.length === 0 ? (
+              <div className="py-10 text-center text-[var(--admin-text-muted)]">
+                No recent staff activity alerts.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {staffNotifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-7 h-7 rounded-lg bg-[#831843]/15 text-[#831843] flex items-center justify-center shrink-0">
+                        <Clock className="w-3.5 h-3.5" />
+                      </div>
+                      <div>
+                        <div className="font-semibold flex flex-wrap items-center gap-2">
+                          <span>{notif.staffName}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--admin-surface)]">
+                            {notif.staffRole}
+                          </span>
+                          <span className="text-[var(--admin-text-muted)] font-normal">
+                            {notif.action}
+                          </span>
+                        </div>
+                        <div className="text-[11px] mt-0.5">{notif.target}</div>
+                      </div>
+                    </div>
+                    <div className="text-[11px] text-[var(--admin-text-muted)] font-mono">
+                      {notif.timestamp}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2063,7 +3044,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 rows={2}
                 value={reasonNote}
                 onChange={(e) => setReasonNote(e.target.value)}
-                placeholder="Optional details logged to HR Activity History..."
+                placeholder="Details logged to HR Activity History..."
                 className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
               />
             </div>
@@ -2107,7 +3088,8 @@ export const StaffView: React.FC<StaffViewProps> = ({
           >
             <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-2.5">
               <h3 className="font-bold text-sm">
-                Permissions Summary — {permPreviewMember.name} ({permPreviewMember.customRoleName || permPreviewMember.role})
+                Permissions Summary — {permPreviewMember.name} (
+                {permPreviewMember.customRoleName || permPreviewMember.role})
               </h3>
               <button
                 type="button"
@@ -2138,7 +3120,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   {permPreviewMember.grantedPermissions!.map((gk) => (
                     <span
                       key={gk}
-                      className="px-2 py-0.5 rounded bg-[#2563EB]/10 text-[#2563EB] font-mono text-[10px]"
+                      className="px-2 py-0.5 rounded bg-[#831843]/10 text-[#831843] font-mono text-[10px]"
                     >
                       {gk}
                     </span>
@@ -2161,218 +3143,6 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     </span>
                   ))}
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 9-Tab Staff Profile Details Modal */}
-      {profileMember && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-          onClick={() => setProfileMember(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-4xl bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-5 sm:p-6 space-y-4 text-xs max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-3">
-              <div>
-                <div className="text-[11px] font-mono text-[#2563EB] font-bold">
-                  {profileMember.employeeId || `EMP-${String(profileMember.id).slice(-4)}`} ·{' '}
-                  {profileMember.department || 'Operations'}
-                </div>
-                <h3 className="text-lg font-bold text-[var(--admin-text)]">
-                  {profileMember.name} ({profileMember.customRoleName || profileMember.role})
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-xl border border-[var(--admin-border)] flex items-center gap-1 font-semibold cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" /> Print Profile
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const m = profileMember;
-                    setProfileMember(null);
-                    openEdit(m);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white font-bold cursor-pointer"
-                >
-                  Edit Profile
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProfileMember(null)}
-                  className="p-1.5 rounded-lg cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* 9 Profile Tabs */}
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'personal', label: '1. Personal' },
-                  { id: 'employment', label: '2. Employment' },
-                  { id: 'access', label: '3. Account & Access' },
-                  { id: 'attendance', label: '4. Attendance' },
-                  { id: 'leave', label: '5. Leave' },
-                  { id: 'payroll', label: '6. Payroll' },
-                  { id: 'performance', label: '7. Performance' },
-                  { id: 'documents', label: '8. Documents' },
-                  { id: 'activity', label: '9. Activity History' },
-                ] as const
-              ).map((pt) => (
-                <button
-                  key={pt.id}
-                  type="button"
-                  onClick={() => setProfileTab(pt.id)}
-                  className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${
-                    profileTab === pt.id
-                      ? 'bg-[#2563EB] text-white'
-                      : 'bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]'
-                  }`}
-                >
-                  {pt.label}
-                </button>
-              ))}
-            </div>
-
-            {profileTab === 'personal' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[var(--admin-surface-alt)]">
-                <div><span className="text-[var(--admin-text-muted)] block">Full Name</span><b>{profileMember.name}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Email</span><b className="font-mono">{profileMember.email}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Phone</span><b className="font-mono">{profileMember.phone || '—'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">NID / Passport</span><b className="font-mono">{profileMember.nidNumber || '—'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Gender</span><b>{profileMember.gender || '—'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Emergency Contact</span><b>{profileMember.emergencyContactName || '—'} ({profileMember.emergencyContactPhone || '—'})</b></div>
-                <div className="col-span-2 sm:col-span-3"><span className="text-[var(--admin-text-muted)] block">Present Address</span><b>{profileMember.presentAddress || '—'}</b></div>
-              </div>
-            )}
-
-            {profileTab === 'employment' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[var(--admin-surface-alt)]">
-                <div><span className="text-[var(--admin-text-muted)] block">Department</span><b>{profileMember.department || 'Operations'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Designation</span><b>{profileMember.designation || profileMember.role}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Employment Type</span><b>{profileMember.employmentType || 'Full Time'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Division</span><b>{profileMember.businessCategory || 'All'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Joining Date</span><b className="font-mono">{profileMember.joiningDate || '—'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Work Location</span><b>{profileMember.workLocation || '—'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Reporting Manager</span><b>{profileMember.reportingManager || '—'}</b></div>
-                <div><span className="text-[var(--admin-text-muted)] block">Base Salary</span><b className="font-mono text-emerald-500">৳{(profileMember.salaryAmount ?? 25000).toLocaleString()}</b></div>
-              </div>
-            )}
-
-            {profileTab === 'access' && (
-              <div className="space-y-3 p-4 rounded-xl bg-[var(--admin-surface-alt)]">
-                <div className="flex items-center justify-between">
-                  <div>Status: <b>{profileMember.status}</b></div>
-                  <div>Role: <b>{profileMember.customRoleName || profileMember.role}</b></div>
-                </div>
-                {profileMember.deactivationReason && (
-                  <div className="p-2 rounded-lg bg-rose-500/10 text-rose-500">
-                    Deactivation Reason: {profileMember.deactivationReason}
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-1.5">
-                  {(profileMember.grantedPermissions || []).map((k) => (
-                    <span key={k} className="px-2 py-0.5 rounded bg-[#2563EB]/10 text-[#2563EB] font-mono text-[10px]">
-                      {k}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {profileTab === 'attendance' && (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {attendanceRecords
-                  .filter((a) => a.staffId === profileMember.id || a.staffName === profileMember.name)
-                  .slice(0, 20)
-                  .map((a) => (
-                    <div key={a.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
-                      <span>{a.date} · {a.timeIn} → {a.timeOut || '--'}</span>
-                      <span className="font-bold">{a.status} ({a.totalDurationLabel || '--'})</span>
-                    </div>
-                  ))}
-              </div>
-            )}
-
-            {profileTab === 'leave' && (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {leaveRequests
-                  .filter((l) => l.staffName === profileMember.name)
-                  .map((l) => (
-                    <div key={l.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
-                      <span>{l.leaveType}: {l.startDate} → {l.endDate} ({l.days}d)</span>
-                      <span className="font-bold">{l.status}</span>
-                    </div>
-                  ))}
-              </div>
-            )}
-
-            {profileTab === 'payroll' && (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {payrollRecords
-                  .filter((p) => p.staffId === profileMember.id)
-                  .map((p) => (
-                    <div key={p.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
-                      <span>{p.month} · Net Payable: ৳{p.netPayable.toLocaleString()}</span>
-                      <span className="font-bold">{p.status}</span>
-                    </div>
-                  ))}
-              </div>
-            )}
-
-            {profileTab === 'performance' && (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {performanceReviews
-                  .filter((r) => r.staffId === profileMember.id)
-                  .map((r) => (
-                    <div key={r.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
-                      <span>{r.periodType} ({r.periodLabel}) · {r.ratingLabel}</span>
-                      <span className="font-mono font-bold">{r.overallScore}% ({r.status})</span>
-                    </div>
-                  ))}
-              </div>
-            )}
-
-            {profileTab === 'documents' && (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {[
-                  ...(profileMember.documents || []).map((d) => ({ id: String(d.id), title: d.title, type: d.type, date: d.date })),
-                  ...hrEmployeeDocuments.filter((d) => d.staffId === profileMember.id).map((d) => ({ id: d.id, title: d.title, type: d.category, date: d.uploadedAt })),
-                ].map((doc) => (
-                  <div key={doc.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
-                    <span>{doc.title} ({doc.type})</span>
-                    <span className="font-mono text-[var(--admin-text-muted)]">{doc.date}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {profileTab === 'activity' && (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {hrActivityLogs
-                  .filter((log) => log.targetStaffId === profileMember.id || log.targetStaffName === profileMember.name)
-                  .map((log) => (
-                    <div key={log.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] flex justify-between">
-                      <div>
-                        <span className="font-bold">{log.actionType}</span> — {log.details}
-                      </div>
-                      <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">
-                        {log.timestamp.slice(0, 16).replace('T', ' ')}
-                      </span>
-                    </div>
-                  ))}
               </div>
             )}
           </div>

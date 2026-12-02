@@ -1284,6 +1284,15 @@ export interface StaffMember {
   lastActiveAt?: string;
   lastInactiveAt?: string;
   salaryAmount?: number;
+  allowances?: number;
+  paymentMethod?: 'Cash' | 'bKash' | 'Nagad' | 'Bank';
+  paymentAccountNumber?: string;
+  shiftName?: string;
+  shiftStartTime?: string;
+  shiftEndTime?: string;
+  invitationStatus?: 'Not Sent' | 'Sent' | 'Accepted';
+  invitedAt?: string;
+  isDraft?: boolean;
   allowedPageIds?: string[];
   grantedPermissions?: string[];
   isVerified?: boolean;
@@ -1847,7 +1856,13 @@ export interface ExpenseRecord {
   method: 'Cash' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank' | 'Card';
   receiptNo?: string;
   attachmentUrl?: string;
+  receiptFileName?: string;
+  receiptDataUrl?: string;
   status?: 'Paid' | 'Pending';
+  approvalStatus?: 'Pending' | 'Approved' | 'Rejected';
+  approvedBy?: string;
+  approvalDate?: string;
+  rejectionReason?: string;
   note?: string;
   createdBy?: string;
 }
@@ -2650,30 +2665,40 @@ export interface StockTransferRecord {
 export interface AttendanceEntry {
   id: string;
   staffId?: number;
+  employeeId?: string;
   staffName: string;
   staffPosition?: string;
+  department?: string;
   role: string;
   date: string;
   timeIn: string;
   timeOut?: string;
   totalMinutes?: number;
   totalDurationLabel?: string;
-  status: 'Present' | 'Late' | 'Absent' | 'Leave';
+  lateMinutes?: number;
+  shiftName?: string;
+  status: 'Present' | 'Late' | 'Half Day' | 'Absent' | 'Leave' | 'On Leave' | 'Holiday';
   note?: string;
+  correctionNote?: string;
+  approvedBy?: string;
 }
 
 export interface LeaveRequestRecord {
   id: string;
+  staffId?: number;
   staffName: string;
   staffPosition?: string;
+  department?: string;
   role: string;
-  leaveType: 'Casual Leave' | 'Sick Leave' | 'Emergency' | 'Annual';
+  leaveType: 'Casual Leave' | 'Sick Leave' | 'Emergency' | 'Annual' | 'Unpaid' | 'Other';
   startDate: string;
   endDate: string;
   rejoiningDate?: string;
   days: number;
   reason: string;
-  status: 'Pending' | 'Approved' | 'Rejected';
+  attachmentName?: string;
+  attachmentDataUrl?: string;
+  status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
   approvedBy?: string;
   updatedAt?: string;
 }
@@ -2693,12 +2718,13 @@ export interface PayrollRecord {
   deduction: number;
   advanceAdjustment?: number;
   netPayable: number;
-  status: 'Draft' | 'Approved' | 'Pending' | 'Paid';
+  status: 'Draft' | 'Pending Approval' | 'Approved' | 'Processing' | 'Pending' | 'Paid';
   approvedBy?: string;
   approvedAt?: string;
   paidAt?: string;
   paidBy?: string;
   paymentMethod?: 'Cash' | 'bKash' | 'Nagad' | 'Bank';
+  accountNumber?: string;
   accountId?: string;
   referenceNo?: string;
   notes?: string;
@@ -3622,6 +3648,7 @@ export interface FinanceAccountRecord {
   category: FinanceAccountCategory;
   subType: string;
   parentAccountId?: string;
+  parentAccountName?: string;
   linkedBankMfsId?: string;
   normalBalance: 'Debit' | 'Credit';
   openingBalance: number;
@@ -3647,8 +3674,9 @@ export interface FinanceJournalEntry {
   entryNumber: string;
   date: string;
   reference?: string;
+  sourceRefId?: string;
   memo: string;
-  sourceType?: 'Manual' | 'Order' | 'Expense' | 'Settlement' | 'Tax' | 'Adjustment';
+  sourceType?: 'Manual' | 'Order' | 'Expense' | 'Income' | 'Transfer' | 'Refund' | 'Settlement' | 'Tax' | 'Adjustment' | 'Opening Balance' | 'Sales Entry';
   status: 'Draft' | 'Posted' | 'Reversed';
   lines: FinanceJournalLine[];
   totalDebit: number;
@@ -3694,7 +3722,9 @@ export interface FinanceTaxRecord {
 export interface FinanceBudgetPlan {
   id: string;
   title: string;
-  period: string; // e.g. '2026-11' or 'All'
+  period: string; // e.g. '2026-11' or '2026' or 'All'
+  periodType?: 'Monthly' | 'Yearly';
+  businessCategory?: BusinessCategoryScope;
   budgetType: 'Expense Limit' | 'Revenue Target';
   category: ExpenseRecord['category'] | 'All Operating Expenses' | 'Sales Revenue';
   allocatedAmount: number;
@@ -3726,6 +3756,7 @@ export interface HrJobVacancy {
 
 export type HrCandidateStage =
   | 'Applied'
+  | 'Screening'
   | 'Shortlisted'
   | 'Interview Scheduled'
   | 'Selected'
@@ -3758,7 +3789,15 @@ export interface HrCandidate {
 export interface HrOnboardingChecklistItem {
   id: string;
   label: string;
-  category: 'Joining' | 'Documents' | 'Training' | 'Account Setup';
+  category:
+    | 'Joining'
+    | 'Documents'
+    | 'Training'
+    | 'Account Setup'
+    | 'Equipment'
+    | 'Orientation'
+    | 'Assignment';
+  assignedTo?: string;
   completed: boolean;
   completedAt?: string;
 }
@@ -3793,15 +3832,18 @@ export interface HrTrainingEnrollment {
 export interface HrTrainingProgram {
   id: string;
   title: string;
+  description?: string;
   category: 'Sales & Service' | 'ERP & POS' | 'Product & Fabric' | 'Safety & Policy' | 'Leadership';
   trainer: string;
   scheduleDate: string;
   scheduleTime?: string;
+  duration?: string;
+  cost?: number;
   mode: 'In-Person' | 'Online' | 'Workshop';
   materialsNote?: string;
   materialUrl?: string;
   enrollments: HrTrainingEnrollment[];
-  status: 'Scheduled' | 'In Progress' | 'Completed';
+  status: 'Upcoming' | 'Scheduled' | 'In Progress' | 'Completed' | 'Cancelled';
   createdAt: string;
   updatedAt: string;
 }
@@ -3810,7 +3852,11 @@ export type HrDocumentCategory =
   | 'Identity Document'
   | 'Appointment Letter'
   | 'Contract'
+  | 'CV/Resume'
   | 'Certificate'
+  | 'Training Certificate'
+  | 'Policy Document'
+  | 'Staff ID'
   | 'Emergency Contact'
   | 'Salary Document'
   | 'Other';
@@ -3821,10 +3867,13 @@ export interface HrEmployeeDocument {
   staffName: string;
   category: HrDocumentCategory;
   title: string;
+  description?: string;
+  issueDate?: string;
   fileName?: string;
   fileDataUrl?: string;
   fileSizeLabel?: string;
   expiryDate?: string;
+  visibility?: 'HR Only' | 'Employee Visible';
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   emergencyRelation?: string;
@@ -3876,6 +3925,8 @@ export interface HrOffboardingRecord {
   staffId: number;
   staffName: string;
   staffRole: string;
+  department?: string;
+  responsibleHr?: string;
   exitType: 'Resignation' | 'Termination' | 'End of Contract' | 'Mutual';
   noticeDate: string;
   exitDate: string;
@@ -3886,9 +3937,17 @@ export interface HrOffboardingRecord {
   outstandingDues: number;
   advanceSettlement: number;
   companyItems: HrOffboardingItemReturn[];
+  clearanceChecklist?: { id: string; label: string; completed: boolean }[];
   accountAccessDisabled: boolean;
   exitDocumentsIssued: string[];
-  status: 'Notice Period' | 'Exit Interview' | 'Settlement Pending' | 'Completed';
+  status:
+    | 'Initiated'
+    | 'In Progress'
+    | 'Pending Clearance'
+    | 'Notice Period'
+    | 'Exit Interview'
+    | 'Settlement Pending'
+    | 'Completed';
   updatedAt: string;
 }
 
@@ -4430,6 +4489,7 @@ export interface PaymentMethodConfig {
   name: string;
   type: FinanceMethodType;
   category: 'Cash' | 'Bank' | 'Mobile Banking' | 'Card' | 'Online Gateway' | 'Other';
+  displayOrder?: number;
   enabled: boolean;
   showOnWebsiteCheckout: boolean;
   showOnPos: boolean;
@@ -4468,8 +4528,10 @@ export interface FinancialTransactionRecord {
   businessCategory: BusinessCategoryScope;
   partyName: string;
   partyPhone?: string;
-  referenceType?: 'Order' | 'Purchase' | 'Expense' | 'Income' | 'Refund' | 'Transfer' | 'Beauty Booking' | 'Manual';
+  referenceType?: 'Order' | 'Purchase' | 'Expense' | 'Income' | 'Refund' | 'Transfer' | 'Beauty Booking' | 'Advance' | 'Manual';
   referenceId?: string;
+  orderId?: string;
+  referenceNumber?: string;
   paymentMethod: string;
   accountId?: string;
   accountName?: string;
@@ -4479,8 +4541,12 @@ export interface FinancialTransactionRecord {
   status: 'Completed' | 'Pending' | 'Failed' | 'Cancelled' | 'Reversed';
   trxId?: string;
   notes?: string;
+  receiptName?: string;
+  receiptUrl?: string;
   createdBy: string;
   createdAt: string;
+  editedBy?: string;
+  editedAt?: string;
   reversedAt?: string;
   reversedBy?: string;
 }
@@ -4499,6 +4565,7 @@ export interface FinanceIncomeRecord {
   amount: number;
   referenceNo?: string;
   attachmentUrl?: string;
+  attachmentName?: string;
   notes?: string;
   createdBy: string;
   createdAt: string;
@@ -4529,6 +4596,8 @@ export interface FinancePayableRecord {
   remainingDue: number;
   status: 'Unpaid' | 'Partial' | 'Paid' | 'Overdue';
   linkedPurchaseId?: number;
+  invoiceAttachmentName?: string;
+  invoiceAttachmentUrl?: string;
   notes?: string;
   paymentHistory: {
     id: string;
@@ -4546,7 +4615,7 @@ export interface FinancePayableRecord {
 export interface FinanceReceivableRecord {
   id: string;
   invoiceNumber: string;
-  customerType: 'Customer' | 'Courier COD' | 'Beauty Parlour' | 'Wholesale' | 'Other';
+  customerType: 'Customer' | 'POS' | 'Courier COD' | 'Beauty Parlour' | 'Wholesale' | 'Other';
   partyName: string;
   partyPhone?: string;
   businessCategory: BusinessCategoryScope;
@@ -4558,6 +4627,8 @@ export interface FinanceReceivableRecord {
   status: 'Unpaid' | 'Partial' | 'Paid' | 'Overdue';
   linkedOrderId?: number;
   linkedBookingId?: string;
+  invoiceAttachmentName?: string;
+  invoiceAttachmentUrl?: string;
   notes?: string;
   collectionHistory: {
     id: string;
@@ -4568,6 +4639,37 @@ export interface FinanceReceivableRecord {
     reference?: string;
     recordedBy: string;
   }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceAdvanceRecord {
+  id: string;
+  advanceCode: string;
+  date: string;
+  partyType: 'Customer' | 'Supplier';
+  partyName: string;
+  partyPhone?: string;
+  businessCategory: BusinessCategoryScope;
+  totalAmount: number;
+  adjustedAmount: number;
+  refundedAmount: number;
+  remainingBalance: number;
+  paymentMethod: string;
+  accountId?: string;
+  referenceNo?: string;
+  status: 'Active' | 'Partially Adjusted' | 'Adjusted' | 'Refunded';
+  notes?: string;
+  history: {
+    id: string;
+    date: string;
+    action: 'Received' | 'Paid Out' | 'Adjusted' | 'Refunded';
+    amount: number;
+    reference?: string;
+    note?: string;
+    actor: string;
+  }[];
+  createdBy: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -4662,6 +4764,8 @@ export interface HrPerformanceReview {
   goalsSummary: string;
   managerFeedback: string;
   employeeFeedback?: string;
+  achievements?: string;
+  improvementPlan?: string;
   status: 'Draft' | 'Submitted' | 'Approved';
   approvedBy?: string;
   approvedAt?: string;

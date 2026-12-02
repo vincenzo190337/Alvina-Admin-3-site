@@ -172,6 +172,8 @@ interface DbSchema {
   financeCashMovements: any[];
   financeAccountTransfers: any[];
   financeReconBatches: any[];
+  financeAdvances: any[];
+  settlements: any[];
   hrCustomRoles: any[];
   hrPerformanceReviews: any[];
   hrActivityLogs: any[];
@@ -398,6 +400,8 @@ const DEFAULT_DB: DbSchema = {
   financeCashMovements: [],
   financeAccountTransfers: [],
   financeReconBatches: [],
+  financeAdvances: [],
+  settlements: [],
   hrCustomRoles: [],
   hrPerformanceReviews: [],
   hrActivityLogs: [],
@@ -1217,6 +1221,8 @@ async function startServer() {
       financeCashMovements: sessionUser ? (db.financeCashMovements || []) : [],
       financeAccountTransfers: sessionUser ? (db.financeAccountTransfers || []) : [],
       financeReconBatches: sessionUser ? (db.financeReconBatches || []) : [],
+      financeAdvances: sessionUser ? (db.financeAdvances || []) : [],
+      settlements: sessionUser ? (db.settlements || []) : [],
       hrCustomRoles: sessionUser ? (db.hrCustomRoles || []) : [],
       hrPerformanceReviews: sessionUser ? (db.hrPerformanceReviews || []) : [],
       hrActivityLogs: sessionUser ? (db.hrActivityLogs || []) : [],
@@ -1464,6 +1470,8 @@ async function startServer() {
       'financeCashMovements',
       'financeAccountTransfers',
       'financeReconBatches',
+      'financeAdvances',
+      'settlements',
       'hrCustomRoles',
       'hrPerformanceReviews',
       'hrActivityLogs',
@@ -1485,15 +1493,37 @@ async function startServer() {
           }
           db.config = { ...(db.config || {}), ...incomingCfg };
         } else if (k === 'staff' && Array.isArray(cleanPatch.staff)) {
+          const syncRole = String(authUser.role || '');
+          const syncGranted = new Set(authUser.grantedPermissions || []);
+          const canEditStaffList =
+            ['Founder', 'Super Admin', 'Admin', 'Manager', 'HR Manager'].includes(syncRole) ||
+            syncGranted.has('staff.manage');
+          if (!canEditStaffList) continue;
           const existingMap = new Map((db.staff || []).map((s: any) => [Number(s.id), s]));
           db.staff = cleanPatch.staff.map((s: any) => {
             const prev = existingMap.get(Number(s.id));
             const nextPass = s.password
               ? (String(s.password).startsWith('scrypt:') ? s.password : hashPasswordScrypt(String(s.password)))
               : prev?.password;
-            return { ...s, password: nextPass };
+            const isProtected =
+              prev &&
+              (prev.role === 'Founder' || prev.role === 'Super Admin' || Number(prev.id) === 701);
+            return {
+              ...s,
+              password: nextPass,
+              ...(isProtected ? { status: 'Active', isActiveStatus: true, role: prev.role } : {}),
+            };
           });
           syncInactiveStaffCache(db.staff);
+        } else if (k === 'payrollRecords' || k === 'hrCustomRoles') {
+          const syncRole = String(authUser.role || '');
+          const syncGranted = new Set(authUser.grantedPermissions || []);
+          const canSyncHrSensitive =
+            ['Founder', 'Super Admin', 'Admin', 'HR Manager', 'Accountant', 'Manager'].includes(syncRole) ||
+            syncGranted.has('staff.manage') ||
+            syncGranted.has('payments.manage');
+          if (!canSyncHrSensitive) continue;
+          (db as any)[k] = cleanPatch[k];
         } else if (k === 'registeredCustomers' && Array.isArray(cleanPatch.registeredCustomers)) {
           const existingMap = new Map((db.registeredCustomers || []).map((c: any) => [String(c.id), c]));
           db.registeredCustomers = cleanPatch.registeredCustomers.map((c: any) => {
@@ -7109,6 +7139,10 @@ async function startServer() {
     }
 
     const cleanReason = serverSanitizeString(String(reason || ''), false).trim();
+    if (targetStatus === 'Inactive' && !cleanReason) {
+      res.status(400).json({ error: 'A deactivation reason is required before deactivating staff accounts.' });
+      return;
+    }
     const now = new Date().toISOString();
 
     const txResult = await withTransaction((db) => {
@@ -7219,6 +7253,12 @@ async function startServer() {
       const idx = (db.staff || []).findIndex((s: any) => Number(s.id) === Number(staffId));
       if (idx < 0) return { status: 404, error: 'Staff member not found.' };
       const target = db.staff[idx];
+      if (
+        (target.role === 'Founder' || target.role === 'Super Admin') &&
+        !['Founder', 'Super Admin'].includes(role)
+      ) {
+        return { status: 403, error: 'Only Founder or Super Admin can reset passwords for executive accounts.' };
+      }
       db.staff[idx] = { ...target, password: hashed, updatedAt: now };
       if (!Array.isArray(db.hrActivityLogs)) db.hrActivityLogs = [];
       db.hrActivityLogs.unshift({

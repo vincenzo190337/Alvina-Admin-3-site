@@ -1,0 +1,2430 @@
+ALVINA ADMIN DASHBOARD — API & INTEGRATIONS MASTER IMPLEMENTATION PROMPT
+PROJECT CONTEXT
+Implement and upgrade the API & Integrations module inside the existing ALVINA Admin Dashboard project.
+This is an existing project. Do not create a new project, rebuild the entire dashboard, replace the existing architecture, or delete existing modules.
+First audit the existing project, framework, routes, database, authentication, permissions, APIs, website connections, integration systems, UI components, and existing functionality. Then implement the requested module by extending and reusing the existing architecture.
+Existing Business Structure
+ALVINA operates three separate business sections through one website and one shared administration system:
+Dress
+Skincare
+Beauty Parlour
+The API & Integrations module must support all three sections and their respective website, product, inventory, orders, bookings, customers, payments, analytics, and communication systems where applicable.
+
+
+1. SIDEBAR STRUCTURE
+Create exactly the following 8 main submenu items under API & Integrations:
+Overview
+Connections
+Website Connect
+Store Sync
+Tracking & Analytics
+Order Security
+API Management
+API Docs
+Navigation Rules
+No menu groups.
+No nested submenu.
+No submenu inside submenu.
+All 8 items must appear directly under API & Integrations.
+Do not create additional sidebar items for providers, settings, logs, OTP, fraud checker, webhooks, diagnostics, or history.
+All those features must exist inside their respective main pages as Tabs, Sections, Cards, Tables, Drawers, Modals, Forms, or Settings panels.
+Maintain the existing sidebar design, icons, active states, route architecture, and responsive navigation.
+Every submenu must have a working route.
+Changing labels must not break route IDs, permissions, or existing links.
+
+
+2. OVERVIEW
+Purpose
+Provide a centralized overview of all ALVINA integrations, connections, API health, synchronization, tracking, security, and external services.
+Page Header
+Page Title: Overview
+Breadcrumb
+Integration Health Status
+Last System Check
+Refresh Dashboard
+Run Diagnostics
+Add Connection
+Sync Now
+Summary Cards
+Create dynamic summary cards:
+Total Integrations
+Connected Integrations
+Disconnected Integrations
+Connection Errors
+Active API Connections
+Total API Requests
+Successful API Requests
+Failed API Requests
+Active Webhooks
+Failed Webhooks
+Active Sync Jobs
+Failed Sync Jobs
+Tracking Events
+Tracking Failures
+Security Alerts
+Pending Manual Reviews
+All numbers must come from the actual database and integration logs. Never use fake statistics.
+Integration Health
+Show every connected provider/service with:
+Provider Name
+Provider Logo
+Integration Type
+Connection Status
+Health Status
+Last Connection Test
+Last Successful Request
+Last Error
+API Response Time
+Usage
+Configure Action
+Test Connection Action
+View Logs Action
+Health Status:
+Healthy
+Warning
+Degraded
+Disconnected
+Error
+Disabled
+Unknown
+Connection Activity
+Show recent activity:
+Connection Created
+Connection Updated
+Connection Tested
+Connection Failed
+Connection Reconnected
+Connection Disconnected
+Credential Updated
+Provider Enabled
+Provider Disabled
+Fields:
+Activity
+Provider
+User
+Date & Time
+Status
+Details
+Store Sync Summary
+Display:
+Product Sync
+Category Sync
+Price Sync
+Stock Sync
+Order Sync
+Customer Sync
+Booking Sync (Beauty Parlour, where applicable)
+Last Sync
+Next Sync
+Success
+Failed
+Pending
+Processing
+Provide buttons:
+Sync All
+Sync Products
+Sync Stock
+Sync Orders
+View Sync History
+API Activity Summary
+Display:
+Total Requests
+Successful Requests
+Failed Requests
+Response Time
+Requests Per Minute
+Requests Per Hour
+Requests Per Day
+Rate Limit Usage
+Active Tokens
+Chart:
+API Requests Over Time
+Successful vs Failed Requests
+API Usage By Integration
+Response Time Trend
+Filters:
+Date Range
+Integration
+API Endpoint
+Status
+HTTP Method
+Tracking Summary
+Display:
+Meta Pixel
+Meta Conversions API
+TikTok Pixel
+TikTok Events API
+Google Analytics 4
+Google Tag Manager
+Browser Tracking
+Server Tracking
+Purchase Tracking
+Metrics:
+Total Events
+Successful Events
+Failed Events
+Duplicate Events
+Deduplicated Events
+Purchase Events
+Last Successful Event
+Security Summary
+Display:
+Fraud Checks
+Low Risk Orders
+Medium Risk Orders
+High Risk Orders
+Suspicious Orders
+Duplicate Orders
+OTP Sent
+OTP Verified
+OTP Failed
+Blocked Requests
+Manual Review Pending
+Recent Integration Activity
+Create a recent activity feed with:
+Connection Events
+Sync Events
+API Events
+Webhook Events
+Tracking Events
+Security Events
+OTP Events
+Fraud Check Events
+Each activity must link to the corresponding record or page.
+Quick Actions
+Add Connection
+Test Connections
+Run Sync
+Create API Token
+Create Webhook
+Run Tracking Test
+Run Fraud Check
+Run Diagnostics
+All buttons must perform real actions.
+
+
+3. CONNECTIONS
+Purpose
+Manage all external providers and services connected to ALVINA.
+This page must contain all Provider Cards in one page.
+Do not create nested menus or separate provider submenu routes.
+Page Header
+Page Title: Connections
+Total Connections
+Connected
+Disconnected
+Failed
+Add Connection
+Test All Connections
+Refresh Status
+Connection Search & Filters
+Search:
+Provider Name
+Integration Type
+Connection Name
+Status
+Filters:
+All
+Connected
+Disconnected
+Failed
+Disabled
+Pending Setup
+Connection Cards
+Every Connection Card must include:
+Provider Logo
+Provider Name
+Integration Type
+Description
+Connection Status
+Enabled / Disabled
+Last Connection Test
+Last Successful Request
+Last Error
+Configure
+Test Connection
+View Logs
+Enable / Disable
+Disconnect
+Disconnect must require confirmation.
+A. FRAUD CHECKER PROVIDERS
+Support configurable Multi-Courier Fraud Checker Providers.
+Provider Cards:
+FraudBD
+SmartPOS BD Fraud Checker
+BD Courier
+Onsoftcode Fraud Checker
+FraudChecker.link
+Custom Fraud Checker API
+Provider availability and supported features must be verified using official provider documentation and authorized API access.
+Do not invent API endpoints, credentials, response fields, or successful connection states.
+Fraud Checker Provider Configuration
+Provide a configuration drawer/modal for each provider.
+Fields:
+Provider Name
+Provider Logo
+Provider Website
+API Documentation URL
+API Base URL
+API Endpoint
+API Key
+API Secret
+Access Token
+Authentication Method
+HTTP Method
+Request Headers
+Request Body
+Phone Number Parameter
+Phone Number Format
+Timeout
+Retry Attempts
+Retry Delay
+Rate Limit
+Enable / Disable
+Provider Priority
+Test Connection
+Test Mobile Number
+Save Configuration
+Authentication options:
+API Key
+Bearer Token
+Basic Authentication
+Custom Header
+Custom Authentication
+Credentials must be encrypted and masked.
+Fraud Checker Request Configuration
+Allow provider-specific configuration:
+Request Method
+Request Endpoint
+Headers
+Parameters
+JSON Body
+Mobile Number Field
+Country Code
+Number Normalization
+Request Timeout
+Retry Rules
+Fraud Checker Response Mapping
+Map each provider's response into ALVINA's normalized response format.
+Normalized Fields:
+Customer Mobile
+Provider Name
+Total Parcels
+Total Orders
+Delivered
+Cancelled
+Returned
+Failed Deliveries
+Success Rate
+Failure Rate
+Courier Breakdown
+Risk Score
+Risk Level
+Warning
+Last Checked
+Data Availability
+Allow Admin to configure response mapping where provider API structures differ.
+Fraud Checker Provider Test
+Fields:
+Test Mobile Number
+Country Code
+Test Provider
+Test Request
+Test Result:
+Connection Status
+API Response Code
+Response Time
+Test Status
+Provider Response Summary
+Error Details
+Request ID
+Test Date
+Do not expose sensitive Customer Data in logs.
+Fraud Checker Provider Priority
+Allow Admin to configure:
+Primary Provider
+Secondary Provider
+Backup Provider
+Provider Priority
+Enable / Disable
+Timeout
+Retry
+Automatic Fallback
+Fallback must only use providers that are configured, enabled, and authorized.
+Fraud Checker Provider Logs
+Request ID
+Provider
+Mobile Number (Masked)
+Request Date
+Response Date
+Response Status
+Response Code
+Response Time
+Error
+Retry Status
+Actions:
+View Details
+Retry (where safe)
+Export Logs
+
+
+B. SMS PROVIDERS
+Support multiple SMS Providers.
+Provider Cards:
+Alpha SMS
+SMS.NET.BD
+SSL Wireless
+BulkSMSBD
+GreenWeb SMS
+MiM SMS
+Custom SMS API
+Provider compatibility must be verified before implementation. Do not assume every provider supports all features.
+SMS Provider Configuration
+Fields:
+Provider Name
+Provider Website
+API Documentation
+API URL
+API Endpoint
+API Key
+API Token
+Username
+Password
+Sender ID
+Sender Number
+Authentication Method
+HTTP Method
+Headers
+Request Parameters
+Request Body
+Phone Number Parameter
+Message Parameter
+OTP Parameter
+Response Mapping
+Timeout
+Retry Attempts
+Retry Delay
+Rate Limit
+Enable / Disable
+Display only fields required by the selected provider.
+SMS Provider Configuration Features
+Configure Provider
+Test Connection
+Test SMS
+Test OTP
+Verify Sender ID
+Refresh Balance
+Enable / Disable
+Set Default Provider
+Set OTP Provider
+Set Backup Provider
+View Logs
+Disconnect
+SMS Types
+Support:
+Customer OTP
+Account Registration OTP
+Mobile Verification
+Password Reset OTP
+Account Recovery OTP
+Order Confirmation
+Order Status Updates
+Shipment Notification
+Delivery Notification
+Payment Notification
+Refund Notification
+Beauty Parlour Booking Confirmation
+Appointment Reminder
+Admin Notifications
+SMS Provider Selection
+Allow separate provider selection for:
+OTP SMS
+Transactional SMS
+Order SMS
+Delivery SMS
+Customer Notification SMS
+Admin Notification SMS
+Settings:
+Primary Provider
+Backup Provider
+Automatic Failover
+Retry Failed SMS
+Retry Limit
+Provider Priority
+SMS Type
+SMS Test
+Fields:
+Test Mobile Number
+Test Message
+Test SMS Type
+Provider
+Test OTP (Generate securely if OTP test is selected)
+Actions:
+Send Test SMS
+Test Connection
+Verify Delivery Status
+Test Result:
+Provider
+Mobile Number (Masked)
+Message Type
+Request ID
+API Response
+Response Code
+Sent Status
+Delivery Status
+Error
+Test Time
+SMS Balance
+Where supported by Provider API:
+Current Balance
+Remaining Credits
+Remaining SMS
+SMS Cost
+Last Balance Check
+Refresh Balance
+If the provider does not support balance API, show Not Supported.
+SMS Delivery Logs
+Fields:
+SMS ID
+Customer
+Mobile (Masked)
+SMS Type
+Provider
+Message Summary
+Sent Time
+Delivery Time
+Status
+Cost (if available)
+Error
+Statuses:
+Queued
+Processing
+Submitted
+Sent
+Delivered
+Failed
+Rejected
+Expired
+Unknown
+Do not treat Submitted as Delivered unless actual delivery report confirms it.
+
+
+C. COURIER PROVIDERS
+Provider Cards:
+Steadfast
+Pathao
+RedX
+eCourier
+Sundarban
+CarryBee
+Paperfly
+Provider Configuration:
+Provider Name
+API URL
+API Key
+API Secret
+Merchant ID
+Store ID
+Authentication
+Request Headers
+Callback URL
+Webhook URL
+API Version
+Enable / Disable
+Test Connection
+Supported Capabilities (depending on provider):
+Create Parcel
+Bulk Parcel Creation
+Parcel Tracking
+Delivery Status
+Return Status
+COD
+COD Settlement
+Cancel Parcel
+Webhooks
+Delivery Reports
+Provider status must reflect actual connection and test results.
+
+
+D. PAYMENT PROVIDERS
+Provider Cards:
+bKash
+Nagad
+Rocket
+Bank Payment
+Custom Payment API
+Configuration:
+Merchant ID
+API Key
+API Secret
+API URL
+Payment URL
+Callback URL
+Webhook URL
+Authentication
+Sandbox / Live Mode
+Payment Status
+Refund Support
+Test Payment
+Enable / Disable
+Do not activate Live Payments until valid credentials and verification are available.
+
+
+E. META CONNECTIONS
+Support:
+Meta Business
+Facebook Page
+Instagram Business
+Ad Account
+Meta Pixel
+Meta Conversions API
+Configuration:
+Business ID
+Page ID
+Account ID
+Pixel ID
+Access Token
+API Version
+Permissions
+Connection Status
+Actions:
+Connect Account
+Test Connection
+Refresh Credentials
+Disconnect
+
+
+F. GOOGLE CONNECTIONS
+Support:
+Google Analytics 4
+Google Tag Manager
+Google Search Console
+Google Ads
+Google Account
+Configuration:
+Account
+Property
+Measurement ID
+Container ID
+Account ID
+Credentials
+Permissions
+Connection Status
+Actions:
+Connect Google
+Test Connection
+Refresh
+Disconnect
+
+
+G. TIKTOK CONNECTIONS
+Support:
+TikTok Business
+TikTok Ads
+TikTok Pixel
+TikTok Events API
+Configuration:
+Business ID
+Advertiser ID
+Pixel ID
+Access Token
+API Version
+Permissions
+Actions:
+Connect
+Test
+Refresh
+Disconnect
+
+
+H. WHATSAPP CONNECTIONS
+Support:
+WhatsApp Business
+WhatsApp Cloud API
+Compatible WhatsApp Provider
+Configuration:
+Business Account ID
+Phone Number ID
+Access Token
+API URL
+Webhook URL
+Verify Token
+Message Templates
+Authentication
+Connection Status
+Actions:
+Connect
+Test Connection
+Test Message
+Verify Webhook
+Disconnect
+Use official and authorized WhatsApp API integrations.
+
+
+I. EMAIL CONNECTIONS
+Support:
+SMTP
+Custom Email API
+Compatible Email Provider
+Configuration:
+Provider
+SMTP Host
+SMTP Port
+Username
+Password
+Encryption
+Sender Name
+Sender Email
+API Key (if applicable)
+API URL
+Authentication
+Enable / Disable
+Actions:
+Test Connection
+Send Test Email
+Save
+Disconnect
+
+
+J. CUSTOM CONNECTION
+Allow Admin to create a custom integration.
+Fields:
+Connection Name
+Provider Name
+Provider Type
+Description
+Logo
+API Base URL
+API Endpoint
+HTTP Method
+Authentication
+API Key
+API Secret
+Headers
+Request Parameters
+Request Body
+Response Mapping
+Timeout
+Retry
+Enable / Disable
+Actions:
+Test Connection
+Save Configuration
+Edit
+Disable
+Disconnect
+View Logs
+
+
+CONNECTION PAGE SETTINGS
+Provide common settings:
+Default Provider
+Primary Provider
+Backup Provider
+Connection Timeout
+Retry Attempts
+Retry Delay
+Connection Test Frequency
+Automatic Health Check
+Enable / Disable
+Failover Rules
+CONNECTION ACTIVITY TABLE
+Fields:
+Connection ID
+Provider
+Integration Type
+Status
+Last Test
+Last Activity
+Last Error
+Created By
+Actions
+Filters:
+Provider
+Type
+Status
+Date
+User
+
+
+4. WEBSITE CONNECT
+Purpose
+Manage the connection between ALVINA Website and Admin Dashboard.
+The Website remains one website with three separate sections:
+Dress
+Skincare
+Beauty Parlour
+Do not create three separate websites or duplicate the main website connection.
+Page Header
+Website Name
+Website URL
+Domain
+Connection Status
+Last Connected
+Connect Website
+Test Connection
+Reconnect
+Disconnect
+Page Tabs
+Tabs must appear inside this page only:
+Connection
+Settings
+Security
+Diagnostics
+Sites & Data
+Do not create nested menus.
+A. CONNECTION TAB
+Connection Information
+Website Name
+Website URL
+Domain
+Website ID
+API Base URL
+API Version
+Connection Method
+Authentication Method
+Connection Status
+Last Connected
+Last Connection Test
+Environment
+Production / Staging
+Authentication
+API Key
+API Secret
+Access Token
+Refresh Token
+Token Expiration
+Authentication Method
+Token Status
+Refresh Credentials
+Verify Authentication
+Sensitive Credentials must be encrypted and masked.
+Connection Actions
+Connect Website
+Test Connection
+Verify Authentication
+Reconnect
+Refresh Token
+Disconnect
+B. SETTINGS TAB
+Website Configuration
+Website Name
+Website Domain
+Website Status
+Environment
+Default Currency
+Timezone
+Language
+Website Identifier
+Application Identifier
+Connection Mode
+Sync Configuration
+Product Sync
+Category Sync
+Stock Sync
+Price Sync
+Order Sync
+Customer Sync
+Review Sync
+Booking Sync
+Website Content Sync
+For each:
+Enabled / Disabled
+Sync Direction
+Auto Sync
+Sync Frequency
+Last Sync
+Website Connection Rules
+Allowed API Operations
+API Permissions
+Data Access Scope
+Selected Website Sections
+Selected Business Sections
+Request Limits
+Timeout
+Retry Rules
+C. SECURITY TAB
+API Security
+Authentication Method
+API Token
+API Key
+Token Expiration
+Token Rotation
+IP Restrictions
+Allowed IPs
+Rate Limits
+Request Signature
+SSL Verification
+Webhook Signature Verification
+Access Controls
+Allowed API Operations
+Product Access
+Order Access
+Customer Access
+Inventory Access
+Payment Access
+Content Access
+Analytics Access
+Security Logs
+Authentication Events
+Failed Requests
+Token Changes
+Permission Changes
+Connection Changes
+IP Access
+Security Alerts
+Never expose secrets or sensitive customer information.
+D. DIAGNOSTICS TAB
+Run real diagnostics:
+Website Reachability
+DNS Check
+SSL Check
+API Reachability
+Authentication Check
+Permission Check
+Server Response
+API Compatibility
+Webhook Availability
+Sync Availability
+Diagnostics Results
+Test Name
+Status
+Response Code
+Response Time
+Result
+Error
+Recommended Fix
+Test Time
+Actions:
+Run All Diagnostics
+Run Selected Test
+Retry Failed
+Export Report
+E. SITES & DATA TAB
+Show ALVINA's business sections within the same Website.
+Dress
+Section Status
+Data Source
+Product Sync
+Category Sync
+Banner Sync
+Content Sync
+Orders
+Stock
+Last Update
+Skincare
+Section Status
+Data Source
+Product Sync
+Category Sync
+Brand Sync
+Ingredients
+Skin Types
+Banner Sync
+Content Sync
+Orders
+Stock
+Last Update
+Beauty Parlour
+Section Status
+Data Source
+Services
+Categories
+Packages
+Bookings
+Staff
+Branches
+Gallery
+Banner Sync
+Content Sync
+Last Update
+All three sections must remain independent in their data, content, and visibility.
+The main website connection is shared.
+WEBSITE CONNECTION LOGS
+Log ID
+Event
+Connection
+Section
+Date & Time
+Status
+Request ID
+Error
+View Details
+
+
+5. STORE SYNC
+Purpose
+Synchronize Website and Admin Dashboard data.
+Page Header
+Sync Status
+Last Sync
+Auto Sync Status
+Sync Now
+Sync All
+Pause Sync
+Resume Sync
+A. SYNC OVERVIEW
+Summary Cards:
+Total Sync Jobs
+Successful
+Failed
+Processing
+Pending
+Total Records
+Created
+Updated
+Skipped
+Failed Records
+B. PRODUCT SYNC
+Fields:
+Product Name
+SKU
+Product Code
+Description
+Images
+Categories
+Brands
+Variants
+Sizes
+Prices
+Stock
+Product Status
+Website Visibility
+Business Section
+Support:
+Dress Product Sync
+Skincare Product Sync
+Keep Beauty Parlour Services separate from Product Sync.
+Actions:
+Sync All Products
+Sync Selected
+Sync by Business Section
+Sync by Category
+Sync by Product
+Retry Failed
+C. CATEGORY SYNC
+Category Name
+Category ID
+Parent Category
+Category Image
+Category Status
+Category Order
+Visibility
+Business Section
+Prevent duplicate categories.
+D. PRICE SYNC
+Regular Price
+Sale Price
+Discount
+Offer Price
+Variant Price
+Price Changes
+Business Section
+Sync Status
+E. STOCK SYNC
+Central Stock
+Warehouse Stock
+Branch Stock
+Showroom Stock
+Website Stock
+Reserved Stock
+Available Stock
+Prevent overselling through atomic stock transactions, reservation rules, and proper inventory validation.
+F. ORDER SYNC
+Order ID
+Website Order ID
+Customer
+Business Section
+Products
+Quantity
+Order Total
+Payment Status
+Delivery Status
+Order Source
+Order Date
+Rules:
+Prevent Duplicate Orders.
+Preserve Order IDs.
+Preserve Existing Order Status.
+Preserve Payment Information.
+Preserve Courier Information.
+Preserve Customer Data.
+Preserve Source Tracking.
+Dress and Skincare Ecommerce Orders must remain separately identifiable.
+Beauty Parlour Bookings must not be converted into Ecommerce Orders.
+G. CUSTOMER SYNC
+Customer Name
+Customer ID
+Mobile
+Address
+Email
+Customer Status
+Verification Status
+Customer History
+Use shared Customer CRM.
+Prevent duplicate Customer Records.
+H. BEAUTY PARLOUR SYNC
+Where supported:
+Services
+Categories
+Packages
+Staff
+Branches
+Bookings
+Booking Status
+Calendar Availability
+Reviews
+Maintain Beauty Parlour booking-specific rules.
+Prevent double-booking.
+I. AUTO SYNC SETTINGS
+Enable / Disable
+Sync Frequency
+Every 5 Minutes
+Every 15 Minutes
+Every 30 Minutes
+Hourly
+Daily
+Scheduled Sync
+Sync Direction
+Business Section
+Data Types
+J. MANUAL SYNC
+Buttons:
+Sync Products
+Sync Categories
+Sync Prices
+Sync Stock
+Sync Orders
+Sync Customers
+Sync Services
+Sync Bookings
+Sync Selected Records
+Sync All
+K. SYNC HISTORY
+Fields:
+Sync ID
+Sync Type
+Business Section
+Source
+Started
+Completed
+Duration
+Total Records
+Created
+Updated
+Skipped
+Failed
+Status
+Filters:
+Date
+Sync Type
+Business Section
+Status
+Source
+L. FAILED SYNC
+Fields:
+Failed Record
+Sync Type
+Business Section
+Error Message
+Failure Date
+Retry Status
+Actions:
+Retry
+Retry Selected
+Retry All Failed
+View Details
+M. SYNC RULES
+Sync Direction
+Selected Products
+Selected Categories
+Selected Business Sections
+Selected Fields
+Conflict Resolution
+Duplicate Prevention
+Retry Attempts
+Retry Delay
+Auto Sync Rules
+Stock Reservation Rules
+Data Validation
+SYNC NOTIFICATIONS
+Send events to existing Notification Center:
+Sync Started
+Sync Completed
+Sync Failed
+Product Sync Failed
+Stock Sync Failed
+Order Sync Failed
+Customer Sync Failed
+Booking Sync Failed
+Do not create a separate Notification Center.
+
+
+6. TRACKING & ANALYTICS
+Purpose
+Manage Visitor Tracking, Ecommerce Tracking, Advertising Tracking, Browser Events, Server Events, Purchase Events, and Event Delivery.
+Page Header
+Tracking Status
+Connected Platforms
+Total Events
+Failed Events
+Test Tracking
+Refresh Status
+A. TRACKING OVERVIEW
+Summary Cards:
+Total Events
+Successful Events
+Failed Events
+Browser Events
+Server Events
+Purchase Events
+Duplicate Events
+Deduplicated Events
+Charts:
+Daily Event Activity
+Successful vs Failed
+Platform-wise Events
+Purchase Events
+Delivery Rate
+Tracking Errors
+Filters:
+Date
+Platform
+Event Name
+Business Section
+Source
+Status
+B. META PIXEL
+Configuration:
+Pixel ID
+Connection Status
+Browser Tracking
+Event Configuration
+Test Events
+Last Event
+Test Connection
+Supported Events:
+PageView
+ViewContent
+Search
+AddToCart
+InitiateCheckout
+AddPaymentInfo
+Purchase
+CompleteRegistration
+Support business section identification for Dress, Skincare, and Beauty Parlour events.
+C. META CONVERSIONS API
+Configuration:
+Pixel ID
+Access Token
+API Version
+Server-Side Tracking
+Event Configuration
+Event Delivery
+Test Event Code
+Connection Status
+Last Event
+Error Logs
+D. TIKTOK PIXEL
+Configuration:
+Pixel ID
+Status
+Event Configuration
+Browser Tracking
+Test Events
+Last Event
+Events:
+PageView
+ViewContent
+Search
+AddToCart
+InitiateCheckout
+CompletePayment
+Purchase
+E. TIKTOK EVENTS API
+Pixel ID
+Access Token
+Server Tracking
+Event Delivery
+Test Events
+Connection Status
+Error Logs
+F. GOOGLE ANALYTICS 4
+Measurement ID
+Property ID
+Connection Status
+Ecommerce Tracking
+Event Tracking
+Purchase Tracking
+Test Events
+Events:
+Page View
+View Item
+Search
+Add to Cart
+Begin Checkout
+Purchase
+Registration
+Booking
+G. GOOGLE TAG MANAGER
+Container ID
+Container Status
+Installation Status
+Tag Verification
+Tracking Configuration
+Test Connection
+H. BROWSER TRACKING
+Browser Event Tracking
+Consent Settings
+Event Configuration
+Browser Event Status
+Event Testing
+Consent Mode
+Tracking Permission
+I. SERVER-SIDE TRACKING
+Server Event Tracking
+API Connection
+Event Delivery
+Server Event Status
+Failed Events
+Retry Configuration
+Event Queue
+J. DUAL CHANNEL TRACKING
+Browser Events
+Server Events
+Event Matching
+Event ID
+Deduplication
+Delivery Status
+K. EVENT DEDUPLICATION
+Fields:
+Event ID
+Event Name
+Browser Event
+Server Event
+Match Status
+Duplicate Status
+Deduplication Status
+Statuses:
+Matched
+Deduplicated
+Duplicate
+Missing Browser Event
+Missing Server Event
+Failed
+L. CONFIRMED PURCHASE TRACKING
+Order Confirmed
+Payment Confirmed
+Delivered Purchase (Optional)
+Purchase Event
+Event ID
+Deduplication
+Delivery Status
+Only valid orders must be sent according to configured rules.
+Cancelled, fraudulent, duplicate, or invalid orders must not be counted as confirmed purchases.
+Prevent duplicate purchase events.
+M. TEST EVENTS
+Platforms:
+Meta Pixel
+Meta CAPI
+TikTok Pixel
+TikTok Events API
+GA4
+GTM
+Test Result:
+Event Name
+Event ID
+Platform
+Source
+Response
+Delivery Status
+Error
+N. TRACKING LOGS
+Event ID
+Event Name
+Event Source
+Platform
+Business Section
+Date & Time
+Delivery Status
+Error
+Retry Status
+O. TRACKING HEALTH
+Platform Status
+Delivery Rate
+Failed Events
+Last Successful Event
+API Errors
+Retry Queue
+Do not expose sensitive customer data in tracking logs.
+
+
+7. ORDER SECURITY
+Purpose
+Manage Fake Order Detection, Customer Fraud Check, Duplicate Order Prevention, Customer OTP, Customer Risk, Security Rules, and Manual Review.
+Page Header
+Security Status
+Fraud Check Status
+OTP Status
+Suspicious Orders
+Run Security Check
+Security Settings
+A. SECURITY OVERVIEW
+Summary Cards:
+Total Fraud Checks
+Low Risk
+Medium Risk
+High Risk
+Suspicious Orders
+Duplicate Orders
+OTP Verified
+OTP Failed
+Manual Review Pending
+Charts:
+Fraud Check Activity
+Risk Distribution
+OTP Verification Success
+Failed Delivery Analysis
+Suspicious Orders
+B. FAKE ORDER SHIELD
+Detect:
+Suspicious Orders
+Duplicate Customers
+Unverified Customers
+High Order Frequency
+Failed Delivery History
+Unusual Order Values
+Duplicate Products
+Suspicious IP
+Device Match
+Rules:
+Enable / Disable
+Detection Threshold
+Warning
+Require OTP
+Manual Review
+Hold Order
+Block Order
+C. DUPLICATE ORDER PREVENTION
+Detect:
+Same Mobile
+Same Product
+Same Customer
+Same IP
+Same Device
+Similar Order Details
+Settings:
+Detection Window
+Time Limit
+Warning
+OTP Required
+Manual Review
+Block Rule
+Do not automatically block legitimate customers solely because they share an IP or device.
+D. CUSTOMER FRAUD CHECK
+Use connected Multi-Courier Fraud Checker APIs to check Customer Mobile Number.
+Result:
+Customer Mobile
+Provider
+Total Parcels
+Total Orders
+Delivered
+Cancelled
+Returned
+Failed Deliveries
+Success Rate
+Failure Rate
+Courier Breakdown
+Risk Score
+Risk Level
+Warning
+Last Checked
+Data Availability
+Automatic Fraud Check Rules
+Check New Orders
+Check COD Orders
+Check Manual Orders
+Check Repeat Customers
+Check High-Value Orders
+Check Selected Business Sections
+Enable / Disable
+Primary Provider
+Backup Provider
+Provider Priority
+Retry
+Timeout
+Minimum History
+Risk Threshold
+Fraud Check Actions
+Check Customer
+Check Again
+View Report
+Verify Customer
+Call Customer
+Request OTP
+Approve Order
+Hold Order
+Flag for Review
+Reject Order (Authorized Staff Only)
+Fraud Score is a decision-support indicator, not an automatic declaration of fraud.
+Customers with no history must be classified as New Customer / No Courier History, not automatically fraudulent.
+E. CUSTOMER RISK ANALYSIS
+Fields:
+Customer Risk Score
+Total Orders
+Delivered
+Failed Delivery
+Cancelled
+Returned
+Success Rate
+Verification Status
+Recent Activity
+Risk Reasons
+Risk Levels:
+Low
+Medium
+High
+Critical
+Allow Admin to configure risk thresholds.
+F. ORDER RISK SCORE
+Indicators:
+Duplicate Order
+Suspicious Mobile
+Unverified Customer
+High Failed Delivery Rate
+Unusual Order Frequency
+Suspicious IP
+Device Match
+High-Risk Customer
+Display Risk Score and each contributing factor.
+G. CUSTOMER OTP VERIFICATION
+Configure:
+OTP Enabled
+OTP Length
+OTP Expiration
+Maximum Attempts
+Resend Limit
+Resend Cooldown
+Maximum Requests
+OTP SMS Provider
+Backup SMS Provider
+Automatic Failover
+OTP USE CASES
+Account Registration
+Mobile Number Verification
+Mobile Number Change
+Password Reset
+Account Recovery
+Suspicious Login
+High-Risk Order
+COD Verification
+Repeat Failed Delivery Customer
+Allow Admin to enable/disable OTP for each use case.
+OTP GENERATION
+Secure Random OTP
+Configurable Length
+Expiration
+Maximum Attempts
+Resend Cooldown
+Request Limits
+Secure Validation
+Rate Limiting
+Abuse Prevention
+OTP must never be stored in plaintext or displayed to Admin.
+OTP HISTORY
+Fields:
+OTP ID
+Customer
+Mobile (Masked)
+Purpose
+Provider
+Created
+Expiration
+Attempts
+OTP Status
+SMS Status
+Statuses:
+Pending
+Sent
+Verified
+Expired
+Failed
+Blocked
+Delivery Failed
+OTP ACTIONS
+View Verification Record
+View SMS Delivery Status
+Resend (Authorized, Safe Rules)
+View Customer
+View Audit Logs
+Never expose the actual OTP.
+H. FAILED DELIVERY ANALYSIS
+Fields:
+Customer
+Mobile
+Total Orders
+Failed Deliveries
+Failure Reasons
+Previous Courier
+Delivery Success Rate
+Risk Level
+I. BLOCK / ALLOW RULES
+Manage:
+Blocked Mobile Numbers
+Blocked IP Addresses
+Blocked Devices
+Blocked Customers
+Trusted Customers
+Allowed IPs
+Temporary Blocks
+Permanent Blocks
+Fields:
+Value
+Reason
+Expiry
+Created By
+Notes
+Actions:
+Add
+Remove
+Edit
+Expire
+View History
+J. MANUAL REVIEW QUEUE
+Fields:
+Order ID
+Customer
+Mobile
+Fraud Score
+Risk Level
+Fraud Check Result
+OTP Status
+Review Status
+Actions:
+View Order
+View Customer
+Check Fraud Again
+Verify Customer
+Request OTP
+Approve
+Hold
+Reject
+Add Notes
+All actions must be permission-controlled and audit logged.
+K. SECURITY LOGS
+Fraud Check
+Duplicate Detection
+OTP Failure
+Suspicious Order
+Blocked Order
+Manual Review
+Security Rule Changes
+Block List Changes
+Fields:
+Log ID
+Event
+Customer
+Order
+Rule
+Status
+Date
+User
+Details
+L. SECURITY SETTINGS
+Fraud Threshold
+Duplicate Detection Rules
+OTP Settings
+Verification Rules
+Block Rules
+Allow Rules
+Risk Settings
+Manual Review Rules
+Automatic Actions
+Security Notifications
+
+
+8. API MANAGEMENT
+Purpose
+Manage API Tokens, API Keys, Endpoints, Webhooks, Callback URLs, Permissions, Rate Limits, IP Restrictions, Request Logs, and Error Logs.
+Page Header
+API Status
+Active Tokens
+Total Requests
+Failed Requests
+Active Webhooks
+Create API Token
+Create Webhook
+A. API TOKENS
+Create and manage API Tokens.
+Fields:
+Token Name
+Description
+Permissions
+Scope
+Expiration
+IP Restrictions
+Rate Limit
+Created By
+Actions:
+Create Token
+Copy Token (Only During Creation)
+View Token Prefix
+Revoke
+Delete
+Regenerate
+Table:
+Token Name
+Token Prefix
+Permissions
+Created Date
+Expiration
+Last Used
+Status
+Actions
+Secrets must only be displayed during creation.
+B. API KEYS
+Manage:
+API Key
+Key Name
+Provider
+Permissions
+Expiration
+Regenerate
+Revoke
+Last Used
+Usage
+Sensitive keys must be masked.
+C. ENDPOINTS
+Fields:
+Endpoint Name
+URL
+HTTP Method
+Module
+Authentication
+Permissions
+API Version
+Status
+HTTP Methods:
+GET
+POST
+PUT
+PATCH
+DELETE
+Endpoint Details:
+Description
+Parameters
+Authentication
+Permissions
+Request Example
+Response Example
+Error Responses
+Test Endpoint
+D. WEBHOOKS
+Create and manage Webhooks.
+Fields:
+Webhook Name
+Event Selection
+Destination URL
+Authentication
+Secret
+Enable / Disable
+Retry
+Timeout
+Test Webhook
+Delivery History
+Supported Events
+Order Created
+Order Updated
+Order Confirmed
+Order Shipped
+Order Delivered
+Order Cancelled
+Product Created
+Product Updated
+Stock Updated
+Customer Created
+Payment Updated
+Refund Created
+Booking Created
+Booking Updated
+Webhook Security
+Signature Verification
+Authentication
+Secret
+HTTPS Validation
+Retry
+Idempotency
+Duplicate Event Prevention
+E. CALLBACK URLS
+Fields:
+Callback URL
+Integration
+Authentication
+Status
+Verification
+Allowed URL
+Last Callback
+Callback Logs
+F. API PERMISSIONS
+Manage:
+Module
+Resource
+Read
+Create
+Update
+Delete
+Permission Scope
+Access Status
+Permissions must be enforced by the Backend.
+G. RATE LIMITS
+Configure:
+Requests Per Minute
+Requests Per Hour
+Requests Per Day
+Token-specific Limit
+IP-specific Limit
+Current Usage
+Remaining Requests
+Reset Time
+H. IP RESTRICTIONS
+Manage:
+Allowed IPs
+Blocked IPs
+Token-specific IP
+Integration-specific IP
+Add IP
+Remove IP
+Restriction Status
+I. REQUEST LOGS
+Fields:
+Request ID
+Endpoint
+Method
+Token / User
+Date & Time
+Response Status
+Response Time
+IP Address
+Filters:
+Date
+Endpoint
+Method
+Status
+Integration
+User
+Sensitive Data must be redacted.
+J. ERROR LOGS
+Fields:
+Error ID
+Integration
+Endpoint
+Error Type
+Error Message
+Severity
+Date & Time
+Actions:
+View Details
+Safe Retry
+Mark Resolved
+Add Notes
+K. WEBHOOK LOGS
+Fields:
+Webhook ID
+Event
+Destination
+Response Code
+Attempts
+Status
+Date & Time
+Actions:
+View Details
+Retry
+Mark Resolved
+L. API SETTINGS
+API Enabled / Disabled
+API Version
+Authentication Settings
+Default Rate Limit
+Timeout
+Retry
+IP Restrictions
+Security Settings
+
+
+9. API DOCS
+Purpose
+Provide developer documentation for ALVINA APIs, Authentication, Endpoints, Request/Response Structures, Webhooks, Errors, and Troubleshooting.
+No nested menus.
+A. API OVERVIEW
+API Introduction
+API Base URL
+API Version
+API Status
+Authentication
+API Access
+Supported Modules
+B. AUTHENTICATION GUIDE
+API Token Authentication
+API Key Authentication
+Bearer Token
+Authentication Headers
+Token Expiration
+Token Revocation
+Security Guide
+C. API VERSIONS
+Current Version
+Available Versions
+Version Status
+Release Notes
+Deprecated Versions
+Compatibility
+D. ENDPOINT DOCUMENTATION
+For every endpoint:
+Endpoint Name
+URL
+HTTP Method
+Description
+Authentication
+Permissions
+Request Parameters
+Request Body
+Response
+Error Codes
+Examples
+E. REQUEST PARAMETERS
+Parameter Name
+Data Type
+Required / Optional
+Default Value
+Validation
+Description
+F. RESPONSE STRUCTURE
+Success Response
+Error Response
+Status Code
+Response Message
+Data Structure
+Pagination
+Metadata
+G. ERROR CODES
+Error Code
+Error Name
+Error Message
+Reason
+Solution
+Related Endpoint
+H. CODE EXAMPLES
+Provide examples:
+PHP
+Laravel
+JavaScript
+cURL
+JSON
+I. WEBHOOK DOCUMENTATION
+Webhook Overview
+Supported Events
+Payload Structure
+Authentication
+Signature Verification
+Retry
+Delivery Status
+Examples
+J. TROUBLESHOOTING
+Issues:
+Authentication Failed
+Invalid API Key
+Expired Token
+Permission Denied
+Rate Limit Exceeded
+Invalid Request
+Server Error
+Webhook Failed
+Sync Failed
+Connection Failed
+For each:
+Issue
+Error
+Reason
+Solution
+Related Documentation
+K. API DIAGNOSTICS
+Tests:
+Connection Test
+Authentication Test
+API Test
+Webhook Test
+Sync Test
+Tracking Test
+Results:
+Test Name
+Status
+Response Code
+Response Time
+Result
+Error Details
+Recommended Solution
+
+
+10. NOTIFICATIONS
+Do not create a new Notification Center.
+Use ALVINA's existing central Notification Center.
+Generate notifications for:
+Connection Disconnected
+Connection Failed
+Authentication Failed
+Sync Failed
+API Failure
+Webhook Failure
+Tracking Failure
+Security Alert
+Duplicate Order
+High-Risk Order
+OTP Failure
+OTP Delivery Failure
+Integration Downtime
+Rate Limit Exceeded
+API Token Expired
+Provider Balance Low (where supported)
+Notification Fields:
+Notification Type
+Provider
+Event
+Severity
+Date
+Status
+Related Record
+Action Link
+Clicking the notification must open the correct record/page.
+
+
+11. PERMISSIONS
+Reuse the existing Staff & HR → Roles & Permissions system.
+Permissions:
+View Integrations
+Manage Connections
+Manage Website Connection
+Manage Store Sync
+Manage Tracking
+Manage Order Security
+Manage Fraud Check
+Manage OTP
+Manage API Tokens
+Manage API Keys
+Manage Webhooks
+Manage Endpoints
+View API Logs
+View Error Logs
+Run Diagnostics
+Manage Security Rules
+Manage Block Lists
+Approve Manual Review Orders
+Roles
+Super Admin:
+Full Access
+Admin:
+Assigned Permissions
+Technical Staff:
+API and Integration Permissions
+Order Staff:
+Limited Order Security Permissions
+General Staff:
+No Access Unless Authorized
+Permissions must be enforced in Backend, not only hidden in UI.
+
+
+12. DATABASE & BACKEND
+Use the existing database architecture.
+Do not create duplicate tables or duplicate functionality where existing systems already exist.
+Required database structures (reuse or extend existing equivalents):
+Integrations
+Integration Connections
+Connection Credentials
+Connection Logs
+Website Connections
+Website Configuration
+Sync Jobs
+Sync Logs
+Sync Failures
+Sync Rules
+Tracking Configurations
+Tracking Events
+Tracking Logs
+Event Deduplication
+API Tokens
+API Keys
+API Endpoints
+Webhooks
+Webhook Events
+Webhook Logs
+Security Rules
+Fraud Check Records
+Customer Risk Records
+Duplicate Detection Records
+OTP Verification Records
+Block Lists
+Manual Review Records
+Diagnostics
+Integration Audit Logs
+Backend Requirements
+Real Database
+Proper Database Indexes
+Unique Constraints
+Foreign Keys
+Encryption
+Transaction Handling
+Idempotency
+Duplicate Prevention
+Retry System
+Queue System
+Scheduled Jobs
+API Authentication
+Backend Authorization
+Audit Logging
+Integration Architecture
+Use a scalable Provider Adapter Architecture.
+Each provider must have its own adapter implementing the shared integration interface.
+Required capabilities:
+Connect
+Disconnect
+Test Connection
+Authenticate
+Send Request
+Normalize Response
+Handle Errors
+Retry
+Logging
+Different provider APIs must not require rebuilding the entire Integration Module.
+
+
+13. SECURITY REQUIREMENTS
+Implement:
+Secure Credential Storage
+API Secret Encryption
+Token Masking
+Backend Authorization
+CSRF Protection
+Rate Limiting
+Input Validation
+Secure Webhook Signatures
+Audit Logging
+IP Restrictions
+Token Expiration
+Safe Retry
+Idempotency
+Duplicate Prevention
+Sensitive Log Redaction
+Secure Error Handling
+OTP Protection
+OTP Expiration
+OTP Rate Limiting
+OTP Attempt Limiting
+Customer Data Protection
+Never expose:
+Passwords
+API Secrets
+Access Tokens
+OTP Codes
+Webhook Secrets
+Full Customer Sensitive Data
+Private Provider Credentials
+
+
+14. UI / UX DESIGN
+Use ALVINA's existing Admin Dashboard Design System.
+Design
+English Default UI
+Responsive Desktop
+Responsive Tablet
+Responsive Mobile
+Existing Sidebar
+Existing Header
+Existing Theme System
+Consistent Page Header
+Breadcrumb
+Search
+Filters
+Tables
+Pagination
+Status Badges
+Cards
+Tabs
+Drawers
+Modals
+Confirmation Dialogs
+Loading States
+Empty States
+Error States
+Success Notifications
+Page Layout
+Each Main Page should have:
+Page Title
+Breadcrumb
+Summary Cards (where relevant)
+Tabs (where relevant)
+Search & Filters
+Main Content
+Actions
+Details Drawer / Modal
+Pagination
+UI Behavior
+Consistent Spacing
+Smooth Navigation
+No Unnecessary Animation
+No Duplicate Page
+No Broken Route
+No Horizontal Overflow
+Responsive Tables
+Mobile-Friendly Forms
+Accessible Labels
+Confirmation for Destructive Actions
+Clear Status Indicators
+Buttons
+Every button must have real functionality.
+Examples:
+Connect → Actual Connection Process
+Test Connection → Actual API Test
+Sync Now → Actual Sync Job
+Retry → Actual Retry
+Create Token → Actual Token Creation
+Revoke → Actual Token Revocation
+Test Webhook → Actual Webhook Request
+Run Diagnostics → Actual Diagnostic Tests
+Test SMS → Actual SMS API Request
+Check Fraud → Actual Fraud API Request
+Send OTP → Actual OTP Request and SMS
+Verify OTP → Actual Secure Verification
+Do not create decorative or inactive buttons.
+
+
+15. IMPLEMENTATION RULES
+Before implementation:
+Audit Existing ALVINA Project.
+Identify Framework and Architecture.
+Identify Existing Routes.
+Identify Existing Database.
+Identify Existing Authentication.
+Identify Existing Permissions.
+Identify Existing API Connections.
+Identify Existing Website Connection.
+Identify Existing Sync Systems.
+Identify Existing Tracking Systems.
+Identify Existing Security Systems.
+Identify Existing Logs.
+Identify Existing Notification Center.
+Identify Existing Customer CRM.
+Identify Existing Order System.
+Then create a safe implementation plan.
+Preserve Existing Project
+Do not rebuild the project.
+Do not replace the existing architecture.
+Do not delete existing pages.
+Do not delete existing routes.
+Do not delete existing records.
+Do not remove existing permissions.
+Do not create duplicate modules.
+Do not create duplicate API systems.
+Do not create duplicate Customer Systems.
+Do not create duplicate Notification Centers.
+Do not create duplicate Logs.
+Do not create duplicate Website Connections.
+Extend and improve the existing project.
+Routes
+Every Main Submenu must have a working route.
+Use stable route names and identifiers.
+Changing UI labels must not break routes, permissions, or existing navigation.
+Database
+Use Real Database.
+Use Safe Migrations.
+Avoid Destructive Changes.
+Preserve Existing Data.
+Reuse Existing Tables When Appropriate.
+Create Only Necessary New Tables.
+Prevent Duplicate Records.
+API Connections
+No Fake Connected Status.
+No Fake API Responses.
+No Fake Provider Data.
+No Fake Fraud Check.
+No Fake OTP Delivery.
+No Fake SMS Delivery.
+No Fake Sync Results.
+If API Credentials are missing, show:
+Not Configured
+Disconnected
+Pending Setup
+If Connection Test fails, show the actual failure.
+Demo Data
+Demo Data must be separated from Production Data.
+Do not use Demo Records to show fake Production Statistics.
+Error Handling
+Display clear error messages.
+Log technical errors securely.
+Do not expose Secrets.
+Provide Retry where safe.
+Do not silently fail.
+
+
+16. FINAL TESTING
+After implementation, test all 8 Main Submenus.
+Overview
+Summary Cards
+Integration Health
+Activity
+Sync Summary
+API Activity
+Tracking Summary
+Security Summary
+Quick Actions
+Connections
+Provider Cards
+Configure Provider
+Save Credentials
+Test Connection
+Enable / Disable
+Disconnect
+Provider Logs
+SMS Test
+Fraud Checker Test
+Courier Test
+Payment Test
+Email Test
+Website Connect
+Connect Website
+Test Connection
+Authentication
+Settings
+Security
+Diagnostics
+Sites & Data
+Website Logs
+Store Sync
+Product Sync
+Category Sync
+Price Sync
+Stock Sync
+Order Sync
+Customer Sync
+Beauty Booking Sync
+Auto Sync
+Manual Sync
+History
+Failed Sync
+Retry
+Sync Rules
+Tracking & Analytics
+Meta Pixel
+Meta CAPI
+TikTok Pixel
+TikTok Events API
+GA4
+GTM
+Browser Tracking
+Server Tracking
+Dual Channel
+Deduplication
+Confirmed Purchase
+Test Events
+Logs
+Tracking Health
+Order Security
+Fake Order Shield
+Duplicate Detection
+Fraud Check
+Customer Risk
+Order Risk
+OTP
+Failed Delivery Analysis
+Block / Allow
+Manual Review
+Security Logs
+Settings
+API Management
+Tokens
+Keys
+Endpoints
+Webhooks
+Callback URLs
+Permissions
+Rate Limits
+IP Restrictions
+Request Logs
+Error Logs
+Webhook Logs
+API Settings
+API Docs
+Overview
+Authentication
+Versions
+Endpoints
+Parameters
+Response
+Error Codes
+Code Examples
+Webhooks
+Troubleshooting
+Diagnostics
+Final Validation
+All 8 Routes Work.
+No Nested Submenus.
+No Menu Groups.
+All Tabs Work.
+All Forms Work.
+All Buttons Work.
+All API Connections Work Where Configured.
+Real Connection Testing.
+Real SMS Testing.
+Real Fraud Check Testing.
+Real OTP Verification.
+Real Sync.
+Real Webhook Testing.
+Real Logs.
+Permissions Work.
+Backend Security Works.
+Database Persistence Works.
+Responsive UI Works.
+No Duplicate Records.
+No Duplicate Pages.
+No Broken Routes.
+No Existing Functionality Lost.
+
+
+17. FINAL IMPLEMENTATION REPORT
+After completing implementation, provide a report including:
+Completed Features
+Updated Pages
+Routes
+Database Tables Created / Updated
+Existing Systems Reused
+Provider Integrations
+Connection Tests
+API Tests
+SMS Tests
+Fraud Checker Tests
+OTP Tests
+Sync Tests
+Tracking Tests
+Webhook Tests
+Permission Tests
+Security Tests
+Failed Tests
+Remaining Issues
+Features Requiring API Credentials
+Features Requiring Provider Approval
+Features Not Yet Implemented
+Do not claim a feature is complete unless it has actually been implemented and tested.
+
+
+FINAL OBJECTIVE
+Build a complete, professional, secure, production-ready API & Integrations module for ALVINA Admin Dashboard.
+The module must be scalable, maintainable, provider-independent, properly permission-controlled, fully integrated with the existing website and business systems, and capable of supporting multiple external API Providers.
+The sidebar must contain exactly 8 direct submenus:
+Overview
+Connections
+Website Connect
+Store Sync
+Tracking & Analytics
+Order Security
+API Management
+API Docs
+No groups. No nested submenus. All functionality must exist inside the relevant pages.
+Preserve the existing ALVINA project, its routes, database, design system, permissions, business logic, and existing working functionality while implementing these improvements.

@@ -137,7 +137,25 @@ export type GranularPermission =
   | 'beauty.gallery.manage'
   | 'beauty.offers.manage'
   | 'beauty.settings.manage'
-  | 'beauty.reports.view';
+  | 'beauty.reports.view'
+  | 'integrations.view'
+  | 'integrations.connections.manage'
+  | 'integrations.website.manage'
+  | 'integrations.sync.manage'
+  | 'integrations.tracking.manage'
+  | 'integrations.security.manage'
+  | 'integrations.fraud.manage'
+  | 'integrations.otp.manage'
+  | 'integrations.tokens.manage'
+  | 'integrations.keys.manage'
+  | 'integrations.webhooks.manage'
+  | 'integrations.endpoints.manage'
+  | 'integrations.logs.view'
+  | 'integrations.errors.view'
+  | 'integrations.diagnostics.run'
+  | 'integrations.rules.manage'
+  | 'integrations.blocklists.manage'
+  | 'integrations.reviews.approve';
 
 export const EXCHANGE_PERMISSION_KEYS = [
   'exchange.view',
@@ -235,6 +253,27 @@ export const BEAUTY_PERMISSION_KEYS = [
   'beauty.reports.view',
 ] as const;
 
+export const INTEGRATION_PERMISSION_KEYS = [
+  'integrations.view',
+  'integrations.connections.manage',
+  'integrations.website.manage',
+  'integrations.sync.manage',
+  'integrations.tracking.manage',
+  'integrations.security.manage',
+  'integrations.fraud.manage',
+  'integrations.otp.manage',
+  'integrations.tokens.manage',
+  'integrations.keys.manage',
+  'integrations.webhooks.manage',
+  'integrations.endpoints.manage',
+  'integrations.logs.view',
+  'integrations.errors.view',
+  'integrations.diagnostics.run',
+  'integrations.rules.manage',
+  'integrations.blocklists.manage',
+  'integrations.reviews.approve',
+] as const;
+
 export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   'orders.update_status',
   'orders.override_status',
@@ -251,6 +290,7 @@ export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   ...LANDING_PERMISSION_KEYS,
   ...MARKETING_PERMISSION_KEYS,
   ...BEAUTY_PERMISSION_KEYS,
+  ...INTEGRATION_PERMISSION_KEYS,
   'payments.manage',
   'cashier.approve_deposit',
   'staff.manage',
@@ -370,6 +410,24 @@ export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string
   'beauty.offers.manage': { en: 'Beauty: Manage Parlour Offers', bn: 'বিউটি: অফার ম্যানেজমেন্ট' },
   'beauty.settings.manage': { en: 'Beauty: Manage Parlour Settings & Policies', bn: 'বিউটি: সেটিংস ও পলিসি ম্যানেজ' },
   'beauty.reports.view': { en: 'Beauty: View & Export Beauty Reports', bn: 'বিউটি: রিপোর্ট দেখা ও এক্সপোর্ট' },
+  'integrations.view': { en: 'Integrations: View Integrations Overview', bn: 'ইন্টিগ্রেশন: ওভারভিউ দেখা' },
+  'integrations.connections.manage': { en: 'Integrations: Manage Connections & Providers', bn: 'ইন্টিগ্রেশন: কানেকশন ও প্রোভাইডার ম্যানেজ' },
+  'integrations.website.manage': { en: 'Integrations: Manage Website Connection', bn: 'ইন্টিগ্রেশন: ওয়েবসাইট কানেকশন ম্যানেজ' },
+  'integrations.sync.manage': { en: 'Integrations: Manage Store Sync & Jobs', bn: 'ইন্টিগ্রেশন: স্টোর সিঙ্ক ম্যানেজ' },
+  'integrations.tracking.manage': { en: 'Integrations: Manage Tracking & Analytics', bn: 'ইন্টিগ্রেশন: ট্র্যাকিং ও পিক্সেল ম্যানেজ' },
+  'integrations.security.manage': { en: 'Integrations: Manage Order Security', bn: 'ইন্টিগ্রেশন: অর্ডার সিকিউরিটি ম্যানেজ' },
+  'integrations.fraud.manage': { en: 'Integrations: Manage Fraud Check & Risk', bn: 'ইন্টিগ্রেশন: ফ্রড চেক ও রিস্ক ম্যানেজ' },
+  'integrations.otp.manage': { en: 'Integrations: Manage Customer OTP Verification', bn: 'ইন্টিগ্রেশন: ওটিপি ভেরিফিকেশন ম্যানেজ' },
+  'integrations.tokens.manage': { en: 'Integrations: Manage API Tokens', bn: 'ইন্টিগ্রেশন: এপিআই টোকেন ম্যানেজ' },
+  'integrations.keys.manage': { en: 'Integrations: Manage API Keys', bn: 'ইন্টিগ্রেশন: এপিআই কী ম্যানেজ' },
+  'integrations.webhooks.manage': { en: 'Integrations: Manage Webhooks & Callbacks', bn: 'ইন্টিগ্রেশন: ওয়েবহুক ম্যানেজ' },
+  'integrations.endpoints.manage': { en: 'Integrations: Manage API Endpoints & Settings', bn: 'ইন্টিগ্রেশন: এন্ডপয়েন্ট ও সেটিংস ম্যানেজ' },
+  'integrations.logs.view': { en: 'Integrations: View API & Sync Logs', bn: 'ইন্টিগ্রেশন: এপিআই ও সিঙ্ক লগ দেখা' },
+  'integrations.errors.view': { en: 'Integrations: View API Error Logs', bn: 'ইন্টিগ্রেশন: এরর লগ দেখা' },
+  'integrations.diagnostics.run': { en: 'Integrations: Run API & Website Diagnostics', bn: 'ইন্টিগ্রেশন: ডায়াগনস্টিকস চালানো' },
+  'integrations.rules.manage': { en: 'Integrations: Manage Security & Sync Rules', bn: 'ইন্টিগ্রেশন: সিকিউরিটি রুলস ম্যানেজ' },
+  'integrations.blocklists.manage': { en: 'Integrations: Manage Block & Allow Lists', bn: 'ইন্টিগ্রেশন: ব্লক ও অ্যালাউ লিস্ট ম্যানেজ' },
+  'integrations.reviews.approve': { en: 'Integrations: Approve Manual Review Orders', bn: 'ইন্টিগ্রেশন: ম্যানুয়াল রিভিউ অর্ডার অনুমোদন' },
 };
 
 export type AppModule =
@@ -463,6 +521,7 @@ const STANDARD_ADMIN_PERMISSIONS: GranularPermission[] = [
   ...LANDING_PERMISSION_KEYS,
   ...MARKETING_PERMISSION_KEYS,
   ...BEAUTY_PERMISSION_KEYS,
+  ...INTEGRATION_PERMISSION_KEYS,
   'payments.manage',
   'cashier.approve_deposit',
   'staff.manage',
@@ -624,7 +683,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
   'Order Manager': {
     name: 'Order Manager',
     description: 'Order pipeline processing, two-way exchange creation, preorders & dispatch.',
-    allowedModules: ['overview', 'orders', 'delivery', 'customers', 'reports', 'notifications'],
+    allowedModules: ['overview', 'orders', 'delivery', 'customers', 'reports', 'integrations', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'export'],
     granularPermissions: [
       'view_website',
@@ -640,6 +699,11 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'customer_notes.view',
       'customer_notes.create',
       'customer_fraud.view',
+      'integrations.view',
+      'integrations.security.manage',
+      'integrations.fraud.manage',
+      'integrations.otp.manage',
+      'integrations.reviews.approve',
       'exchange.view',
       'exchange.create',
       'exchange.assign_receiving_staff',
@@ -782,6 +846,9 @@ const ROLE_ALIASES: Record<string, UserRole> = {
   'Sales Executive': 'POS Cashier',
   'Delivery Staff': 'Courier Operator',
   'Staff': 'Support Staff',
+  'General Staff': 'Support Staff',
+  'Order Staff': 'Order Manager',
+  'Technical Staff': 'Manager',
   'Accounts Manager': 'Accountant',
   'Inventory & Stock Manager': 'Inventory Manager',
   'Product Manager': 'Inventory Manager',
@@ -1029,6 +1096,42 @@ export class PermissionService {
     return this.hasPermission(userRole, permission, staffGrantedPermissions);
   }
 
+  hasIntegrationPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const canonical = resolveCanonicalPageId(pageId);
+    const map: Record<string, GranularPermission[]> = {
+      integration_management: ['integrations.view', 'integrations.connections.manage'],
+      integration_connections: ['integrations.connections.manage', 'integrations.view'],
+      website_connect: ['integrations.website.manage', 'integrations.diagnostics.run'],
+      store_sync: ['integrations.sync.manage', 'integrations.logs.view'],
+      tracking_analytics: ['integrations.tracking.manage', 'integrations.view'],
+      order_security: [
+        'integrations.security.manage',
+        'integrations.fraud.manage',
+        'integrations.otp.manage',
+        'integrations.rules.manage',
+        'integrations.blocklists.manage',
+        'integrations.reviews.approve',
+      ],
+      api_management: [
+        'integrations.tokens.manage',
+        'integrations.keys.manage',
+        'integrations.webhooks.manage',
+        'integrations.endpoints.manage',
+        'integrations.logs.view',
+        'integrations.errors.view',
+      ],
+      api_docs: ['integrations.view', 'integrations.diagnostics.run', 'integrations.endpoints.manage'],
+    };
+    const required = map[canonical];
+    if (!required) return this.hasPermission(userRole, 'integrations.view', staffGrantedPermissions);
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
   canAccessModule(userRole: UserRole | string, module: LegacyAppModule): boolean {
     if (userRole === 'Super Admin' || userRole === 'Founder') return true;
     const roleKey = this.normalizeRole(userRole);
@@ -1093,6 +1196,23 @@ export class PermissionService {
     const roleKey = this.normalizeRole(userRole);
     const roleDef = SYSTEM_ROLES[roleKey];
     return roleDef.allowedActions.includes(action);
+  }
+
+  hasFinancePermission(
+    userRole: UserRole | string,
+    action: PermissionAction,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const roleKey = this.normalizeRole(userRole);
+    const hasPaymentsManage = this.hasPermission(userRole, 'payments.manage', staffGrantedPermissions);
+    if (action === 'view') {
+      return this.canAccessModule(userRole, 'payments') || hasPaymentsManage;
+    }
+    if (action === 'approve') {
+      return roleKey === 'Accountant' || roleKey === 'Manager' || roleKey === 'HR Manager' || hasPaymentsManage;
+    }
+    return this.canPerformAction(userRole, action) || hasPaymentsManage;
   }
 
   getRoleDefinition(role: UserRole | string): RoleDefinition {

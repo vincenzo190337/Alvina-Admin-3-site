@@ -9,6 +9,7 @@ import {
   PurchaseOrder,
   ReturnRefund,
 } from '../../../types';
+import { isExpenseApproved, maskAccountNumber, printHtmlViaIframe } from '../utils/financeHelpers';
 import {
   ListTree,
   Plus,
@@ -18,6 +19,7 @@ import {
   RotateCcw,
   Sparkles,
   BookOpen,
+  Printer,
   X,
 } from 'lucide-react';
 
@@ -78,6 +80,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
   const [name, setName] = useState('');
   const [category, setCategory] = useState<FinanceAccountCategory>('Asset');
   const [subType, setSubType] = useState('Cash & Cash Equivalents');
+  const [parentAccountId, setParentAccountId] = useState('');
   const [normalBalance, setNormalBalance] = useState<'Debit' | 'Credit'>('Debit');
   const [openingBalance, setOpeningBalance] = useState('0');
   const [linkedBankMfsId, setLinkedBankMfsId] = useState('');
@@ -94,7 +97,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
     const codReceivable = validOrders
       .filter((o) => o.status !== 'Delivered')
       .reduce((s, o) => s + Number(o.due ?? Math.max(0, o.total - (o.advance || 0))), 0);
-    const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const totalExpenses = expenses.filter(isExpenseApproved).reduce((s, e) => s + Number(e.amount || 0), 0);
     const supplierDue = purchases.reduce((s, p) => s + Number(p.dueAmount || 0), 0);
     const pendingRefunds = returns
       .filter((r) => r.status === 'Pending' || r.status === 'Approved')
@@ -167,6 +170,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
     setName('');
     setCategory('Asset');
     setSubType(SUB_TYPES_BY_CATEGORY.Asset[0]);
+    setParentAccountId('');
     setNormalBalance('Debit');
     setOpeningBalance('0');
     setLinkedBankMfsId('');
@@ -180,6 +184,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
     setName(acc.name);
     setCategory(acc.category);
     setSubType(acc.subType);
+    setParentAccountId(acc.parentAccountId || '');
     setNormalBalance(acc.normalBalance);
     setOpeningBalance(String(acc.openingBalance));
     setLinkedBankMfsId(acc.linkedBankMfsId || '');
@@ -201,12 +206,15 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
 
     const now = new Date().toISOString();
     const existing = editingId ? accounts.find((a) => a.id === editingId) : undefined;
+    const parentAcc = parentAccountId ? accounts.find((a) => a.id === parentAccountId) : undefined;
     const record: FinanceAccountRecord = {
       id: editingId || `coa-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       code: cleanCode,
       name: cleanName,
       category,
       subType,
+      parentAccountId: parentAcc?.id || undefined,
+      parentAccountName: parentAcc ? `${parentAcc.code} · ${parentAcc.name}` : undefined,
       normalBalance,
       openingBalance: Number(openingBalance) || 0,
       linkedBankMfsId: linkedBankMfsId || undefined,
@@ -271,8 +279,8 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
           </h3>
           <p className="text-xs text-[var(--admin-text-muted)] mt-1">
             {isBn
-              ? 'সম্পদ, দায়, ইক্যুইটি, আয় এবং ব্যয়ের হিসাব খাত পরিচালনা ও জার্নাল ব্যালেন্স দেখুন'
-              : 'Manage general ledger accounts across Assets, Liabilities, Equity, Revenue, and Expenses synced with Journal & Bank balances'}
+              ? 'সম্পদ, দায়, ইক্যুইটি, আয় এবং ব্যয়ের হিসাব খাত ও সাব-অ্যাকাউন্ট হায়ারার্কি'
+              : 'Manage hierarchical ledger accounts across Assets, Liabilities, Equity, Revenue, and Expenses'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -294,8 +302,23 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
           </button>
           <button
             type="button"
+            onClick={() =>
+              printHtmlViaIframe(
+                'Chart of Accounts',
+                `<h3>Chart of Accounts (${filteredAccounts.length} Accounts)</h3>
+                <table><thead><tr><th>Code</th><th>Account</th><th>Category</th><th>Sub-Type</th><th class="right">Opening</th><th class="right">Current</th></tr></thead>
+                <tbody>${filteredAccounts.map((a) => `<tr><td>${a.code}</td><td>${a.parentAccountName ? '↳ ' : ''}${a.name}</td><td>${a.category}</td><td>${a.subType}</td><td class="right">৳${Number(a.openingBalance || 0).toLocaleString()}</td><td class="right">৳${computeCurrentBalance(a).toLocaleString()}</td></tr>`).join('')}</tbody></table>`
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs font-semibold text-[var(--admin-text)] cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print</span>
+          </button>
+          <button
+            type="button"
             onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white keep-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#831843] border border-[#831843] text-white keep-white text-xs font-bold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{isBn ? 'নতুন অ্যাকাউন্ট' : 'Add Account'}</span>
@@ -312,7 +335,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
             onClick={() => setCategoryFilter((prev) => (prev === cat ? 'All' : cat))}
             className={`text-left p-4 rounded-2xl border transition-colors cursor-pointer ${
               categoryFilter === cat
-                ? 'bg-[var(--admin-soft-bg)] border-[#EC4899]/60'
+                ? 'bg-[var(--admin-soft-bg)] border-[#831843]'
                 : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] hover:border-[#60A5FA]/40'
             }`}
           >
@@ -350,7 +373,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
           </div>
         </div>
         <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
-          <div className="text-[var(--admin-text-muted)]">{isBn ? 'ডেলিভার্ড আয় / রেকর্ড খরচ' : 'Delivered Sales / Expenses'}</div>
+          <div className="text-[var(--admin-text-muted)]">{isBn ? 'ডেলিভার্ড আয় / অনুমোদিত খরচ' : 'Delivered Sales / Approved Expenses'}</div>
           <div className="text-sm font-bold font-mono text-emerald-400 mt-0.5 tabular-nums">
             ৳{operationalMetrics.deliveredRevenue.toLocaleString()} / ৳{operationalMetrics.totalExpenses.toLocaleString()}
           </div>
@@ -429,11 +452,15 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
                   return (
                     <tr key={acc.id} className="hover:bg-[var(--admin-soft-bg)] transition-colors">
                       <td className="p-3.5 font-mono font-bold text-[var(--admin-text)]">{acc.code}</td>
-                      <td className="p-3.5">
-                        <div className="font-bold text-[var(--admin-text)]">{acc.name}</div>
-                        {(acc.description || linkedBank) && (
+                      <td className={`p-3.5 ${acc.parentAccountId ? 'pl-7' : ''}`}>
+                        <div className="font-bold text-[var(--admin-text)]">
+                          {acc.parentAccountId && <span className="text-[var(--admin-text-muted)] mr-1">↳</span>}
+                          {acc.name}
+                        </div>
+                        {(acc.parentAccountName || acc.description || linkedBank) && (
                           <div className="text-[10px] text-[var(--admin-text-muted)] mt-0.5">
-                            {linkedBank ? `Linked: ${linkedBank.provider} (${linkedBank.accountNumber})` : acc.description}
+                            {acc.parentAccountName ? `Parent: ${acc.parentAccountName} · ` : ''}
+                            {linkedBank ? `Linked: ${linkedBank.provider} (${maskAccountNumber(linkedBank.accountNumber)})` : acc.description || ''}
                           </div>
                         )}
                       </td>
@@ -555,6 +582,24 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">
+                  {isBn ? 'প্যারেন্ট অ্যাকাউন্ট (ঐচ্ছিক)' : 'Parent Account (Optional Hierarchy)'}
+                </label>
+                <select
+                  value={parentAccountId}
+                  onChange={(e) => setParentAccountId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                >
+                  <option value="">None (Top-Level Account)</option>
+                  {accounts
+                    .filter((a) => a.id !== editingId && a.category === category && a.status === 'Active')
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>{a.code} · {a.name}</option>
+                    ))}
+                </select>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1">
@@ -596,7 +641,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
                     <option value="">{isBn ? 'কোনটিই নয়' : 'None'}</option>
                     {bankMfsAccounts.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.provider} · {b.accountTitle} ({b.accountNumber})
+                        {b.provider} · {b.accountTitle} ({maskAccountNumber(b.accountNumber)})
                       </option>
                     ))}
                   </select>
@@ -625,7 +670,7 @@ export const FinanceChartOfAccountsView: React.FC<FinanceChartOfAccountsViewProp
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white keep-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#831843] border border-[#831843] text-white keep-white font-bold cursor-pointer"
                 >
                   {editingId ? (isBn ? 'আপডেট' : 'Update Account') : (isBn ? 'সেভ করুন' : 'Create Account')}
                 </button>

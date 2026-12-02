@@ -128,6 +128,8 @@ import {
   FinanceCashMovement,
   FinanceAccountTransfer,
   FinanceReconciliationBatch,
+  FinanceAdvanceRecord,
+  CodSettlement,
   HrCustomRoleRecord,
   HrPerformanceReview,
   HrActivityLog,
@@ -267,6 +269,8 @@ export interface ServerBootstrapPayload {
   financeCashMovements?: FinanceCashMovement[];
   financeAccountTransfers?: FinanceAccountTransfer[];
   financeReconBatches?: FinanceReconciliationBatch[];
+  financeAdvances?: FinanceAdvanceRecord[];
+  settlements?: CodSettlement[];
   hrCustomRoles?: HrCustomRoleRecord[];
   hrPerformanceReviews?: HrPerformanceReview[];
   hrActivityLogs?: HrActivityLog[];

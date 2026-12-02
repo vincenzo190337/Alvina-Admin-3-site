@@ -161,6 +161,7 @@ import {
   FinanceCashMovement,
   FinanceAccountTransfer,
   FinanceReconciliationBatch,
+  FinanceAdvanceRecord,
   HrCustomRoleRecord,
   HrPerformanceReview,
   HrActivityLog,
@@ -298,6 +299,7 @@ export interface AppRouterProps {
   financeCashMovements?: FinanceCashMovement[];
   financeAccountTransfers?: FinanceAccountTransfer[];
   financeReconBatches?: FinanceReconciliationBatch[];
+  financeAdvances?: FinanceAdvanceRecord[];
   onSaveMarketingAutomations?: (next: MarketingAutomation[]) => void;
   onSaveMarketingAudiences?: (next: MarketingAudience[]) => void;
   onSaveMarketingEmailCampaigns?: (next: MarketingEmailCampaign[]) => void;
@@ -319,6 +321,7 @@ export interface AppRouterProps {
   onSaveFinanceCashMovements?: (next: FinanceCashMovement[]) => void;
   onSaveFinanceAccountTransfers?: (next: FinanceAccountTransfer[]) => void;
   onSaveFinanceReconBatches?: (next: FinanceReconciliationBatch[]) => void;
+  onSaveFinanceAdvances?: (next: FinanceAdvanceRecord[]) => void;
   onSavePaymentGatewayCredentials?: (payload: {
     methodId: string;
     storeId?: string;
@@ -533,6 +536,7 @@ export interface AppRouterProps {
   onDeleteCourier: (id: number) => void;
   onSaveSettlement: (st: CodSettlement) => void;
   onSaveExpense: (exp: ExpenseRecord) => void;
+  onSaveExpenses?: (next: ExpenseRecord[]) => void;
   onSaveReconciliation: (rec: ReconciliationRecord) => void;
   onSaveConfig: (cfg: SystemConfig) => void;
   onSaveWebsite: (w: Website) => void;
@@ -918,6 +922,9 @@ const PAYMENT_PAGES = [
   'vat',
   'finance_budget',
   'budget',
+  'courier_cod_settlement',
+  'advance_payments',
+  'accounting_ledger',
 ];
 
 const HR_STAFF_PAGES = [
@@ -956,6 +963,11 @@ const HR_STAFF_PAGES = [
 const REPORTS_PAGES = [
   'reports_overview',
   'report_sales',
+  'report_sales_orders',
+  'report_finance',
+  'report_products_inventory',
+  'report_customers_growth',
+  'report_operations',
   'report_product_performance',
   'report_inventory_valuation',
   'report_showroom_sales',
@@ -1118,7 +1130,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
   if (REPORTS_PAGES.includes(currentPage) || REPORTS_PAGES.includes(canonicalPage)) {
     return (
       <ReportsRouter
-        pageId={REPORTS_PAGES.includes(currentPage) ? currentPage : canonicalPage}
+        pageId={canonicalPage}
+        rawPageId={currentPage}
         orders={activeOrders}
         products={props.products}
         expenses={props.expenses}
@@ -1131,12 +1144,23 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         referrers={props.referrers}
         rewards={props.referralRewards}
         landings={props.landings}
+        landingAnalyticsEvents={props.landingAnalyticsEvents}
+        websiteLeads={props.websiteLeads}
         coupons={props.coupons}
         campaigns={props.campaigns}
         returns={props.returns}
         exchanges={props.exchanges}
+        returnInventoryHistory={props.returnInventoryHistory}
+        purchases={props.purchases}
+        stockMovements={props.stockMovements}
+        stockAudits={props.stockAudits}
+        couriers={props.couriers}
         staff={props.staff}
+        attendanceRecords={props.attendanceRecords}
         settlements={props.settlements}
+        financialTransactions={props.financialTransactions}
+        financeIncomeEntries={props.financeIncomeEntries}
+        cashierSessions={props.cashierSessions}
         beautyBookings={props.beautyBookings}
         beautyServices={props.beautyServices}
         beautyCategories={props.beautyCategories}
@@ -1663,13 +1687,17 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
     );
   }
 
-  // 10. ACCOUNTS & FINANCE
+  // 10. PAYMENTS & FINANCE
   if (PAYMENT_PAGES.includes(currentPage) || PAYMENT_PAGES.includes(canonicalPage)) {
     return (
       <PaymentsRouter
         pageId={PAYMENT_PAGES.includes(canonicalPage) ? canonicalPage : currentPage}
+        rawPageId={currentPage}
         orders={activeOrders}
         products={props.products}
+        customers={props.customers}
+        staff={props.staff}
+        auditLogs={props.auditLogs}
         expenses={props.expenses}
         reconciliations={props.reconciliations}
         settlements={props.settlements}
@@ -1693,6 +1721,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         financeCashMovements={props.financeCashMovements}
         financeAccountTransfers={props.financeAccountTransfers}
         financeReconBatches={props.financeReconBatches}
+        financeAdvances={props.financeAdvances}
         onSaveChartOfAccounts={props.onSaveChartOfAccounts}
         onSaveJournalEntries={props.onSaveJournalEntries}
         onSaveTaxRules={props.onSaveTaxRules}
@@ -1706,6 +1735,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSaveFinanceReceivables={props.onSaveFinanceReceivables}
         onSaveFinanceCashMovements={props.onSaveFinanceCashMovements}
         onSaveFinanceReconBatches={props.onSaveFinanceReconBatches}
+        onSaveFinanceAdvances={props.onSaveFinanceAdvances}
         onSavePaymentGatewayCredentials={props.onSavePaymentGatewayCredentials}
         onTestPaymentGateway={props.onTestPaymentGateway}
         onExecuteFinanceTransfer={props.onExecuteFinanceTransfer}
@@ -1715,7 +1745,11 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         config={props.config}
         onSaveConfig={props.onSaveConfig}
         userName={props.userName || props.config.user}
+        userRole={userRole}
+        staffGrantedPermissions={props.staffGrantedPermissions}
+        onSaveOrder={props.onSaveOrder}
         onSaveExpense={props.onSaveExpense}
+        onSaveExpenses={props.onSaveExpenses}
         onSaveReconciliation={props.onSaveReconciliation}
         onSaveSettlement={props.onSaveSettlement}
         onSaveReturn={props.onSaveReturn}
@@ -1728,14 +1762,13 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
 
   // 11. STAFF & HR
   if (HR_STAFF_PAGES.includes(currentPage) || HR_STAFF_PAGES.includes(canonicalPage)) {
-    const hrSpecificPage = ['internal_approvals', 'approvals', 'operational_tasks', 'my_attendance', 'shift_management'].includes(currentPage)
-      ? currentPage
-      : HR_STAFF_PAGES.includes(canonicalPage)
+    const hrSpecificPage = HR_STAFF_PAGES.includes(canonicalPage)
       ? canonicalPage
       : currentPage;
     return (
       <HrStaffRouter
         pageId={hrSpecificPage}
+        rawPageId={currentPage}
         staff={props.staff}
         orders={activeOrders}
         approvals={props.approvals}

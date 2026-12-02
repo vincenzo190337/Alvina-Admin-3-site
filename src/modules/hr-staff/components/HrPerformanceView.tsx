@@ -12,6 +12,7 @@ import {
   exportRowsToCsv,
   exportRowsToExcel,
 } from '../../../utils/businessCategory';
+import { printHtmlViaIframe } from '../../payments/utils/financeHelpers';
 import {
   Award,
   CheckCircle2,
@@ -86,6 +87,8 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
   const [formGoalsSummary, setFormGoalsSummary] = useState<string>('');
   const [formManagerFeedback, setFormManagerFeedback] = useState<string>('');
   const [formEmployeeFeedback, setFormEmployeeFeedback] = useState<string>('');
+  const [formAchievements, setFormAchievements] = useState<string>('');
+  const [formImprovementPlan, setFormImprovementPlan] = useState<string>('');
   const [formStatus, setFormStatus] = useState<HrPerformanceReview['status']>('Draft');
 
   const staffOrderKpis = useMemo(() => {
@@ -146,6 +149,7 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
   const summaryKpis = useMemo(() => {
     const total = performanceReviews.length;
     const approved = performanceReviews.filter((r) => r.status === 'Approved').length;
+    const pendingReviews = performanceReviews.filter((r) => r.status !== 'Approved').length;
     const avgScore =
       total > 0
         ? Math.round(
@@ -155,7 +159,10 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
     const topPerformers = performanceReviews.filter(
       (r) => r.ratingLabel === 'Excellent'
     ).length;
-    return { total, approved, avgScore, topPerformers };
+    const needsImprovement = performanceReviews.filter(
+      (r) => r.ratingLabel === 'Needs Improvement'
+    ).length;
+    return { total, approved, pendingReviews, avgScore, topPerformers, needsImprovement };
   }, [performanceReviews]);
 
   const openCreateModal = () => {
@@ -171,6 +178,8 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
     setFormGoalsSummary('');
     setFormManagerFeedback('');
     setFormEmployeeFeedback('');
+    setFormAchievements('');
+    setFormImprovementPlan('');
     setFormStatus('Draft');
     setModalOpen(true);
   };
@@ -187,6 +196,8 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
     setFormGoalsSummary(rev.goalsSummary);
     setFormManagerFeedback(rev.managerFeedback);
     setFormEmployeeFeedback(rev.employeeFeedback || '');
+    setFormAchievements(rev.achievements || '');
+    setFormImprovementPlan(rev.improvementPlan || '');
     setFormStatus(rev.status);
     setModalOpen(true);
   };
@@ -224,6 +235,8 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
       goalsSummary: formGoalsSummary.trim(),
       managerFeedback: formManagerFeedback.trim(),
       employeeFeedback: formEmployeeFeedback.trim() || undefined,
+      achievements: formAchievements.trim() || undefined,
+      improvementPlan: formImprovementPlan.trim() || undefined,
       status: formStatus,
       approvedBy:
         formStatus === 'Approved' ? editingReview?.approvedBy || userName : undefined,
@@ -322,7 +335,7 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
             Staff &amp; HR / Performance &amp; KPI
           </div>
           <h3 className="text-xl font-bold text-[var(--admin-text)] flex items-center gap-2 mt-0.5">
-            <Award className="w-5 h-5 text-[#2563EB]" />
+            <Award className="w-5 h-5 text-[#831843]" />
             <span>
               {isBn
                 ? 'স্টাফ পারফরম্যান্স মূল্যায়ন ও অর্ডার কেপিআই'
@@ -343,7 +356,7 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
               onClick={() => setTab('reviews')}
               className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
                 tab === 'reviews'
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'keep-white bg-[#831843] text-white'
                   : 'text-[var(--admin-text-muted)]'
               }`}
             >
@@ -356,7 +369,7 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
               onClick={() => setTab('order_kpi')}
               className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
                 tab === 'order_kpi'
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'keep-white bg-[#831843] text-white'
                   : 'text-[var(--admin-text-muted)]'
               }`}
             >
@@ -383,7 +396,7 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                className="keep-white px-3.5 py-2 rounded-xl bg-[#831843] text-white font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{isBn ? 'নতুন মূল্যায়ন' : 'New Review'}</span>
@@ -394,10 +407,10 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
         <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
           <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">
-            {isBn ? 'মোট রিভিউ' : 'Total Appraisals'}
+            Total Appraisals
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-[var(--admin-text)]">
             {summaryKpis.total}
@@ -405,7 +418,7 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
         </div>
         <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
           <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">
-            {isBn ? 'অনুমোদিত' : 'Approved Reviews'}
+            Approved
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-emerald-500">
             {summaryKpis.approved}
@@ -413,18 +426,34 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
         </div>
         <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
           <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">
-            {isBn ? 'গড় স্কোর' : 'Avg Overall Score'}
+            Pending Reviews
           </div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-[#2563EB]">
+          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-amber-500">
+            {summaryKpis.pendingReviews}
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+          <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">
+            Avg Overall Score
+          </div>
+          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-[#831843]">
             {summaryKpis.avgScore}%
           </div>
         </div>
         <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
           <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">
-            {isBn ? 'চমৎকার রেটিং' : 'Excellent Rated'}
+            Excellent Rated
           </div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-amber-500">
+          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-emerald-500">
             {summaryKpis.topPerformers}
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+          <div className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase">
+            Needs Improvement
+          </div>
+          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-rose-500">
+            {summaryKpis.needsImprovement}
           </div>
         </div>
       </div>
@@ -816,6 +845,28 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                  Key Achievements
+                </label>
+                <input
+                  value={formAchievements}
+                  onChange={(e) => setFormAchievements(e.target.value)}
+                  placeholder="Highlights & milestones"
+                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
+                  Improvement Plan
+                </label>
+                <input
+                  value={formImprovementPlan}
+                  onChange={(e) => setFormImprovementPlan(e.target.value)}
+                  placeholder="Training or focus areas"
+                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold text-[var(--admin-text-muted)]">
                   Employee Self-Feedback (Optional)
                 </label>
                 <input
@@ -852,7 +903,7 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#2563EB] text-white font-bold cursor-pointer"
+                className="keep-white px-4 py-2 rounded-xl bg-[#831843] text-white font-bold cursor-pointer"
               >
                 Save Review
               </button>
@@ -938,8 +989,24 @@ export const HrPerformanceView: React.FC<HrPerformanceViewProps> = ({
               </span>
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-3.5 py-1.5 rounded-xl bg-[#2563EB] text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                onClick={() => {
+                  const html = `
+                    <div class="summary-box">
+                      <div><strong>Staff:</strong> ${previewReview.staffName} (${previewReview.department || previewReview.role})</div>
+                      <div><strong>Cycle:</strong> ${previewReview.periodType} (${previewReview.periodLabel}) · <strong>Reviewer:</strong> ${previewReview.reviewerName}</div>
+                    </div>
+                    <table>
+                      <tr><th>Goals Score</th><td class="right mono">${previewReview.goalsScore}%</td><th>KPI Score</th><td class="right mono">${previewReview.kpiScore}%</td></tr>
+                      <tr><th>Attendance Score</th><td class="right mono">${previewReview.attendanceScore}%</td><th>Overall Score</th><td class="right mono"><strong>${previewReview.overallScore}% (${previewReview.ratingLabel})</strong></td></tr>
+                    </table>
+                    <p><strong>Goals Summary:</strong> ${previewReview.goalsSummary}</p>
+                    <p><strong>Manager Feedback:</strong> ${previewReview.managerFeedback}</p>
+                    ${previewReview.achievements ? `<p><strong>Achievements:</strong> ${previewReview.achievements}</p>` : ''}
+                    ${previewReview.improvementPlan ? `<p><strong>Improvement Plan:</strong> ${previewReview.improvementPlan}</p>` : ''}
+                  `;
+                  printHtmlViaIframe(`Performance Review - ${previewReview.staffName}`, html);
+                }}
+                className="keep-white px-3.5 py-1.5 rounded-xl bg-[#831843] text-white font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" /> Print
               </button>

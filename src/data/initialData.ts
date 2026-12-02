@@ -1172,10 +1172,10 @@ export const INITIAL_WAREHOUSES: Warehouse[] = [
 
 // Expenses
 export const INITIAL_EXPENSES: ExpenseRecord[] = [
-  { id: 1801, date: '2026-10-10', category: 'Facebook Ads', amount: 8500, paidTo: 'Meta Ads Manager (Credit Card)', method: 'Bank', receiptNo: 'FB-ADS-OCT-1', note: 'Eid campaign boost targeting Dhaka and Chittagong' },
-  { id: 1802, date: '2026-10-08', category: 'Packaging', amount: 4500, paidTo: 'Green Pack Packaging', method: 'bKash', receiptNo: 'TRX-99812A', note: 'Bubble wrap and premium mailer delivery bags' },
-  { id: 1803, date: '2026-10-05', category: 'Showroom Rent', amount: 45000, paidTo: 'Banani Building Authority', method: 'Bank', receiptNo: 'RENT-OCT-26', note: 'Monthly showroom advance' },
-  { id: 1804, date: '2026-10-02', category: 'Utility & Tea', amount: 1800, paidTo: 'Showroom Hospitality', method: 'Cash', note: 'Guest hospitality & showroom tea' },
+  { id: 1801, date: '2026-10-10', category: 'Facebook Ads', businessCategory: 'Dress', amount: 8500, paidTo: 'Meta Ads Manager (Credit Card)', method: 'Bank', receiptNo: 'FB-ADS-OCT-1', status: 'Paid', approvalStatus: 'Approved', approvedBy: 'Admin', approvalDate: '2026-10-10', createdBy: 'Admin', note: 'Eid campaign boost targeting Dhaka and Chittagong' },
+  { id: 1802, date: '2026-10-08', category: 'Packaging', businessCategory: 'Skincare', amount: 4500, paidTo: 'Green Pack Packaging', method: 'bKash', receiptNo: 'TRX-99812A', status: 'Paid', approvalStatus: 'Approved', approvedBy: 'Admin', approvalDate: '2026-10-08', createdBy: 'Admin', note: 'Bubble wrap and premium mailer delivery bags' },
+  { id: 1803, date: '2026-10-05', category: 'Showroom Rent', businessCategory: 'All', amount: 45000, paidTo: 'Banani Building Authority', method: 'Bank', receiptNo: 'RENT-OCT-26', status: 'Paid', approvalStatus: 'Approved', approvedBy: 'Admin', approvalDate: '2026-10-05', createdBy: 'Admin', note: 'Monthly showroom advance' },
+  { id: 1804, date: '2026-10-02', category: 'Utility & Tea', businessCategory: 'Beauty Parlour', amount: 1800, paidTo: 'Showroom Hospitality', method: 'Cash', status: 'Paid', approvalStatus: 'Approved', approvedBy: 'Admin', approvalDate: '2026-10-02', createdBy: 'Admin', note: 'Guest hospitality & showroom tea' },
 ];
 
 // Payment Reconciliation
