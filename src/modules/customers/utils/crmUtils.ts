@@ -76,11 +76,16 @@ export interface UnifiedCustomerRecord {
   customerCode: string;
   name: string;
   phone: string;
+  altPhone?: string;
   normalizedPhone: string;
   email?: string;
+  profilePicture?: string;
   address: string;
   district?: string;
+  city?: string;
   area?: string;
+  postalCode?: string;
+  customerType: 'Regular' | 'VIP' | 'Wholesale' | 'Online' | 'POS';
   source: CustomerSource;
   status: CustomerStatus;
   statusOverridden: boolean;
@@ -101,6 +106,8 @@ export interface UnifiedCustomerRecord {
   alvinaReturnedOrders: number;
   alvinaPendingOrders: number;
   alvinaTotalSpent: number;
+  alvinaTotalPaid: number;
+  alvinaTotalDue: number;
   alvinaAverageOrderValue: number;
   deliveredRevenue: number;
   purchasedCategories: string[];
@@ -214,6 +221,32 @@ export function computeRiskAssessment(params: {
   if (delivered.length >= 3 && returnRate < 15 && !params.isBlacklisted) {
     score = Math.max(0, score - 15);
   }
+
+  // Evaluate custom configurable rules
+  const highValueCodCount = activeOrders.filter(
+    (o) => (o.paymentMethod || '').toLowerCase().includes('cash') && Number(o.total || 0) >= 5000
+  ).length;
+  (cfg.customRules || [])
+    .filter((r) => r.enabled)
+    .forEach((rule) => {
+      let actual = 0;
+      if (rule.metric === 'cancel_return_rate') actual = meetsMinOrders ? returnRate : 0;
+      else if (rule.metric === 'failed_deliveries') actual = failedDeliveries;
+      else if (rule.metric === 'cod_cancellations') actual = codCancellations;
+      else if (rule.metric === 'shared_phone_names') actual = params.duplicateNames.size;
+      else if (rule.metric === 'high_value_cod') actual = highValueCodCount;
+
+      const hit =
+        rule.operator === 'gt'
+          ? actual > rule.threshold
+          : rule.operator === 'eq'
+          ? actual === rule.threshold
+          : actual >= rule.threshold;
+      if (hit) {
+        score += Number(rule.riskPoints || 15);
+        drivers.push(`Rule "${rule.name}": ${actual} (${rule.operator} ${rule.threshold})`);
+      }
+    });
 
   score = Math.max(0, Math.min(100, score));
 
@@ -357,12 +390,18 @@ export function computeUnifiedCustomerRecords(params: {
             ['Pending', 'Confirmed', 'Packaging', 'Ready to Ship', 'Shipped', 'On the Way', 'In Transit', 'Preorder'].includes(o.status)
           ).length
         : 0;
+    const validNonCancelled = sortedOrders.filter(
+      (o) => !['Cancelled', 'Delivery Cancel', 'Lost'].includes(o.status)
+    );
     const alvinaTotalSpent =
       sortedOrders.length > 0
-        ? sortedOrders
-            .filter((o) => !['Cancelled', 'Delivery Cancel', 'Lost'].includes(o.status))
-            .reduce((s, o) => s + Number(o.total || 0), 0)
+        ? validNonCancelled.reduce((s, o) => s + Number(o.total || 0), 0)
         : Number(b.crm?.totalSpent || 0);
+    const alvinaTotalDue = validNonCancelled.reduce((s, o) => s + Math.max(0, Number(o.due || 0)), 0);
+    const alvinaTotalPaid =
+      sortedOrders.length > 0
+        ? validNonCancelled.reduce((s, o) => s + Math.max(0, Number(o.total || 0) - Number(o.due || 0)), 0)
+        : alvinaTotalSpent;
     const deliveredRevenue = sortedOrders
       .filter((o) => o.status === 'Delivered')
       .reduce((s, o) => s + Number(o.total || 0), 0);
@@ -457,16 +496,31 @@ export function computeUnifiedCustomerRecords(params: {
       }
     }
 
+    const customerType: UnifiedCustomerRecord['customerType'] =
+      b.crm?.customerType ||
+      (status === 'VIP'
+        ? 'VIP'
+        : source === 'Showroom / POS' || source === 'Showroom'
+        ? 'POS'
+        : source === 'Website'
+        ? 'Online'
+        : 'Regular');
+
     result.push({
       id: b.crm?.id || Number(String(Date.now()).slice(-7)) + seq,
       customerCode,
       name,
       phone,
+      altPhone: b.crm?.altPhone,
       normalizedPhone: b.normPhone,
       email,
+      profilePicture: b.crm?.profilePicture || b.web?.avatarUrl,
       address,
       district: b.crm?.district,
+      city: b.crm?.city,
       area: b.crm?.area,
+      postalCode: b.crm?.postalCode,
+      customerType,
       source,
       status,
       statusOverridden,
@@ -485,6 +539,8 @@ export function computeUnifiedCustomerRecords(params: {
       alvinaReturnedOrders,
       alvinaPendingOrders,
       alvinaTotalSpent,
+      alvinaTotalPaid,
+      alvinaTotalDue,
       alvinaAverageOrderValue,
       deliveredRevenue,
       purchasedCategories: Array.from(catSet),
@@ -602,9 +658,26 @@ export function evaluateSegmentCustomers(
   customers: UnifiedCustomerRecord[]
 ): UnifiedCustomerRecord[] {
   const activeList = customers.filter((c) => !c.isArchived);
-  if (!segment.conditions || segment.conditions.length === 0) return activeList;
+  if (segment.segmentType === 'Manual') {
+    const phoneSet = new Set((segment.manualMemberPhones || []).map((p) => normalizeBdPhone(p)));
+    return activeList.filter((c) => phoneSet.has(c.normalizedPhone));
+  }
   const includeImported = Boolean(segment.includeImportedExternal);
   const useOr = segment.logic === 'OR' || segment.matchMode === 'ANY';
+
+  if (segment.conditionGroups && segment.conditionGroups.length > 0) {
+    return activeList.filter((cust) => {
+      const groupResults = segment.conditionGroups!.map((grp) => {
+        if (!grp.conditions || grp.conditions.length === 0) return true;
+        return grp.logic === 'OR'
+          ? grp.conditions.some((cond) => matchCondition(cust, cond, includeImported))
+          : grp.conditions.every((cond) => matchCondition(cust, cond, includeImported));
+      });
+      return useOr ? groupResults.some(Boolean) : groupResults.every(Boolean);
+    });
+  }
+
+  if (!segment.conditions || segment.conditions.length === 0) return activeList;
   return activeList.filter((cust) => {
     if (useOr) {
       return segment.conditions.some((cond) => matchCondition(cust, cond, includeImported));
@@ -784,3 +857,58 @@ export function exportRowsToXlsx(
   XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31) || 'Sheet1');
   XLSX.writeFile(wb, filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`);
 }
+
+export type CrmDatePreset =
+  | 'all'
+  | 'today'
+  | 'yesterday'
+  | 'this_week'
+  | 'this_month'
+  | 'this_year'
+  | 'custom';
+
+function localIso(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function matchesCrmDateRange(
+  dateStr: string | undefined,
+  preset: CrmDatePreset,
+  customFrom?: string,
+  customTo?: string
+): boolean {
+  if (preset === 'all') return true;
+  if (!dateStr) return false;
+  const day = String(dateStr).trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+    const p = new Date(dateStr);
+    if (isNaN(p.getTime())) return false;
+    return matchesCrmDateRange(localIso(p), preset, customFrom, customTo);
+  }
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayStr = localIso(today);
+  if (preset === 'today') return day === todayStr;
+  if (preset === 'yesterday') {
+    const y = new Date(today);
+    y.setDate(y.getDate() - 1);
+    return day === localIso(y);
+  }
+  if (preset === 'this_week') {
+    const w = new Date(today);
+    w.setDate(w.getDate() - 6);
+    return day >= localIso(w) && day <= todayStr;
+  }
+  if (preset === 'this_month') return day.slice(0, 7) === todayStr.slice(0, 7);
+  if (preset === 'this_year') return day.slice(0, 4) === todayStr.slice(0, 4);
+  if (preset === 'custom') {
+    if (customFrom && day < customFrom) return false;
+    if (customTo && day > customTo) return false;
+    return true;
+  }
+  return true;
+}
+

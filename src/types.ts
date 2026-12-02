@@ -487,6 +487,10 @@ export interface ReferralCustomerRecord {
   totalDiscountEarned: number;
   totalDiscountUsed: number;
   availableDiscount: number;
+  status?: 'Active' | 'Inactive';
+  usageLimit?: number;
+  expiryDate?: string;
+  rewardPercent?: number;
   createdAt: string;
 }
 
@@ -1885,10 +1889,15 @@ export interface CrmCustomer {
   customerCode?: string;
   name: string;
   phone: string;
+  altPhone?: string;
   email?: string;
+  profilePicture?: string;
   address: string;
   district?: string;
+  city?: string;
   area?: string;
+  postalCode?: string;
+  customerType?: 'Regular' | 'VIP' | 'Wholesale' | 'Online' | 'POS';
   preferredCategory?: 'Dress' | 'Skincare' | 'Beauty Parlour';
   totalOrders: number;
   deliveredCount: number;
@@ -1954,14 +1963,26 @@ export interface SegmentCondition {
   value: string | number | boolean;
 }
 
+export interface CustomerSegmentConditionGroup {
+  id?: string;
+  logic: 'AND' | 'OR';
+  conditions: SegmentCondition[];
+}
+
 export interface CustomerSegmentRecord {
   id: string;
   storeId?: string;
   name: string;
   description?: string;
+  segmentType?: 'Dynamic' | 'Manual';
+  color?: string;
+  icon?: string;
+  status?: 'Active' | 'Inactive';
+  manualMemberPhones?: string[];
   logic?: 'AND' | 'OR';
   matchMode?: 'ALL' | 'ANY';
   conditions: SegmentCondition[];
+  conditionGroups?: CustomerSegmentConditionGroup[];
   includeImportedExternal?: boolean;
   isPreset?: boolean;
   createdAt: string;
@@ -1972,6 +1993,7 @@ export interface CustomerSegmentRecord {
 export interface CustomerImportBatch {
   id: string;
   importCode?: string;
+  importType?: 'New & Update' | 'New Customers Only' | 'Update Existing' | 'External History';
   fileName: string;
   fileType: 'csv' | 'xlsx';
   importedBy: string;
@@ -1984,7 +2006,22 @@ export interface CustomerImportBatch {
   failedCount: number;
   status: 'Completed' | 'Completed with Errors' | 'Partial' | 'Failed';
   errors?: (string | { rowIndex: number; phone?: string; reason: string })[];
+  importedCustomerCodes?: string[];
+  columnMapping?: Record<string, string>;
+  rawRows?: Record<string, unknown>[];
   summaryNote?: string;
+}
+
+export interface CustomerRiskRule {
+  id: string;
+  name: string;
+  metric: 'cancel_return_rate' | 'failed_deliveries' | 'cod_cancellations' | 'shared_phone_names' | 'high_value_cod';
+  operator: 'gte' | 'gt' | 'eq';
+  threshold: number;
+  riskPoints: number;
+  enabled: boolean;
+  description?: string;
+  createdAt?: string;
 }
 
 export interface CustomerRiskConfig {
@@ -2004,6 +2041,7 @@ export interface CustomerRiskConfig {
   repeatReturnThreshold?: number;
   flagSharedPhoneConflicts?: boolean;
   requireReasonForBlock?: boolean;
+  customRules?: CustomerRiskRule[];
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -2072,6 +2110,7 @@ export interface PromoCode {
   id: number;
   code: string;
   title?: string;
+  description?: string;
   discountType: 'percentage' | 'fixed' | 'free_delivery';
   discountValue: number;
   maxDiscountAmount?: number;
@@ -2090,6 +2129,8 @@ export interface PromoCode {
   usedCount: number;
   startDate?: string;
   expiryDate: string;
+  scheduledAt?: string;
+  isDraft?: boolean;
   status: 'Active' | 'Expired' | 'Disabled';
   usageHistory?: { orderId: number | string; customerPhone: string; discountApplied: number; usedAt: string }[];
 }
@@ -2881,6 +2922,9 @@ export interface CustomerNoteRecord {
   customerName: string;
   phone: string;
   customerDetails?: string;
+  title?: string;
+  noteType?: 'Internal' | 'Support' | 'Order' | 'Follow-up' | 'Important';
+  priority?: 'Low' | 'Normal' | 'High' | 'Urgent';
   source?: 'Website' | 'Admin' | 'Staff' | 'Customer Feedback' | 'Customer Request' | 'Customer Complaint';
   status?: 'Open' | 'Resolved';
   date: string;
@@ -2905,6 +2949,9 @@ export interface CustomerGroupRecord {
   description?: string;
   discountPercent?: number;
   color?: string;
+  icon?: string;
+  status?: 'Active' | 'Inactive';
+  createdBy?: string;
   memberPhones: string[];
   createdAt: string;
 }
