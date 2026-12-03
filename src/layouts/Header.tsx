@@ -172,7 +172,9 @@ export const Header: React.FC<HeaderProps> = ({
   const recentNotifications = activeNotifications.slice(0, 8);
 
   const resolveNotificationRoute = (item: SystemNotification): string => {
+    const serverLink = (item as any).linkPage;
     if (item.actionUrl) return item.actionUrl;
+    if (serverLink) return serverLink;
     const text = `${item.title} ${item.message}`.toLowerCase();
     if (text.includes('cart') || text.includes('কার্ট') || text.includes('ব্যাগ')) {
       return 'website_cart_products';

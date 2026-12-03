@@ -18,6 +18,7 @@ import { OperationsRouter } from '../modules/operations/pages/OperationsRouter';
 import { HrStaffRouter } from '../modules/hr-staff/pages/HrStaffRouter';
 import { ReportsRouter } from '../modules/reports/pages/ReportsRouter';
 import { SettingsRouter } from '../modules/settings/pages/SettingsRouter';
+import { IntegrationsRouter } from '../modules/integrations/IntegrationsRouter';
 import { BeautyParlourRouter } from '../modules/beauty-parlour/pages/BeautyParlourRouter';
 import { AppModule, permissionService, UserRole } from '../services/permissions/permissionsService';
 import { resolveCanonicalPageId } from './navigation';
@@ -986,28 +987,30 @@ const REPORTS_PAGES = [
 ];
 
 const INTEGRATION_PAGES = [
+  'integration_management',
+  'integrations',
+  'integrations_overview',
+  'integration_connections',
+  'connections',
+  'website_connect',
+  'store_sync',
+  'integration_sync_logs',
+  'sync_logs',
+  'tracking_analytics',
+  'order_security',
+  'api_management',
   'api_configuration',
   'endpoints',
   'api_key_management',
   'api_tokens',
   'webhooks',
   'apiWebhooks',
-  'integration_management',
-  'integration_connections',
-  'connections',
   'api_request_logs',
   'request_logs',
   'api_error_logs',
   'error_logs',
-  'integration_sync_logs',
-  'sync_logs',
   'api_docs',
-  'payment_gateways',
-  'payment_methods_gateways',
-  'database_storage',
-  'supabase',
   'developer_documentation',
-  'social_login',
 ];
 
 const LEGACY_OPERATIONS_PAGES = [
@@ -1837,7 +1840,26 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
     );
   }
 
-  // 14 & 15. API INTEGRATIONS & SYSTEM SETTINGS
+  // 12. API & INTEGRATIONS (Exact 8-submenu unified router)
+  if (INTEGRATION_PAGES.includes(canonicalPage) || INTEGRATION_PAGES.includes(currentPage)) {
+    return (
+      <IntegrationsRouter
+        pageId={canonicalPage}
+        rawPageId={currentPage}
+        products={props.products}
+        orders={activeOrders}
+        customers={props.customers}
+        beautyBookings={props.beautyBookings}
+        webhooksCount={props.webhooks?.length}
+        userRole={userRole}
+        staffGrantedPermissions={props.staffGrantedPermissions}
+        onNavigate={props.onNavigate}
+        onNotify={props.onNotify}
+      />
+    );
+  }
+
+  // 13. SYSTEM SETTINGS
   return (
     <SettingsRouter
       pageId={

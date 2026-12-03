@@ -138,7 +138,11 @@ class NotificationService {
 
   saveNotifications(items: SystemNotification[]): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      const normalized = items.map((it: any) => ({
+        ...it,
+        actionUrl: it.actionUrl || it.linkPage || undefined,
+      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
       this.notifyListeners();
     } catch (e) {
       console.error('Failed to persist notifications:', e);

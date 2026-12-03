@@ -286,6 +286,35 @@ function buildAdminHeaders(extra: Record<string, string> = {}): Record<string, s
   return headers;
 }
 
+export function getAdminAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return buildAdminHeaders(extra);
+}
+
+export async function getSecureJson<T = any>(
+  url: string
+): Promise<{ ok: boolean; data?: T; error?: string; status?: number }> {
+  try {
+    const res = await fetch(url, {
+      credentials: 'same-origin',
+      headers: buildAdminHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, status: res.status, error: json?.error || `Server responded with ${res.status}` };
+    }
+    return { ok: true, status: res.status, data: json as T };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network unavailable' };
+  }
+}
+
+export async function postSecureJson<T = any>(
+  url: string,
+  body: Record<string, any>
+): Promise<{ ok: boolean; data?: T; error?: string; status?: number }> {
+  return postSecure<T>(url, body, { allowInDemo: false });
+}
+
 async function postSecure<T = any>(
   url: string,
   body: Record<string, any>,

@@ -39,6 +39,14 @@ import {
   pickAssignedSpecialist,
   timeToMinutes,
 } from './src/services/beauty/slotEngine.ts';
+import {
+  hashApiToken,
+  redactSensitiveData,
+} from './server/integrations/cryptoAndSecurity.ts';
+import {
+  ensureIntegrationDefaults,
+  registerIntegrationRoutes,
+} from './server/integrations/registerIntegrationRoutes.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -177,6 +185,32 @@ interface DbSchema {
   hrCustomRoles: any[];
   hrPerformanceReviews: any[];
   hrActivityLogs: any[];
+  integrationProviders: any[];
+  integrationProviderSecrets: Record<string, any>;
+  connectionRoutingSettings: any | null;
+  integrationConnectionLogs: any[];
+  smsDeliveryLogs: any[];
+  websiteConnectConfig: any | null;
+  websiteConnectSecrets: Record<string, any>;
+  storeSyncConfig: any | null;
+  storeSyncRules: any[];
+  storeSyncJobs: any[];
+  storeSyncFailedRecords: any[];
+  trackingAnalyticsConfig: any | null;
+  trackingSecrets: Record<string, any>;
+  trackingEventLogs: any[];
+  orderSecuritySettings: any | null;
+  fraudCheckRecords: any[];
+  otpVerificationRecords: any[];
+  otpSecrets: Record<string, any>;
+  securityBlockAllowRules: any[];
+  manualReviewRecords: any[];
+  securityEventLogs: any[];
+  apiKeyRecords: any[];
+  apiKeySecrets: Record<string, any>;
+  callbackUrlRecords: any[];
+  webhookDeliveryLogs: any[];
+  apiGatewaySettings: any | null;
   updatedAt: string;
 }
 
@@ -405,6 +439,32 @@ const DEFAULT_DB: DbSchema = {
   hrCustomRoles: [],
   hrPerformanceReviews: [],
   hrActivityLogs: [],
+  integrationProviders: [],
+  integrationProviderSecrets: {},
+  connectionRoutingSettings: null,
+  integrationConnectionLogs: [],
+  smsDeliveryLogs: [],
+  websiteConnectConfig: null,
+  websiteConnectSecrets: {},
+  storeSyncConfig: null,
+  storeSyncRules: [],
+  storeSyncJobs: [],
+  storeSyncFailedRecords: [],
+  trackingAnalyticsConfig: null,
+  trackingSecrets: {},
+  trackingEventLogs: [],
+  orderSecuritySettings: null,
+  fraudCheckRecords: [],
+  otpVerificationRecords: [],
+  otpSecrets: {},
+  securityBlockAllowRules: [],
+  manualReviewRecords: [],
+  securityEventLogs: [],
+  apiKeyRecords: [],
+  apiKeySecrets: {},
+  callbackUrlRecords: [],
+  webhookDeliveryLogs: [],
+  apiGatewaySettings: null,
   updatedAt: new Date().toISOString(),
 };
 
@@ -491,6 +551,7 @@ async function readDb(): Promise<DbSchema> {
       merged.customerReviews = [...INITIAL_BEAUTY_REVIEWS, ...(merged.customerReviews || [])];
     }
     ensureInitialAdminRecords(merged);
+    ensureIntegrationDefaults(merged);
     return merged;
   } catch {
     const fresh: DbSchema = {
@@ -498,6 +559,7 @@ async function readDb(): Promise<DbSchema> {
       customerReviews: [...INITIAL_BEAUTY_REVIEWS, ...(DEFAULT_DB.customerReviews || [])],
     };
     ensureInitialAdminRecords(fresh);
+    ensureIntegrationDefaults(fresh);
     return fresh;
   }
 }
@@ -1089,7 +1151,8 @@ async function startServer() {
     const safeStaff = (db.staff || []).map(({ password: _p, ...s }: any) => s);
     const safeTokens = (db.apiTokens || []).map((t: any) => ({
       ...t,
-      token: maskSecretValue(t.token),
+      tokenHash: undefined,
+      token: t.tokenPrefix ? `${t.tokenPrefix}••••••••` : maskSecretValue(t.token),
       isMasked: true,
     }));
     const safeCouriers = (db.couriers || []).map((c: any) => ({
@@ -4633,6 +4696,8 @@ async function startServer() {
     ipAddress?: string;
     summary: string;
     error?: string;
+    responseTimeMs?: number;
+    integration?: string;
   }) {
     await withTransaction((db) => {
       if (!Array.isArray(db.apiRequestLogs)) db.apiRequestLogs = [];
@@ -4644,21 +4709,26 @@ async function startServer() {
         method: entry.method,
         endpoint: entry.endpoint,
         statusCode: entry.statusCode,
+        responseTimeMs: entry.responseTimeMs,
+        integration: entry.integration || 'REST API',
         tokenName: entry.tokenName,
         ipAddress: entry.ipAddress,
-        summary: entry.summary,
+        summary: String(redactSensitiveData(entry.summary)),
       });
-      db.apiRequestLogs = db.apiRequestLogs.slice(0, 150);
+      db.apiRequestLogs = db.apiRequestLogs.slice(0, 200);
       if (entry.error) {
         db.apiErrorLogs.unshift({
-          id: `err-${Date.now()}`,
+          id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 4)}`,
           timestamp: now,
+          integration: entry.integration || 'REST API',
           endpoint: entry.endpoint,
           statusCode: entry.statusCode,
-          error: entry.error,
+          errorType: entry.statusCode === 401 ? 'Authentication' : entry.statusCode === 403 ? 'Authorization' : entry.statusCode === 429 ? 'Rate Limit' : 'API Error',
+          severity: entry.statusCode >= 500 ? 'Critical' : entry.statusCode === 401 || entry.statusCode === 403 ? 'High' : 'Medium',
+          error: String(redactSensitiveData(entry.error)),
           source: entry.tokenName || entry.ipAddress,
         });
-        db.apiErrorLogs = db.apiErrorLogs.slice(0, 100);
+        db.apiErrorLogs = db.apiErrorLogs.slice(0, 150);
       }
     });
   }
@@ -4686,17 +4756,22 @@ async function startServer() {
     }
     const db = await readDb();
     const tokens: any[] = db.apiTokens || [];
-    const matched = tokens.find((t) => t.token === tokenValue && t.status === 'Active');
-    if (!matched) {
+    const tokenHash = hashApiToken(tokenValue);
+    const matched = tokens.find(
+      (t) =>
+        t.status === 'Active' &&
+        ((t.tokenHash && t.tokenHash === tokenHash) || (t.token && t.token === tokenValue))
+    );
+    if (!matched || (matched.expiresAt && new Date(matched.expiresAt).getTime() < Date.now())) {
       await logExternalTraffic({
         method: req.method,
         endpoint: req.path,
         statusCode: 403,
         ipAddress,
-        summary: 'Forbidden (invalid or revoked token)',
-        error: 'Invalid or revoked API token.',
+        summary: 'Forbidden (invalid, expired, or revoked token)',
+        error: 'Invalid, expired, or revoked API token.',
       });
-      res.status(403).json({ error: 'Invalid or revoked API token.' });
+      res.status(403).json({ error: 'Invalid, expired, or revoked API token.' });
       return { ok: false };
     }
     if (Array.isArray(matched.scopes) && !matched.scopes.includes(requiredScope)) {
@@ -7495,6 +7570,20 @@ async function startServer() {
       financeAccountTransfers: tx.financeAccountTransfers,
       financialTransactions: tx.financialTransactions,
     });
+  });
+
+  // 8. API & Integrations Master Routes (Connections, Website Connect, Store Sync, Tracking, Order Security, API Management, API v1)
+  registerIntegrationRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    verifyCsrf,
+    sanitizeDeep,
+    extractClientIp,
+    pushServerNotification,
+    allocateSeriesId,
+    stripPrivateProductFields,
+    logExternalTraffic,
   });
 
   // Mount Vite in dev mode or serve production static bundle

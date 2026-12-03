@@ -2316,13 +2316,23 @@ export interface AuditLogEntry {
 
 // 25. API & Webhooks
 export interface ApiWebhook {
-  id: number;
+  id: number | string;
   name: string;
-  service: 'Steadfast Courier API' | 'Pathao Logistics API' | 'bKash Merchant Webhook' | 'SMS Gateway API';
+  service?: 'Steadfast Courier API' | 'Pathao Logistics API' | 'bKash Merchant Webhook' | 'SMS Gateway API' | string;
   endpointUrl: string;
-  apiKeyOrSecret: string;
+  apiKeyOrSecret?: string;
+  secretMasked?: string;
+  events?: string[];
+  authType?: 'HMAC-SHA256' | 'Bearer Token' | 'API Key Header' | 'None';
+  enabled?: boolean;
+  retryAttempts?: number;
+  timeoutMs?: number;
   status: 'Connected' | 'Disconnected' | 'Error';
   lastTriggered?: string;
+  lastStatusCode?: number;
+  failureCount?: number;
+  createdAt?: string;
+  createdBy?: string;
 }
 
 // 26. Document Center
@@ -2733,11 +2743,21 @@ export interface PayrollRecord {
 export interface ExternalApiToken {
   id: string;
   name: string;
+  description?: string;
   token: string;
-  scopes: ('products:read' | 'orders:write' | 'orders:read' | 'inventory:read')[];
-  status: 'Active' | 'Revoked';
+  tokenPrefix?: string;
+  scopes: ('products:read' | 'orders:write' | 'orders:read' | 'inventory:read' | 'customers:read' | 'bookings:read' | 'webhooks:write' | string)[];
+  scopeType?: 'Full Access' | 'Read Only' | 'Storefront' | 'Custom';
+  status: 'Active' | 'Revoked' | 'Expired';
+  expiresAt?: string;
+  ipRestrictions?: string[];
+  rateLimitPerMin?: number;
+  rateLimitPerHour?: number;
+  rateLimitPerDay?: number;
+  createdBy?: string;
   createdAt: string;
   lastUsedAt?: string;
+  usageCount?: number;
 }
 
 export type AdminThemeMode = 'white' | 'dark' | 'system';
@@ -3078,6 +3098,8 @@ export interface ApiRequestLogEntry {
   tokenName?: string;
   ipAddress?: string;
   summary: string;
+  responseTimeMs?: number;
+  integration?: string;
 }
 
 export interface ApiErrorLogEntry {
@@ -3087,6 +3109,10 @@ export interface ApiErrorLogEntry {
   statusCode: number;
   error: string;
   source?: string;
+  resolved?: boolean;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  notes?: string;
 }
 
 export interface IntegrationSyncLog {
@@ -4806,3 +4832,815 @@ export interface HrActivityLog {
 
 
 
+
+
+// =========================================================================
+// API & INTEGRATIONS MASTER DOMAIN TYPES
+// =========================================================================
+
+export type IntegrationCategory =
+  | 'Fraud Checker'
+  | 'SMS'
+  | 'Courier'
+  | 'Payment'
+  | 'Meta'
+  | 'Google'
+  | 'TikTok'
+  | 'WhatsApp'
+  | 'Email'
+  | 'Custom';
+
+export type IntegrationAuthMethod =
+  | 'API Key'
+  | 'Bearer Token'
+  | 'Basic Auth'
+  | 'Custom Header'
+  | 'OAuth2'
+  | 'Custom Auth'
+  | 'SMTP Auth';
+
+export type IntegrationConnectionStatus =
+  | 'Not Configured'
+  | 'Connected'
+  | 'Disconnected'
+  | 'Failed'
+  | 'Disabled'
+  | 'Pending Setup';
+
+export type IntegrationHealthStatus =
+  | 'Healthy'
+  | 'Warning'
+  | 'Degraded'
+  | 'Disconnected'
+  | 'Error'
+  | 'Disabled'
+  | 'Unknown';
+
+export interface IntegrationMaskedCredentials {
+  apiKey?: string;
+  apiSecret?: string;
+  accessToken?: string;
+  refreshToken?: string;
+  username?: string;
+  password?: string;
+  verifyToken?: string;
+  webhookSecret?: string;
+}
+
+export interface IntegrationProviderConnection {
+  id: string;
+  providerSlug: string;
+  providerName: string;
+  connectionName: string;
+  category: IntegrationCategory;
+  description: string;
+  websiteUrl?: string;
+  docsUrl?: string;
+  logoText: string;
+  logoColor: string;
+  isCustom?: boolean;
+  isBuiltIn?: boolean;
+  enabled: boolean;
+  connectionStatus: IntegrationConnectionStatus;
+  healthStatus: IntegrationHealthStatus;
+  priority: number;
+  priorityRole?: 'Primary' | 'Secondary' | 'Backup' | 'Standard';
+  apiBaseUrl: string;
+  apiEndpoint: string;
+  httpMethod: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  authMethod: IntegrationAuthMethod;
+  customAuthHeaderName?: string;
+  requestHeaders?: Record<string, string>;
+  requestParams?: Record<string, string>;
+  requestBodyTemplate?: string;
+  responseMapping?: Record<string, string>;
+  phoneField?: string;
+  phoneFormat?: 'local_01' | 'intl_880' | 'e164' | 'raw';
+  countryCode?: string;
+  messageField?: string;
+  otpField?: string;
+  timeoutMs: number;
+  retryAttempts: number;
+  retryDelayMs: number;
+  rateLimitPerMin: number;
+  apiVersion?: string;
+  sandboxMode?: boolean;
+  capabilities: string[];
+  supportsBalanceApi?: boolean;
+  supportsDeliveryReport?: boolean;
+  requiredCredentialFields: ('apiKey' | 'apiSecret' | 'accessToken' | 'refreshToken' | 'username' | 'password' | 'verifyToken' | 'webhookSecret')[];
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpEncryption?: 'TLS' | 'SSL' | 'STARTTLS' | 'None';
+  senderId?: string;
+  senderNumber?: string;
+  senderName?: string;
+  senderEmail?: string;
+  senderIdVerified?: boolean;
+  merchantId?: string;
+  storeId?: string;
+  businessId?: string;
+  pageId?: string;
+  accountId?: string;
+  pixelId?: string;
+  measurementId?: string;
+  containerId?: string;
+  advertiserId?: string;
+  phoneNumberId?: string;
+  webhookUrl?: string;
+  callbackUrl?: string;
+  permissionsGranted?: string[];
+  maskedCredentials: IntegrationMaskedCredentials;
+  hasCredentials: boolean;
+  lastTestedAt?: string;
+  lastSuccessfulRequestAt?: string;
+  lastError?: string;
+  lastResponseCode?: number;
+  lastResponseTimeMs?: number;
+  usageCount: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConnectionRoutingSettings {
+  primaryFraudProviderId?: string;
+  secondaryFraudProviderId?: string;
+  backupFraudProviderId?: string;
+  fraudAutoFallback: boolean;
+  smsRouting: {
+    otpPrimaryId?: string;
+    otpBackupId?: string;
+    transactionalPrimaryId?: string;
+    transactionalBackupId?: string;
+    orderPrimaryId?: string;
+    deliveryPrimaryId?: string;
+    customerNotifPrimaryId?: string;
+    adminNotifPrimaryId?: string;
+    autoFailover: boolean;
+    retryFailedSms: boolean;
+    retryLimit: number;
+  };
+  commonSettings: {
+    defaultTimeoutMs: number;
+    defaultRetryAttempts: number;
+    defaultRetryDelayMs: number;
+    healthCheckFrequencyMin: number;
+    autoHealthCheckEnabled: boolean;
+  };
+}
+
+export interface IntegrationConnectionLog {
+  id: string;
+  connectionId: string;
+  providerName: string;
+  integrationType: IntegrationCategory | 'Website' | 'API';
+  activity:
+    | 'Connection Created'
+    | 'Connection Updated'
+    | 'Connection Tested'
+    | 'Connection Failed'
+    | 'Connection Reconnected'
+    | 'Connection Disconnected'
+    | 'Credential Updated'
+    | 'Provider Enabled'
+    | 'Provider Disabled'
+    | 'Balance Refreshed'
+    | 'Test SMS Sent'
+    | 'Fraud Check Tested';
+  status: 'Success' | 'Failed' | 'Warning' | 'Info';
+  responseCode?: number;
+  responseTimeMs?: number;
+  actor: string;
+  details: string;
+  error?: string;
+  timestamp: string;
+}
+
+export type SmsTypeOption =
+  | 'Customer OTP'
+  | 'Account Registration OTP'
+  | 'Mobile Verification'
+  | 'Password Reset OTP'
+  | 'Account Recovery OTP'
+  | 'Order Confirmation'
+  | 'Order Status Updates'
+  | 'Shipment Notification'
+  | 'Delivery Notification'
+  | 'Payment Notification'
+  | 'Refund Notification'
+  | 'Beauty Parlour Booking Confirmation'
+  | 'Appointment Reminder'
+  | 'Admin Notifications'
+  | 'Test SMS';
+
+export interface SmsDeliveryLog {
+  id: string;
+  requestId: string;
+  customerName?: string;
+  mobileMasked: string;
+  smsType: SmsTypeOption;
+  providerId: string;
+  providerName: string;
+  messageSummary: string;
+  sentAt: string;
+  deliveredAt?: string;
+  status: 'Queued' | 'Processing' | 'Submitted' | 'Sent' | 'Delivered' | 'Failed' | 'Rejected' | 'Expired' | 'Unknown';
+  responseCode?: number;
+  apiResponseSummary?: string;
+  cost?: number;
+  error?: string;
+}
+
+export interface SmsBalanceRecord {
+  providerId: string;
+  providerName: string;
+  supported: boolean;
+  currentBalance?: number;
+  currency?: string;
+  remainingCredits?: number;
+  remainingSms?: number;
+  smsCost?: number;
+  lastCheckedAt: string;
+  error?: string;
+}
+
+export interface WebsiteSectionSyncState {
+  section: 'Dress' | 'Skincare' | 'Beauty Parlour';
+  status: 'Active' | 'Paused' | 'Maintenance';
+  dataSource: string;
+  productSync?: boolean;
+  categorySync?: boolean;
+  brandSync?: boolean;
+  ingredientsSync?: boolean;
+  skinTypesSync?: boolean;
+  servicesSync?: boolean;
+  packagesSync?: boolean;
+  bookingsSync?: boolean;
+  staffSync?: boolean;
+  branchesSync?: boolean;
+  gallerySync?: boolean;
+  bannerSync: boolean;
+  contentSync: boolean;
+  ordersCount?: number;
+  bookingsCount?: number;
+  stockCount?: number;
+  lastUpdateAt?: string;
+}
+
+export interface WebsiteDiagnosticItem {
+  id: string;
+  testName:
+    | 'Website Reachability'
+    | 'DNS Check'
+    | 'SSL Check'
+    | 'API Reachability'
+    | 'Authentication Check'
+    | 'Permission Check'
+    | 'Server Response'
+    | 'API Compatibility'
+    | 'Webhook Availability'
+    | 'Sync Availability';
+  status: 'Pass' | 'Warning' | 'Fail' | 'Skipped';
+  responseCode?: number;
+  responseTimeMs?: number;
+  result: string;
+  error?: string;
+  recommendedFix?: string;
+  testedAt: string;
+}
+
+export interface WebsiteConnectionLog {
+  id: string;
+  event: string;
+  connectionName: string;
+  section: 'Shared Website' | 'Dress' | 'Skincare' | 'Beauty Parlour';
+  timestamp: string;
+  status: 'Success' | 'Failed' | 'Warning';
+  requestId: string;
+  error?: string;
+  details: string;
+}
+
+export interface WebsiteConnectionConfig {
+  websiteName: string;
+  websiteUrl: string;
+  domain: string;
+  websiteId: string;
+  apiBaseUrl: string;
+  apiVersion: string;
+  connectionMethod: 'REST API + Shared Unified Server' | 'Headless Webhook Bridge' | 'Custom API Gateway';
+  authMethod: IntegrationAuthMethod;
+  connectionStatus: IntegrationConnectionStatus;
+  environment: 'Production' | 'Staging';
+  defaultCurrency: string;
+  timezone: string;
+  language: string;
+  websiteIdentifier: string;
+  applicationIdentifier: string;
+  connectionMode: 'Integrated' | 'External Storefront' | 'Hybrid';
+  hasCredentials: boolean;
+  maskedCredentials: {
+    apiKey?: string;
+    apiSecret?: string;
+    accessToken?: string;
+    refreshToken?: string;
+    webhookSecret?: string;
+  };
+  tokenExpiration?: string;
+  tokenStatus: 'Active' | 'Expired' | 'Not Issued' | 'Revoked';
+  lastConnectedAt?: string;
+  lastConnectionTestAt?: string;
+  syncPreferences: {
+    productSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    categorySync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    stockSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    priceSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    orderSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    customerSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    reviewSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    bookingSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+    contentSync: { enabled: boolean; direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP'; autoSync: boolean; frequencyMin: number; lastSyncAt?: string };
+  };
+  rules: {
+    allowedOperations: string[];
+    apiPermissions: string[];
+    dataAccessScope: 'All Business Sections' | 'Selected Sections';
+    selectedBusinessSections: ('Dress' | 'Skincare' | 'Beauty Parlour')[];
+    rateLimitPerMin: number;
+    timeoutMs: number;
+    retryAttempts: number;
+  };
+  security: {
+    tokenRotationDays: number;
+    ipRestrictionsEnabled: boolean;
+    allowedIps: string[];
+    rateLimitPerMin: number;
+    requestSignatureRequired: boolean;
+    sslVerificationEnabled: boolean;
+    webhookSignatureVerificationEnabled: boolean;
+    accessControls: {
+      productAccess: boolean;
+      orderAccess: boolean;
+      customerAccess: boolean;
+      inventoryAccess: boolean;
+      paymentAccess: boolean;
+      contentAccess: boolean;
+      analyticsAccess: boolean;
+    };
+  };
+  sections: {
+    dress: WebsiteSectionSyncState;
+    skincare: WebsiteSectionSyncState;
+    beautyParlour: WebsiteSectionSyncState;
+  };
+  diagnostics: WebsiteDiagnosticItem[];
+  logs: WebsiteConnectionLog[];
+}
+
+export type StoreSyncDataType = 'Products' | 'Categories' | 'Prices' | 'Stock' | 'Orders' | 'Customers' | 'Beauty Services' | 'Beauty Bookings' | 'All';
+
+export interface StoreSyncConfig {
+  autoSyncEnabled: boolean;
+  paused: boolean;
+  frequency: '5m' | '15m' | '30m' | 'hourly' | 'daily';
+  scheduledTime?: string;
+  direction: 'Two-Way' | 'ERP to Website' | 'Website to ERP';
+  businessSections: ('Dress' | 'Skincare' | 'Beauty Parlour')[];
+  enabledTypes: StoreSyncDataType[];
+  lastSyncAt?: string;
+  nextSyncAt?: string;
+}
+
+export interface StoreSyncRule {
+  id: string;
+  name: string;
+  syncDirection: 'Two-Way' | 'ERP to Website' | 'Website to ERP';
+  selectedBusinessSections: ('Dress' | 'Skincare' | 'Beauty Parlour')[];
+  selectedCategories: string[];
+  selectedProductIds: number[];
+  selectedFields: string[];
+  conflictResolution: 'ERP Wins' | 'Website Wins' | 'Latest Timestamp Wins' | 'Manual Review';
+  duplicatePrevention: boolean;
+  preventOversellingAtomicStock: boolean;
+  stockReservationMinutes: number;
+  keepBeautyBookingsSeparate: boolean;
+  preventDoubleBooking: boolean;
+  dataValidationStrict: boolean;
+  retryAttempts: number;
+  retryDelayMs: number;
+  autoSyncRule: boolean;
+  updatedAt: string;
+}
+
+export interface StoreSyncJob {
+  id: string;
+  syncType: StoreSyncDataType;
+  businessSection: BusinessCategoryScope;
+  source: 'Manual Trigger' | 'Auto Scheduler' | 'Webhook' | 'Retry Queue';
+  startedAt: string;
+  completedAt?: string;
+  durationMs?: number;
+  totalRecords: number;
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  status: 'Success' | 'Failed' | 'Pending' | 'Processing';
+  triggeredBy: string;
+  errorSummary?: string;
+}
+
+export interface StoreSyncFailedRecord {
+  id: string;
+  syncJobId: string;
+  recordType: StoreSyncDataType;
+  recordId: string;
+  recordLabel: string;
+  businessSection: BusinessCategoryScope;
+  errorMessage: string;
+  failedAt: string;
+  retryCount: number;
+  retryStatus: 'Pending Retry' | 'Retrying' | 'Resolved' | 'Failed Permanently';
+}
+
+export interface TrackingAnalyticsConfig {
+  metaPixel: {
+    enabled: boolean;
+    pixelId: string;
+    browserTracking: boolean;
+    events: string[];
+    sectionTagging: boolean;
+    status: IntegrationConnectionStatus;
+    lastEventAt?: string;
+  };
+  metaCapi: {
+    enabled: boolean;
+    pixelId: string;
+    hasAccessToken: boolean;
+    accessTokenMasked?: string;
+    apiVersion: string;
+    serverSideTracking: boolean;
+    testEventCode?: string;
+    events: string[];
+    status: IntegrationConnectionStatus;
+    lastEventAt?: string;
+    lastError?: string;
+  };
+  tiktokPixel: {
+    enabled: boolean;
+    pixelId: string;
+    browserTracking: boolean;
+    events: string[];
+    status: IntegrationConnectionStatus;
+    lastEventAt?: string;
+  };
+  tiktokEventsApi: {
+    enabled: boolean;
+    pixelId: string;
+    hasAccessToken: boolean;
+    accessTokenMasked?: string;
+    serverTracking: boolean;
+    testEventCode?: string;
+    status: IntegrationConnectionStatus;
+    lastEventAt?: string;
+    lastError?: string;
+  };
+  ga4: {
+    enabled: boolean;
+    measurementId: string;
+    propertyId: string;
+    ecommerceTracking: boolean;
+    purchaseTracking: boolean;
+    events: string[];
+    status: IntegrationConnectionStatus;
+    lastEventAt?: string;
+  };
+  gtm: {
+    enabled: boolean;
+    containerId: string;
+    installedOnStorefront: boolean;
+    tagVerified: boolean;
+    status: IntegrationConnectionStatus;
+    lastVerifiedAt?: string;
+  };
+  browserConsent: {
+    consentModeEnabled: boolean;
+    requireConsentBeforeTrack: boolean;
+    defaultAdStorage: 'granted' | 'denied';
+    defaultAnalyticsStorage: 'granted' | 'denied';
+  };
+  serverSide: {
+    enabled: boolean;
+    retryAttempts: number;
+    retryQueueEnabled: boolean;
+    hashCustomerPii: boolean;
+  };
+  deduplication: {
+    dualChannelEnabled: boolean;
+    requireEventIdMatch: boolean;
+    dedupWindowMinutes: number;
+  };
+  confirmedPurchase: {
+    fireOnOrderConfirmed: boolean;
+    fireOnPaymentConfirmed: boolean;
+    fireOnDeliveredOptional: boolean;
+    excludeCancelledFraudDuplicate: boolean;
+    preventDuplicatePurchaseEvents: boolean;
+  };
+}
+
+export interface TrackingEventLog {
+  id: string;
+  eventId: string;
+  eventName: string;
+  platform: 'Meta Pixel' | 'Meta CAPI' | 'TikTok Pixel' | 'TikTok Events API' | 'GA4' | 'GTM';
+  source: 'Browser' | 'Server' | 'Test Runner';
+  businessSection: BusinessCategoryScope;
+  orderId?: string;
+  browserSent: boolean;
+  serverSent: boolean;
+  matchStatus: 'Matched' | 'Deduplicated' | 'Duplicate' | 'Missing Browser Event' | 'Missing Server Event' | 'Failed';
+  deduplicated: boolean;
+  deliveryStatus: 'Delivered' | 'Queued' | 'Failed' | 'Skipped';
+  responseCode?: number;
+  error?: string;
+  retryCount: number;
+  timestamp: string;
+}
+
+export type OtpUseCaseKey =
+  | 'account_registration'
+  | 'mobile_verification'
+  | 'mobile_change'
+  | 'password_reset'
+  | 'account_recovery'
+  | 'suspicious_login'
+  | 'high_risk_order'
+  | 'cod_verification'
+  | 'repeat_failed_delivery';
+
+export interface OrderSecuritySettings {
+  fakeOrderShield: {
+    enabled: boolean;
+    detectionThreshold: number;
+    checkDuplicateCustomers: boolean;
+    checkUnverifiedCustomers: boolean;
+    checkHighOrderFrequency: boolean;
+    checkFailedDeliveryHistory: boolean;
+    checkUnusualOrderValues: boolean;
+    unusualOrderValueAmount: number;
+    checkDuplicateProducts: boolean;
+    checkSuspiciousIp: boolean;
+    checkDeviceMatch: boolean;
+    defaultAction: 'Warning' | 'Require OTP' | 'Manual Review' | 'Hold Order' | 'Block Order';
+  };
+  duplicatePrevention: {
+    enabled: boolean;
+    detectionWindowMinutes: number;
+    checkSameMobile: boolean;
+    checkSameProduct: boolean;
+    checkSameCustomer: boolean;
+    checkSameIp: boolean;
+    checkSameDevice: boolean;
+    checkSimilarDetails: boolean;
+    neverBlockSharedIpSolely: boolean;
+    action: 'Warning' | 'OTP Required' | 'Manual Review' | 'Block';
+  };
+  fraudCheck: {
+    enabled: boolean;
+    checkNewOrders: boolean;
+    checkCodOrders: boolean;
+    checkManualOrders: boolean;
+    checkRepeatCustomers: boolean;
+    checkHighValueOrders: boolean;
+    highValueThreshold: number;
+    selectedBusinessSections: ('Dress' | 'Skincare' | 'Beauty Parlour')[];
+    primaryProviderId?: string;
+    backupProviderId?: string;
+    timeoutMs: number;
+    retryAttempts: number;
+    minimumHistoryCount: number;
+    riskThreshold: number;
+  };
+  customerRiskThresholds: {
+    lowMax: number;
+    mediumMax: number;
+    highMax: number;
+    criticalMin: number;
+  };
+  otp: {
+    enabled: boolean;
+    length: 4 | 6;
+    expirationSeconds: number;
+    maxAttempts: number;
+    resendLimit: number;
+    resendCooldownSeconds: number;
+    maxRequestsPerHour: number;
+    primarySmsProviderId?: string;
+    backupSmsProviderId?: string;
+    autoFailover: boolean;
+    useCases: Record<OtpUseCaseKey, boolean>;
+  };
+  manualReview: {
+    autoQueueHighRisk: boolean;
+    autoQueueDuplicates: boolean;
+    autoQueueOtpFailed: boolean;
+    holdOrderUntilApproved: boolean;
+  };
+  notifications: {
+    notifySuspiciousOrder: boolean;
+    notifyDuplicateOrder: boolean;
+    notifyHighRiskOrder: boolean;
+    notifyOtpFailure: boolean;
+  };
+}
+
+export interface FraudCheckRecord {
+  id: string;
+  requestId: string;
+  orderId?: number;
+  orderNumber?: string;
+  customerId?: number;
+  customerName?: string;
+  mobileMasked: string;
+  mobileHash: string;
+  providerId: string;
+  providerName: string;
+  totalParcels: number;
+  totalOrders: number;
+  delivered: number;
+  cancelled: number;
+  returned: number;
+  failedDeliveries: number;
+  successRate: number;
+  failureRate: number;
+  courierBreakdown: { courier: string; total: number; delivered: number; cancelled: number; returned: number }[];
+  riskScore: number;
+  riskLevel: 'New Customer / No Courier History' | 'Low' | 'Medium' | 'High' | 'Critical';
+  warning?: string;
+  dataAvailable: boolean;
+  status: 'Success' | 'Failed' | 'Fallback Used';
+  responseCode?: number;
+  responseTimeMs?: number;
+  error?: string;
+  checkedBy: string;
+  checkedAt: string;
+}
+
+export interface OtpVerificationRecord {
+  id: string;
+  customerId?: number;
+  customerName?: string;
+  mobileMasked: string;
+  mobileHash: string;
+  purpose: OtpUseCaseKey | string;
+  providerId?: string;
+  providerName?: string;
+  smsRequestId?: string;
+  attempts: number;
+  maxAttempts: number;
+  resendCount: number;
+  otpStatus: 'Pending' | 'Sent' | 'Verified' | 'Expired' | 'Failed' | 'Blocked' | 'Delivery Failed';
+  smsStatus: 'Queued' | 'Submitted' | 'Sent' | 'Delivered' | 'Failed' | 'Not Sent';
+  error?: string;
+  expiresAt: string;
+  lastSentAt?: string;
+  verifiedAt?: string;
+  createdAt: string;
+}
+
+export interface SecurityBlockAllowRule {
+  id: string;
+  ruleCategory:
+    | 'Blocked Mobile'
+    | 'Blocked IP'
+    | 'Blocked Device'
+    | 'Blocked Customer'
+    | 'Trusted Customer'
+    | 'Allowed IP';
+  blockType: 'Temporary' | 'Permanent' | 'Trusted';
+  value: string;
+  valueMasked?: string;
+  reason: string;
+  expiresAt?: string;
+  status: 'Active' | 'Expired' | 'Removed';
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ManualReviewRecord {
+  id: string;
+  orderId: number;
+  orderNumber: string;
+  customerName: string;
+  mobileMasked: string;
+  businessSection: BusinessCategoryScope;
+  fraudScore: number;
+  riskLevel: 'Low' | 'Medium' | 'High' | 'Critical' | 'New Customer / No Courier History';
+  contributingFactors: { factor: string; points: number; detail: string }[];
+  fraudCheckResult?: string;
+  otpStatus: 'Not Required' | 'Pending' | 'Sent' | 'Verified' | 'Failed' | 'Blocked';
+  reviewStatus: 'Pending Review' | 'On Hold' | 'Approved' | 'Rejected' | 'Verified';
+  notes?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface SecurityEventLog {
+  id: string;
+  event:
+    | 'Fraud Check'
+    | 'Duplicate Detection'
+    | 'OTP Sent'
+    | 'OTP Verified'
+    | 'OTP Failure'
+    | 'Suspicious Order'
+    | 'Blocked Order'
+    | 'Manual Review'
+    | 'Security Rule Changes'
+    | 'Block List Changes';
+  customer?: string;
+  orderNumber?: string;
+  rule?: string;
+  status: 'Success' | 'Flagged' | 'Blocked' | 'Failed' | 'Approved' | 'Rejected' | 'Updated';
+  actor: string;
+  details: string;
+  timestamp: string;
+}
+
+export interface ApiKeyRecord {
+  id: string;
+  keyName: string;
+  provider: string;
+  keyMasked: string;
+  keyPrefix: string;
+  permissions: string[];
+  expiresAt?: string;
+  status: 'Active' | 'Revoked' | 'Expired';
+  lastUsedAt?: string;
+  usageCount: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface CallbackUrlRecord {
+  id: string;
+  callbackUrl: string;
+  integrationName: string;
+  authType: 'HMAC-SHA256' | 'Bearer Token' | 'Verify Token' | 'None';
+  status: 'Active' | 'Paused' | 'Invalid';
+  verified: boolean;
+  allowedUrl: boolean;
+  lastCallbackAt?: string;
+  lastStatusCode?: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface WebhookDeliveryLog {
+  id: string;
+  webhookId: string;
+  webhookName: string;
+  event: string;
+  destination: string;
+  idempotencyKey: string;
+  responseCode?: number;
+  responseTimeMs?: number;
+  attempts: number;
+  status: 'Delivered' | 'Failed' | 'Retrying' | 'Resolved';
+  error?: string;
+  timestamp: string;
+}
+
+export interface ApiGatewaySettings {
+  apiEnabled: boolean;
+  currentVersion: string;
+  availableVersions: string[];
+  requireHttpsWebhooks: boolean;
+  allowBearerAuth: boolean;
+  allowApiKeyHeader: boolean;
+  defaultRateLimitPerMin: number;
+  defaultRateLimitPerHour: number;
+  defaultRateLimitPerDay: number;
+  ipRateLimitPerMin: number;
+  defaultTimeoutMs: number;
+  defaultRetryAttempts: number;
+  allowedIps: string[];
+  blockedIps: string[];
+  endpointPermissions: {
+    module: string;
+    resource: string;
+    url: string;
+    methods: ('GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE')[];
+    read: boolean;
+    create: boolean;
+    update: boolean;
+    delete: boolean;
+    scope: string;
+    active: boolean;
+  }[];
+}

@@ -56,6 +56,7 @@ const MATRIX_MODULES = [
   'Website Settings',
   'Marketing',
   'Beauty Parlour',
+  'API & Integrations',
 ] as const;
 
 const MATRIX_ACTIONS = ['View', 'Create', 'Edit', 'Delete', 'Approve', 'Export', 'Manage'] as const;

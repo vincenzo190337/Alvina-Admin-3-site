@@ -577,6 +577,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'payments',
       'hr-staff',
       'reports',
+      'integrations',
       'notifications',
     ],
     allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
@@ -628,6 +629,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'payments.manage',
       'cashier.approve_deposit',
       'staff.manage',
+      ...INTEGRATION_PERMISSION_KEYS,
     ],
   },
   'HR Manager': {
