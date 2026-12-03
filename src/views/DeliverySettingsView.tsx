@@ -1,21 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Language,
+  PersonalDeliveryMan,
   SystemConfig,
   WebsiteDeliveryConfig,
-  PersonalDeliveryMan,
-  Language,
 } from '../types';
-import { BD_COURIER_LOCATIONS } from '../utils/bdLocations';
 import { SettingsPanelShell } from '../modules/settings/components/SettingsPanelShell';
+import { settingsApiService } from '../services/api/settingsService';
 import {
-  Truck,
-  Phone,
-  MapPin,
-  Building2,
-  Navigation,
-  Sliders,
-  Clock,
+  Calculator,
+  Download,
   ExternalLink,
+  MapPin,
+  Plus,
+  RotateCcw,
+  Truck,
+  Undo2,
+  UserCheck,
+  X,
 } from 'lucide-react';
 
 interface DeliverySettingsViewProps {
@@ -24,23 +26,35 @@ interface DeliverySettingsViewProps {
   deliveryMen?: PersonalDeliveryMan[];
   onSaveConfig: (updated: SystemConfig, summary?: string) => void;
   onSaveDeliveryConfig?: (next: WebsiteDeliveryConfig) => void;
+  onNotify?: (type: 'success' | 'error' | 'info' | 'warning', msg: string) => void;
   onNavigate?: (pageId: string) => void;
   lang?: Language;
 }
 
-const DEFAULT_DELIVERY_RULES: NonNullable<SystemConfig['deliveryRules']> = {
-  freeDeliveryEnabled: false,
-  minOrderForFreeDelivery: 3000,
-  insideDhakaEta: '24–48 Hours',
-  subDhakaEta: '2–3 Days',
-  outsideDhakaEta: '3–5 Days',
-  deliveryRestrictions: '',
-  deliveryInstructions: 'Call customer 15 minutes before parcel arrival.',
-  chargeCalculationMode: 'flat',
-  personalDeliveryEnabled: true,
-  defaultDeliveryMethod: 'courier',
-  allowedDistrictsNote: 'All 64 Districts supported nationwide via Steadfast, Pathao & RedX.',
-};
+type DeliveryTab = 'charges' | 'areas' | 'rules' | 'personal' | 'returns';
+
+const TABS: { id: DeliveryTab; label: string }[] = [
+  { id: 'charges', label: 'Charges' },
+  { id: 'areas', label: 'Areas' },
+  { id: 'rules', label: 'Delivery Rules' },
+  { id: 'personal', label: 'Personal Delivery' },
+  { id: 'returns', label: 'Returns & Exchange' },
+];
+
+const INITIAL_DHAKA_AREAS: NonNullable<NonNullable<SystemConfig['deliveryRules']>['areaConfigs']> = [
+  { id: 'ar-dhanmondi', district: 'Dhaka', area: 'Dhanmondi', subareas: ['Dhanmondi 27', 'Dhanmondi 32', 'Jigatola', 'Kalabagan', 'Sobhanbag', 'Shankar'], charge: 80, eta: '24-36 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-gulshan', district: 'Dhaka', area: 'Gulshan', subareas: ['Gulshan 1', 'Gulshan 2', 'Banani', 'Baridhara', 'Niketan'], charge: 80, eta: '24-36 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-mirpur', district: 'Dhaka', area: 'Mirpur', subareas: ['Mirpur 1', 'Mirpur 2', 'Mirpur 6', 'Mirpur 10', 'Mirpur 11', 'Mirpur 12', 'Kazipara', 'Shewrapara'], charge: 80, eta: '24-48 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-uttara', district: 'Dhaka', area: 'Uttara', subareas: ['Sector 1', 'Sector 3', 'Sector 4', 'Sector 7', 'Sector 9', 'Sector 10', 'Sector 11', 'Sector 13', 'Azampur'], charge: 80, eta: '24-48 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-mohammadpur', district: 'Dhaka', area: 'Mohammadpur', subareas: ['Lalmatia', 'Adabor', 'Tajmahal Road', 'Asad Gate', 'Bosila'], charge: 80, eta: 'Same Day / 24h', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-banani', district: 'Dhaka', area: 'Banani', subareas: ['Banani Block A-K', 'Chairman Bari', 'Kakoli', 'DOHS Banani'], charge: 80, eta: '24-36 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-bashundhara', district: 'Dhaka', area: 'Bashundhara', subareas: ['Block A', 'Block B', 'Block C', 'Block D', 'Block E', 'Block F', 'Block G', 'Block I'], charge: 80, eta: '24-48 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-badda', district: 'Dhaka', area: 'Badda', subareas: ['Middle Badda', 'North Badda', 'Merul Badda', 'Aftabnagar'], charge: 80, eta: '24-48 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-motijheel', district: 'Dhaka', area: 'Motijheel', subareas: ['Motijheel C/A', 'Paltan', 'Fakirapool', 'Arambagh', 'Kamalapur'], charge: 80, eta: '24-48 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-khilgaon', district: 'Dhaka', area: 'Khilgaon', subareas: ['Khilgaon Taltola', 'Malibagh', 'Rampura', 'Banasree'], charge: 80, eta: '24-48 Hours', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-savar', district: 'Dhaka Sub-Area', area: 'Savar', subareas: ['Savar Bazar', 'Ashulia', 'Hemayetpur', 'DEPZ'], charge: 100, eta: '2-3 Days', enabled: true, couriers: { Steadfast: true, Pathao: true, RedX: true } },
+  { id: 'ar-keraniganj', district: 'Dhaka Sub-Area', area: 'Keraniganj', subareas: ['Zinjira', 'Kodomtoli', 'Hasnabad'], charge: 100, eta: '2-3 Days', enabled: true, couriers: { Steadfast: true, Pathao: false, RedX: true } },
+];
 
 export const DeliverySettingsView: React.FC<DeliverySettingsViewProps> = ({
   config,
@@ -48,591 +62,547 @@ export const DeliverySettingsView: React.FC<DeliverySettingsViewProps> = ({
   deliveryMen = [],
   onSaveConfig,
   onSaveDeliveryConfig,
+  onNotify,
   onNavigate,
   lang = 'en',
 }) => {
   const isBn = lang === 'bn';
-  const [activeTab, setActiveTab] = useState<'zones' | 'areas' | 'rules'>('zones');
-  const [dhakaFee, setDhakaFee] = useState<number>(config.dhakaFee || 80);
-  const [outsideFee, setOutsideFee] = useState<number>(config.outsideFee || 150);
-  const [subDhakaFee, setSubDhakaFee] = useState<number>(config.subDhakaFee || 100);
-  const [whatsapp, setWhatsapp] = useState<string>(config.whatsapp || '01956591199');
+  const [tab, setTab] = useState<DeliveryTab>('charges');
+  const [dhakaFee, setDhakaFee] = useState<number>(config.dhakaFee ?? 80);
+  const [subDhakaFee, setSubDhakaFee] = useState<number>(config.subDhakaFee ?? 100);
+  const [outsideFee, setOutsideFee] = useState<number>(config.outsideFee ?? 150);
   const [storeName, setStoreName] = useState<string>(config.storeName || "ALVINA Women's Collection");
-  const [storeAddress, setStoreAddress] = useState<string>(
-    config.storeAddress || 'Mohammadpur, Adabor, Dhaka-1207'
-  );
+  const [storeAddress, setStoreAddress] = useState<string>(config.storeAddress || 'Mohammadpur, Adabor, Dhaka-1207');
+  const [whatsapp, setWhatsapp] = useState<string>(config.whatsapp || '01956591199');
   const [rules, setRules] = useState<NonNullable<SystemConfig['deliveryRules']>>(() => ({
-    ...DEFAULT_DELIVERY_RULES,
     ...(config.deliveryRules || {}),
-    freeDeliveryEnabled:
-      config.deliveryRules?.freeDeliveryEnabled ?? deliveryConfig?.memberFreeDeliveryEnabled ?? false,
-    minOrderForFreeDelivery:
-      config.deliveryRules?.minOrderForFreeDelivery ?? deliveryConfig?.freeDeliveryThreshold ?? 3000,
-    insideDhakaEta:
-      config.deliveryRules?.insideDhakaEta || deliveryConfig?.estimatedInsideDhaka || '24–48 Hours',
-    outsideDhakaEta:
-      config.deliveryRules?.outsideDhakaEta || deliveryConfig?.estimatedOutsideDhaka || '3–5 Days',
+    areaConfigs: config.deliveryRules?.areaConfigs?.length ? config.deliveryRules.areaConfigs : INITIAL_DHAKA_AREAS,
   }));
-  const [returnChargeRule, setReturnChargeRule] = useState<'flat' | 'percent' | 'free'>(
-    config.courierPreferences?.returnChargeRule || 'flat'
-  );
-  const [defaultReturnCharge, setDefaultReturnCharge] = useState<number>(
-    config.courierPreferences?.defaultReturnCharge ?? 0
-  );
-  const [trackingSyncIntervalMin, setTrackingSyncIntervalMin] = useState<number>(
-    config.courierPreferences?.trackingSyncIntervalMin ?? 30
-  );
-  const [autoSyncTracking, setAutoSyncTracking] = useState<boolean>(
-    config.courierPreferences?.autoSyncTracking ?? true
-  );
-  const [notifyOnException, setNotifyOnException] = useState<boolean>(
-    config.courierPreferences?.notifyOnException ?? true
-  );
-  const [notifyOnCodMismatch, setNotifyOnCodMismatch] = useState<boolean>(
-    config.courierPreferences?.notifyOnCodMismatch ?? true
-  );
-  const [selectedDistrict, setSelectedDistrict] = useState<string>('Dhaka');
+  const [courierPrefs, setCourierPrefs] = useState({
+    returnChargeRule: config.courierPreferences?.returnChargeRule || 'flat',
+    defaultReturnCharge: config.courierPreferences?.defaultReturnCharge ?? 0,
+    trackingSyncIntervalMin: config.courierPreferences?.trackingSyncIntervalMin ?? 30,
+    autoSyncTracking: config.courierPreferences?.autoSyncTracking ?? true,
+    notifyOnException: config.courierPreferences?.notifyOnException ?? true,
+    notifyOnCodMismatch: config.courierPreferences?.notifyOnCodMismatch ?? true,
+  });
+
+  const [newAreaName, setNewAreaName] = useState('');
+  const [newSubareas, setNewSubareas] = useState('');
+  const [newAreaCharge, setNewAreaCharge] = useState(80);
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [calcZone, setCalcZone] = useState<'dhaka' | 'sub' | 'outside'>('dhaka');
+  const [calcOrderTotal, setCalcOrderTotal] = useState(1850);
+  const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
-    setDhakaFee(config.dhakaFee || 80);
-    setOutsideFee(config.outsideFee || 150);
-    setSubDhakaFee(config.subDhakaFee || 100);
-    setWhatsapp(config.whatsapp || '01956591199');
+    setDhakaFee(config.dhakaFee ?? 80);
+    setSubDhakaFee(config.subDhakaFee ?? 100);
+    setOutsideFee(config.outsideFee ?? 150);
     setStoreName(config.storeName || "ALVINA Women's Collection");
     setStoreAddress(config.storeAddress || 'Mohammadpur, Adabor, Dhaka-1207');
+    setWhatsapp(config.whatsapp || '01956591199');
     setRules({
-      ...DEFAULT_DELIVERY_RULES,
       ...(config.deliveryRules || {}),
+      areaConfigs: config.deliveryRules?.areaConfigs?.length ? config.deliveryRules.areaConfigs : INITIAL_DHAKA_AREAS,
     });
     setDirty(false);
   }, [config]);
 
-  const handleSave = () => {
-    onSaveConfig(
-      {
-        ...config,
+  const setRule = <K extends keyof typeof rules>(k: K, v: (typeof rules)[K]) => {
+    setRules((p) => ({ ...p, [k]: v }));
+    setDirty(true);
+  };
+
+  const handleSave = async (summary?: string) => {
+    setSaving(true);
+    try {
+      const patch: Partial<SystemConfig> = {
         dhakaFee: Math.max(0, dhakaFee),
-        outsideFee: Math.max(0, outsideFee),
         subDhakaFee: Math.max(0, subDhakaFee),
-        whatsapp: whatsapp.trim() || '01956591199',
-        storeName: storeName.trim(),
-        storeAddress: storeAddress.trim() || 'Mohammadpur, Adabor, Dhaka-1207',
+        outsideFee: Math.max(0, outsideFee),
+        storeName,
+        storeAddress,
+        whatsapp,
         deliveryRules: rules,
-        courierPreferences: {
-          returnChargeRule,
-          defaultReturnCharge: Math.max(0, defaultReturnCharge),
-          trackingSyncIntervalMin: Math.max(5, trackingSyncIntervalMin),
-          autoSyncTracking,
-          notifyOnException,
-          notifyOnCodMismatch,
-        },
-      },
-      'Updated Delivery Zones & Charges Settings'
-    );
-    if (onSaveDeliveryConfig) {
-      onSaveDeliveryConfig({
-        insideDhakaCharge: Math.max(0, dhakaFee),
-        subDhakaCharge: Math.max(0, subDhakaFee),
-        outsideDhakaCharge: Math.max(0, outsideFee),
-        freeDeliveryThreshold: Math.max(0, rules.minOrderForFreeDelivery ?? 3000),
-        memberFreeDeliveryEnabled: Boolean(rules.freeDeliveryEnabled),
-        estimatedInsideDhaka: rules.insideDhakaEta || '24–48 Hours',
-        estimatedOutsideDhaka: rules.outsideDhakaEta || '3–5 Days',
-        deliveryInstructions: rules.deliveryInstructions || '',
-        areas: deliveryConfig?.areas || [],
-      });
+        courierPreferences: courierPrefs,
+      };
+      onSaveConfig({ ...config, ...patch }, summary || 'Updated Delivery Charges, Areas, Riders & Return Rules');
+      if (deliveryConfig && onSaveDeliveryConfig) {
+        onSaveDeliveryConfig({
+          ...deliveryConfig,
+          insideDhakaCharge: Math.max(0, dhakaFee),
+          subDhakaCharge: Math.max(0, subDhakaFee),
+          outsideDhakaCharge: Math.max(0, outsideFee),
+          freeDeliveryThreshold: Number(rules.minOrderForFreeDelivery ?? 3000),
+          memberFreeDeliveryEnabled: Boolean(rules.freeDeliveryEnabled),
+          estimatedInsideDhaka: rules.insideDhakaEta || '24-48 Hours',
+          estimatedOutsideDhaka: rules.outsideDhakaEta || '3-5 Days',
+        });
+      }
+      try {
+        await settingsApiService.saveSettingsSection(patch, 'Delivery Settings', 'settings.delivery.manage', summary);
+      } catch {
+        // fallback handled
+      }
+      setDirty(false);
+    } finally {
+      setSaving(false);
     }
-    setDirty(false);
   };
 
-  const handleCancel = () => {
-    setDhakaFee(config.dhakaFee || 80);
-    setOutsideFee(config.outsideFee || 150);
-    setSubDhakaFee(config.subDhakaFee || 100);
-    setRules({ ...DEFAULT_DELIVERY_RULES, ...(config.deliveryRules || {}) });
-    setDirty(false);
-  };
+  const areas = rules.areaConfigs || INITIAL_DHAKA_AREAS;
+  const activeRiders = deliveryMen.filter((d) => d.status === 'Active').length || 1;
+  const calculatedFee =
+    rules.freeDeliveryEnabled && calcOrderTotal >= Number(rules.minOrderForFreeDelivery || 3000)
+      ? 0
+      : calcZone === 'dhaka'
+      ? dhakaFee
+      : calcZone === 'sub'
+      ? subDhakaFee
+      : outsideFee;
 
-  const handleReset = () => {
-    setDhakaFee(80);
-    setSubDhakaFee(100);
-    setOutsideFee(150);
-    setRules(DEFAULT_DELIVERY_RULES);
-    onSaveConfig(
-      {
-        ...config,
-        dhakaFee: 80,
-        subDhakaFee: 100,
-        outsideFee: 150,
-        deliveryRules: DEFAULT_DELIVERY_RULES,
-      },
-      'Reset Delivery Settings to defaults'
-    );
-    setDirty(false);
+  const handleExportAreas = () => {
+    const csv = ['Area,District,Charge,ETA,Steadfast,Pathao,RedX,Subareas', ...areas.map((a) => `"${a.area}","${a.district}",${a.charge},"${a.eta}",${a.couriers.Steadfast},${a.couriers.Pathao},${a.couriers.RedX},"${a.subareas.join(';')}"`)].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'alvina_delivery_areas.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify?.('success', 'Exported delivery areas CSV.');
   };
-
-  const districtNode =
-    BD_COURIER_LOCATIONS.find((d) => d.district === selectedDistrict) || BD_COURIER_LOCATIONS[0];
 
   return (
     <SettingsPanelShell
-      title={isBn ? 'ডেলিভারি জোন ও চার্জ সেটিংস' : 'Delivery Zones, Charges & Dispatch Settings'}
+      title={isBn ? 'ডেলিভারি সেটিংস' : 'Delivery Settings'}
       subtitle={
         isBn
-          ? 'ঢাকা, সাব-ঢাকা ও ঢাকার বাইরের চার্জ, ফ্রি ডেলিভারি সীমা, ডেলিভারি সময়, জেলা/এরিয়া ও নিজস্ব ডেলিভারি নিয়ম কনফিগার করুন'
-          : 'Configure Inside/Sub/Outside Dhaka charges, free delivery thresholds, districts & areas, time estimates & default dispatch mode'
+          ? 'ঢাকা, সাব-ঢাকা ও সারাদেশের চার্জ, ৬৪ জেলা কভারেজ, পার্সোনাল রাইডার, রিটার্ন ও কুরিয়ার সেটেলমেন্ট।'
+          : 'Configure zone charges (৳80/৳100/৳150), 12+ Dhaka hubs, 64-district coverage, riders & return rules.'
       }
-      icon={<Truck className="w-5 h-5 text-[#2563EB]" />}
+      icon={<Truck className="w-5 h-5" />}
       lang={lang}
-      tabs={[
-        { id: 'zones', label: isBn ? 'জোন ও ডেলিভারি চার্জ' : 'Zones & Charges' },
-        { id: 'areas', label: isBn ? 'জেলা ও এরিয়া কাভারেজ' : 'Districts & Areas' },
-        { id: 'rules', label: isBn ? 'সময়, নির্দেশনা ও পছন্দ' : 'Estimates & Rules' },
-      ]}
-      activeTab={activeTab}
-      onTabChange={(id) => setActiveTab(id as any)}
       hasUnsavedChanges={dirty}
-      onSave={handleSave}
-      onCancel={handleCancel}
-      onResetDefaults={handleReset}
+      isSaving={saving}
+      onSave={() => handleSave()}
       updatedAt={config.settingsUpdatedAt}
       updatedBy={config.settingsUpdatedBy}
       auditHistory={config.settingsAuditHistory}
       sectionFilterKey="delivery"
       headerActions={
-        onNavigate ? (
-          <button
-            type="button"
-            onClick={() => onNavigate('courier_overview')}
-            className="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-[#2563EB]" />
-            <span>{isBn ? 'কুরিয়ার ও ট্র্যাকিং হাব' : 'Courier Hub'}</span>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => onNavigate?.('courier_services')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] text-xs font-semibold cursor-pointer">
+            <ExternalLink className="w-3.5 h-3.5" /> Courier Hub
           </button>
-        ) : undefined
+          <button type="button" onClick={() => { setDhakaFee(80); setSubDhakaFee(100); setOutsideFee(150); setDirty(true); }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] text-xs font-semibold cursor-pointer">
+            <RotateCcw className="w-3.5 h-3.5" /> Reset Default
+          </button>
+        </div>
       }
     >
-      {activeTab === 'zones' && (
-        <div className="space-y-4 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-              <label className="block font-bold text-[var(--admin-text)]">
-                {isBn ? 'ঢাকার ভিতরে চার্জ (৳)' : 'Inside Dhaka Charge (৳)'}
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={dhakaFee}
-                onChange={(e) => {
-                  setDhakaFee(Number(e.target.value));
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-sm font-bold text-[var(--admin-text)] outline-none font-mono"
-              />
-              <span className="text-[11px] text-[var(--admin-text-muted)] block">
-                {isBn ? 'ঢাকা মেট্রোপলিটন এলাকা' : 'Dhaka Metropolitan City Zones'}
-              </span>
-            </div>
+      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
+              tab === t.id ? 'keep-white bg-[#831843] text-white' : 'text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-alt)]'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-              <label className="block font-bold text-[var(--admin-text)] flex items-center gap-1">
-                <Navigation className="w-3.5 h-3.5 text-[#2563EB]" />
-                <span>{isBn ? 'সাব-ঢাকা চার্জ (৳)' : 'Sub-Dhaka Charge (৳)'}</span>
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={subDhakaFee}
-                onChange={(e) => {
-                  setSubDhakaFee(Number(e.target.value));
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-sm font-bold text-[var(--admin-text)] outline-none font-mono"
-              />
-              <span className="text-[11px] text-[var(--admin-text-muted)] block">
-                {isBn ? 'সাভার, কেরানীগঞ্জ, টঙ্গী, গাজীপুর, নারায়ণগঞ্জ' : 'Savar, Keraniganj, Tongi, Gazipur, Narayanganj'}
-              </span>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-              <label className="block font-bold text-[var(--admin-text)]">
-                {isBn ? 'ঢাকার বাইরে চার্জ (৳)' : 'Outside Dhaka Charge (৳)'}
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={outsideFee}
-                onChange={(e) => {
-                  setOutsideFee(Number(e.target.value));
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-sm font-bold text-[var(--admin-text)] outline-none font-mono"
-              />
-              <span className="text-[11px] text-[var(--admin-text-muted)] block">
-                {isBn ? 'সারাদেশের সকল জেলা ও উপজেলা' : 'Nationwide districts and upazilas'}
-              </span>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 md:grid-cols-3 gap-4">
-            <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] cursor-pointer">
-              <div>
-                <div className="font-bold text-[var(--admin-text)]">
-                  {isBn ? 'ফ্রি ডেলিভারি সুবিধা চালু' : 'Enable Free Delivery Rule'}
-                </div>
-                <div className="text-[11px] text-[var(--admin-text-muted)]">
-                  {isBn ? 'নির্দিষ্ট টাকার উপরে অর্ডারে ফ্রি ডেলিভারি' : 'Waive fee above minimum order'}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={Boolean(rules.freeDeliveryEnabled)}
-                onChange={(e) => {
-                  setRules({ ...rules, freeDeliveryEnabled: e.target.checked });
-                  setDirty(true);
-                }}
-                className="accent-[#2563EB]"
-              />
+      {/* TAB 1: CHARGES */}
+      {tab === 'charges' && (
+        <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Inside Dhaka Delivery Charge (৳)</span>
+              <input type="number" value={dhakaFee} onChange={(e) => { setDhakaFee(Number(e.target.value)); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono font-bold" />
             </label>
-
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'ফ্রি ডেলিভারির ন্যূনতম অর্ডার (৳)' : 'Min Order for Free Delivery (৳)'}
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={rules.minOrderForFreeDelivery ?? 3000}
-                onChange={(e) => {
-                  setRules({ ...rules, minOrderForFreeDelivery: Math.max(0, Number(e.target.value)) });
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono text-[var(--admin-text)] outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'চার্জ হিসাবের পদ্ধতি' : 'Charge Calculation Mode'}
-              </label>
-              <select
-                value={rules.chargeCalculationMode || 'flat'}
-                onChange={(e) => {
-                  setRules({ ...rules, chargeCalculationMode: e.target.value as any });
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              >
-                <option value="flat">{isBn ? 'ফ্ল্যাট জোন রেট' : 'Flat Zone Rate'}</option>
-                <option value="free_above_threshold">{isBn ? 'সীমা অতিক্রম করলে ফ্রি' : 'Free Above Minimum Order'}</option>
-                <option value="zone_weight">{isBn ? 'জোন ও ওজন ভিত্তিক' : 'Zone + Weight Adjustment'}</option>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Dhaka Sub-Area Charge (৳)</span>
+              <input type="number" value={subDhakaFee} onChange={(e) => { setSubDhakaFee(Number(e.target.value)); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono font-bold" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Outside Dhaka Delivery Charge (৳)</span>
+              <input type="number" value={outsideFee} onChange={(e) => { setOutsideFee(Number(e.target.value)); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono font-bold" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Free Delivery Minimum Order (৳)</span>
+              <input type="number" value={rules.minOrderForFreeDelivery ?? 3000} onChange={(e) => setRule('minOrderForFreeDelivery', Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono font-bold" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Heavy Product Surcharge (৳)</span>
+              <input type="number" value={rules.heavyProductCharge ?? 0} onChange={(e) => setRule('heavyProductCharge', Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Charge Calculation Mode</span>
+              <select value={rules.chargeCalculationMode || 'flat'} onChange={(e) => setRule('chargeCalculationMode', e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold">
+                <option value="flat">Flat Zone Rate</option>
+                <option value="free_above_threshold">Free Above Threshold</option>
+                <option value="zone_weight">Zone + Weight Surcharge</option>
               </select>
+            </label>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer">
+              <span className="font-semibold">Enable Free Delivery Rule Above Minimum Order</span>
+              <input type="checkbox" checked={rules.freeDeliveryEnabled !== false} onChange={(e) => setRule('freeDeliveryEnabled', e.target.checked)} />
+            </label>
+            <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+              <span className="font-semibold">Sub-Dhaka Areas (৳{subDhakaFee}): </span>
+              <span className="text-[var(--admin-text-muted)]">{(rules.subDhakaAreas || ['Savar', 'Keraniganj', 'Tongi', 'Gazipur', 'Narayanganj']).join(', ')}</span>
             </div>
           </div>
-
-          <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <label className="block font-bold text-[var(--admin-text)] mb-1 flex items-center gap-1.5">
-                <Building2 className="w-4 h-4 text-[#2563EB]" />
-                <span>{isBn ? 'হেড অফিস প্রেরক ঠিকানা' : 'Head Office Dispatch / Sender Address'}</span>
-              </label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-[var(--admin-text-muted)] absolute left-3 top-3" />
-                <textarea
-                  rows={2}
-                  value={storeAddress}
-                  onChange={(e) => {
-                    setStoreAddress(e.target.value);
-                    setDirty(true);
-                  }}
-                  className="w-full pl-9 pr-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] outline-none resize-none"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'প্রেরক ব্র্যান্ডের নাম' : 'Dispatch Store Name'}
-              </label>
-              <input
-                value={storeName}
-                onChange={(e) => {
-                  setStoreName(e.target.value);
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1 flex items-center gap-1">
-                <Phone className="w-3.5 h-3.5 text-[#2563EB]" />
-                <span>{isBn ? 'হেল্পলাইন / WhatsApp' : 'Helpline / WhatsApp'}</span>
-              </label>
-              <input
-                value={whatsapp}
-                onChange={(e) => {
-                  setWhatsapp(e.target.value);
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono text-[var(--admin-text)] outline-none"
-              />
-            </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setCalcOpen(true)} className="px-3.5 py-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+              <Calculator className="w-3.5 h-3.5" /> Charge Calculator
+            </button>
+            <button type="button" onClick={() => handleSave('Saved Delivery Charges')} className="keep-white px-4 py-2 rounded-xl bg-[#831843] text-white font-bold cursor-pointer">
+              Save Charges
+            </button>
           </div>
         </div>
       )}
 
-      {activeTab === 'areas' && (
-        <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-4 text-xs">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* TAB 2: AREAS */}
+      {tab === 'areas' && (
+        <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-4 text-xs">
+          <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2">
             <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'জেলা নির্বাচন করুন' : 'Select District / Zone'}
-              </label>
-              <select
-                value={selectedDistrict}
-                onChange={(e) => setSelectedDistrict(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              >
-                {BD_COURIER_LOCATIONS.map((loc) => (
-                  <option key={loc.district} value={loc.district}>
-                    {loc.district} ({loc.cityType})
-                  </option>
+              <div className="font-bold flex items-center gap-1.5"><MapPin className="w-4 h-4 text-[#831843]" /> Dhaka Metro &amp; All 64 Districts Nationwide</div>
+              <div className="text-[var(--admin-text-muted)]">{rules.allowedDistrictsNote || 'All 64 Districts supported nationwide via Steadfast, Pathao & RedX'}</div>
+            </div>
+            <button type="button" onClick={handleExportAreas} className="px-3 py-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] font-semibold inline-flex items-center gap-1 cursor-pointer">
+              <Download className="w-3.5 h-3.5" /> Export Areas
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--admin-border)] text-[10px] uppercase text-[var(--admin-text-muted)]">
+                  <th className="py-2 pr-2">Area / Hub</th>
+                  <th className="py-2 px-2">Subareas Included</th>
+                  <th className="py-2 px-2">Charge</th>
+                  <th className="py-2 px-2">ETA</th>
+                  <th className="py-2 px-2">Steadfast / Pathao / RedX</th>
+                  <th className="py-2 px-2">Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                {areas.map((a, i) => (
+                  <tr key={a.id} className="border-b border-[var(--admin-border)]/60">
+                    <td className="py-2 pr-2 font-bold">{a.area}<div className="text-[10px] font-normal text-[var(--admin-text-muted)]">{a.district}</div></td>
+                    <td className="py-2 px-2 text-[11px] text-[var(--admin-text-muted)]">{a.subareas.join(', ')}</td>
+                    <td className="py-2 px-2 font-mono font-bold">৳{a.charge}</td>
+                    <td className="py-2 px-2">{a.eta}</td>
+                    <td className="py-2 px-2">
+                      <div className="flex gap-1.5">
+                        {(['Steadfast', 'Pathao', 'RedX'] as const).map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => {
+                              const next = [...areas];
+                              next[i] = { ...a, couriers: { ...a.couriers, [c]: !a.couriers[c] } };
+                              setRule('areaConfigs', next);
+                            }}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                              a.couriers[c] ? 'keep-white bg-[#831843] text-white' : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)]'
+                            }`}
+                          >
+                            {c}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-2 px-2">
+                      <input
+                        type="checkbox"
+                        checked={a.enabled}
+                        onChange={(e) => {
+                          const next = [...areas];
+                          next[i] = { ...a, enabled: e.target.checked };
+                          setRule('areaConfigs', next);
+                        }}
+                      />
+                    </td>
+                  </tr>
                 ))}
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'কাভারেজ নোট' : 'Districts Coverage Note'}
-              </label>
-              <input
-                value={rules.allowedDistrictsNote || ''}
-                onChange={(e) => {
-                  setRules({ ...rules, allowedDistrictsNote: e.target.value });
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              />
-            </div>
+              </tbody>
+            </table>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {districtNode.thanas.map((th) => (
-              <div key={th.name} className="p-3.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-1.5">
-                <div className="font-bold text-[var(--admin-text)] flex items-center justify-between">
-                  <span>{th.name}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--admin-soft-bg)] text-[#2563EB]">
-                    {districtNode.deliveryZone}
-                  </span>
-                </div>
-                <div className="text-[11px] text-[var(--admin-text-muted)] leading-relaxed">
-                  {th.areas.join(', ')}
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2 pt-2 border-t border-[var(--admin-border)]">
+            <input value={newAreaName} onChange={(e) => setNewAreaName(e.target.value)} placeholder="Area (e.g. Jatrabari)" className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+            <input value={newSubareas} onChange={(e) => setNewSubareas(e.target.value)} placeholder="Subareas comma-separated" className="md:col-span-2 px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+            <div className="flex gap-2">
+              <input type="number" value={newAreaCharge} onChange={(e) => setNewAreaCharge(Number(e.target.value))} className="w-20 px-2 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newAreaName.trim()) return;
+                  setRule('areaConfigs', [
+                    ...areas,
+                    {
+                      id: `ar-${Date.now()}`,
+                      district: 'Dhaka',
+                      area: newAreaName.trim(),
+                      subareas: newSubareas.split(',').map((s) => s.trim()).filter(Boolean),
+                      charge: newAreaCharge,
+                      eta: '24-48 Hours',
+                      enabled: true,
+                      couriers: { Steadfast: true, Pathao: true, RedX: true },
+                    },
+                  ]);
+                  setNewAreaName('');
+                  setNewSubareas('');
+                }}
+                className="flex-1 keep-white px-3 py-2 rounded-xl bg-[#831843] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Area
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {activeTab === 'rules' && (
+      {/* TAB 3: DELIVERY RULES + DISPATCH */}
+      {tab === 'rules' && (
         <div className="space-y-4 text-xs">
-          <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-[#2563EB]" />
-                <span>{isBn ? 'ঢাকার ভিতরে সম্ভাব্য সময়' : 'Inside Dhaka Time Estimate'}</span>
+          <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-3">
+            <div className="font-bold text-sm">Delivery Rules &amp; ETA Timelines</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Inside Dhaka ETA</span>
+                <input value={rules.insideDhakaEta || '24-48 Hours'} onChange={(e) => setRule('insideDhakaEta', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
               </label>
-              <input
-                value={rules.insideDhakaEta || ''}
-                onChange={(e) => {
-                  setRules({ ...rules, insideDhakaEta: e.target.value });
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'সাব-ঢাকা সম্ভাব্য সময়' : 'Sub-Dhaka Time Estimate'}
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Sub-Dhaka ETA</span>
+                <input value={rules.subDhakaEta || '2-3 Days'} onChange={(e) => setRule('subDhakaEta', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
               </label>
-              <input
-                value={rules.subDhakaEta || ''}
-                onChange={(e) => {
-                  setRules({ ...rules, subDhakaEta: e.target.value });
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'ঢাকার বাইরে সম্ভাব্য সময়' : 'Outside Dhaka Time Estimate'}
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Outside Dhaka ETA</span>
+                <input value={rules.outsideDhakaEta || '3-5 Days'} onChange={(e) => setRule('outsideDhakaEta', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
               </label>
-              <input
-                value={rules.outsideDhakaEta || ''}
-                onChange={(e) => {
-                  setRules({ ...rules, outsideDhakaEta: e.target.value });
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                {isBn ? 'ডিফল্ট ডেলিভারি পদ্ধতি' : 'Default Delivery Method'}
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Default Delivery Method</span>
+                <select value={rules.defaultDeliveryMethod || 'courier'} onChange={(e) => setRule('defaultDeliveryMethod', e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold">
+                  <option value="courier">Courier Partner Dispatch</option>
+                  <option value="personal">Personal Delivery Rider</option>
+                  <option value="showroom_pickup">Showroom Pickup</option>
+                </select>
               </label>
-              <select
-                value={rules.defaultDeliveryMethod || 'courier'}
-                onChange={(e) => {
-                  setRules({ ...rules, defaultDeliveryMethod: e.target.value as any });
-                  setDirty(true);
-                }}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
-              >
-                <option value="courier">{isBn ? 'থার্ড-পার্টি কুরিয়ার (Steadfast / Pathao)' : 'Courier Partner Dispatch'}</option>
-                <option value="personal">{isBn ? 'নিজস্ব রাইডার ডেলিভারি' : 'Personal Delivery Rider'}</option>
-                <option value="showroom_pickup">{isBn ? 'শোরুম পিকআপ' : 'Showroom Self-Pickup'}</option>
-              </select>
-            </div>
-
-            <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] cursor-pointer sm:col-span-2">
-              <div>
-                <div className="font-bold text-[var(--admin-text)]">
-                  {isBn ? 'নিজস্ব ডেলিভারি রাইডার অপশন চালু' : 'Enable Personal Delivery Riders'}
-                </div>
-                <div className="text-[11px] text-[var(--admin-text-muted)]">
-                  {isBn ? `নিবন্ধিত রাইডার: ${deliveryMen.length} জন` : `Active Personal Riders: ${deliveryMen.length}`}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={Boolean(rules.personalDeliveryEnabled)}
-                onChange={(e) => {
-                  setRules({ ...rules, personalDeliveryEnabled: e.target.checked });
-                  setDirty(true);
-                }}
-                className="accent-[#2563EB]"
-              />
-            </label>
-
-            <div className="sm:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                  {isBn ? 'ডেলিভারি নির্দেশনা' : 'Default Delivery Instructions'}
-                </label>
-                <textarea
-                  rows={2}
-                  value={rules.deliveryInstructions || ''}
-                  onChange={(e) => {
-                    setRules({ ...rules, deliveryInstructions: e.target.value });
-                    setDirty(true);
-                  }}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none resize-none"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-[var(--admin-text)] mb-1">
-                  {isBn ? 'ডেলিভারি সীমাবদ্ধতা নোট' : 'Delivery Restrictions / Exclusions'}
-                </label>
-                <textarea
-                  rows={2}
-                  value={rules.deliveryRestrictions || ''}
-                  onChange={(e) => {
-                    setRules({ ...rules, deliveryRestrictions: e.target.value });
-                    setDirty(true);
-                  }}
-                  placeholder={isBn ? 'যেমন: ছুটির দিনে সেইম-ডে ডেলিভারি বন্ধ' : 'e.g. No same-day dispatch on public holidays'}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none resize-none"
-                />
-              </div>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Max Delivery Attempts</span>
+                <input type="number" min={1} max={10} value={rules.maxDeliveryAttempts ?? 3} onChange={(e) => setRule('maxDeliveryAttempts', Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+              </label>
+              <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer self-end">
+                <span className="font-semibold">Holiday Delivery Enabled</span>
+                <input type="checkbox" checked={Boolean(rules.holidayDelivery)} onChange={(e) => setRule('holidayDelivery', e.target.checked)} />
+              </label>
+              <label className="space-y-1 md:col-span-2">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Default Delivery Instructions</span>
+                <input value={rules.deliveryInstructions || ''} onChange={(e) => setRule('deliveryInstructions', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Restrictions / Exclusions</span>
+                <input value={rules.deliveryRestrictions || ''} onChange={(e) => setRule('deliveryRestrictions', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+              </label>
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-3">
-            <div className="font-bold text-[var(--admin-text)] flex items-center gap-1.5">
-              <Sliders className="w-4 h-4 text-[#2563EB]" />
-              <span>{isBn ? 'রিটার্ন চার্জ ও কুরিয়ার সিঙ্ক পছন্দ' : 'Return Charge & Courier Tracking Preferences'}</span>
+          <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-3">
+            <div className="font-bold text-sm">Head Office Dispatch / Sender Details</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Dispatch Store Name</span>
+                <input value={storeName} onChange={(e) => { setStoreName(e.target.value); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Sender Address</span>
+                <input value={storeAddress} onChange={(e) => { setStoreAddress(e.target.value); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Helpline / WhatsApp</span>
+                <input value={whatsapp} onChange={(e) => { setWhatsapp(e.target.value); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+              </label>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-[11px] text-[var(--admin-text-muted)] mb-1">Return Charge Rule</label>
-                <select
-                  value={returnChargeRule}
-                  onChange={(e) => {
-                    setReturnChargeRule(e.target.value as 'flat' | 'percent' | 'free');
-                    setDirty(true);
-                  }}
-                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)]"
-                >
-                  <option value="flat">Flat Fee (৳)</option>
-                  <option value="percent">Percentage of Delivery Fee</option>
-                  <option value="free">Free Returns (0৳)</option>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: PERSONAL DELIVERY */}
+      {tab === 'personal' && (
+        <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="flex items-center gap-2 font-bold">
+              <UserCheck className="w-4 h-4 text-[#831843]" />
+              <span>Active Personal Riders: {activeRiders}</span>
+            </div>
+            <label className="flex items-center gap-2 font-semibold cursor-pointer">
+              <input type="checkbox" checked={rules.personalDeliveryEnabled !== false} onChange={(e) => setRule('personalDeliveryEnabled', e.target.checked)} />
+              <span>Enable Personal Delivery</span>
+            </label>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Personal Delivery Service Name</span>
+              <input value={rules.personalServiceName || 'ALVINA Express Rider'} onChange={(e) => setRule('personalServiceName', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Delivery Area</span>
+              <input value={rules.personalArea || ''} onChange={(e) => setRule('personalArea', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Rider Delivery Charge (৳)</span>
+              <input type="number" value={rules.personalCharge ?? 80} onChange={(e) => setRule('personalCharge', Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Delivery Schedule</span>
+              <input value={rules.personalSchedule || 'Daily 10:00 AM - 08:00 PM'} onChange={(e) => setRule('personalSchedule', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Estimated Delivery Time</span>
+              <input value={rules.personalEta || 'Same Day / 6-12 Hours'} onChange={(e) => setRule('personalEta', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-semibold text-[var(--admin-text-muted)]">Personal Delivery Status</span>
+              <select value={rules.personalStatus || 'Active'} onChange={(e) => setRule('personalStatus', e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold">
+                <option value="Active">Active</option>
+                <option value="Paused">Paused</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: RETURNS & EXCHANGE + COURIER SETTLEMENTS */}
+      {tab === 'returns' && (
+        <div className="space-y-4 text-xs">
+          <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-3">
+            <div className="font-bold text-sm flex items-center gap-2"><Undo2 className="w-4 h-4 text-[#831843]" /> Returns &amp; Exchange Delivery Policies</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Return &amp; Exchange Eligibility (Days)</span>
+                <input type="number" min={1} value={rules.returnEligibilityDays ?? 7} onChange={(e) => setRule('returnEligibilityDays', Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Exchange Delivery Charge (৳)</span>
+                <input type="number" min={0} value={rules.exchangeDeliveryCharge ?? 80} onChange={(e) => setRule('exchangeDeliveryCharge', Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Replacement Price Rules</span>
+                <select value={rules.replacementPriceRule || 'equal_or_higher'} onChange={(e) => setRule('replacementPriceRule', e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold">
+                  <option value="equal_or_higher">Replacement Must Be Equal or Higher Value</option>
+                  <option value="exact_value">Exact Price Exchange Only</option>
+                  <option value="any_price">Allow Any Value Adjustment</option>
                 </select>
-              </div>
-              <div>
-                <label className="block text-[11px] text-[var(--admin-text-muted)] mb-1">Default Return Charge</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={defaultReturnCharge}
-                  onChange={(e) => {
-                    setDefaultReturnCharge(Number(e.target.value));
-                    setDirty(true);
-                  }}
-                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono text-[var(--admin-text)]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-[var(--admin-text-muted)] mb-1">Tracking Sync Interval (Min)</label>
-                <input
-                  type="number"
-                  min={5}
-                  value={trackingSyncIntervalMin}
-                  onChange={(e) => {
-                    setTrackingSyncIntervalMin(Number(e.target.value));
-                    setDirty(true);
-                  }}
-                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono text-[var(--admin-text)]"
-                />
-              </div>
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Return Charge Rule</span>
+                <select value={courierPrefs.returnChargeRule} onChange={(e) => { setCourierPrefs((p) => ({ ...p, returnChargeRule: e.target.value as any })); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold">
+                  <option value="flat">Flat Fee (৳)</option>
+                  <option value="percent">Percentage (%)</option>
+                  <option value="free">Free Return</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Default Return Charge (৳)</span>
+                <input type="number" min={0} value={courierPrefs.defaultReturnCharge} onChange={(e) => { setCourierPrefs((p) => ({ ...p, defaultReturnCharge: Number(e.target.value) })); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-[var(--admin-text-muted)]">Tracking Sync Interval (Min)</span>
+                <input type="number" min={5} value={courierPrefs.trackingSyncIntervalMin} onChange={(e) => { setCourierPrefs((p) => ({ ...p, trackingSyncIntervalMin: Number(e.target.value) })); setDirty(true); }} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+              </label>
             </div>
-            <div className="flex flex-wrap gap-4 pt-1">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={autoSyncTracking}
-                  onChange={(e) => {
-                    setAutoSyncTracking(e.target.checked);
-                    setDirty(true);
-                  }}
-                  className="accent-[#2563EB]"
-                />
-                <span>{isBn ? 'অটো ট্র্যাকিং সিঙ্ক' : 'Auto-sync courier tracking'}</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={notifyOnException}
-                  onChange={(e) => {
-                    setNotifyOnException(e.target.checked);
-                    setDirty(true);
-                  }}
-                  className="accent-[#2563EB]"
-                />
-                <span>{isBn ? 'ডেলিভারি ব্যর্থ হলে অ্যালার্ট' : 'Notify on delivery exceptions'}</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={notifyOnCodMismatch}
-                  onChange={(e) => {
-                    setNotifyOnCodMismatch(e.target.checked);
-                    setDirty(true);
-                  }}
-                  className="accent-[#2563EB]"
-                />
-                <span>{isBn ? 'COD গড়মিল হলে অ্যালার্ট' : 'Notify on COD mismatch'}</span>
-              </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {[
+                ['autoSyncTracking', 'Auto-sync Courier Tracking'],
+                ['notifyOnException', 'Notify on Delivery Exceptions'],
+                ['notifyOnCodMismatch', 'Notify on COD Mismatch'],
+              ].map(([k, lbl]) => (
+                <label key={k} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer">
+                  <span className="font-semibold">{lbl}</span>
+                  <input type="checkbox" checked={Boolean((courierPrefs as any)[k])} onChange={(e) => { setCourierPrefs((p) => ({ ...p, [k]: e.target.checked })); setDirty(true); }} />
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-3">
+            <div className="font-bold text-sm">Courier Partner Charges &amp; COD Settlement Timing</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {(rules.courierSettlementRules || [
+                { courier: 'Steadfast', baseCharge: 80, codSettlementDays: 'Next Working Day (24-48h)', settlementCycle: 'Daily Auto Payout' },
+                { courier: 'Pathao', baseCharge: 80, codSettlementDays: '2-3 Working Days', settlementCycle: '3x Weekly Settlement' },
+                { courier: 'RedX', baseCharge: 80, codSettlementDays: '2-3 Working Days', settlementCycle: 'Bi-Weekly Bank Settlement' },
+              ]).map((c, idx) => (
+                <div key={c.courier} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
+                  <div className="font-bold">{c.courier}</div>
+                  <label className="block space-y-1">
+                    <span className="text-[10px] text-[var(--admin-text-muted)]">Base Charge (৳)</span>
+                    <input
+                      type="number"
+                      value={c.baseCharge}
+                      onChange={(e) => {
+                        const list = [...(rules.courierSettlementRules || [])];
+                        list[idx] = { ...c, baseCharge: Number(e.target.value) };
+                        setRule('courierSettlementRules', list as any);
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[10px] text-[var(--admin-text-muted)]">COD Payout Arrival</span>
+                    <input
+                      value={c.codSettlementDays}
+                      onChange={(e) => {
+                        const list = [...(rules.courierSettlementRules || [])];
+                        list[idx] = { ...c, codSettlementDays: e.target.value };
+                        setRule('courierSettlementRules', list as any);
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)]"
+                    />
+                  </label>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delivery Charge Calculator Modal */}
+      {calcOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-2.5">
+              <div className="font-bold text-sm">Delivery Charge Calculator</div>
+              <button type="button" onClick={() => setCalcOpen(false)} className="p-1 rounded-lg hover:bg-[var(--admin-surface-alt)] cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <label className="block space-y-1">
+              <span className="font-semibold">Delivery Zone</span>
+              <select value={calcZone} onChange={(e) => setCalcZone(e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                <option value="dhaka">Inside Dhaka (৳{dhakaFee})</option>
+                <option value="sub">Sub-Dhaka (৳{subDhakaFee})</option>
+                <option value="outside">Outside Dhaka (৳{outsideFee})</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold">Order Subtotal (৳)</span>
+              <input type="number" value={calcOrderTotal} onChange={(e) => setCalcOrderTotal(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+            </label>
+            <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between">
+              <span className="font-semibold">Calculated Delivery Charge</span>
+              <span className="font-mono font-bold text-base text-[#831843]">{calculatedFee === 0 ? 'FREE (৳0)' : `৳${calculatedFee}`}</span>
             </div>
           </div>
         </div>

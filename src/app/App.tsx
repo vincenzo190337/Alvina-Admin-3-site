@@ -5920,11 +5920,10 @@ export const App: React.FC = () => {
           persistIfReal('documents', next);
         }}
         onUpdateDocument={handleUpdateDocument}
-        onUpdateCredentials={(user, pass) => {
-          const next = { ...config, user, password: pass };
+        onUpdateCredentials={(user) => {
+          const next = { ...config, user, password: '********' };
           setConfig(next);
           persistIfReal('config', next);
-          syncErpCollectionsToServer({ config: next }, activeUser.name, activeRole);
           addToast('success', getToastMessage('credentials_updated', lang));
           return true;
         }}

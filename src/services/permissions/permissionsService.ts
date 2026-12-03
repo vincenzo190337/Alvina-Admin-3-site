@@ -155,7 +155,19 @@ export type GranularPermission =
   | 'integrations.diagnostics.run'
   | 'integrations.rules.manage'
   | 'integrations.blocklists.manage'
-  | 'integrations.reviews.approve';
+  | 'integrations.reviews.approve'
+  | 'settings.general.manage'
+  | 'settings.website.manage'
+  | 'settings.orders.manage'
+  | 'settings.delivery.manage'
+  | 'settings.payments.manage'
+  | 'settings.business.manage'
+  | 'settings.notifications.manage'
+  | 'settings.backup.create'
+  | 'settings.backup.restore'
+  | 'settings.backup.danger_zone'
+  | 'settings.security.manage'
+  | 'settings.system.manage';
 
 export const EXCHANGE_PERMISSION_KEYS = [
   'exchange.view',
@@ -274,6 +286,21 @@ export const INTEGRATION_PERMISSION_KEYS = [
   'integrations.reviews.approve',
 ] as const;
 
+export const SETTINGS_PERMISSION_KEYS = [
+  'settings.general.manage',
+  'settings.website.manage',
+  'settings.orders.manage',
+  'settings.delivery.manage',
+  'settings.payments.manage',
+  'settings.business.manage',
+  'settings.notifications.manage',
+  'settings.backup.create',
+  'settings.backup.restore',
+  'settings.backup.danger_zone',
+  'settings.security.manage',
+  'settings.system.manage',
+] as const;
+
 export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   'orders.update_status',
   'orders.override_status',
@@ -291,6 +318,7 @@ export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   ...MARKETING_PERMISSION_KEYS,
   ...BEAUTY_PERMISSION_KEYS,
   ...INTEGRATION_PERMISSION_KEYS,
+  ...SETTINGS_PERMISSION_KEYS,
   'payments.manage',
   'cashier.approve_deposit',
   'staff.manage',
@@ -428,6 +456,18 @@ export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string
   'integrations.rules.manage': { en: 'Integrations: Manage Security & Sync Rules', bn: 'ইন্টিগ্রেশন: সিকিউরিটি রুলস ম্যানেজ' },
   'integrations.blocklists.manage': { en: 'Integrations: Manage Block & Allow Lists', bn: 'ইন্টিগ্রেশন: ব্লক ও অ্যালাউ লিস্ট ম্যানেজ' },
   'integrations.reviews.approve': { en: 'Integrations: Approve Manual Review Orders', bn: 'ইন্টিগ্রেশন: ম্যানুয়াল রিভিউ অর্ডার অনুমোদন' },
+  'settings.general.manage': { en: 'Settings: Manage General Preferences', bn: 'সেটিংস: জেনারেল প্রেফারেন্স ম্যানেজ' },
+  'settings.website.manage': { en: 'Settings: Manage Website & Storefront', bn: 'সেটিংস: ওয়েবসাইট সেটিংস ম্যানেজ' },
+  'settings.orders.manage': { en: 'Settings: Manage Order Rules & Status Flow', bn: 'সেটিংস: অর্ডার ও রুলস ম্যানেজ' },
+  'settings.delivery.manage': { en: 'Settings: Manage Delivery Charges & Areas', bn: 'সেটিংস: ডেলিভারি ও এরিয়া ম্যানেজ' },
+  'settings.payments.manage': { en: 'Settings: Manage Payment & Tax Rules', bn: 'সেটিংস: পেমেন্ট ও ট্যাক্স ম্যানেজ' },
+  'settings.business.manage': { en: 'Settings: Manage Business & Invoice Print', bn: 'সেটিংস: বিজনেস ও ইনভয়েস ম্যানেজ' },
+  'settings.notifications.manage': { en: 'Settings: Manage Notifications & Templates', bn: 'সেটিংস: নোটিফিকেশন ম্যানেজ' },
+  'settings.backup.create': { en: 'Settings: Create Backups & Sanitized Exports', bn: 'সেটিংস: ব্যাকআপ ও এক্সপোর্ট তৈরি' },
+  'settings.backup.restore': { en: 'Settings: Execute Backup Restore & Verification', bn: 'সেটিংস: ব্যাকআপ রিস্টোর ও যাচাই' },
+  'settings.backup.danger_zone': { en: 'Settings: Danger Zone (Founder Only)', bn: 'সেটিংস: ডেঞ্জার জোন (শুধুমাত্র ফাউন্ডার)' },
+  'settings.security.manage': { en: 'Settings: Manage Security, 2FA & Sessions', bn: 'সেটিংস: সিকিউরিটি ও ২এফএ ম্যানেজ' },
+  'settings.system.manage': { en: 'Settings: Manage System, Cache, Locale & Maintenance', bn: 'সেটিংস: সিস্টেম ও মেইনটেন্যান্স ম্যানেজ' },
 };
 
 export type AppModule =
@@ -522,6 +562,17 @@ const STANDARD_ADMIN_PERMISSIONS: GranularPermission[] = [
   ...MARKETING_PERMISSION_KEYS,
   ...BEAUTY_PERMISSION_KEYS,
   ...INTEGRATION_PERMISSION_KEYS,
+  'settings.general.manage',
+  'settings.website.manage',
+  'settings.orders.manage',
+  'settings.delivery.manage',
+  'settings.payments.manage',
+  'settings.business.manage',
+  'settings.notifications.manage',
+  'settings.backup.create',
+  'settings.backup.restore',
+  'settings.security.manage',
+  'settings.system.manage',
   'payments.manage',
   'cashier.approve_deposit',
   'staff.manage',
@@ -541,7 +592,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
     description: 'Platform owner & founder with irrevocable full access across finance, HR, system settings, and security governance.',
     allowedModules: [...ALL_MODULES],
     allowedActions: ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage_settings'],
-    granularPermissions: [...STANDARD_ADMIN_PERMISSIONS, ...SUPER_ADMIN_ONLY_PERMISSIONS],
+    granularPermissions: [...STANDARD_ADMIN_PERMISSIONS, ...SUPER_ADMIN_ONLY_PERMISSIONS, 'settings.backup.danger_zone'],
   },
   'Super Admin': {
     name: 'Super Admin',
@@ -1043,7 +1094,7 @@ export class PermissionService {
     pageId: string,
     staffGrantedPermissions?: string[]
   ): boolean {
-    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
     const canonical = resolveCanonicalPageId(pageId);
     const map: Record<string, GranularPermission[]> = {
       marketing_dashboard: ['marketing.view'],
@@ -1069,7 +1120,7 @@ export class PermissionService {
     pageId: string,
     staffGrantedPermissions?: string[]
   ): boolean {
-    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
     const canonical = resolveCanonicalPageId(pageId);
     const map: Record<string, GranularPermission[]> = {
       beauty_overview: ['beauty.overview.view', 'beauty.reports.view', 'beauty.bookings.view'],
@@ -1131,6 +1182,30 @@ export class PermissionService {
     };
     const required = map[canonical];
     if (!required) return this.hasPermission(userRole, 'integrations.view', staffGrantedPermissions);
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
+  hasSettingsPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const canonical = resolveCanonicalPageId(pageId);
+    const map: Record<string, GranularPermission[]> = {
+      general_settings: ['settings.general.manage', 'settings.access'],
+      settings_website: ['settings.website.manage', 'settings.access'],
+      order_settings: ['settings.orders.manage', 'settings.access'],
+      delivery_settings: ['settings.delivery.manage', 'settings.access'],
+      payment_settings: ['settings.payments.manage', 'settings.access'],
+      business_profile: ['settings.business.manage', 'settings.access'],
+      notification_settings: ['settings.notifications.manage', 'settings.access'],
+      backup_recovery: ['settings.backup.create', 'settings.backup.restore', 'settings.access'],
+      authentication_security: ['settings.security.manage', 'settings.access'],
+      system_health: ['settings.system.manage', 'settings.access'],
+    };
+    const required = map[canonical];
+    if (!required) return this.hasPermission(userRole, 'settings.access', staffGrantedPermissions);
     return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
   }
 

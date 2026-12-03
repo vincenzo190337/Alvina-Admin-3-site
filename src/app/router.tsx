@@ -1074,7 +1074,9 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
       (resolvedModule !== 'landing-pages' ||
         permissionService.hasLandingPagePermission(userRole, canonicalPage, props.staffGrantedPermissions)) &&
       (resolvedModule !== 'marketing' ||
-        permissionService.hasMarketingPagePermission(userRole, canonicalPage, props.staffGrantedPermissions));
+        permissionService.hasMarketingPagePermission(userRole, canonicalPage, props.staffGrantedPermissions)) &&
+      (resolvedModule !== 'settings' ||
+        permissionService.hasSettingsPagePermission(userRole, canonicalPage, props.staffGrantedPermissions));
 
   if (!canAccessMod || !canAccessPg) {
     const isBn = props.lang === 'bn';
@@ -1862,13 +1864,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
   // 13. SYSTEM SETTINGS
   return (
     <SettingsRouter
-      pageId={
-        currentPage === 'activity_audit_logs'
-          ? 'activity_audit_logs'
-          : canonicalPage === 'dashboard' && currentPage !== 'dashboard'
-          ? currentPage
-          : canonicalPage
-      }
+      pageId={canonicalPage}
+      rawPageId={currentPage}
       config={props.config}
       products={props.products}
       orders={activeOrders}
@@ -1900,6 +1897,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
       adminThemeMode={props.adminThemeMode}
       userRole={userRole}
       userName={props.userName || props.config.user}
+      staffGrantedPermissions={props.staffGrantedPermissions}
       onSaveExchangePolicy={props.onSaveExchangePolicy}
       onSaveApiTokens={props.onSaveApiTokens}
       onSaveExternalConnections={props.onSaveExternalConnections}

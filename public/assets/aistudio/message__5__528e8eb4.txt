@@ -1,0 +1,1071 @@
+Settings has ONE main menu: Settings.
+Under Settings, each settings page is ONE direct submenu item only: General Settings, Website Settings, Order Settings, Delivery Settings, Payment & Tax Settings, Business & Invoice Settings, Notification Settings, Backup & Recovery, Security Settings, System & Maintenance.
+Clicking a submenu item opens that settings page directly.
+NOTHING inside a settings page may become a submenu, a group, a subgroup, a nested submenu, a dropdown menu, or a sidebar item.
+NO group headings, NO section headings in the sidebar, NO nested menu levels inside Settings.
+Everything inside a settings page lives INSIDE that page only — as Tabs, Sections, Cards, or Fields on the page itself — never as a menu item.
+If a settings page has many parts, put them as Tabs on top of that same page, or as Sections stacked on that same page. Never split them into sidebar items
+
+General Settings
+
+Page Header
+• Page Title: General Settings
+• Description: Manage general preferences and dashboard behavior.
+• Buttons: Save Changes, Reset to Default, Restore Previous
+A. Admin Preferences
+• Admin Dashboard Name — ALVINA
+• Default Dashboard Page — Overview Dashboard
+• Default Landing Page after Login — Overview Dashboard
+• Sidebar Collapsed / Expanded — Always Expanded
+• Sidebar Behavior — Auto Hide / Always Expanded / Click to Pin / Compact Rail
+• Default Table Rows — 10 / 25 / 50 / 100
+• Default Pagination
+• Default Dashboard Layout
+B. Date & Time
+• Date Format — DD/MM/YYYY
+• Time Format — 12 Hour / 24 Hour
+• Timezone — Asia/Dhaka
+• Week Starts On — Saturday / Sunday
+• Date Range Default — Last 30 Days
+C. Currency & Number
+• Default Currency — BDT
+• Currency Symbol — ৳
+• Currency Position — Before / After Amount
+• Decimal Places — 0 / 2
+• Thousand Separator — , (কমা)
+• Number Format
+D. Dashboard Appearance
+• Compact Mode
+• Table Density — Compact / Comfortable
+• Card Layout Preferences
+E. General Behavior
+• Confirmation Before Delete
+• Confirmation Before Important Actions
+• Auto Refresh Dashboard
+• Auto Refresh Interval — 30 sec / 1 min / 5 min
+• Remember Last Open Page
+• Enable Keyboard Shortcuts
+Buttons & Actions
+• Save Changes
+• Reset Settings
+• Restore Previous Configuration
+• Preview Preferences
+
+Website 
+
+Page Tabs
+General | Branding | Sections | SEO | Contact | Maintenance | Login & Registration | Cart & Checkout | Display & Features
+A. General
+• Website Name —
+• Website Title
+• Website URL —
+• Primary Domain —
+• Website Status —
+• Website Visibility
+• Default Homepage — 
+• Homepage Display Mode — 
+• Default Language — বাংলা / English
+• Website Timezone — Asia/Dhaka
+• Website Description
+• Enable Global Header
+• Enable Global Footer
+• Sticky Top Navigation
+• Buttons: Save, Verify Domain, Open Website, Preview Website
+B. Branding
+• Logo
+• Mobile Logo
+• Favicon
+• Website Colors
+• Primary Color
+• Secondary Color
+• Accent Color
+• Website Font
+• Header Layout
+• Footer Layout
+• Buttons: Upload Logo, Replace Logo, Remove Logo, Preview Branding, Save Branding
+C. Website Sections
+• Dress
+• Skincare
+• Beauty Parlour
+• প্রতিটি section-এর জন্য: Enable / Disable Section, Section Name, Section URL, Section Logo, Section Banner, Homepage Configuration, Category Display, Product / Service Display, Section-specific Contact Details, Section-specific SEO, Section-specific Offers, Section-specific Navigation
+• Homepage Sections: Hero Banner, Category Section, Featured / New / Best Seller Section
+• Buttons: Enable Section, Disable Section, Edit Section, Preview Section, Save Section
+• Disable করলে: শুধু ঐ section website-এ unavailable হবে। অন্য section বা admin-এর data delete হবে না।
+D. SEO
+• Default Meta Title
+• Meta Description
+• Meta Keywords
+• Default OG Image
+• Robots Configuration
+• Sitemap Settings
+• Canonical URL Settings
+• SEO Defaults
+• Search Engine Visibility
+• Facebook Pixel / GA4
+• Buttons: Save SEO, Preview Search Result, Generate Sitemap, Verify SEO
+E. Contact
+• Business Phone 
+• WhatsApp Number —
+• Support Email —
+• Facebook URL
+• Instagram URL
+• TikTok URL
+• Messenger URL
+• Contact Page Details
+• Store Address — Mohammadpur, Adabor, Dhaka-1207
+• Buttons: Save Contact Details, Test WhatsApp Link, Preview Contact Page
+F. Maintenance
+• Website Maintenance Mode
+• Maintenance Message
+• Maintenance Image
+• Allowed Admin IP
+• Temporary Access
+• Estimated Restoration Time
+• Buttons: Enable Maintenance, Disable Maintenance, Preview Maintenance Page
+G. Login & Registration
+• Allow Customer Registration
+• Password Login
+• SMS OTP Login
+• OTP ভুল করলে কতবার চেষ্টা করা যাবে, আবার পাঠাতে কত সেকেন্ড অপেক্ষা, এক নম্বরে একটাই অ্যাকাউন্ট
+• Google OAuth Sign-In
+• Facebook Login
+• Enable Customer Wishlist
+H. Cart & Checkout
+• Allow Guest Checkout
+• Enable Slide-out Cart Drawer
+• Auto-Save Customer Cart
+• Require Phone at Checkout
+• Require Email at Checkout
+• COD অন/অফ, অ্যাডভান্স কত, ডেলিভারি চার্জ ঢাকা ৳৮০ / বাইরে ৳১৫০ দেখানো
+• Products Per Page, Grid / List View, Default Sort
+I. Display & Features
+• Show Available Stock
+• Show Sold Count Badge
+• Show Weekly Sold
+• Show Limited-Stock Warning
+• Show Star Rating
+• Show Review Count
+• Show Discount Badge
+• Show Trending Badge
+• Show Best Seller Badge
+• Show New Badge
+• Show Out-of-Stock Status
+• Enable Customer Reviews — রিভিউ সরাসরি পাবলিশ হবে নাকি Admin approve করার পর
+• Enable Shop the Look
+• Low-Stock Warning Threshold (Units) — 15
+• Stock শেষ হলে প্রোডাক্ট লুকাবে নাকি দেখাবে, Pre-order চালু হবে কিনা
+• Announcement Bar
+
+Order Settings
+
+Page Tabs: General | Order ID | Status | Confirmation | Cancellation | COD | Rules
+A. General
+• Enable Website Orders
+• Allow Guest Checkout
+• Require Customer Phone
+• Require Customer Address
+• Require Customer Name
+• Allow Order Notes
+• Enable Order Editing
+• Order Source Tracking
+• Default Order Source
+• Order Processing Mode
+• Buttons: Save, Test Checkout Settings
+B. Order ID
+• Order ID Prefix — 
+• Order ID Format — {PREFIX}-{YEAR}-{NUM}
+• Starting Number — 
+• Reset Frequency — Never / Yearly / Monthly
+• Dress Order Prefix — 
+• Skincare Order Prefix — 
+• Shared Order ID / Separate Section IDs
+• Example: ALV-D-000001, ALV-S-000001
+• Beauty Parlour Booking ID Format
+• Website Order ID Series — WEB-, 1001, Digits 5
+• Manual Order ID Series — MAN-, 1001, Digits 5
+• Product Code / SKU Series — ALV-, 1001, Digits 4
+• Inbox / Message ID Series — INB-, 1001, Digits 5
+• Deleted Orders Retention — 30 Days (Auto Purge)
+• Deleted Orders Backup Before Purge
+• Buttons: Preview Order ID, Save Format
+C. Order Status Configuration
+• Order Status Flow: Pending → Confirmed → Processing → Shipped → Delivered
+• Additional Statuses: On Hold, Cancelled, Failed, Returned, Exchange Requested, Exchanged, RTS (Ready to Ship), Pending Return, Partial
+• Enable / Disable Status
+• Status Color
+• Status Label
+• Status Description
+• Status Notification
+• Status Transition Rules
+• সরাসরি ভুল sequence-এ Delivered করা যাবে না, required intermediate status থাকলে
+• Buttons: Add Status, Edit Status, Change Color, Enable / Disable, Save Status Flow, Reset Flow
+D. Confirmation
+• Manual Confirmation
+• Auto Confirmation
+• Auto-Confirm Paid Online Orders
+• Auto-Confirm Verified COD Orders
+• Confirmation Required
+• Confirmation Deadline
+• Confirmed Order Notification
+• Customer Confirmation Message
+• Admin Confirmation Alert
+• Official WhatsApp Alert — 01956591199
+• Buttons: Save Confirmation Rules, Test Confirmation
+E. Cancellation
+• Cancellation Allowed
+• Allow Cancellation Before Shipped
+• Cancellation Deadline
+• Admin Approval Required
+• Cancellation Reasons
+• Cancellation After Processing Rules
+• Cancellation After Shipment Rules
+• Cancel হলে Reserved Stock ফেরত আসবে
+• Cancellation Reasons: Customer Requested, Wrong Product, Duplicate Order, Payment Issue, Out of Stock, Invalid Order, Other
+• Buttons: Add Cancellation Reason, Edit Reason, Delete Reason, Save Cancellation Rules
+F. COD
+• Enable Cash on Delivery
+• COD Availability
+• COD Restrictions
+• COD Confirmation Required
+• COD Advance Payment
+• COD Order Limit
+• COD Risk Rules — সাকসেস রেশিও ৬০%-এর কম হলে অ্যাডভান্স চাইতে হবে
+• COD Fee (if applicable)
+• Buttons: Enable COD, Disable COD, Save COD Settings
+G. Order Rules
+• Duplicate Order Detection
+• Same Phone Restriction
+• Repeat Order Rules
+• Minimum Order Amount
+• Maximum Order Amount
+• Product Quantity Limit
+• Stock Validation
+• Stock Reservation
+• Reserve Stock on Pending Orders
+• Stock Reservation Timeout (Minutes) — 30
+• Checkout Validation
+• Order Edit Permission
+• Special Order Rules
+• Unpaid / Unconfirmed Order Auto-Cancel Timeout
+• Enable Preorder Workflow
+• Default Preorder Deposit (%) — 30
+• Preorder Delivery Time
+• Preorder বাকি টাকা কখন দিতে হবে
+• Preorder Cancel হলে Deposit ফেরত হবে কিনা
+• Buttons: Add Rule, Edit Rule, Enable / Disable Rule, Test Rule, Save Rules
+
+
+
+Delivery Settings
+
+Page Tabs: Charges | Areas | Delivery Rules | Personal Delivery | Returns & Exchange
+A. Delivery Charges
+• Inside Dhaka Delivery Charge — ৳৮০
+• Outside Dhaka Delivery Charge — ৳১৫০
+• Dhaka Sub-area Charges — ৳১০০ — Savar, Keraniganj, Tongi, Gazipur, Narayanganj
+• Special Area Charges
+• Heavy Product Charge
+• Additional Item Charge
+• Delivery Charge by Section
+• Delivery Charge by Order Value
+• Delivery Charge by Weight
+• Free Delivery Minimum Order — ৳৩০০০
+• Enable Free Delivery Rule
+• Charge Calculation Mode — Flat Zone Rate
+• Buttons: Add Charge Rule, Edit Rule, Delete Rule, Enable / Disable, Save Charges, Charge Calculator
+B. Delivery Areas
+• Country
+• Division
+• District
+• City
+• Area
+• Zone
+• Select District / Zone — Dhaka (Metro)
+• Districts Coverage Note — All 64 Districts supported nationwide via Steadfast, Pathao & RedX
+• Dhaka Areas: Dhanmondi — Dhanmondi 27, Dhanmondi 32, Jigatola, Kalabagan, Sobhanbag, Shankar
+• Gulshan — Gulshan 1, Gulshan 2, Banani, Baridhara, Niketan
+• Mirpur — Mirpur 1, Mirpur 2, Mirpur 6, Mirpur 10, Mirpur 11, Mirpur 12, Kazipara, Shewrapara
+• Uttara — Sector 1, Sector 3, Sector 4, Sector 7, Sector 9, Sector 10, Sector 11, Sector 13, Azampur
+• Mohammadpur — Lalmatia, Adabor, Tajmahal Road, Asad Gate, Bosila
+• Banani — Banani Block A-K, Chairman Bari, Kakoli, DOHS Banani
+• Bashundhara — Block A, Block B, Block C, Block D, Block E, Block F, Block G, Block I
+• Badda — Middle Badda, North Badda, Merul Badda, Aftabnagar
+• Motijheel — Motijheel C/A, Paltan, Fakirapool, Arambagh, Kamalapur
+• Khilgaon — Khilgaon Taltola, Malibagh, Rampura, Banasree
+• Savar — Savar Bazar, Ashulia, Hemayetpur, DEPZ
+• Keraniganj — Zinjira, Kodomtoli, Hasnabad
+• Add Area
+• Edit Area
+• Disable Area
+• Delivery Available / Unavailable
+• Area Delivery Charge
+• Estimated Delivery Time
+• Area-wise Courier Availability
+• Area-wise Courier — Steadfast / Pathao / RedX — কোন area-তে কোন কুরিয়ার যাবে
+• Buttons: Add Area, Import Areas, Export Areas, Save Area
+C. Delivery Rules
+• Estimated Delivery Time
+• Delivery Time for Dhaka — 24-48 Hours
+• Delivery Time for Sub-Dhaka — 2-3 Days
+• Delivery Time Outside Dhaka — 3-5 Days
+• Holiday Delivery
+• Delivery Attempts
+• Failed Delivery Rules
+• Return to Sender Rules
+• Partial Delivery Rules
+• Shipment Restrictions
+• Default Delivery Method — Courier Partner Dispatch
+• Default Delivery Instructions — Call customer 15 minutes before parcel arrival
+• Delivery Restrictions / Exclusions — No same-day dispatch on public holidays
+• Buttons: Add Rule, Edit Rule, Save Rules
+D. Personal Delivery
+• Enable Personal Delivery
+• Enable Personal Delivery Riders — Active Personal Riders: 1
+• Personal Delivery Service Name
+• Assigned Staff
+• Delivery Area
+• Delivery Charge
+• Delivery Schedule
+• Estimated Delivery Time
+• Order Assignment
+• Personal Delivery Status
+• Buttons: Add Personal Delivery Service, Edit, Assign Staff, Disable Service, Save
+E. Returns & Exchange
+• Return Eligibility
+• Return Deadline
+• Return Reasons
+• Exchange Eligibility
+• Exchange Deadline
+• Exchange Delivery Charge
+• Original Product Collection
+• Replacement Product Dispatch
+• Replacement Price Rules — Replacement সমান বা বেশি দামের হতে হবে
+• Exchange Courier Rules
+• Return Charge Rule — Flat Fee (৳)
+• Default Return Charge — 0
+• Tracking Sync Interval (Min) — 30
+• Auto-sync Courier Tracking
+• Notify on Delivery Exceptions
+• Notify on COD Mismatch
+• Buttons: Add Return Rule, Add Exchange Rule, Edit Rule, Save Rules
+Courier
+• Steadfast — Charge, COD টাকা কবে আসবে
+• Pathao — Charge, COD টাকা কবে আসবে
+• RedX — Charge, COD টাকা কবে আসবে
+• Courier Hub
+Dispatch / Sender
+• Head Office Dispatch / Sender Address — 
+• Dispatch Store Name —
+• Helpline / WhatsApp —
+• Buttons: Courier Hub, Reset Default, Save Settings
+
+Payment & Tax Settings
+Payment & Tax Settings — Final Merged List
+Page Title: Payment & Tax Settings
+Description: Configure enabled payment options, ordering, COD/prepaid rules, verification, refunds & VAT/Tax computation
+Buttons: Gateway APIs, Finance Module, Reset Default, Save Settings
+Page Tabs: Methods | Instructions | Verification | Advance | Refunds | Rules | Tax & Currency
+A. Payment Methods
+প্রতিটি payment method-এর Card থাকবে:
+Cash on Delivery — Enabled, Require advance delivery charge: Off
+bKash — Enabled, 01956-591199 (Merchant)
+Nagad — Enabled, 01956-591199 (Merchant)
+Rocket — Enabled, 01956-5911994 (নাম্বারটি যাচাই করে নিতে হবে)
+Bank Transfer — Enabled
+Card Payment — Disabled
+Online Gateway (SSLCommerz) — Disabled
+Other Manual Payment — Enabled / Disabled
+প্রতিটি Card-এ:
+Status: Enabled / Disabled
+Payment Method Name
+Payment Type
+Customer Display Name
+Minimum Payment
+Maximum Payment
+Availability by section
+Availability by order
+Checkout Display Ordering:
+Cash on Delivery
+bKash
+Nagad
+Rocket
+Bank Transfer
+Card
+Online
+Buttons:
+Configure
+Enable
+Disable
+Test
+Save
+Gateway credentials এবং API connection এখানে রাখা হবে না। সেগুলো API & Integrations-এর Connections page-এ থাকবে।
+B. Payment Instructions
+প্রতিটি method-এর জন্য customer instructions:
+bKash
+Payment Number: 01956-591199
+Account Type: Merchant
+Payment Instructions
+Transaction ID Required
+Reference Required
+Nagad
+Payment Number: 01956-591199
+Account Type: Merchant
+Instructions
+Transaction ID Required
+Reference Required
+Rocket
+Payment Number: 01956-5911994 (নাম্বারটি যাচাই করে নিতে হবে)
+Account Type: MFS
+Instructions
+Transaction ID Required
+Reference Required
+Bank Transfer
+Bank Name
+Account Name
+Account Number
+Branch
+Routing Number
+Bank Instructions: Upload deposit slip / TrxID so Accounts can verify within 2 hours.
+Checkout Payment Instructions: Please complete advance verification via bKash/Nagad merchant or select Cash on Delivery.
+Buttons:
+Add Payment Account
+Edit
+Remove
+Save Instructions
+Preview Customer Instructions
+C. Payment Verification
+Manual Payment Verification
+Transaction ID Required: On (Require TrxID Verification for MFS / Bank Orders)
+Payment Screenshot Required
+Verification Deadline: Payment Verification Timeout 60 Min
+Auto Verification (only if supported by real connected provider)
+Verification Staff
+Pending Payment Alert
+Verification Status Rules
+Payment Status:
+Pending
+Submitted
+Under Verification
+Verified
+Rejected
+Failed
+Refunded
+Partially Refunded
+Buttons:
+Save Verification Settings
+Test Verification
+D. Advance Payment
+Advance Payment Enable
+Required Advance Amount
+Percentage Based Advance
+Fixed Amount Advance
+Advance for Risky Orders
+Advance for Special Products
+Advance for Outside Dhaka
+Require Prepaid Above: ৳20000
+Require advance delivery charge (COD): Off
+Advance Payment Deadline
+Advance Refund Rules
+Buttons:
+Add Advance Rule
+Edit Rule
+Save Rules
+E. Refund Settings
+Refund Eligibility
+Refund Approval
+Refund Deadline
+Refund Reasons
+Refund Method
+Full Refund
+Partial Refund: Allowed
+Refund Processing Time: Refund Processing Window 5 Days
+Refund Notification
+Buttons:
+Add Refund Rule
+Edit Rule
+Save Refund Rules
+F. Payment Rules
+Minimum Order Payment: Minimum COD Order ৳0
+Maximum COD Limit: ৳50000
+Payment Method Restrictions
+COD + Advance Combination
+Section-based Payment Availability
+Order-based Payment Availability
+Failed Payment Handling
+Payment Retry Rules
+Buttons:
+Add Rule
+Edit Rule
+Test Rule
+Save Rules
+G. Tax & Currency
+Default VAT / Tax Rate: 0%
+Tax Calculation Rule: Inclusive (Included in Product Price)
+Currency Display Symbol: ৳
+Apply Tax on Delivery Fee: Off
+Buttons:
+Save Tax Settings
+
+Business & Invoice Settings
+Page Tabs: Business Profile | Business Sections | Company & Legal | Hours, Social & Stamp | Branches | Documents | Invoice | Print | Tax
+Buttons: Reset Default, Cancel, Save Settings
+A. Business Profile
+Business Name: ALVINA
+Legal Business Name: ALVINA Women's Collection
+Owner Name
+Business Logo — Upload Logo
+Business Address: Mohammadpur, Adabor, Dhaka-1207
+Contact Phone: 01956591199
+Support Phone
+Email: 
+Website: 
+Business Registration Number
+VAT / Tax Number: BIN / VAT Number, TIN Number
+Trade License Number — Expiry Date ও Renewal Reminder সহ
+Authorized Contact Person
+Buttons: Save Profile, Upload Logo, Preview Business Profile
+B. Business Sections
+Dress, Skincare, Beauty Parlour-এর জন্য পৃথক:
+Section Name
+Section Logo
+Section Address
+Section Phone
+Section Email
+Section Invoice Name
+Section-specific Invoice Footer
+Section-specific Business Information
+Buttons: Edit Section, Save Section, Preview
+Company & Legal
+Legal Business Name: ALVINA Women's Collection
+Business Phone: 01956591199
+Business Email:
+Website URL: 
+Trade License Number, BIN / VAT Number, TIN Number — সব খালি আছে, ভরতে হবে
+Owner Name, Authorized Contact Person — খালি আছে
+Registered Business Address: Mohammadpur, Adabor, Dhaka-1207
+Hours, Social & Stamp
+Facebook Page URL: 
+Instagram URL:
+TikTok URL, YouTube URL, WhatsApp Business Number
+Working Hours: 10:00 AM - 09:00 PM
+Weekly Off Days: Fri, Sat, Sun, Mon, Tue, Wed, Thu (কোনোটাতেই টিক দেওয়া নেই — ঠিক করতে হবে)
+Authorized Signature Text: Authorized Signatory – ALVINA
+Official Stamp Text: ALVINA BOUTIQUE DHAKA
+Authorized Signature Image Upload, Official Stamp Image Upload
+Include Signature & Stamp on Invoices: On, Include on Printed Documents: On
+Branches
+Add Branch: Branch Name, Code (DHK-01), Type (Showroom / Warehouse / Online), Address / Phone, Branch Manager, Working Hours, + Add Branch
+ALVINA Central Showroom (ALV-DHK-01) — Default, Showroom · Mohammadpur, Adabor, Dhaka-1207
+ALVINA Dhanmondi Outlet (ALV-DHM-02) — Showroom · Dhanmondi 27, Dhaka
+ALVINA E-commerce Warehouse (ALV-ECOM-03) — Online Boutique · Mirpur DOHS, Dhaka
+Documents
+Document Center — Business Documents, Licenses & Invoices
+Table: Document Title, Category, Date, File Size, Uploaded By, Expiry Date, Actions
+Steadfast Settlement Memo Oct 10.pdf — Chalan Slip, 2026-10-10, 1.4 MB, Admin Manager
+Narayanganj Silk Mill Fabric Purchase Invoice.pdf — Supplier Receipt, 2026-10-05, 2.1 MB, Inventory Desk
+Categories: Trade License, BIN Certificate, TIN Certificate, NID, Chalan Slip, Supplier Receipt, Other
+Buttons: Upload Document, Edit, Delete, Download
+C. Invoice
+Invoice Number Format: {PREFIX}-{YEAR}-{NUM}
+Invoice Prefix: INV-
+Starting Number: 1001
+Reset Frequency: Yearly / Monthly / Never
+Invoice Title
+Invoice Logo: Show Logo — On
+Customer Information: Show — On
+Order Information: Order ID, Order Date
+Product Details: Show — On
+SKU Code: Show — On
+Quantity: Show — On
+Unit Price: Show — On
+Subtotal
+Discount: Show — On
+Delivery Charge: Show — On
+VAT / Tax: Show — On
+Total: Show Total Amount — On
+Paid Amount
+Due Amount
+Payment Method: Show Payment Info — On
+Business Details: Show — On
+Header Text: Exclusive Boutique & Fashion House
+Invoice Footer: Show Footer Note — On, Footer Note: 7-Day Boutique Exchange with Original Tag
+Terms & Conditions: Show — On, Text: 7-day boutique exchange allowed with original tag intact. No cash refunds on sale items.
+Signature Line: Show — On
+Barcode / QR: Show Barcode / QR — On
+Enabled Print Document Types: Order Invoice — On, Showroom POS Invoice — On, Exchange Invoice — On, Refund Receipt — On, Purchase / Receiving Slip — On
+Buttons: Save Invoice Settings, Preview Invoice, Test Invoice, Reset Template
+D. Print
+Paper Size: A4 / A5 / 80mm Thermal Receipt — Default: 80mm Thermal Receipt
+PDF Orientation: Portrait / Landscape — Default: Portrait
+Printer Layout
+Font Size
+Logo Position
+Table Layout
+Print Margins
+Show QR Code: On
+Show Barcode: On
+Show Customer Phone: On
+Show Address: On
+Show Payment Details: On
+Auto-open print dialog after POS sale: Off
+Preview: ALVINA Women's Collection, Mohammadpur, Adabor, Dhaka-1207, INV-1001, 80MM, Exclusive Boutique & Fashion House, Customer: Tasdika Anam - 01770000000, Royal Anarkali (Size 40) x1 ৳1,850, Grand Total ৳1,930, 7-Day Boutique Exchange with Original Tag
+Buttons: Preview Print, Test Print, Save Print Settings
+E. Tax
+Enable Tax
+VAT Rate: Default VAT / Tax Rate 0%
+Tax Type
+Tax Included in Price: Inclusive (Included in Product Price)
+Tax Calculation Rules
+Tax Display: Show VAT / Tax — On
+Tax Invoice Format
+Apply Tax on Delivery Fee: Off
+Currency Display Symbol: ৳
+Buttons: Add Tax Rule, Edit Tax Rule, Save Tax Settings
+
+Notification Settings & Alert Rules
+
+Manage event alerts, Email/SMS/WhatsApp/Push channels, audio sound alerts, quiet hours & recipients
+Buttons: Notification Center, Reset Default, Save Settings
+Page Tabs: Admin Alerts | Customer Alerts | Channels | Templates | Preferences
+A. Admin Alerts
+কোন event ঘটলে Admin notification পাবে:
+Event Categories:
+Order Notifications
+Stock & Inventory Alerts
+Payment Notifications
+Refund Alerts
+Courier & Delivery Alerts
+Exchange Alerts
+Customer Notifications
+Website Event Notifications
+Staff Notifications
+Marketing Alerts
+Security Alerts
+System & Health Alerts
+Beauty Parlour / Appointment Alerts
+Individual Events:
+New Order
+New Customer
+Order Confirmed
+Order Cancelled
+Payment Received
+Payment Failed
+Refund Requested
+Delivery Update
+Failed Delivery
+Low Stock — Low Stock Threshold: কত পিস থাকলে Alert দেবে
+Out of Stock
+Product Added
+Product Updated
+New Review
+New Message
+New Booking
+Booking Reminder
+Booking Cancelled / No-show
+Staff Activity
+Security Alert
+System Error
+API Error
+Integration Disconnected
+প্রতিটি event:
+Enable / Disable
+Notification Priority: Low / Medium / High / Urgent
+Notification Recipient: Admin / Manager / Staff — Role অনুযায়ী
+Channel: Email / SMS / WhatsApp / Push / In-App — প্রতিটা Event-এর জন্য আলাদা
+Sound: প্রতিটা Event-এর জন্য আলাদা Tone
+Desktop Notification
+Notification Center
+Escalation Rules:
+জরুরি Alert কেউ না দেখলে কতক্ষণ পর আবার জানাবে, কাকে জানাবে
+Buttons:
+Save Alerts
+Test Notification
+Reset Alert Preferences
+B. Customer Alerts
+Customer notification events:
+Account Created
+OTP Sent
+Order Received
+Order Confirmed
+Order Processing
+Order Shipped
+Order Delivered
+Order Cancelled
+Payment Received
+Payment Verification
+Refund
+Exchange
+Booking Confirmation
+Booking Reminder
+Booking Status Change
+Channels:
+SMS
+Email
+WhatsApp (only if connected and supported)
+প্রতিটি event:
+Enable / Disable
+Channel: SMS / Email / WhatsApp — প্রতিটা Event-এর জন্য আলাদা
+Template: কোন Template ব্যবহার হবে
+Buttons:
+Enable / Disable
+Configure
+Test Message
+Save
+C. Channels
+Admin In-App Notifications
+Email
+SMS
+WhatsApp
+Browser Notifications
+Push Notifications
+প্রতিটি Channel-এর:
+Status: Enabled / Disabled
+Provider
+Default Channel
+Backup Channel
+Failover Rules
+Test Delivery
+Buttons:
+Configure Channel
+Test Channel
+Enable / Disable
+D. Templates
+প্রতিটি notification-এর template:
+Template Name
+Event
+Subject
+Message Body
+Available Variables
+Bangla Template
+English Template
+Active / Inactive
+Example Variables:
+{customer_name}
+{order_id}
+{total_amount}
+{tracking_id}
+{delivery_status}
+{booking_date}
+Buttons:
+Add Template
+Edit Template
+Preview
+Send Test
+Save
+Reset Default
+E. Preferences
+Notification Sound
+Sound Volume: 75%
+Mute
+Desktop Notification
+Notification Grouping
+Notification Duration
+Auto Dismiss
+Read / Unread
+Notification Retention: 30 Days
+Audio Sound Alerts & Volume:
+Crystal Chime — Soft ascending chime
+Classic Bell — Crisp boutique desk bell
+Modern Pop — Quick clean double pop
+Royal Harp — Warm 4-note arpeggio
+Minimal Pulse — Subtle dual tap alert
+Enable Alert Audio Chimes
+Alert Volume
+Recipients & Quiet Hours:
+Recipient Emails (Comma Separated):
+Recipient Phone Numbers (SMS / WhatsApp): কোন নাম্বারে SMS / WhatsApp যাবে
+Default Notification Priority: High
+Quiet Hours: 11:00 PM – 07:00 AM
+Emergency Alerts in Quiet Hours: Security Alert-এর মতো জরুরি Alert Quiet Hours-এও যাবে কিনা
+Buttons:
+Save Preferences
+Test Sound
+Reset
+
+— BACKUP, DATA EXPORT & RECOVERY
+1. PAGE STRUCTURE
+Keep exactly three tabs: 1. Create & Export, 2. Schedule & History, 3. Restore & Danger Zone. Do not create unnecessary main menus or separate navigation groups. Remove the Admin Login Credentials & Security form from this page. Move it to Security Settings → Login & Authentication.
+2. CREATE & EXPORT
+Full System Snapshot — Complete ERP database snapshot (JSON), Download Full JSON
+Orders Export (CSV) — 6 records
+Customers CSV — 4 records
+Products CSV — 831 records
+Inventory Valuation CSV — 831 records
+Finance Ledger CSV — 7 records
+Summary Report CSV — 1 record
+Database Backup, Complete File Backup, Full JSON Snapshot, Staff & HR Export, Beauty Parlour Export, Courier & Delivery Export, Reviews Export, Marketing Export, Suppliers Export, Purchase Export, Returns & Refunds Export, COD Settlements Export, POS Export, Expenses Export, Payments Export, Referrals Export, Customer Groups Export, Customer Segments Export, Tax Export, Audit Logs Export, Website Analytics Export
+Support CSV, Excel, PDF and JSON according to dataset type. Include: Export All, Export Selected, Date Range, Category Filter, Status Filter, Seller Filter, Preview, Download, Export History. Never export passwords, authentication tokens, API secrets or encryption keys.
+3. BACKUP SECURITY
+AES-256 encryption at rest, TLS encryption in transit, Secure encryption key management, Checksum verification, Backup manifests, Private storage, Immutable backup support, Offsite storage, Storage access control, Backup integrity verification, Key recovery procedures. Support: Private Server, Amazon S3, Google Cloud Storage, Azure Blob Storage, SFTP, Compatible S3 Storage. Do not expose storage credentials in frontend code.
+4. AUTOMATED SCHEDULE
+Daily Snapshot — On, Weekly Full Snapshot — On, Monthly Archive — Off, Pre-Update Backup, Manual Backup. Backup Retention Count: 14, Private Storage Target: Private Server Storage (No Public Access). Allow configuration of: Backup Time, Timezone, Backup Frequency, Retention, Retry Attempts, Retry Interval, Backup Timeout, Missed Backup Handling, Backup Window, Prevent Overlapping Jobs. Default: Daily: 02:00 AM, Weekly: Sunday, 03:00 AM, Monthly: 1st day, 04:00 AM, Retention: 14 daily snapshots, Weekly retention: 8 weeks, Monthly retention: 12 months. Keep dependency chains and the latest verified recovery point safe during retention cleanup.
+5. BACKUP HISTORY
+Create a real database-backed history table. Fields: Backup ID, Name, Type, Date, Size, Storage, Created By, Duration, Encryption Status, Verification Status, Backup Status, Error Details. Statuses: Running, Success, Failed, Verified, Verification Failed, Incomplete. Actions: View Details, Download, Verify, Restore, Delete, Export History. Empty state: "No manual backups logged in this session yet" — যখন কোনো রেকর্ড থাকবে না।
+6. BACKUP NOTIFICATIONS
+Support: In-app, Email, SMS (when integrated). Events: Backup Started, Backup Success, Backup Failed, Verification Failed, Storage Warning, Retention Cleanup, Restore Started, Restore Completed, Restore Failed. Allow recipients: Founder, Super Admin, Selected Admin, Technical Administrator. Include notification testing.
+7. RESTORE MANAGER
+Available Backup List, Backup Details, Upload Snapshot, Verify Uploaded Snapshot, Full System Restore, Database Only Restore, Module-wise Restore, Selective Data Restore, Point-in-Time Recovery, Restore Pre-check, Test Restore, Restore Confirmation, Restore Progress, Restore Logs, Restore Report, Failure Handling, Safe Rollback. Restore must validate: Backup Integrity, Database Compatibility, Application Version, File Availability, Encryption Key Availability, Database Dependencies, Available Disk Space, Recovery Target. Create a safety backup before production restore. Test Restore must use an isolated environment and must never overwrite production data. Use maintenance/read-only mode during production recovery. Clearly warn about possible loss of data created after the selected backup.
+8. RESTORE SECURITY
+Require: Authorized Admin Permission, Founder Approval for critical operations, Fresh Password Verification, MFA Verification, Restore Reason, Explicit Confirmation. Log every recovery operation.
+9. DANGER ZONE — Founder-only access.
+A. Delete Selected Data: Customers, Products, Orders, Inventory, Reviews, Marketing, Other permitted records. B. Reset Module Data: Customers, Products, Inventory, Orders, POS, Finance, Staff, Beauty Parlour, Courier, Marketing. C. Full System Reset. D. Permanent Data Deletion. Before each destructive operation require: Founder Authentication, Password, MFA, Mandatory Reason, Data Impact Preview, Verified Safety Backup, Explicit Confirmation Text. No other role may execute these actions. Do not permanently delete financial or transactional records without applying applicable retention, legal and accounting rules.
+10. AUDIT LOG
+Record: User ID, Role, Action, Date & Time, IP Address, Reason, Affected Records, Backup ID, Restore ID, Operation Status. Logs must be tamper-resistant and access-controlled.
+11. RECOVERY OBJECTIVES
+Support configurable: RPO, RTO, Point-in-Time Recovery, Recovery Monitoring, Restore Testing. Target initial RPO: 15–60 minutes. Target initial RTO: 2–4 hours. Do not claim these targets are achieved until the infrastructure has been tested.
+12. UI / UX
+Keep the existing dashboard design system. Respect Light and Dark themes. Respect Accent Color rules. Use consistent buttons, tables, cards and modals. Make the page responsive. Show clear success, warning and error states. Show backup progress and recovery progress. Add loading states. Add confirmation dialogs. Avoid fake/demo records. Show actual database-backed data. Provide empty states when no records exist.
+13. IMPLEMENTATION REQUIREMENTS
+Implement real: Frontend, Backend, Database, Background Jobs, Storage Integrations, Backup Engine, Restore Engine, Encryption, Verification, Notifications, Audit Logs. Do not create UI-only buttons. Do not store backup files in publicly accessible folders. Do not rely on CSV exports as full system backups. Do not delete previous working backup systems or existing ERP data. Preserve existing application functionality and database relationships. Before deployment, perform: Backup Test, Restore Test, Integrity Test, Encryption Test, Retention Test, Notification Test, Permission Test, Disaster Recovery Test. Deliver a working and verified production-ready system, not a visual mockup.
+AUTOMATIC BACKUP RETENTION & STORAGE CLEANUP
+Default Retention Policy: Daily Backups: 14 days, Weekly Backups: 8 weeks, Monthly Backups: 12 months, Manual Backups: Configurable retention, Pinned Backups: Excluded from automatic deletion.
+Automatic Cleanup Rules: 1. Automatically delete expired backups according to their backup type and retention policy. 2. Never delete the latest verified recovery point. 3. Never delete backups currently being created, verified or restored. 4. Preserve incremental backup dependencies and recovery chains. 5. Verify a newer backup before deleting an older recovery point when required. 6. Apply retention policies independently to primary and external storage. 7. Keep backup history and deletion audit logs even after backup files are deleted. 8. Synchronize deletion across storage locations only after checking recovery safety.
+Storage Monitoring: 80%: Warning Notification, 90%: Critical Storage Alert, 95%: Automatic Expired Backup Cleanup, 100%: Block new backup operations safely and notify administrators.
+Backup Management Buttons: Pin Backup, Unpin Backup, Delete Backup, Retention Settings, Cleanup Now, Storage Usage.
+Important Safety Rules: Never delete all backups automatically. Always preserve at least one verified recovery point. Never delete the only usable backup. Never delete an incremental backup while dependent recovery chains still require it. Do not delete backups during active restore operations. Never report cleanup as successful unless storage deletion is confirmed. Implement cleanup through scheduled backend jobs, not browser-side operations.
+
+
+Security Settings
+Configure password strength, 2FA, lockout limits, active session control, IP access rules, API rate limits & data privacy
+Buttons: Staff Roles & Permissions, Reset Default, Save Settings
+Page Tabs: Login | Password | 2FA | Sessions | Access Control | Security Logs | Privacy & Protection
+A. Login Security
+Admin Login Method
+Username / Email / Phone Login
+Maximum Failed Login Attempts: 5
+Account Lock Duration: 15 Minutes
+Login Attempt Monitoring
+Suspicious Login Detection
+Login Notification: নতুন Device / IP থেকে Login হলে Alert আসবে
+Remember Me
+CAPTCHA (if configured)
+IP Restriction: Admin IP Allowlist (Comma-Separated, Empty = All)
+Session Timeout: 120 Minutes
+Protect Primary Admin Account: On
+Buttons:
+Save Security Rules
+Test Security
+B. Password Policy
+Minimum Password Length: 8
+Uppercase Requirement
+Lowercase Requirement
+Number Requirement
+Special Character Requirement
+Password Expiration
+Password Reuse Restriction
+Force Password Change
+Password Reset Rules
+Admin Credentials (Backup Page থেকে এখানে এসেছে):
+Current User ID: admin
+Current Password
+New User ID: admin
+New Password (min 8 chars)
+Confirm New Password
+Update Login Credentials
+Buttons:
+Save Password Policy
+Apply to Staff
+Reset Policy
+C. Two-Factor Authentication (2FA)
+Enable 2FA: On
+Required for Super Admin: On
+Required for Admin: On
+Optional for Staff
+Authenticator App
+OTP via SMS (only if connected)
+Recovery Codes
+Trusted Devices: Track Trusted Devices — On
+Buttons:
+Enable 2FA
+Disable 2FA
+Configure
+Generate Recovery Codes
+Test 2FA
+D. Sessions
+Active Sessions table:
+Column — Information
+User — Admin / Staff
+Device — Device information
+Browser — Browser name
+IP — Login IP
+Location — Available approximate location
+Login Time — Session started
+Last Activity — Last active
+Status — Active
+Active Admin Session: Super Admin (Super Admin) - Win32
+Row Example: admin | Super Admin | Desktop Workstation | Chrome Latest | 172.16.0.2 | 2026-12-02 11:31 | Active Session
+Buttons:
+View Session
+Revoke Session
+Revoke All Other Sessions
+Force Logout User
+E. Access Control
+Admin Access Rules
+Staff Access Rules
+Role-based Permissions
+Sensitive Settings Access
+Payment Permission
+Refund Permission
+Delete Permission
+Export Permission
+Security Settings Permission
+API Access Permission
+Buttons:
+Manage Permissions
+Edit Access Rules
+Save Permissions
+Existing Staff & HR-এর Roles/Permissions system-এর সঙ্গে connected থাকবে। Duplicate permission system বানানো হবে না।
+F. Security Logs
+Log fields:
+Event
+User
+Action
+IP Address
+Device
+Date & Time
+Status
+Severity
+Events:
+Successful Login
+Failed Login
+Password Changed
+2FA Changed
+Session Revoked
+Permission Changed
+Account Locked
+Suspicious Activity
+Settings Changed
+Buttons:
+View Details
+Filter
+Export Logs
+Clear Logs (permission + confirmation)
+Search Logs
+G. Privacy & Protection
+API Rate Limit (Requests / Min): 120
+Max Upload Size (MB): 10
+Mask Customer Phones in Exports: On
+Customer Data Privacy & Retention Controls: Safeguard customer contact data and handle compliance export or anonymization requests.
+Data Retention Period: 365 Days
+Delete / Anonymize Request
+Buttons:
+Save Privacy Settings
+
+
+System & Maintenance —
+
+ একটাই Main Menu, ভেতরে ৫টা Tab।
+Page Tabs: System | Language & Region | Cache | Logs | Maintenance
+A. System
+Application Name
+Environment
+Server Information
+PHP Version
+Database Information
+Storage Status
+System Health
+Application URL
+System Timezone
+System Status
+Memory & Server Time
+Uptime, CPU Usage, Disk Usage
+Buttons:
+Refresh System Status
+Run System Check
+View Diagnostics
+Export System Information
+Installed ERP Modules & Enabled Features
+Database Engine:
+Database Connection Status
+Last Sync Time, Sync Status, Table-wise Sync Status
+B. Language & Region
+Admin Language
+Website Default Language
+Default System Language
+Currency
+Currency Symbol
+Date Format
+Time Format
+Timezone
+Country
+Region
+Number Format
+Decimal / Thousands Separators
+Calendar Format
+Week Start Day
+Measurement Units
+Allow User Language Switch
+Regional Formatting Live Preview
+Buttons:
+Save Language
+Preview Language
+Reset Language
+Save Region
+C. Cache
+Application Cache
+Configuration Cache
+Route Cache
+View Cache
+Website Cache
+Image Cache (where applicable)
+Cache Information:
+Cache Status
+Cache Size (if available)
+Last Cleared
+Cache Health
+Tools:
+Clear Stale CSRF & Route Cache
+Verify Database Integrity
+Run Live Health Check
+Clear Archived API Error Logs
+Buttons:
+Clear Application Cache
+Clear Website Cache
+Clear Configuration Cache
+Clear View Cache
+Clear All Cache
+Cache clear করার আগে confirmation এবং কাজ শেষ হলে success/error notification থাকবে।
+D. Logs
+Log Types:
+Application Logs
+Error Logs
+System Logs
+Security Logs
+API Logs
+Integration Logs
+Notification Logs
+System Audit Trail & Logs:
+ভেতরের Tab: Approvals, Audit Trail, Login Sessions, Webhooks, Health, Documents, Privacy
+Table: Timestamp, Role / Actor, Action, Entity Affected, Details, IP Address
+Log Table:
+Log ID
+Type
+Severity
+Message
+Source
+Date & Time
+Buttons:
+View Details
+Search
+Filter
+Export Logs
+Clear Logs (permission-controlled)
+E. Maintenance
+Website Maintenance
+Admin Maintenance Notice
+System Maintenance
+Scheduled Maintenance
+Maintenance Start Time
+Maintenance End Time
+Maintenance Message
+Maintenance Banner Title
+Maintenance Page
+Allowed Admin Access
+Allowed Bypass IPs (Comma-Separated)
+Execution History
+Buttons:
+Enable Maintenance
+Disable Maintenance
+Schedule Maintenance
+Preview Maintenance Page
+Save Maintenance Settings

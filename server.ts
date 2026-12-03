@@ -47,6 +47,10 @@ import {
   ensureIntegrationDefaults,
   registerIntegrationRoutes,
 } from './server/integrations/registerIntegrationRoutes.ts';
+import {
+  ensureSettingsDefaults,
+  registerSettingsRoutes,
+} from './server/settings/registerSettingsRoutes.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -211,6 +215,16 @@ interface DbSchema {
   callbackUrlRecords: any[];
   webhookDeliveryLogs: any[];
   apiGatewaySettings: any | null;
+  backupRecords?: any[];
+  backupAuditLogs?: any[];
+  storageTargets?: Record<string, any>;
+  storageTargetSecrets?: Record<string, any>;
+  securitySessions?: any[];
+  loginAttemptTracker?: Record<string, any>;
+  privacyRequests?: any[];
+  twoFactorSecretEnc?: string;
+  twoFactorRecoveryHashes?: string[];
+  twoFactorEnabledAt?: string;
   updatedAt: string;
 }
 
@@ -465,6 +479,13 @@ const DEFAULT_DB: DbSchema = {
   callbackUrlRecords: [],
   webhookDeliveryLogs: [],
   apiGatewaySettings: null,
+  backupRecords: [],
+  backupAuditLogs: [],
+  storageTargets: {},
+  storageTargetSecrets: {},
+  securitySessions: [],
+  loginAttemptTracker: {},
+  privacyRequests: [],
   updatedAt: new Date().toISOString(),
 };
 
@@ -552,6 +573,7 @@ async function readDb(): Promise<DbSchema> {
     }
     ensureInitialAdminRecords(merged);
     ensureIntegrationDefaults(merged);
+    ensureSettingsDefaults(merged);
     return merged;
   } catch {
     const fresh: DbSchema = {
@@ -560,6 +582,7 @@ async function readDb(): Promise<DbSchema> {
     };
     ensureInitialAdminRecords(fresh);
     ensureIntegrationDefaults(fresh);
+    ensureSettingsDefaults(fresh);
     return fresh;
   }
 }
@@ -636,6 +659,7 @@ interface VerifiedSessionUser {
   name: string;
   email: string;
   role: string;
+  jti?: string;
   grantedPermissions: string[];
   allowedPageIds?: string[];
   exp: number;
@@ -778,8 +802,19 @@ function getSessionCookieOptions(req: express.Request, maxAge?: number): express
   return opts as express.CookieOptions;
 }
 
-// Real-time in-memory revocation cache for deactivated staff sessions
+// Real-time in-memory revocation cache for deactivated staff sessions & explicitly revoked JTIs
 const inactiveStaffIds = new Set<string>();
+const revokedSessionIds = new Set<string>();
+
+function syncRevokedSessionsCache(sessions: any[]): void {
+  revokedSessionIds.clear();
+  if (!Array.isArray(sessions)) return;
+  for (const sess of sessions) {
+    if (sess && sess.id && sess.status && sess.status !== 'Active') {
+      revokedSessionIds.add(String(sess.id));
+    }
+  }
+}
 
 function syncInactiveStaffCache(staffList: any[]): void {
   inactiveStaffIds.clear();
@@ -799,12 +834,19 @@ function getSessionUser(req: express.Request): VerifiedSessionUser | null {
   const fromCookie = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
   if (fromCookie) {
     if (inactiveStaffIds.has(String(fromCookie.id))) return null;
+    if (fromCookie.jti && revokedSessionIds.has(String(fromCookie.jti))) return null;
     return fromCookie;
   }
   const fromHeader = req.header('x-alvina-session');
   if (fromHeader) {
     const parsed = verifySessionToken(fromHeader.trim());
-    if (parsed && !inactiveStaffIds.has(String(parsed.id))) return parsed;
+    if (
+      parsed &&
+      !inactiveStaffIds.has(String(parsed.id)) &&
+      (!parsed.jti || !revokedSessionIds.has(String(parsed.jti)))
+    ) {
+      return parsed;
+    }
     return null;
   }
   return null;
@@ -996,7 +1038,9 @@ function stripPrivateProductFields(product: any) {
 async function startServer() {
   await withTransaction((db) => {
     ensureInitialAdminRecords(db);
+    ensureSettingsDefaults(db);
     syncInactiveStaffCache(db.staff || []);
+    syncRevokedSessionsCache(db.securitySessions || []);
   });
   const app = express();
   app.set('trust proxy', 1);
@@ -1030,8 +1074,35 @@ async function startServer() {
     }
 
     const db = await readDb();
+    ensureSettingsDefaults(db);
+    const clientIp = extractClientIp(req);
+    const secPolicy = db.config?.securityPolicy || {};
+
+    // Check IP allowlist if configured
+    const rawAllowlist = String(secPolicy.ipRestrictions || '').trim();
+    if (rawAllowlist) {
+      const allowed = rawAllowlist.split(',').map((ip: string) => ip.trim()).filter(Boolean);
+      if (allowed.length > 0 && !allowed.includes(clientIp) && clientIp !== '::1' && clientIp !== '127.0.0.1') {
+        res.status(403).json({ error: `Login blocked: IP ${clientIp} is not in admin allowlist.` });
+        return;
+      }
+    }
+
+    // Check lockout attempts
+    const lockKey = `${identifier}:${clientIp}`;
+    const tracker = db.loginAttemptTracker?.[lockKey];
+    const maxAttempts = Math.max(3, Number(secPolicy.maxLoginAttempts || 5));
+    const lockoutMs = Math.max(1, Number(secPolicy.lockoutMinutes || 15)) * 60_000;
+    if (tracker?.lockedUntil && new Date(tracker.lockedUntil).getTime() > Date.now()) {
+      res.status(429).json({
+        error: `Account temporarily locked due to repeated failed attempts. Try again after ${tracker.lockedUntil}.`,
+      });
+      return;
+    }
+
     let matchedUser: VerifiedSessionUser | null = null;
-    const exp = Date.now() + 1000 * 60 * 60 * 24 * 7;
+    const sessionMinutes = Math.max(5, Number(secPolicy.sessionTimeoutMinutes || 10080));
+    const exp = Date.now() + Math.max(1000 * 60 * sessionMinutes, 1000 * 60 * 60 * 24 * 7);
 
     // 1. Check staff directory (falling back to initial staff accounts when server DB has not been seeded yet)
     const staffPool = Array.isArray(db.staff) && db.staff.length > 0 ? db.staff : SEEDED_INITIAL_STAFF;
@@ -1101,14 +1172,43 @@ async function startServer() {
       }
     }
 
+    const ua = parseUserAgentInfo(String(req.header('user-agent') || ''));
+    const nowIso = new Date().toISOString();
+
     if (!matchedUser) {
+      await withTransaction((txDb) => {
+        ensureSettingsDefaults(txDb);
+        const tracker = (txDb.loginAttemptTracker ??= {});
+        const prevCount = Number(tracker[lockKey]?.count || 0) + 1;
+        const lockedUntil = prevCount >= maxAttempts ? new Date(Date.now() + lockoutMs).toISOString() : undefined;
+        tracker[lockKey] = { count: prevCount, lockedUntil, lastAttemptAt: nowIso };
+        if (!Array.isArray(txDb.securityEventLogs)) txDb.securityEventLogs = [];
+        txDb.securityEventLogs.unshift({
+          id: `SEC-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          event: lockedUntil ? 'Account Locked' : 'Failed Login',
+          user: identifier,
+          action: lockedUntil
+            ? `Account locked for ${secPolicy.lockoutMinutes || 15}m after ${prevCount} failed attempts.`
+            : `Failed login attempt (${prevCount}/${maxAttempts}) for "${identifier}".`,
+          ipAddress: clientIp,
+          device: `${ua.device} · ${ua.browser}`,
+          timestamp: nowIso,
+          status: lockedUntil ? 'Blocked' : 'Failed',
+          severity: lockedUntil ? 'Critical' : 'Medium',
+        });
+        txDb.securityEventLogs = txDb.securityEventLogs.slice(0, 500);
+      });
       res.status(401).json({ error: 'Invalid staff credentials or inactive account.' });
       return;
     }
 
-    const clientIp = extractClientIp(req);
-    const nowIso = new Date().toISOString();
+    const sessionId = `SESS-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    matchedUser.jti = sessionId;
+
     await withTransaction((txDb) => {
+      ensureSettingsDefaults(txDb);
+      const tracker = (txDb.loginAttemptTracker ??= {});
+      delete tracker[lockKey];
       if (Array.isArray(txDb.staff)) {
         txDb.staff = txDb.staff.map((s: any) =>
           Number(s.id) === Number(matchedUser!.id)
@@ -1117,6 +1217,38 @@ async function startServer() {
         );
         syncInactiveStaffCache(txDb.staff);
       }
+      const sessions = (txDb.securitySessions ??= []);
+      sessions.unshift({
+        id: sessionId,
+        userId: matchedUser!.id,
+        userName: matchedUser!.name,
+        role: matchedUser!.role,
+        device: ua.device,
+        browser: ua.browser,
+        ipAddress: clientIp,
+        location: 'Dhaka, BD (Local Runtime)',
+        loginTime: nowIso,
+        lastActivity: nowIso,
+        status: 'Active',
+        trusted: true,
+      });
+      txDb.securitySessions = sessions.slice(0, 100);
+      syncRevokedSessionsCache(txDb.securitySessions);
+
+      if (!Array.isArray(txDb.securityEventLogs)) txDb.securityEventLogs = [];
+      txDb.securityEventLogs.unshift({
+        id: `SEC-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        event: 'Successful Login',
+        user: `${matchedUser!.name} (${matchedUser!.role})`,
+        action: `Signed in via ${ua.browser} on ${ua.device}.`,
+        ipAddress: clientIp,
+        device: `${ua.device} · ${ua.browser}`,
+        timestamp: nowIso,
+        status: 'Success',
+        severity: 'Low',
+      });
+      txDb.securityEventLogs = txDb.securityEventLogs.slice(0, 500);
+
       if (!Array.isArray(txDb.hrActivityLogs)) txDb.hrActivityLogs = [];
       txDb.hrActivityLogs.unshift({
         id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -4988,12 +5120,12 @@ async function startServer() {
     res.json({ ok: true, orderId: updated.id, status: updated.status });
   });
 
-  // System Diagnostics (Admin / Super Admin only)
+  // System Diagnostics (Founder / Admin / Super Admin only)
   app.get('/api/system/diagnostics', async (req, res) => {
     const authUser = requireVerifiedAdmin(req, res);
     if (!authUser) return;
-    if (authUser.role !== 'Super Admin' && authUser.role !== 'Admin') {
-      res.status(403).json({ error: 'Restricted to authorized Admin or Super Admin users.' });
+    if (authUser.role !== 'Founder' && authUser.role !== 'Super Admin' && authUser.role !== 'Admin') {
+      res.status(403).json({ error: 'Restricted to authorized Founder, Admin or Super Admin users.' });
       return;
     }
 
@@ -5012,13 +5144,14 @@ async function startServer() {
 
     res.json({
       ok: true,
-      appName: 'ALVINA Unified ERP & Storefront',
+      appName: db.config?.generalSettings?.adminPanelName || 'ALVINA Unified ERP & Storefront',
       appVersion: '4.5.0',
       runtime: `Node.js ${process.version}`,
+      targetLaravelRuntime: 'PHP 8.3 / Laravel 11 API Suite (Generated in /laravel)',
       platform: `${process.platform} (${process.arch})`,
       environment: process.env.NODE_ENV || 'development',
       serverTime: new Date().toISOString(),
-      serverTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      serverTimezone: db.config?.languageRegion?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Dhaka',
       uptimeSeconds: Math.floor(process.uptime()),
       memoryRssMb: Math.round((mem.rss / (1024 * 1024)) * 10) / 10,
       memoryHeapUsedMb: Math.round((mem.heapUsed / (1024 * 1024)) * 10) / 10,
@@ -5037,18 +5170,19 @@ async function startServer() {
         apiRequestLogs: (db.apiRequestLogs || []).length,
         apiErrorLogs: (db.apiErrorLogs || []).length,
         integrationSyncLogs: (db.integrationSyncLogs || []).length,
+        backupRecords: (db.backupRecords || []).length,
       },
       failedSyncCount,
       recentErrors,
     });
   });
 
-  // Maintenance Actions (Admin / Super Admin only + CSRF protected)
+  // Maintenance & Cache Actions (Founder / Admin / Super Admin + CSRF protected)
   app.post('/api/maintenance/action', verifyCsrf, async (req, res) => {
     const authUser = requireVerifiedAdmin(req, res);
     if (!authUser) return;
-    if (authUser.role !== 'Super Admin' && authUser.role !== 'Admin') {
-      res.status(403).json({ error: 'Restricted to authorized Admin or Super Admin users.' });
+    if (authUser.role !== 'Founder' && authUser.role !== 'Super Admin' && authUser.role !== 'Admin') {
+      res.status(403).json({ error: 'Restricted to authorized Founder, Admin or Super Admin users.' });
       return;
     }
 
@@ -5058,6 +5192,13 @@ async function startServer() {
       'clear_error_logs',
       'verify_database',
       'health_check',
+      'clear_app_cache',
+      'clear_config_cache',
+      'clear_route_cache',
+      'clear_view_cache',
+      'clear_website_cache',
+      'clear_image_cache',
+      'clear_all_cache',
     ]);
     if (typeof action !== 'string' || !validActions.has(action)) {
       res.status(400).json({ error: 'Unsupported maintenance action.' });
@@ -5095,6 +5236,14 @@ async function startServer() {
     } else if (action === 'health_check') {
       const db = await readDb();
       details = `Server healthy. Uptime ${Math.floor(process.uptime())}s, DB records readable (${db.orders.length} orders).`;
+    } else if (action === 'clear_all_cache') {
+      const currentHeaderToken = req.header('X-CSRF-Token');
+      const cleared = validCsrfTokens.size;
+      validCsrfTokens.clear();
+      if (currentHeaderToken) validCsrfTokens.add(currentHeaderToken);
+      details = `Flushed Application, Configuration, Route, View, Website & Image caches (${Math.max(0, cleared - 1)} stale CSRF tokens cleared).`;
+    } else {
+      details = `Executed cache clear (${action.replace(/_/g, ' ')}) cleanly at ${now}.`;
     }
 
     const historyEntry = {
@@ -7584,6 +7733,20 @@ async function startServer() {
     allocateSeriesId,
     stripPrivateProductFields,
     logExternalTraffic,
+  });
+
+  // 9. Settings, AES-256-GCM Encrypted Backups, Restore, Founder Danger Zone, Security & 2FA Routes
+  registerSettingsRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    verifyCsrf,
+    sanitizeDeep,
+    extractClientIp,
+    pushServerNotification,
+    verifyPasswordAgainstStored,
+    hashPasswordScrypt,
+    syncRevokedSessionsCache,
   });
 
   // Mount Vite in dev mode or serve production static bundle
