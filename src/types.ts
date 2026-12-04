@@ -337,6 +337,22 @@ export interface LandingPage {
   // Extended Landing Page Builder & CMS fields
   pageTitle?: string;
   description?: string;
+  pageCategory?:
+    | 'General / Brand'
+    | 'Dress'
+    | 'Skincare'
+    | 'Beauty Parlour'
+    | 'Campaign'
+    | 'Offers'
+    | 'Product Collection'
+    | 'Product Promotion'
+    | 'Service Booking'
+    | 'Lead Generation'
+    | 'Seasonal / Festival'
+    | 'Coming Soon';
+  websiteSection?: 'Dress' | 'Skincare' | 'Beauty Parlour' | 'General';
+  renderMode?: 'builder' | 'imported_code';
+  draftPreviewToken?: string;
   templateId?: string;
   templateName?: string;
   thumbnail?: string;
@@ -354,6 +370,7 @@ export interface LandingPage {
   seoDescription?: string;
   canonicalUrl?: string;
   ogImage?: string;
+  seoSchemaJson?: string;
   robotsIndex?: 'index,follow' | 'noindex,nofollow';
   visibility?: 'public' | 'unlisted' | 'private';
   showHeader?: boolean;
@@ -372,6 +389,46 @@ export interface LandingPage {
   version?: number;
   campaignLink?: LandingCampaignLink;
   abTest?: LandingAbTestConfig;
+  whatsappCta?: {
+    enabled: boolean;
+    phoneNumber: string;
+    buttonLabel: string;
+    prefillMessage: string;
+  };
+  importedCode?: {
+    fullHtml?: string;
+    html: string;
+    css: string;
+    js: string;
+    assets?: {
+      id: string;
+      originalRef: string;
+      mappedUrl: string;
+      assetType: 'image' | 'stylesheet' | 'script' | 'font' | 'other';
+      status: 'Ready' | 'Mapped' | 'Blocked' | 'Missing';
+      note?: string;
+    }[];
+    dependencies?: {
+      ref: string;
+      kind: 'font' | 'stylesheet' | 'script' | 'image' | 'api';
+      status: 'Available' | 'Missing' | 'Blocked' | 'External';
+      note: string;
+    }[];
+    missingAssetsReport?: string[];
+    securityWarnings?: string[];
+    updatedAt?: string;
+    updatedBy?: string;
+  };
+  versionHistory?: {
+    id: string;
+    versionNumber: number;
+    savedAt: string;
+    savedBy: string;
+    note?: string;
+    status: string;
+    blocks?: any[];
+    importedCode?: LandingPage['importedCode'];
+  }[];
   reducedMotion?: boolean;
   lazyLoadImages?: boolean;
   auditTrail?: LandingAuditEntry[];
@@ -388,6 +445,155 @@ export interface LandingPage {
   ordersCount?: number;
   revenue?: number;
   blocks?: any[];
+}
+
+export type LandingFormType =
+  | 'Contact Form'
+  | 'Newsletter Form'
+  | 'Customer Registration'
+  | 'Product Inquiry'
+  | 'Preorder Form'
+  | 'Beauty Appointment Form'
+  | 'Campaign Form'
+  | 'Custom Form';
+
+export type LandingFormFieldType =
+  | 'text'
+  | 'phone'
+  | 'email'
+  | 'dropdown'
+  | 'checkbox'
+  | 'radio'
+  | 'textarea';
+
+export interface LandingFormField {
+  id: string;
+  name: string;
+  label: string;
+  type: LandingFormFieldType;
+  placeholder?: string;
+  required: boolean;
+  validationRegex?: string;
+  validationHint?: string;
+  options?: string[];
+}
+
+export interface LandingFormDefinition {
+  id: string;
+  name: string;
+  formType: LandingFormType;
+  websiteSection: 'Dress' | 'Skincare' | 'Beauty Parlour' | 'General';
+  linkedLandingPageIds: number[];
+  fields: LandingFormField[];
+  consentEnabled: boolean;
+  consentText: string;
+  consentRequired: boolean;
+  successMessage: string;
+  redirectUrl?: string;
+  spamProtection: {
+    honeypotEnabled: boolean;
+    rateLimitSeconds: number;
+    blockDisposableEmails: boolean;
+  };
+  status: 'Active' | 'Draft' | 'Inactive';
+  submissionsCount: number;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LandingLeadStatus = 'New' | 'Contacted' | 'Qualified' | 'Converted' | 'Rejected';
+
+export interface LandingLeadSubmission {
+  id: string;
+  formId: string;
+  formName: string;
+  landingPageId?: number;
+  sourcePageTitle: string;
+  sourceSlug?: string;
+  websiteSection: 'Dress' | 'Skincare' | 'Beauty Parlour' | 'General';
+  name: string;
+  phone: string;
+  email?: string;
+  status: LandingLeadStatus;
+  assignedStaffId?: number;
+  assignedStaffName?: string;
+  matchedCrmCustomerId?: number | string;
+  matchedBy?: 'phone' | 'email' | 'created_new';
+  payload: Record<string, any>;
+  consentAccepted: boolean;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LandingLeadSettings {
+  assignmentMode: 'manual' | 'round_robin' | 'section_owner';
+  defaultStaffId?: number;
+  sectionAssignees: Record<'Dress' | 'Skincare' | 'Beauty Parlour' | 'General', number | undefined>;
+  notifyOnNewLead: boolean;
+  notifyChannels: {
+    inApp: boolean;
+    email: boolean;
+    whatsapp: boolean;
+  };
+  duplicateDetection: {
+    enabled: boolean;
+    primaryKey: 'phone_then_email';
+    mergeBehavior: 'link_existing_crm' | 'flag_duplicate';
+  };
+  retentionDays: number;
+  consentRequiredByDefault: boolean;
+  consentDefaultText: string;
+  autoAddToCrm?: boolean;
+  spamProtectionEnabled?: boolean;
+  honeypotEnabled?: boolean;
+  defaultSuccessMessage?: string;
+  defaultRedirectUrl?: string;
+}
+
+export type AbTestableElement =
+  | 'Headline'
+  | 'Hero Image'
+  | 'Banner'
+  | 'CTA Button'
+  | 'Colors'
+  | 'Product Arrangement'
+  | 'Offers'
+  | 'Forms'
+  | 'Page Layout';
+
+export interface LandingAbExperiment {
+  id: string;
+  name: string;
+  landingPageId: number;
+  landingPageName: string;
+  landingPageSlug: string;
+  websiteSection: 'Dress' | 'Skincare' | 'Beauty Parlour' | 'General';
+  testableElement: AbTestableElement;
+  versionALabel: string;
+  versionBLabel: string;
+  versionASummary?: string;
+  versionBSummary?: string;
+  variantBBlocks?: any[];
+  trafficSplitPercent: number;
+  startDate: string;
+  endDate?: string;
+  targetAudience: 'All Visitors' | 'New Visitors' | 'Mobile Users' | 'Desktop Users' | 'Campaign Traffic';
+  conversionGoal: 'Order Completed' | 'Form Submission' | 'Booking Completed' | 'CTA Click';
+  status: 'Draft' | 'Running' | 'Paused' | 'Completed';
+  winner?: 'A' | 'B' | null;
+  winnerApplied?: boolean;
+  metrics: {
+    A: { visitors: number; clicks: number; formSubmissions: number; orders: number; bookings: number };
+    B: { visitors: number; clicks: number; formSubmissions: number; orders: number; bookings: number };
+  };
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface LandingRedirectRule {
@@ -424,7 +630,16 @@ export interface LandingAnalyticsEvent {
   slug: string;
   visitorId: string;
   sessionId: string;
-  eventType: 'view' | 'product_click' | 'add_to_cart' | 'checkout_start' | 'purchase';
+  eventType:
+    | 'view'
+    | 'product_click'
+    | 'add_to_cart'
+    | 'buy_now'
+    | 'checkout_start'
+    | 'purchase'
+    | 'form_submit'
+    | 'booking_start'
+    | 'booking_complete';
   productId?: number;
   productName?: string;
   variant?: 'A' | 'B';
@@ -1197,6 +1412,7 @@ export interface CustomLandingTemplate {
   blocks?: any[];
   createdBy?: string;
   isCustom?: boolean;
+  isDefault?: boolean;
   isArchived?: boolean;
   archivedAt?: string;
   createdAt?: string;

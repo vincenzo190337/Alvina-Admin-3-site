@@ -1,18 +1,27 @@
 {
-  "name": "alvina/womens-collection-erp",
+  "name": "alvina/commerce-admin",
   "type": "project",
-  "description": "ALVINA Women's Collection, Skincare & Beauty Parlour Multi-Division ERP & API Backend (Laravel 11 / PHP 8.3)",
-  "keywords": ["laravel", "erp", "ecommerce", "beauty-parlour", "pos"],
+  "description": "ALVINA Commerce, Skincare & Beauty Parlour Platform (Laravel 11)",
+  "keywords": [
+    "laravel",
+    "commerce",
+    "admin",
+    "ecommerce",
+    "beauty-parlour"
+  ],
   "license": "proprietary",
   "require": {
-    "php": "^8.3",
-    "laravel/framework": "^11.9",
+    "php": "^8.2",
+    "laravel/framework": "^11.0",
     "laravel/sanctum": "^4.0",
+    "livewire/livewire": "^3.5",
     "pragmarx/google2fa-laravel": "^2.2"
   },
   "require-dev": {
     "fakerphp/faker": "^1.23",
     "laravel/pint": "^1.13",
+    "mockery/mockery": "^1.6",
+    "nunomaduro/collision": "^8.0",
     "phpunit/phpunit": "^11.0"
   },
   "autoload": {
@@ -25,6 +34,36 @@
   "autoload-dev": {
     "psr-4": {
       "Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "post-autoload-dump": [
+      "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+      "@php artisan package:discover --ansi"
+    ],
+    "post-update-cmd": [
+      "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+    ],
+    "post-root-package-install": [
+      "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+    ],
+    "post-create-project-cmd": [
+      "@php artisan key:generate --ansi",
+      "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
+      "@php artisan migrate --graceful --ansi"
+    ]
+  },
+  "extra": {
+    "laravel": {
+      "dont-discover": []
+    }
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "preferred-install": "dist",
+    "sort-packages": true,
+    "allow-plugins": {
+      "php-http/discovery": true
     }
   },
   "minimum-stability": "stable",

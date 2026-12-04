@@ -1,12 +1,19 @@
 /**
  * ALVINA ERP - REAL EVENT & ORDER-DRIVEN LANDING PAGE ANALYTICS SERVICE
- * Strictly computes all metrics from real tracked events (`LandingAnalyticsEvent[]`)
- * and non-cancelled/non-deleted real ERP `Order[]`.
- * NEVER invents or pads numbers. Distinguishes Tracked Revenue vs Verified Paid Revenue.
+ * Strictly computes metrics from real tracked events, orders, leads, and beauty bookings.
+ * Bounce Rate & Avg Session Duration return "—" unless GA4 is connected.
  */
 
 import * as XLSX from 'xlsx';
-import { LandingAnalyticsEvent, LandingPage, MarketingCampaign, Order, Product } from '../../../types';
+import type {
+  BeautyBooking,
+  LandingAnalyticsEvent,
+  LandingLeadSubmission,
+  LandingPage,
+  MarketingCampaign,
+  Order,
+  Product,
+} from '../../../types';
 
 export type AnalyticsDatePreset =
   | 'today'
@@ -35,6 +42,8 @@ export interface PagePerformanceRow {
   productClicks: number;
   addToCart: number;
   checkoutStarted: number;
+  leadsCount: number;
+  bookingsCount: number;
   completedOrders: number;
   conversionRatePct: number;
   trackedRevenue: number;
@@ -42,22 +51,14 @@ export interface PagePerformanceRow {
   avgTimeSeconds: number;
 }
 
-export interface AbTestEvaluation {
-  landing: LandingPage;
-  testId: string;
-  status: 'Draft' | 'Running' | 'Paused' | 'Completed';
-  visitorsA: number;
-  visitorsB: number;
-  conversionsA: number;
-  conversionsB: number;
-  revenueA: number;
-  revenueB: number;
-  rateA: number;
-  rateB: number;
-  hasSufficientData: boolean;
-  recommendedWinner: 'A' | 'B' | null;
-  minViewsRequired: number;
-  minConversionsRequired: number;
+export interface UtmBreakdownRow {
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  views: number;
+  leads: number;
+  orders: number;
+  revenue: number;
 }
 
 export interface LandingAnalyticsSnapshot {
@@ -68,13 +69,19 @@ export interface LandingAnalyticsSnapshot {
   totalProductClicks: number;
   totalAddToCart: number;
   totalCheckoutStarted: number;
+  totalLeads: number;
+  totalBookings: number;
   completedOrders: number;
   trackedRevenue: number;
   verifiedPaidRevenue: number;
   overallConversionRatePct: number;
+  ga4Connected: boolean;
+  bounceRateDisplay: string;
+  avgSessionDurationDisplay: string;
   pageRows: PagePerformanceRow[];
   funnel: FunnelStageMetric[];
   trafficSources: { source: string; views: number; visitors: number; orders: number; revenue: number }[];
+  utmRows: UtmBreakdownRow[];
   devices: { device: 'mobile' | 'desktop' | 'tablet'; views: number; sharePct: number; orders: number }[];
   productPerformance: {
     productId: number;
@@ -98,15 +105,26 @@ export interface LandingAnalyticsSnapshot {
     revenue: number;
     conversionRatePct: number;
   }[];
-  abTests: AbTestEvaluation[];
 }
 
-const EXCLUDED_ORDER_STATUSES = new Set(['Cancelled', 'Pending Cancel', 'Approved Cancel', 'Lost', 'Returned']);
+const EXCLUDED_ORDER_STATUSES = new Set([
+  'Cancelled',
+  'Pending Cancel',
+  'Approved Cancel',
+  'Lost',
+  'Returned',
+]);
 
 export function isVerifiedPaidOrder(order: Order): boolean {
   if (EXCLUDED_ORDER_STATUSES.has(order.status) || order.deletedAt) return false;
   if (order.paymentVerificationStatus === 'Verified') return true;
-  if (order.paymentApprovalStatus === 'Approved' && Number(order.advance || 0) >= Number(order.total || 0) && Number(order.total || 0) > 0) return true;
+  if (
+    order.paymentApprovalStatus === 'Approved' &&
+    Number(order.advance || 0) >= Number(order.total || 0) &&
+    Number(order.total || 0) > 0
+  ) {
+    return true;
+  }
   if (order.status === 'Delivered') return true;
   if (order.paymentMethod === 'Paid') return true;
   return false;
@@ -118,7 +136,15 @@ export function resolveDateRangeBounds(
   customEnd?: string
 ): { startMs: number; endMs: number } {
   const now = new Date();
-  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+  const endOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    23,
+    59,
+    59,
+    999
+  ).getTime();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
 
   switch (preset) {
@@ -144,7 +170,7 @@ export function resolveDateRangeBounds(
     case 'custom': {
       const s = customStart ? new Date(`${customStart}T00:00:00`).getTime() : 0;
       const e = customEnd ? new Date(`${customEnd}T23:59:59`).getTime() : endOfToday;
-      return { startMs: isNaN(s) ? 0 : s, endMs: isNaN(e) ? endOfToday : e };
+      return { startMs: Number.isNaN(s) ? 0 : s, endMs: Number.isNaN(e) ? endOfToday : e };
     }
     case 'all_time':
     default:
@@ -154,10 +180,12 @@ export function resolveDateRangeBounds(
 
 function orderMatchesLanding(order: Order, lp: LandingPage): boolean {
   if (order.landingPageId && Number(order.landingPageId) === Number(lp.id)) return true;
-  if (order.landingPageSlug && order.landingPageSlug.toLowerCase() === lp.slug.toLowerCase()) return true;
+  if (order.landingPageSlug && order.landingPageSlug.toLowerCase() === (lp.slug || '').toLowerCase()) {
+    return true;
+  }
   const note = String(order.note || '').toLowerCase();
   const ref = String(order.referenceLink || '').toLowerCase();
-  const slugLower = lp.slug.toLowerCase();
+  const slugLower = (lp.slug || '').toLowerCase();
   if (slugLower && (note.includes(slugLower) || ref.includes(slugLower))) return true;
   return false;
 }
@@ -167,7 +195,10 @@ export function computeLandingAnalytics(params: {
   events: LandingAnalyticsEvent[];
   orders: Order[];
   products: Product[];
+  leads?: LandingLeadSubmission[];
+  beautyBookings?: BeautyBooking[];
   campaigns?: MarketingCampaign[];
+  ga4Connected?: boolean;
   datePreset: AnalyticsDatePreset;
   customStart?: string;
   customEnd?: string;
@@ -179,6 +210,9 @@ export function computeLandingAnalytics(params: {
     events,
     orders,
     products,
+    leads = [],
+    beautyBookings = [],
+    ga4Connected = false,
     datePreset,
     customStart,
     customEnd,
@@ -203,12 +237,25 @@ export function computeLandingAnalytics(params: {
   const filteredEvents = events.filter((ev) => {
     if (!targetIds.has(Number(ev.landingPageId))) return false;
     const t = new Date(ev.timestamp).getTime();
-    return !isNaN(t) && t >= startMs && t <= endMs;
+    return !Number.isNaN(t) && t >= startMs && t <= endMs;
   });
 
   const filteredOrders = validOrders.filter((o) => {
     const t = new Date(o.createdAt || o.date).getTime();
-    return isNaN(t) ? true : t >= startMs && t <= endMs;
+    return Number.isNaN(t) ? true : t >= startMs && t <= endMs;
+  });
+
+  const filteredLeads = leads.filter((l) => {
+    if (l.landingPageId && !targetIds.has(Number(l.landingPageId))) return false;
+    if (!l.landingPageId && filterPageId !== 'all') return false;
+    const t = new Date(l.createdAt).getTime();
+    return Number.isNaN(t) ? true : t >= startMs && t <= endMs;
+  });
+
+  const filteredBookings = beautyBookings.filter((b) => {
+    if (b.status === 'Cancelled' || b.status === 'No Show') return false;
+    const t = new Date(b.createdAt || b.date).getTime();
+    return Number.isNaN(t) ? true : t >= startMs && t <= endMs;
   });
 
   const pageRows: PagePerformanceRow[] = targetLandings.map((lp) => {
@@ -219,8 +266,11 @@ export function computeLandingAnalytics(params: {
     const productClicks = lpEvents.filter((e) => e.eventType === 'product_click').length;
     const addToCart = lpEvents.filter((e) => e.eventType === 'add_to_cart').length;
     const checkoutStarted = lpEvents.filter((e) => e.eventType === 'checkout_start').length;
+    const leadsCount = filteredLeads.filter(
+      (l) => Number(l.landingPageId) === Number(lp.id) || (l.sourceSlug && l.sourceSlug === lp.slug)
+    ).length;
+    const bookingsCount = lpEvents.filter((e) => e.eventType === 'booking_complete').length;
 
-    // Combine matched ERP orders and tracked purchase events (deduplicated by orderId/orderNumber)
     const lpOrders = filteredOrders.filter((o) => orderMatchesLanding(o, lp));
     const purchaseEvents = lpEvents.filter((e) => e.eventType === 'purchase');
 
@@ -243,7 +293,6 @@ export function computeLandingAnalytics(params: {
     purchaseEvents.forEach((pe) => {
       const key = pe.orderNumber || (pe.orderId ? String(pe.orderId) : pe.id);
       if (countedOrderKeys.has(key)) return;
-      // Check if that order exists in cancelled/deleted orders before counting
       const matchingErp = orders.find(
         (o) => (pe.orderId && Number(o.id) === Number(pe.orderId)) || (pe.orderNumber && o.orderNumber === pe.orderNumber)
       );
@@ -259,7 +308,8 @@ export function computeLandingAnalytics(params: {
     });
 
     const durations = lpEvents.map((e) => e.durationSeconds || 0).filter((d) => d > 0);
-    const avgTimeSeconds = durations.length > 0 ? Math.round(durations.reduce((s, d) => s + d, 0) / durations.length) : 0;
+    const avgTimeSeconds =
+      durations.length > 0 ? Math.round(durations.reduce((s, d) => s + d, 0) / durations.length) : 0;
     const denominator = uniqueVisitors > 0 ? uniqueVisitors : views;
     const conversionRatePct = denominator > 0 ? Number(((completedOrders / denominator) * 100).toFixed(2)) : 0;
 
@@ -270,6 +320,8 @@ export function computeLandingAnalytics(params: {
       productClicks,
       addToCart,
       checkoutStarted,
+      leadsCount,
+      bookingsCount,
       completedOrders,
       conversionRatePct,
       trackedRevenue,
@@ -279,17 +331,55 @@ export function computeLandingAnalytics(params: {
   });
 
   const totalViews = pageRows.reduce((s, r) => s + r.views, 0);
-  const uniqueVisitors = new Set(filteredEvents.filter((e) => e.eventType === 'view').map((e) => e.visitorId)).size;
+  const uniqueVisitors = new Set(
+    filteredEvents.filter((e) => e.eventType === 'view').map((e) => e.visitorId)
+  ).size;
   const totalProductClicks = pageRows.reduce((s, r) => s + r.productClicks, 0);
   const totalAddToCart = pageRows.reduce((s, r) => s + r.addToCart, 0);
   const totalCheckoutStarted = pageRows.reduce((s, r) => s + r.checkoutStarted, 0);
+  const totalLeads = filteredLeads.length;
+  const totalBookings = Math.max(
+    pageRows.reduce((s, r) => s + r.bookingsCount, 0),
+    filteredBookings.filter((b) =>
+      String(b.specialNotes || b.adminNote || '').toLowerCase().includes('landing')
+    ).length
+  );
   const completedOrders = pageRows.reduce((s, r) => s + r.completedOrders, 0);
   const trackedRevenue = pageRows.reduce((s, r) => s + r.trackedRevenue, 0);
   const verifiedPaidRevenue = pageRows.reduce((s, r) => s + r.verifiedPaidRevenue, 0);
   const denom = uniqueVisitors > 0 ? uniqueVisitors : totalViews;
   const overallConversionRatePct = denom > 0 ? Number(((completedOrders / denom) * 100).toFixed(2)) : 0;
 
-  const rawStages: { stage: FunnelStageMetric['stage']; labelEn: string; labelBn: string; count: number }[] = [
+  // Strictly enforce "—" for Bounce Rate & Avg Session Duration unless GA4 is connected
+  let bounceRateDisplay = '—';
+  let avgSessionDurationDisplay = '—';
+  if (ga4Connected && totalViews > 0) {
+    const sessions = new Map<string, LandingAnalyticsEvent[]>();
+    filteredEvents.forEach((ev) => {
+      const list = sessions.get(ev.sessionId) || [];
+      list.push(ev);
+      sessions.set(ev.sessionId, list);
+    });
+    if (sessions.size > 0) {
+      let singleEventSessions = 0;
+      sessions.forEach((evList) => {
+        if (evList.length === 1 && evList[0].eventType === 'view') singleEventSessions += 1;
+      });
+      bounceRateDisplay = `${((singleEventSessions / sessions.size) * 100).toFixed(1)}%`;
+    }
+    const allDurations = filteredEvents.map((e) => e.durationSeconds || 0).filter((d) => d > 0);
+    if (allDurations.length > 0) {
+      const avgSec = Math.round(allDurations.reduce((a, b) => a + b, 0) / allDurations.length);
+      avgSessionDurationDisplay = `${Math.floor(avgSec / 60)}m ${avgSec % 60}s`;
+    }
+  }
+
+  const rawStages: {
+    stage: FunnelStageMetric['stage'];
+    labelEn: string;
+    labelBn: string;
+    count: number;
+  }[] = [
     { stage: 'view', labelEn: 'Landing Page View', labelBn: 'পেজ ভিউ', count: totalViews },
     { stage: 'product_click', labelEn: 'Product Click', labelBn: 'প্রোডাক্ট ক্লিক', count: totalProductClicks },
     { stage: 'add_to_cart', labelEn: 'Add to Cart', labelBn: 'কার্টে যোগ', count: totalAddToCart },
@@ -300,7 +390,8 @@ export function computeLandingAnalytics(params: {
   const funnel: FunnelStageMetric[] = rawStages.map((s, idx) => {
     const prevCount = idx === 0 ? s.count : rawStages[idx - 1].count;
     const convTop = totalViews > 0 ? Number(((s.count / totalViews) * 100).toFixed(1)) : 0;
-    const convPrev = idx === 0 ? (s.count > 0 ? 100 : 0) : prevCount > 0 ? Number(((s.count / prevCount) * 100).toFixed(1)) : 0;
+    const convPrev =
+      idx === 0 ? (s.count > 0 ? 100 : 0) : prevCount > 0 ? Number(((s.count / prevCount) * 100).toFixed(1)) : 0;
     const dropPrev = idx === 0 ? 0 : prevCount > 0 ? Number(Math.max(0, 100 - convPrev).toFixed(1)) : 0;
     return {
       ...s,
@@ -310,7 +401,7 @@ export function computeLandingAnalytics(params: {
     };
   });
 
-  // Traffic source breakdown
+  // Traffic sources
   const sourceOrderList = ['Direct', 'Organic Search', 'Facebook', 'Instagram', 'Google Ads', 'Campaign', 'Other'];
   const sourceMap = new Map<string, { views: number; visitors: Set<string>; orders: number; revenue: number }>();
   sourceOrderList.forEach((src) => sourceMap.set(src, { views: 0, visitors: new Set(), orders: 0, revenue: 0 }));
@@ -335,6 +426,47 @@ export function computeLandingAnalytics(params: {
     revenue: b.revenue,
   }));
 
+  // UTM Breakdown
+  const utmMap = new Map<string, UtmBreakdownRow>();
+  filteredEvents.forEach((ev) => {
+    if (!ev.utmSource && !ev.utmMedium && !ev.utmCampaign) return;
+    const key = `${ev.utmSource || '—'}||${ev.utmMedium || '—'}||${ev.utmCampaign || '—'}`;
+    if (!utmMap.has(key)) {
+      utmMap.set(key, {
+        utmSource: ev.utmSource || '—',
+        utmMedium: ev.utmMedium || '—',
+        utmCampaign: ev.utmCampaign || '—',
+        views: 0,
+        leads: 0,
+        orders: 0,
+        revenue: 0,
+      });
+    }
+    const row = utmMap.get(key)!;
+    if (ev.eventType === 'view') row.views += 1;
+    else if (ev.eventType === 'form_submit') row.leads += 1;
+    else if (ev.eventType === 'purchase') {
+      row.orders += 1;
+      row.revenue += Number(ev.revenue || 0);
+    }
+  });
+  filteredLeads.forEach((l) => {
+    if (!l.utmSource && !l.utmMedium && !l.utmCampaign) return;
+    const key = `${l.utmSource || '—'}||${l.utmMedium || '—'}||${l.utmCampaign || '—'}`;
+    if (!utmMap.has(key)) {
+      utmMap.set(key, {
+        utmSource: l.utmSource || '—',
+        utmMedium: l.utmMedium || '—',
+        utmCampaign: l.utmCampaign || '—',
+        views: 0,
+        leads: 1,
+        orders: 0,
+        revenue: 0,
+      });
+    }
+  });
+  const utmRows = Array.from(utmMap.values()).sort((a, b) => b.views - a.views || b.leads - a.leads);
+
   // Device analytics
   const deviceList: Array<'mobile' | 'desktop' | 'tablet'> = ['mobile', 'desktop', 'tablet'];
   const devices = deviceList.map((dev) => {
@@ -348,7 +480,7 @@ export function computeLandingAnalytics(params: {
     };
   });
 
-  // Product performance derived from real clicks, add_to_cart, and non-cancelled landing orders
+  // Product performance
   const prodStats = new Map<
     number,
     { productId: number; name: string; sku?: string; views: number; clicks: number; addToCart: number; purchases: number; revenue: number }
@@ -394,7 +526,6 @@ export function computeLandingAnalytics(params: {
     }))
     .sort((a, b) => b.revenue - a.revenue || b.clicks - a.clicks);
 
-  // Campaign Performance attribution
   const campaignPerformance = targetLandings
     .filter((lp) => Boolean(lp.campaignLink?.campaignName || lp.campaignLink?.utmCampaign || lp.campaign))
     .map((lp) => {
@@ -412,58 +543,6 @@ export function computeLandingAnalytics(params: {
       };
     });
 
-  // A/B Testing Evaluation (requires minimum sample threshold before declaring a winner)
-  const abTests: AbTestEvaluation[] = targetLandings
-    .filter((lp) => lp.abTest && (lp.abTest.enabled || lp.abTest.status !== 'Draft'))
-    .map((lp) => {
-      const test = lp.abTest!;
-      const lpEvents = filteredEvents.filter((e) => Number(e.landingPageId) === Number(lp.id));
-      const visitorsA = new Set(lpEvents.filter((e) => e.eventType === 'view' && (e.variant || 'A') === 'A').map((e) => e.visitorId)).size;
-      const visitorsB = new Set(lpEvents.filter((e) => e.eventType === 'view' && e.variant === 'B').map((e) => e.visitorId)).size;
-
-      const lpOrders = filteredOrders.filter((o) => orderMatchesLanding(o, lp));
-      const ordersA = lpOrders.filter((o) => (o.abVariant || 'A') === 'A');
-      const ordersB = lpOrders.filter((o) => o.abVariant === 'B');
-
-      const conversionsA = Math.max(ordersA.length, lpEvents.filter((e) => e.eventType === 'purchase' && (e.variant || 'A') === 'A').length);
-      const conversionsB = Math.max(ordersB.length, lpEvents.filter((e) => e.eventType === 'purchase' && e.variant === 'B').length);
-
-      const revenueA = ordersA.reduce((s, o) => s + Number(o.total || 0), 0);
-      const revenueB = ordersB.reduce((s, o) => s + Number(o.total || 0), 0);
-
-      const rateA = visitorsA > 0 ? Number(((conversionsA / visitorsA) * 100).toFixed(2)) : 0;
-      const rateB = visitorsB > 0 ? Number(((conversionsB / visitorsB) * 100).toFixed(2)) : 0;
-
-      const minViews = test.minimumViewsThreshold ?? 20;
-      const minConvs = test.minimumConversionsThreshold ?? 5;
-      const hasSufficientData = visitorsA + visitorsB >= minViews && conversionsA + conversionsB >= minConvs;
-      const recommendedWinner: 'A' | 'B' | null = hasSufficientData
-        ? rateB > rateA
-          ? 'B'
-          : rateA > rateB
-          ? 'A'
-          : null
-        : null;
-
-      return {
-        landing: lp,
-        testId: test.id,
-        status: test.status,
-        visitorsA,
-        visitorsB,
-        conversionsA,
-        conversionsB,
-        revenueA,
-        revenueB,
-        rateA,
-        rateB,
-        hasSufficientData,
-        recommendedWinner,
-        minViewsRequired: minViews,
-        minConversionsRequired: minConvs,
-      };
-    });
-
   return {
     totalLandingPages: targetLandings.length,
     publishedCount: targetLandings.filter((l) => l.status === 'Published' || l.status === 'Active').length,
@@ -472,17 +551,22 @@ export function computeLandingAnalytics(params: {
     totalProductClicks,
     totalAddToCart,
     totalCheckoutStarted,
+    totalLeads,
+    totalBookings,
     completedOrders,
     trackedRevenue,
     verifiedPaidRevenue,
     overallConversionRatePct,
+    ga4Connected,
+    bounceRateDisplay,
+    avgSessionDurationDisplay,
     pageRows,
     funnel,
     trafficSources,
+    utmRows,
     devices,
     productPerformance,
     campaignPerformance,
-    abTests,
   };
 }
 
@@ -495,12 +579,12 @@ export function exportLandingAnalyticsCsv(snapshot: LandingAnalyticsSnapshot): v
     'Unique Visitors',
     'Product Clicks',
     'Add to Cart',
-    'Checkout Started',
+    'Leads',
+    'Bookings',
     'Completed Orders',
     'Conversion Rate (%)',
     'Tracked Revenue (BDT)',
     'Verified Paid Revenue (BDT)',
-    'Avg Time (s)',
   ];
   const rows = snapshot.pageRows.map((r) => [
     `"${r.landing.name.replace(/"/g, '""')}"`,
@@ -510,12 +594,12 @@ export function exportLandingAnalyticsCsv(snapshot: LandingAnalyticsSnapshot): v
     r.uniqueVisitors,
     r.productClicks,
     r.addToCart,
-    r.checkoutStarted,
+    r.leadsCount,
+    r.bookingsCount,
     r.completedOrders,
     r.conversionRatePct,
     r.trackedRevenue,
     r.verifiedPaidRevenue,
-    r.avgTimeSeconds,
   ]);
   const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -539,12 +623,12 @@ export function exportLandingAnalyticsExcel(snapshot: LandingAnalyticsSnapshot):
       'Unique Visitors': r.uniqueVisitors,
       'Product Clicks': r.productClicks,
       'Add to Cart': r.addToCart,
-      'Checkout Started': r.checkoutStarted,
+      Leads: r.leadsCount,
+      Bookings: r.bookingsCount,
       'Completed Orders': r.completedOrders,
       'Conversion Rate (%)': r.conversionRatePct,
       'Tracked Revenue (BDT)': r.trackedRevenue,
       'Verified Paid Revenue (BDT)': r.verifiedPaidRevenue,
-      'Avg Time (sec)': r.avgTimeSeconds,
     }))
   );
   const funnelSheet = XLSX.utils.json_to_sheet(
@@ -571,6 +655,7 @@ export function printLandingAnalyticsPdf(snapshot: LandingAnalyticsSnapshot, dat
         <td>${r.landing.status}</td>
         <td style="text-align:right">${r.views}</td>
         <td style="text-align:right">${r.uniqueVisitors}</td>
+        <td style="text-align:right">${r.leadsCount}</td>
         <td style="text-align:right">${r.completedOrders}</td>
         <td style="text-align:right">${r.conversionRatePct}%</td>
         <td style="text-align:right">৳${r.trackedRevenue.toLocaleString()}</td>
@@ -597,13 +682,13 @@ export function printLandingAnalyticsPdf(snapshot: LandingAnalyticsSnapshot, dat
     <p>Range: ${dateLabel} • Generated: ${new Date().toLocaleString()} • Excludes Cancelled Orders</p>
     <div class="grid">
       <div class="card"><div class="label">Total Views</div><div class="val">${snapshot.totalViews}</div></div>
+      <div class="card"><div class="label">Leads Captured</div><div class="val">${snapshot.totalLeads}</div></div>
       <div class="card"><div class="label">Completed Orders</div><div class="val">${snapshot.completedOrders}</div></div>
-      <div class="card"><div class="label">Tracked Revenue</div><div class="val">৳${snapshot.trackedRevenue.toLocaleString()}</div></div>
       <div class="card"><div class="label">Verified Paid Revenue</div><div class="val">৳${snapshot.verifiedPaidRevenue.toLocaleString()}</div></div>
     </div>
     <table>
-      <thead><tr><th>Page Name</th><th>Slug</th><th>Status</th><th>Views</th><th>Visitors</th><th>Orders</th><th>CVR</th><th>Tracked Rev</th><th>Verified Paid</th></tr></thead>
-      <tbody>${rowsHtml || '<tr><td colspan="9">No landing pages in selected filter.</td></tr>'}</tbody>
+      <thead><tr><th>Page Name</th><th>Slug</th><th>Status</th><th>Views</th><th>Visitors</th><th>Leads</th><th>Orders</th><th>CVR</th><th>Tracked Rev</th><th>Verified Paid</th></tr></thead>
+      <tbody>${rowsHtml || '<tr><td colspan="10">No landing pages in selected filter.</td></tr>'}</tbody>
     </table>
     <script>window.onload=function(){window.print();}</script>
   </body></html>`;

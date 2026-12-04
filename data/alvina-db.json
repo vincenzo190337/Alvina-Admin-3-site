@@ -226,6 +226,24 @@
   ],
   "customers": [
     {
+      "id": 2004,
+      "name": "Verify Customer",
+      "phone": "01799887766",
+      "email": "verify@example.com",
+      "ordersCount": 0,
+      "totalSpent": 0,
+      "loyaltyPoints": 0,
+      "segment": "New",
+      "status": "Active",
+      "source": "Landing Page Lead",
+      "businessScope": "Dress",
+      "createdAt": "2026-12-03",
+      "tags": [
+        "Landing Lead",
+        "Verify Landing V6"
+      ]
+    },
+    {
       "id": 2001,
       "name": "Tanjina Akter",
       "phone": "01711987654",
@@ -301,8 +319,8 @@
       "isActiveStatus": true,
       "salaryAmount": 45000,
       "isVerified": true,
-      "lastLoginAt": "2026-12-03T07:46:23.650Z",
-      "lastActiveAt": "2026-12-03T07:46:23.650Z"
+      "lastLoginAt": "2026-12-03T09:24:09.439Z",
+      "lastActiveAt": "2026-12-03T09:24:09.439Z"
     },
     {
       "id": 702,
@@ -396,6 +414,24 @@
   "rolePermissionsOverrides": {},
   "adminNotifications": [
     {
+      "id": "srv-notif-1796289849726-gz3q",
+      "type": "website",
+      "title": "New Landing Page Lead",
+      "message": "Verify Customer Updated (01799887766) [Matched Existing CRM]",
+      "linkPage": "landing_forms_leads",
+      "read": false,
+      "timestamp": "2026-12-03T09:24:09.726Z"
+    },
+    {
+      "id": "srv-notif-1796289849704-w271",
+      "type": "website",
+      "title": "New Landing Page Lead",
+      "message": "Verify Customer (01799887766)",
+      "linkPage": "landing_forms_leads",
+      "read": false,
+      "timestamp": "2026-12-03T09:24:09.704Z"
+    },
+    {
       "id": "srv-notif-1795867878872-zc90",
       "type": "website",
       "title": "Beauty Booking ALV-BK-00002 (Confirmed)",
@@ -457,8 +493,557 @@
   },
   "exchangePolicyAudits": [],
   "websiteCms": null,
-  "versions": [],
+  "versions": [
+    {
+      "id": "ver-1796289849629",
+      "entityType": "landing",
+      "entityId": "999888",
+      "entityName": "Verify Landing V6",
+      "slug": "verify-landing-new",
+      "versionNumber": 6,
+      "status": "Draft",
+      "editorName": "Chief Super Admin",
+      "editorRole": "Super Admin",
+      "createdAt": "2026-12-03T09:24:09.629Z",
+      "snapshot": {
+        "id": 999888,
+        "name": "Verify Landing V6",
+        "slug": "verify-landing-new",
+        "status": "Draft",
+        "websiteSection": "Dress",
+        "pageCategory": "Dress",
+        "blocks": [
+          {
+            "id": "b1",
+            "type": "hero_banner",
+            "title": "Hero",
+            "content": {
+              "headline": "Ver 6"
+            },
+            "styles": {}
+          }
+        ],
+        "version": 6,
+        "draftPreviewToken": "e862bef019164b16f378f6de",
+        "versionHistory": [
+          {
+            "versionNumber": 6,
+            "savedAt": "2026-12-03T09:24:09.629Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 5,
+            "savedAt": "2026-12-03T09:24:09.614Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 4,
+            "savedAt": "2026-12-03T09:24:09.590Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 3,
+            "savedAt": "2026-12-03T09:24:09.571Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 2,
+            "savedAt": "2026-12-03T09:24:09.554Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          }
+        ],
+        "updatedBy": "Chief Super Admin",
+        "updatedAt": "2026-12-03",
+        "createdAt": "2026-12-03",
+        "auditTrail": [
+          {
+            "id": "lp-aud-1796289849629",
+            "timestamp": "2026-12-03T09:24:09.629Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V6 (/verify-landing-new)"
+          },
+          {
+            "id": "lp-aud-1796289849614",
+            "timestamp": "2026-12-03T09:24:09.614Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V5 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849590",
+            "timestamp": "2026-12-03T09:24:09.590Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V4 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849571",
+            "timestamp": "2026-12-03T09:24:09.571Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V3 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849554",
+            "timestamp": "2026-12-03T09:24:09.554Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V2 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849536",
+            "timestamp": "2026-12-03T09:24:09.536Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Created",
+            "details": "Verify Landing V1 (/verify-landing-old)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ver-1796289849614",
+      "entityType": "landing",
+      "entityId": "999888",
+      "entityName": "Verify Landing V5",
+      "slug": "verify-landing-old",
+      "versionNumber": 5,
+      "status": "Draft",
+      "editorName": "Chief Super Admin",
+      "editorRole": "Super Admin",
+      "createdAt": "2026-12-03T09:24:09.614Z",
+      "snapshot": {
+        "id": 999888,
+        "name": "Verify Landing V5",
+        "slug": "verify-landing-old",
+        "status": "Draft",
+        "websiteSection": "Dress",
+        "pageCategory": "Dress",
+        "blocks": [
+          {
+            "id": "b1",
+            "type": "hero_banner",
+            "title": "Hero",
+            "content": {
+              "headline": "Ver 5"
+            },
+            "styles": {}
+          }
+        ],
+        "version": 5,
+        "draftPreviewToken": "e862bef019164b16f378f6de",
+        "versionHistory": [
+          {
+            "versionNumber": 5,
+            "savedAt": "2026-12-03T09:24:09.614Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 4,
+            "savedAt": "2026-12-03T09:24:09.590Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 3,
+            "savedAt": "2026-12-03T09:24:09.571Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 2,
+            "savedAt": "2026-12-03T09:24:09.554Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 1,
+            "savedAt": "2026-12-03T09:24:09.536Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          }
+        ],
+        "updatedBy": "Chief Super Admin",
+        "updatedAt": "2026-12-03",
+        "createdAt": "2026-12-03",
+        "auditTrail": [
+          {
+            "id": "lp-aud-1796289849614",
+            "timestamp": "2026-12-03T09:24:09.614Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V5 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849590",
+            "timestamp": "2026-12-03T09:24:09.590Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V4 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849571",
+            "timestamp": "2026-12-03T09:24:09.571Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V3 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849554",
+            "timestamp": "2026-12-03T09:24:09.554Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V2 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849536",
+            "timestamp": "2026-12-03T09:24:09.536Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Created",
+            "details": "Verify Landing V1 (/verify-landing-old)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ver-1796289849590",
+      "entityType": "landing",
+      "entityId": "999888",
+      "entityName": "Verify Landing V4",
+      "slug": "verify-landing-old",
+      "versionNumber": 4,
+      "status": "Draft",
+      "editorName": "Chief Super Admin",
+      "editorRole": "Super Admin",
+      "createdAt": "2026-12-03T09:24:09.590Z",
+      "snapshot": {
+        "id": 999888,
+        "name": "Verify Landing V4",
+        "slug": "verify-landing-old",
+        "status": "Draft",
+        "websiteSection": "Dress",
+        "pageCategory": "Dress",
+        "blocks": [
+          {
+            "id": "b1",
+            "type": "hero_banner",
+            "title": "Hero",
+            "content": {
+              "headline": "Ver 4"
+            },
+            "styles": {}
+          }
+        ],
+        "version": 4,
+        "draftPreviewToken": "e862bef019164b16f378f6de",
+        "versionHistory": [
+          {
+            "versionNumber": 4,
+            "savedAt": "2026-12-03T09:24:09.590Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 3,
+            "savedAt": "2026-12-03T09:24:09.571Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 2,
+            "savedAt": "2026-12-03T09:24:09.554Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 1,
+            "savedAt": "2026-12-03T09:24:09.536Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          }
+        ],
+        "updatedBy": "Chief Super Admin",
+        "updatedAt": "2026-12-03",
+        "createdAt": "2026-12-03",
+        "auditTrail": [
+          {
+            "id": "lp-aud-1796289849590",
+            "timestamp": "2026-12-03T09:24:09.590Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V4 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849571",
+            "timestamp": "2026-12-03T09:24:09.571Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V3 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849554",
+            "timestamp": "2026-12-03T09:24:09.554Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V2 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849536",
+            "timestamp": "2026-12-03T09:24:09.536Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Created",
+            "details": "Verify Landing V1 (/verify-landing-old)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ver-1796289849571",
+      "entityType": "landing",
+      "entityId": "999888",
+      "entityName": "Verify Landing V3",
+      "slug": "verify-landing-old",
+      "versionNumber": 3,
+      "status": "Draft",
+      "editorName": "Chief Super Admin",
+      "editorRole": "Super Admin",
+      "createdAt": "2026-12-03T09:24:09.571Z",
+      "snapshot": {
+        "id": 999888,
+        "name": "Verify Landing V3",
+        "slug": "verify-landing-old",
+        "status": "Draft",
+        "websiteSection": "Dress",
+        "pageCategory": "Dress",
+        "blocks": [
+          {
+            "id": "b1",
+            "type": "hero_banner",
+            "title": "Hero",
+            "content": {
+              "headline": "Ver 3"
+            },
+            "styles": {}
+          }
+        ],
+        "version": 3,
+        "draftPreviewToken": "e862bef019164b16f378f6de",
+        "versionHistory": [
+          {
+            "versionNumber": 3,
+            "savedAt": "2026-12-03T09:24:09.571Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 2,
+            "savedAt": "2026-12-03T09:24:09.554Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 1,
+            "savedAt": "2026-12-03T09:24:09.536Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          }
+        ],
+        "updatedBy": "Chief Super Admin",
+        "updatedAt": "2026-12-03",
+        "createdAt": "2026-12-03",
+        "auditTrail": [
+          {
+            "id": "lp-aud-1796289849571",
+            "timestamp": "2026-12-03T09:24:09.571Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V3 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849554",
+            "timestamp": "2026-12-03T09:24:09.554Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V2 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849536",
+            "timestamp": "2026-12-03T09:24:09.536Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Created",
+            "details": "Verify Landing V1 (/verify-landing-old)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ver-1796289849554",
+      "entityType": "landing",
+      "entityId": "999888",
+      "entityName": "Verify Landing V2",
+      "slug": "verify-landing-old",
+      "versionNumber": 2,
+      "status": "Draft",
+      "editorName": "Chief Super Admin",
+      "editorRole": "Super Admin",
+      "createdAt": "2026-12-03T09:24:09.554Z",
+      "snapshot": {
+        "id": 999888,
+        "name": "Verify Landing V2",
+        "slug": "verify-landing-old",
+        "status": "Draft",
+        "websiteSection": "Dress",
+        "pageCategory": "Dress",
+        "blocks": [
+          {
+            "id": "b1",
+            "type": "hero_banner",
+            "title": "Hero",
+            "content": {
+              "headline": "Ver 2"
+            },
+            "styles": {}
+          }
+        ],
+        "version": 2,
+        "draftPreviewToken": "e862bef019164b16f378f6de",
+        "versionHistory": [
+          {
+            "versionNumber": 2,
+            "savedAt": "2026-12-03T09:24:09.554Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          },
+          {
+            "versionNumber": 1,
+            "savedAt": "2026-12-03T09:24:09.536Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          }
+        ],
+        "updatedBy": "Chief Super Admin",
+        "updatedAt": "2026-12-03",
+        "createdAt": "2026-12-03",
+        "auditTrail": [
+          {
+            "id": "lp-aud-1796289849554",
+            "timestamp": "2026-12-03T09:24:09.554Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Updated (Draft)",
+            "details": "Verify Landing V2 (/verify-landing-old)"
+          },
+          {
+            "id": "lp-aud-1796289849536",
+            "timestamp": "2026-12-03T09:24:09.536Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Created",
+            "details": "Verify Landing V1 (/verify-landing-old)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ver-1796289849536",
+      "entityType": "landing",
+      "entityId": "999888",
+      "entityName": "Verify Landing V1",
+      "slug": "verify-landing-old",
+      "versionNumber": 1,
+      "status": "Draft",
+      "editorName": "Chief Super Admin",
+      "editorRole": "Super Admin",
+      "createdAt": "2026-12-03T09:24:09.536Z",
+      "snapshot": {
+        "id": 999888,
+        "name": "Verify Landing V1",
+        "slug": "verify-landing-old",
+        "status": "Draft",
+        "websiteSection": "Dress",
+        "pageCategory": "Dress",
+        "blocks": [
+          {
+            "id": "b1",
+            "type": "hero_banner",
+            "title": "Hero",
+            "content": {
+              "headline": "Ver 1"
+            },
+            "styles": {}
+          }
+        ],
+        "version": 1,
+        "draftPreviewToken": "e862bef019164b16f378f6de",
+        "versionHistory": [
+          {
+            "versionNumber": 1,
+            "savedAt": "2026-12-03T09:24:09.536Z",
+            "savedBy": "Chief Super Admin",
+            "status": "Draft"
+          }
+        ],
+        "updatedBy": "Chief Super Admin",
+        "updatedAt": "2026-12-03",
+        "createdAt": "2026-12-03",
+        "auditTrail": [
+          {
+            "id": "lp-aud-1796289849536",
+            "timestamp": "2026-12-03T09:24:09.536Z",
+            "user": "Chief Super Admin",
+            "role": "Super Admin",
+            "action": "Created",
+            "details": "Verify Landing V1 (/verify-landing-old)"
+          }
+        ]
+      }
+    }
+  ],
   "auditLogs": [
+    {
+      "id": "srv-audit-1796289849828",
+      "entityType": "workflow",
+      "entityId": "1796289849678",
+      "action": "DELETE",
+      "userName": "Chief Super Admin",
+      "role": "Super Admin",
+      "details": "Deleted Landing Page #1796289849678",
+      "timestamp": "2026-12-03T09:24:09.828Z"
+    },
+    {
+      "id": "srv-audit-1796289849814",
+      "entityType": "workflow",
+      "entityId": "999888",
+      "action": "DELETE",
+      "userName": "Chief Super Admin",
+      "role": "Super Admin",
+      "details": "Deleted Landing Page #999888",
+      "timestamp": "2026-12-03T09:24:09.814Z"
+    },
     {
       "id": 1796283984034,
       "timestamp": "2026-12-03 07:46",
@@ -2154,8 +2739,52 @@
   },
   "searchQueryLogs": [],
   "landingRedirects": [],
-  "landingImportHistory": [],
+  "landingImportHistory": [
+    {
+      "id": "imp-1796289849679",
+      "fileName": "verify-imported-code.html",
+      "fileType": "PASTE",
+      "landingPageId": 1796289849678,
+      "landingPageName": "Verify Imported",
+      "importedBy": "Chief Super Admin",
+      "importDate": "2026-12-03T09:24:09.679Z",
+      "sanitizationStatus": "Sanitized (Warnings)",
+      "warnings": [
+        "Embedded <iframe> tags were stripped (1)",
+        "Blocked access to document.cookie (1)",
+        "Blocked access to localStorage (1)"
+      ],
+      "blockedScriptsCount": 3
+    }
+  ],
   "landingAnalyticsEvents": [],
+  "mediaRecords": [],
+  "landingForms": [],
+  "landingLeads": [],
+  "landingLeadSettings": {
+    "assignmentMode": "manual",
+    "sectionAssignees": {},
+    "notifyOnNewLead": true,
+    "notifyChannels": {
+      "inApp": true,
+      "email": false,
+      "whatsapp": false
+    },
+    "duplicateDetection": {
+      "enabled": true,
+      "primaryKey": "phone_then_email",
+      "mergeBehavior": "link_existing_crm"
+    },
+    "retentionDays": 365,
+    "consentRequiredByDefault": true,
+    "consentDefaultText": "I agree to be contacted by ALVINA regarding my inquiry.",
+    "autoAddToCrm": true,
+    "spamProtectionEnabled": true,
+    "honeypotEnabled": true,
+    "defaultSuccessMessage": "Thank you! Our team will contact you shortly.",
+    "defaultRedirectUrl": ""
+  },
+  "landingAbExperiments": [],
   "campaigns": [],
   "marketingAutomations": [],
   "marketingAudiences": [],
@@ -5818,6 +6447,28 @@
   "hrPerformanceReviews": [],
   "hrActivityLogs": [
     {
+      "id": "HRLOG-1796289849446-u7nu",
+      "timestamp": "2026-12-03T09:24:09.439Z",
+      "actorName": "Chief Super Admin",
+      "actorRole": "Super Admin",
+      "targetStaffId": 701,
+      "targetStaffName": "Chief Super Admin",
+      "actionType": "Login Activity",
+      "details": "Chief Super Admin (Super Admin) signed in to ERP Admin.",
+      "ipAddress": "127.0.0.1"
+    },
+    {
+      "id": "HRLOG-1796289830568-w49r",
+      "timestamp": "2026-12-03T09:23:50.559Z",
+      "actorName": "Chief Super Admin",
+      "actorRole": "Super Admin",
+      "targetStaffId": 701,
+      "targetStaffName": "Chief Super Admin",
+      "actionType": "Login Activity",
+      "details": "Chief Super Admin (Super Admin) signed in to ERP Admin.",
+      "ipAddress": "127.0.0.1"
+    },
+    {
       "id": "HRLOG-1796283983657-mwtt",
       "timestamp": "2026-12-03T07:46:23.650Z",
       "actorName": "Chief Super Admin",
@@ -7762,6 +8413,28 @@
   "manualReviewRecords": [],
   "securityEventLogs": [
     {
+      "id": "SEC-1796289849446-2i9v",
+      "event": "Successful Login",
+      "user": "Chief Super Admin (Super Admin)",
+      "action": "Signed in via Unknown Browser on Desktop.",
+      "ipAddress": "127.0.0.1",
+      "device": "Desktop · Unknown Browser",
+      "timestamp": "2026-12-03T09:24:09.439Z",
+      "status": "Success",
+      "severity": "Low"
+    },
+    {
+      "id": "SEC-1796289830568-g6qa",
+      "event": "Successful Login",
+      "user": "Chief Super Admin (Super Admin)",
+      "action": "Signed in via Unknown Browser on Desktop.",
+      "ipAddress": "127.0.0.1",
+      "device": "Desktop · Unknown Browser",
+      "timestamp": "2026-12-03T09:23:50.559Z",
+      "status": "Success",
+      "severity": "Low"
+    },
+    {
       "id": "SEC-1796283983657-io44",
       "event": "Successful Login",
       "user": "Chief Super Admin (Super Admin)",
@@ -7957,6 +8630,34 @@
   "storageTargetSecrets": {},
   "securitySessions": [
     {
+      "id": "SESS-MX7CLIE7-469EEC",
+      "userId": 701,
+      "userName": "Chief Super Admin",
+      "role": "Super Admin",
+      "device": "Desktop",
+      "browser": "Unknown Browser",
+      "ipAddress": "127.0.0.1",
+      "location": "Dhaka, BD (Local Runtime)",
+      "loginTime": "2026-12-03T09:24:09.439Z",
+      "lastActivity": "2026-12-03T09:24:09.439Z",
+      "status": "Active",
+      "trusted": true
+    },
+    {
+      "id": "SESS-MX7CL3TR-FE4C38",
+      "userId": 701,
+      "userName": "Chief Super Admin",
+      "role": "Super Admin",
+      "device": "Desktop",
+      "browser": "Unknown Browser",
+      "ipAddress": "127.0.0.1",
+      "location": "Dhaka, BD (Local Runtime)",
+      "loginTime": "2026-12-03T09:23:50.559Z",
+      "lastActivity": "2026-12-03T09:23:50.559Z",
+      "status": "Active",
+      "trusted": true
+    },
+    {
       "id": "SESS-MX793SBM-599CA7",
       "userId": 701,
       "userName": "Chief Super Admin",
@@ -8001,5 +8702,6 @@
   ],
   "loginAttemptTracker": {},
   "privacyRequests": [],
-  "updatedAt": "2026-12-03T07:46:24.034Z"
+  "updatedAt": "2026-12-03T09:24:09.828Z",
+  "crmCustomers": []
 }

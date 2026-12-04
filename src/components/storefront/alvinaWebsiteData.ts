@@ -224,10 +224,9 @@ export const STORE_PAYMENT_CONFIG = {
   ] as ReceivingBank[],
 };
 
-export function buildWhatsappLink(message: string): string {
-  return `https://wa.me/${STORE_PAYMENT_CONFIG.whatsappNumber.replace(/[^\d]/g, '')}?text=${encodeURIComponent(
-    message
-  )}`;
+export function buildWhatsappLink(message: string, customPhone?: string): string {
+  const num = (customPhone || STORE_PAYMENT_CONFIG.whatsappNumber).replace(/[^\d]/g, '');
+  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 
 export const DRESS_SUBCATEGORIES = [

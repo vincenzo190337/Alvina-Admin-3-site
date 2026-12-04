@@ -54,6 +54,7 @@ const MATRIX_MODULES = [
   'Staff & HR',
   'Reports',
   'Website Settings',
+  'Landing Pages',
   'Marketing',
   'Beauty Parlour',
   'API & Integrations',

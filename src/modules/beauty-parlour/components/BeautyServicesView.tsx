@@ -10,6 +10,7 @@ import {
 } from '../../../types';
 import { slugifyBeauty } from '../utils/beautyMetrics';
 import { permissionService } from '../../../services/permissions/permissionsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   Copy,
   Edit3,
@@ -659,19 +660,20 @@ export const BeautyServicesView: React.FC<BeautyServicesViewProps> = ({
               </div>
 
               {/* Media */}
-              <div>
-                <label className="font-semibold text-[var(--admin-text)]">
-                  Service Image URLs (comma separated)
-                </label>
-                <input
-                  value={(editingService.images || []).join(', ')}
-                  onChange={(e) =>
+              <div className="md:col-span-2 space-y-2">
+                <GalleryImageField
+                  label={isBn ? 'সার্ভিসের প্রধান ছবি' : 'Primary Service Image'}
+                  value={editingService.images?.[0] || ''}
+                  onChange={(url) => {
+                    const rest = (editingService.images || []).slice(1).filter((u) => u && u !== url);
                     setEditingService({
                       ...editingService,
-                      images: e.target.value.split(',').map((u) => u.trim()),
-                    })
-                  }
-                  className="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                      images: url ? [url, ...rest] : rest,
+                    });
+                  }}
+                  folder="Pages"
+                  previewShape="landscape"
+                  lang={lang}
                 />
               </div>
               <div>

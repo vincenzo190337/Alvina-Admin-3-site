@@ -9,6 +9,7 @@ import {
 } from '../../../types';
 import { SettingsPanelShell } from './SettingsPanelShell';
 import { settingsApiService } from '../../../services/api/settingsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   AlertTriangle,
   Building2,
@@ -434,31 +435,15 @@ export const BusinessInvoiceSettingsView: React.FC<BusinessInvoiceSettingsViewPr
                 className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none"
               />
             </div>
-            <div>
-              <label className="block text-[var(--admin-text-muted)] mb-1">Business Logo</label>
-              <div className="flex gap-2">
-                <input
-                  value={bp.businessLogoUrl || ''}
-                  onChange={(e) => setBpField('businessLogoUrl', e.target.value)}
-                  placeholder="Logo URL or upload"
-                  className="flex-1 px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] font-mono outline-none"
-                />
-                <input
-                  ref={logoInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleImageUpload(e.target.files?.[0], (u) => setBpField('businessLogoUrl', u))}
-                />
-                <button
-                  type="button"
-                  onClick={() => logoInputRef.current?.click()}
-                  className="px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload</span>
-                </button>
-              </div>
+            <div className="md:col-span-2">
+              <GalleryImageField
+                label={isBn ? 'বিজনেস লোগো' : 'Business Logo'}
+                value={bp.businessLogoUrl || ''}
+                onChange={(url) => setBpField('businessLogoUrl', url)}
+                folder="Logos"
+                previewShape="logo"
+                lang={lang}
+              />
             </div>
             <div>
               <label className="block text-[var(--admin-text-muted)] mb-1">Business Phone</label>
@@ -738,61 +723,39 @@ export const BusinessInvoiceSettingsView: React.FC<BusinessInvoiceSettingsViewPr
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="block text-[var(--admin-text-muted)]">Signature Label / Upload</label>
+                <label className="block text-[var(--admin-text-muted)]">{isBn ? 'স্বাক্ষরের লেখা' : 'Signature Label'}</label>
                 <input
                   value={bp.signatureText || ''}
                   onChange={(e) => setBpField('signatureText', e.target.value)}
                   placeholder="Authorized Signatory"
                   className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none"
                 />
-                <input
-                  ref={sigInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleImageUpload(e.target.files?.[0], (u) => setBpField('signatureImageUrl', u))}
+                <GalleryImageField
+                  label={isBn ? 'স্বাক্ষরের ছবি' : 'Signature Image'}
+                  value={bp.signatureImageUrl || ''}
+                  onChange={(url) => setBpField('signatureImageUrl', url)}
+                  folder="Logos"
+                  previewShape="logo"
+                  lang={lang}
                 />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => sigInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] cursor-pointer"
-                  >
-                    Upload Signature Image
-                  </button>
-                  {bp.signatureImageUrl && (
-                    <img src={bp.signatureImageUrl} alt="Signature Preview" className="h-10 rounded border border-[var(--admin-border)] bg-white p-1" />
-                  )}
-                </div>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-[var(--admin-text-muted)]">Official Stamp Text / Upload</label>
+                <label className="block text-[var(--admin-text-muted)]">{isBn ? 'অফিসিয়াল সিলের লেখা' : 'Official Stamp Text'}</label>
                 <input
                   value={bp.stampText || ''}
                   onChange={(e) => setBpField('stampText', e.target.value)}
                   placeholder="ALVINA OFFICIAL SEAL"
                   className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none"
                 />
-                <input
-                  ref={stampInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleImageUpload(e.target.files?.[0], (u) => setBpField('stampImageUrl', u))}
+                <GalleryImageField
+                  label={isBn ? 'অফিসিয়াল সিল / স্ট্যাম্প ছবি' : 'Official Stamp Image'}
+                  value={bp.stampImageUrl || ''}
+                  onChange={(url) => setBpField('stampImageUrl', url)}
+                  folder="Logos"
+                  previewShape="square"
+                  lang={lang}
                 />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => stampInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] cursor-pointer"
-                  >
-                    Upload Stamp Image
-                  </button>
-                  {bp.stampImageUrl && (
-                    <img src={bp.stampImageUrl} alt="Stamp Preview" className="h-10 rounded border border-[var(--admin-border)] bg-white p-1" />
-                  )}
-                </div>
               </div>
             </div>
             <div className="flex flex-wrap gap-4">

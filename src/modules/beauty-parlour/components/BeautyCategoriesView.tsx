@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BeautyService, BeautyServiceCategory, BeautySubcategoryItem } from '../../../types';
 import { slugifyBeauty } from '../utils/beautyMetrics';
 import { permissionService } from '../../../services/permissions/permissionsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   ArrowDown,
   ArrowUp,
@@ -406,11 +407,13 @@ export const BeautyCategoriesView: React.FC<BeautyCategoriesViewProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="font-semibold text-[var(--admin-text)]">Image URL</label>
-                <input
+                <GalleryImageField
+                  label={isBn ? 'ক্যাটাগরি ছবি' : 'Category Image'}
                   value={editingCategory.image}
-                  onChange={(e) => setEditingCategory({ ...editingCategory, image: e.target.value })}
-                  className="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                  onChange={(url) => setEditingCategory({ ...editingCategory, image: url })}
+                  folder="Banners"
+                  previewShape="square"
+                  lang={lang}
                 />
               </div>
               <div className="sm:col-span-2">

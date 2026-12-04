@@ -25,6 +25,7 @@ import {
   WebsiteOfferCampaignType,
 } from '../../types';
 import { INITIAL_MEMBERSHIP_TIERS } from '../../data/initialData';
+import { GalleryImageField } from '../../components/media/GalleryImageField';
 
 interface WebsiteOffersCouponsViewProps {
   initialTab?: 'offers' | 'coupons';
@@ -393,11 +394,13 @@ export const WebsiteOffersCouponsView: React.FC<WebsiteOffersCouponsViewProps> =
               className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] outline-none"
             />
 
-            <input
+            <GalleryImageField
+              label={isBn ? 'ক্যাম্পেইন ব্যানার ছবি' : 'Campaign Banner Image'}
               value={offerForm.bannerImage}
-              onChange={(e) => setOfferForm((p) => ({ ...p, bannerImage: e.target.value }))}
-              placeholder="Banner Image Path (e.g. /src/assets/images/...)"
-              className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] font-mono outline-none"
+              onChange={(url) => setOfferForm((p) => ({ ...p, bannerImage: url }))}
+              folder="Banners"
+              previewShape="landscape"
+              lang={lang}
             />
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

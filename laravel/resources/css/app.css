@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+:root {
+  --alvina-primary: #A085AB;
+  --alvina-primary-hover: #C192D6;
+  --alvina-surface: #FFFFFF;
+  --alvina-surface-muted: #F8FAFC;
+  --alvina-border: #E2E8F0;
+  --alvina-text: #0F172A;
+  --alvina-text-muted: #64748B;
+}
+
+.btn-alvina {
+  background-color: var(--alvina-primary);
+  color: #FFFFFF;
+  transition: background-color 150ms ease;
+}
+
+.btn-alvina:hover {
+  background-color: var(--alvina-primary-hover);
+}

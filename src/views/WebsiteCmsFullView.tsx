@@ -1117,9 +1117,9 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                               })),
                           })
                         }
-                        className="px-3 py-2 rounded-xl bg-[var(--admin-surface)] text-[var(--admin-soft-text)] font-bold cursor-pointer"
+                        className="px-3 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
                       >
-                        Pick Image
+                        {isBn ? 'গ্যালারি থেকে বাছাই' : 'Choose from Gallery'}
                       </button>
                     </div>
                   </div>
@@ -1183,9 +1183,9 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                         updateCms((p) => ({ ...p, header: { ...p.header, logoUrl: url } })),
                     })
                   }
-                  className="px-3 py-2 rounded-xl bg-[var(--admin-surface)] text-[var(--admin-soft-text)] font-bold cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
                 >
-                  Pick Logo
+                  {isBn ? 'গ্যালারি থেকে বাছাই' : 'Choose from Gallery'}
                 </button>
               </div>
             </div>
@@ -1566,9 +1566,9 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                       onPicked: (url) => setBannerForm((p) => ({ ...p, desktopImage: url })),
                     })
                   }
-                  className="px-2.5 py-2 rounded-xl bg-[var(--admin-surface)] text-[var(--admin-soft-text)] font-bold cursor-pointer"
+                  className="px-2.5 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
                 >
-                  Desktop
+                  {isBn ? 'গ্যালারি (ডেস্কটপ)' : 'Gallery (Desktop)'}
                 </button>
               </div>
               <div className="flex gap-1.5">
@@ -1587,9 +1587,9 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                       onPicked: (url) => setBannerForm((p) => ({ ...p, mobileImage: url })),
                     })
                   }
-                  className="px-2.5 py-2 rounded-xl bg-[var(--admin-surface)] text-[var(--admin-soft-text)] font-bold cursor-pointer"
+                  className="px-2.5 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
                 >
-                  Mobile
+                  {isBn ? 'গ্যালারি (মোবাইল)' : 'Gallery (Mobile)'}
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -1850,9 +1850,9 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                       onPicked: (url) => setPromoBannerForm((p) => ({ ...p, imageUrl: url })),
                     })
                   }
-                  className="px-2.5 py-2 rounded-xl bg-[var(--admin-surface)] text-[var(--admin-soft-text)] font-bold cursor-pointer"
+                  className="px-2.5 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
                 >
-                  Media
+                  {isBn ? 'গ্যালারি' : 'Choose from Gallery'}
                 </button>
               </div>
             </div>
@@ -2466,9 +2466,9 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                         })),
                     })
                   }
-                  className="px-3 py-2 rounded-xl bg-[var(--admin-surface)] text-[var(--admin-soft-text)] font-bold cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
                 >
-                  Pick Banner
+                  {isBn ? 'গ্যালারি থেকে বাছাই' : 'Choose from Gallery'}
                 </button>
               </div>
             </div>
@@ -3483,6 +3483,7 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
         isOpen={Boolean(mediaTarget)}
         multiple={false}
         defaultFolder={mediaTarget?.folder || 'Banners'}
+        lang={lang}
         onClose={() => setMediaTarget(null)}
         onSelect={(recs) => {
           if (recs[0] && mediaTarget) {

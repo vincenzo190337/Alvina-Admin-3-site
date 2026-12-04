@@ -7,6 +7,7 @@ import {
   WebsiteOfferCampaign,
 } from '../../../types';
 import { permissionService } from '../../../services/permissions/permissionsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   ArrowDown,
   ArrowUp,
@@ -681,32 +682,35 @@ export const BeautyGalleryOffersView: React.FC<BeautyGalleryOffersViewProps> = (
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="font-bold text-[var(--admin-text-muted)] block mb-1">Main Image URL *</label>
-                <input
-                  type="text"
+                <GalleryImageField
+                  label={lang === 'bn' ? 'মূল ছবি *' : 'Main Image *'}
                   value={editingGallery.image}
-                  onChange={(e) => setEditingGallery({ ...editingGallery, image: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                  onChange={(url) => setEditingGallery({ ...editingGallery, image: url })}
+                  folder="Banners"
+                  previewShape="landscape"
+                  lang={lang}
                 />
               </div>
               {editingGallery.category === 'Before & After' && (
                 <>
                   <div>
-                    <label className="font-bold text-[var(--admin-text-muted)] block mb-1">Before Image URL</label>
-                    <input
-                      type="text"
+                    <GalleryImageField
+                      label={lang === 'bn' ? 'আগের ছবি (Before)' : 'Before Image'}
                       value={editingGallery.beforeImage || ''}
-                      onChange={(e) => setEditingGallery({ ...editingGallery, beforeImage: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                      onChange={(url) => setEditingGallery({ ...editingGallery, beforeImage: url })}
+                      folder="Banners"
+                      previewShape="square"
+                      lang={lang}
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-[var(--admin-text-muted)] block mb-1">After Image URL</label>
-                    <input
-                      type="text"
+                    <GalleryImageField
+                      label={lang === 'bn' ? 'পরের ছবি (After)' : 'After Image'}
                       value={editingGallery.afterImage || ''}
-                      onChange={(e) => setEditingGallery({ ...editingGallery, afterImage: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                      onChange={(url) => setEditingGallery({ ...editingGallery, afterImage: url })}
+                      folder="Banners"
+                      previewShape="square"
+                      lang={lang}
                     />
                   </div>
                 </>
@@ -863,6 +867,16 @@ export const BeautyGalleryOffersView: React.FC<BeautyGalleryOffersViewProps> = (
                   <option value="Scheduled">Scheduled</option>
                   <option value="Inactive">Inactive</option>
                 </select>
+              </div>
+              <div className="sm:col-span-2">
+                <GalleryImageField
+                  label={lang === 'bn' ? 'অফার ব্যানার ছবি' : 'Offer Banner Image'}
+                  value={editingOffer.bannerImage || ''}
+                  onChange={(url) => setEditingOffer({ ...editingOffer, bannerImage: url })}
+                  folder="Banners"
+                  previewShape="landscape"
+                  lang={lang}
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="font-bold text-[var(--admin-text-muted)] block mb-1">Description</label>

@@ -7,6 +7,7 @@ import {
   StaffMember,
 } from '../../../types';
 import { permissionService } from '../../../services/permissions/permissionsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   CalendarClock,
   Edit3,
@@ -351,6 +352,16 @@ export const BeautyStaffView: React.FC<BeautyStaffViewProps> = ({
                 </select>
               </div>
 
+              <div className="sm:col-span-2">
+                <GalleryImageField
+                  label={lang === 'bn' ? 'স্পেশালিস্ট ছবি' : 'Specialist Photo'}
+                  value={editing.photo || ''}
+                  onChange={(url) => setEditing({ ...editing, photo: url })}
+                  folder="Pages"
+                  previewShape="avatar"
+                  lang={lang}
+                />
+              </div>
               <div>
                 <label className="font-semibold">Full Name (EN) *</label>
                 <input

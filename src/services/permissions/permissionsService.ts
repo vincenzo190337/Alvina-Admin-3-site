@@ -48,6 +48,7 @@ export type GranularPermission =
   | 'landing_pages.ab_testing.manage'
   | 'landing_pages.campaigns.manage'
   | 'landing_pages.seo.manage'
+  | 'landing_pages.forms.manage'
   | 'upload_media'
   | 'delete_media'
   | 'manage_seo'
@@ -215,6 +216,7 @@ export const LANDING_PERMISSION_KEYS = [
   'landing_pages.ab_testing.manage',
   'landing_pages.campaigns.manage',
   'landing_pages.seo.manage',
+  'landing_pages.forms.manage',
 ] as const;
 
 export const MARKETING_PERMISSION_KEYS = [
@@ -348,6 +350,7 @@ export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string
   'landing_pages.ab_testing.manage': { en: 'Landing: A/B Testing Controls', bn: 'ল্যান্ডিং: এ/বি টেস্টিং কন্ট্রোল' },
   'landing_pages.campaigns.manage': { en: 'Landing: Campaign & UTM Linking', bn: 'ল্যান্ডিং: ক্যাম্পেইন ও ইউটিএম লিংক' },
   'landing_pages.seo.manage': { en: 'Landing: SEO & Redirect Rules', bn: 'ল্যান্ডিং: এসইও ও রিডাইরেক্ট' },
+  'landing_pages.forms.manage': { en: 'Landing: Forms Builder & Leads', bn: 'ল্যান্ডিং: ফর্ম বিল্ডার ও লিডস' },
   upload_media: { en: 'Upload Media', bn: 'মিডিয়া আপলোড' },
   delete_media: { en: 'Delete Media', bn: 'মিডিয়া ডিলিট' },
   manage_seo: { en: 'Manage SEO', bn: 'এসইও ম্যানেজমেন্ট' },
@@ -675,6 +678,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'landing_pages.ab_testing.manage',
       'landing_pages.campaigns.manage',
       'landing_pages.seo.manage',
+      'landing_pages.forms.manage',
       ...MARKETING_PERMISSION_KEYS,
       ...BEAUTY_PERMISSION_KEYS.filter((p) => p !== 'beauty.services.delete' && p !== 'beauty.settings.manage'),
       'payments.manage',
@@ -796,6 +800,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'landing_pages.ab_testing.manage',
       'landing_pages.campaigns.manage',
       'landing_pages.seo.manage',
+      'landing_pages.forms.manage',
       'upload_media',
       'manage_seo',
       'edit_product_page_design',
@@ -1048,17 +1053,21 @@ export class PermissionService {
     pageId: string,
     staffGrantedPermissions?: string[]
   ): boolean {
-    if (userRole === 'Super Admin' || userRole === 'Admin') return true;
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
     const canonical = resolveCanonicalPageId(pageId);
     const map: Record<string, GranularPermission[]> = {
-      all_landing_pages: ['landing_pages.view', 'manage_landing_pages'],
+      landing_overview: ['landing_pages.view', 'manage_landing_pages'],
+      all_landing_pages: ['landing_pages.view', 'manage_landing_pages', 'landing_pages.create', 'landing_pages.edit', 'landing_pages.templates.manage', 'landing_pages.builder.use', 'landing_pages.import'],
       create_landing_page: ['landing_pages.create', 'create_landing_pages'],
       import_landing_page: ['landing_pages.import', 'edit_landing_pages', 'create_landing_pages'],
       landing_templates: ['landing_pages.templates.manage', 'manage_templates', 'landing_pages.view'],
       visual_builder: ['landing_pages.builder.use', 'edit_landing_pages'],
-      landing_analytics: ['landing_pages.analytics.view', 'landing_pages.view', 'manage_landing_pages'],
+      landing_forms_leads: ['landing_pages.forms.manage', 'landing_pages.view', 'manage_landing_pages'],
+      landing_forms: ['landing_pages.forms.manage', 'landing_pages.view', 'manage_landing_pages'],
+      landing_leads: ['landing_pages.forms.manage', 'landing_pages.view', 'manage_landing_pages'],
+      landing_analytics: ['landing_pages.analytics.view', 'landing_pages.ab_testing.manage', 'landing_pages.view', 'manage_landing_pages'],
     };
-    const required = map[canonical];
+    const required = map[canonical] || map[pageId];
     if (!required) return this.hasPermission(userRole, 'landing_pages.view', staffGrantedPermissions);
     return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
   }

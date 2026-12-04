@@ -100,7 +100,26 @@ export type BuilderBlockType =
   // Layout
   | 'two_column_section'
   | 'three_column_section'
-  | 'custom_html';
+  | 'custom_html'
+  // Landing V2 26-Section Standard Types
+  | 'image_banner'
+  | 'text_section'
+  | 'image_and_text'
+  | 'featured_products'
+  | 'new_arrivals'
+  | 'best_sellers'
+  | 'product_categories'
+  | 'shop_the_look'
+  | 'product_bundles'
+  | 'offers_discounts'
+  | 'testimonials'
+  | 'brand_story'
+  | 'benefits_features'
+  | 'faq'
+  | 'contact_info'
+  | 'beauty_services'
+  | 'appointment_booking_cta'
+  | 'location_info';
 
 export interface BuilderBlock {
   id: string;

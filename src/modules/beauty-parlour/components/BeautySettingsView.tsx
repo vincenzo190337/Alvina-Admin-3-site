@@ -6,6 +6,7 @@ import {
 } from '../../../types';
 import { INITIAL_BEAUTY_PARLOUR_CONFIG } from '../../../data/beautyParlourSeed';
 import { permissionService } from '../../../services/permissions/permissionsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   Bell,
   CalendarCheck,
@@ -235,13 +236,13 @@ export const BeautySettingsView: React.FC<BeautySettingsViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="font-bold text-[var(--admin-text-muted)] block mb-1">Parlour Logo URL</label>
-              <input
-                type="text"
+              <GalleryImageField
+                label={lang === 'bn' ? 'পার্লার লোগো' : 'Parlour Logo'}
                 value={draft.logo || ''}
-                onChange={(e) => setDraft({ ...draft, logo: e.target.value })}
-                placeholder="/assets/..."
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                onChange={(url) => setDraft({ ...draft, logo: url })}
+                folder="Logos"
+                previewShape="logo"
+                lang={lang}
               />
             </div>
             <div className="md:col-span-2">
@@ -306,14 +307,15 @@ export const BeautySettingsView: React.FC<BeautySettingsViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-[var(--admin-text-muted)] block mb-1">Header Cover Image URL</label>
-                  <input
-                    type="text"
+                  <GalleryImageField
+                    label={lang === 'bn' ? 'হেডার কভার ছবি' : 'Header Cover Image'}
                     value={draft.headerConfig.coverImage}
-                    onChange={(e) =>
-                      setDraft({ ...draft, headerConfig: { ...draft.headerConfig, coverImage: e.target.value } })
+                    onChange={(url) =>
+                      setDraft({ ...draft, headerConfig: { ...draft.headerConfig, coverImage: url } })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]"
+                    folder="Banners"
+                    previewShape="landscape"
+                    lang={lang}
                   />
                 </div>
                 <div>

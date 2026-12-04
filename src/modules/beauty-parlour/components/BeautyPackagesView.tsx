@@ -7,6 +7,7 @@ import {
 } from '../../../types';
 import { slugifyBeauty } from '../utils/beautyMetrics';
 import { permissionService } from '../../../services/permissions/permissionsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   Boxes,
   Copy,
@@ -384,12 +385,14 @@ export const BeautyPackagesView: React.FC<BeautyPackagesViewProps> = ({
                   className="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
                 />
               </div>
-              <div>
-                <label className="font-semibold">Cover Image URL</label>
-                <input
+              <div className="sm:col-span-2">
+                <GalleryImageField
+                  label={lang === 'bn' ? 'প্যাকেজ কভার ছবি' : 'Package Cover Image'}
                   value={editingPkg.image}
-                  onChange={(e) => setEditingPkg({ ...editingPkg, image: e.target.value })}
-                  className="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  onChange={(url) => setEditingPkg({ ...editingPkg, image: url })}
+                  folder="Banners"
+                  previewShape="landscape"
+                  lang={lang}
                 />
               </div>
               <div className="sm:col-span-2">

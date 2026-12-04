@@ -58,6 +58,11 @@ import {
   LandingImportRecord,
   LandingPage,
   LandingRedirectRule,
+  LandingFormDefinition,
+  LandingLeadSubmission,
+  LandingLeadSettings,
+  LandingAbExperiment,
+  MediaRecord,
   LeaveRequestRecord,
   LoyaltyAccount,
   LoyaltyRuleConfig,
@@ -226,6 +231,11 @@ export interface ServerBootstrapPayload {
   landingRedirects?: LandingRedirectRule[];
   landingImportHistory?: LandingImportRecord[];
   landingAnalyticsEvents?: LandingAnalyticsEvent[];
+  mediaRecords?: MediaRecord[];
+  landingForms?: LandingFormDefinition[];
+  landingLeads?: LandingLeadSubmission[];
+  landingLeadSettings?: LandingLeadSettings;
+  landingAbExperiments?: LandingAbExperiment[];
   campaigns?: MarketingCampaign[];
   marketingAutomations?: MarketingAutomation[];
   marketingAudiences?: MarketingAudience[];

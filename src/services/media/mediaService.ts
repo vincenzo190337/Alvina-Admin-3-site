@@ -1,82 +1,20 @@
-import { LandingPage, MediaRecord, Product } from '../../types';
+import { LandingPage, Language, MediaRecord, Product } from '../../types';
+import { getCsrfToken, resetCsrfToken } from '../security/securityService';
 
-const MEDIA_STORAGE_KEY = 'alvina_media_library_v2';
+const MEDIA_STORAGE_KEY = 'alvina_media_library_v3';
+const LEGACY_MEDIA_KEY = 'alvina_media_library_v2';
+const LEGACY_DEMO_IDS = new Set([
+  'med-organza-2026',
+  'med-kurti-2026',
+  'med-silk-coord-2026',
+  'med-anarkali-2026',
+]);
 const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB per file
-const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-
-const DEFAULT_MEDIA_RECORDS: MediaRecord[] = [
-  {
-    id: 'med-organza-2026',
-    fileName: 'fashion_organza_dress_1791729125639.jpg',
-    originalFileName: 'luxury-organza-three-piece-pink.jpg',
-    storagePath: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
-    thumbnailPath: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
-    optimizedPath: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
-    mimeType: 'image/jpeg',
-    fileSize: 1245184,
-    width: 1024,
-    height: 1024,
-    altText: 'ALVINA Luxury Organza Embroidered Three Piece Pastel Pink',
-    caption: 'Eid 2026 Organza Signature Collection',
-    folder: 'Products',
-    uploadedBy: 'Alvina Admin',
-    createdAt: '2026-11-10T10:15:00Z',
-  },
-  {
-    id: 'med-kurti-2026',
-    fileName: 'fashion_cotton_kurti_1791729138136.jpg',
-    originalFileName: 'handblock-cotton-kurti-edition.jpg',
-    storagePath: '/src/assets/images/fashion_cotton_kurti_1791729138136.jpg',
-    thumbnailPath: '/src/assets/images/fashion_cotton_kurti_1791729138136.jpg',
-    optimizedPath: '/src/assets/images/fashion_cotton_kurti_1791729138136.jpg',
-    mimeType: 'image/jpeg',
-    fileSize: 998400,
-    width: 1024,
-    height: 1024,
-    altText: 'Handblock Printed Pure Cotton Summer Kurti',
-    caption: 'Breathable Daily Wear Block Print',
-    folder: 'Products',
-    uploadedBy: 'Alvina Admin',
-    createdAt: '2026-11-11T14:20:00Z',
-  },
-  {
-    id: 'med-silk-coord-2026',
-    fileName: 'fashion_silk_coord_1791729152610.jpg',
-    originalFileName: 'emerald-festive-silk-coord-set.jpg',
-    storagePath: '/src/assets/images/fashion_silk_coord_1791729152610.jpg',
-    thumbnailPath: '/src/assets/images/fashion_silk_coord_1791729152610.jpg',
-    optimizedPath: '/src/assets/images/fashion_silk_coord_1791729152610.jpg',
-    mimeType: 'image/jpeg',
-    fileSize: 1433600,
-    width: 1024,
-    height: 1024,
-    altText: 'Emerald Festive Silk Co-ord Two-Piece Set',
-    caption: 'Silk Festive Co-ord Collection',
-    folder: 'Banners',
-    uploadedBy: 'Studio Admin Desk',
-    createdAt: '2026-11-11T17:05:00Z',
-  },
-  {
-    id: 'med-anarkali-2026',
-    fileName: 'fashion_anarkali_gown_1791729166627.jpg',
-    originalFileName: 'royal-flared-anarkali-festive-gown.jpg',
-    storagePath: '/src/assets/images/fashion_anarkali_gown_1791729166627.jpg',
-    thumbnailPath: '/src/assets/images/fashion_anarkali_gown_1791729166627.jpg',
-    optimizedPath: '/src/assets/images/fashion_anarkali_gown_1791729166627.jpg',
-    mimeType: 'image/jpeg',
-    fileSize: 1843200,
-    width: 1024,
-    height: 1024,
-    altText: 'Royal Flared Anarkali Festive Party Gown',
-    caption: 'Bridal & Festive Anarkali',
-    folder: 'Landing Pages',
-    uploadedBy: 'Alvina Admin',
-    createdAt: '2026-11-12T09:30:00Z',
-  },
-];
+const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
 
 type MediaListener = () => void;
 const listeners = new Set<MediaListener>();
+let serverSyncInFlight = false;
 
 export const subscribeMediaLibrary = (listener: MediaListener): (() => void) => {
   listeners.add(listener);
@@ -89,27 +27,122 @@ const notifyMediaListeners = () => {
   listeners.forEach((fn) => fn());
 };
 
-export const getMediaRecords = (): MediaRecord[] => {
+function readLocalRecords(): MediaRecord[] {
   try {
     const raw = localStorage.getItem(MEDIA_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(DEFAULT_MEDIA_RECORDS));
-      return DEFAULT_MEDIA_RECORDS;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((r) => r && !LEGACY_DEMO_IDS.has(r.id));
+      }
     }
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_MEDIA_RECORDS;
+    // Migrate only genuine user-uploaded items from v2 (never legacy hardcoded demo items)
+    const legacyRaw = localStorage.getItem(LEGACY_MEDIA_KEY);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw);
+      if (Array.isArray(legacyParsed)) {
+        const realOnly = legacyParsed.filter((r) => r && !LEGACY_DEMO_IDS.has(r.id));
+        localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(realOnly));
+        return realOnly;
+      }
+    }
   } catch {
-    return DEFAULT_MEDIA_RECORDS;
+    // ignore storage errors
   }
+  return [];
+}
+
+export const getMediaRecords = (): MediaRecord[] => {
+  return readLocalRecords();
 };
 
 export const saveMediaRecords = (records: MediaRecord[]) => {
+  const realOnly = records.filter((r) => r && !LEGACY_DEMO_IDS.has(r.id));
   try {
-    localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(records));
+    localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(realOnly));
   } catch {
     // Handle storage quota gracefully
   }
   notifyMediaListeners();
+};
+
+export const syncMediaLibraryFromServer = async (): Promise<MediaRecord[]> => {
+  if (serverSyncInFlight) return readLocalRecords();
+  serverSyncInFlight = true;
+  try {
+    const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('alvina_session_token') || '' : '';
+    const res = await fetch('/api/media', {
+      credentials: 'same-origin',
+      headers: token ? { 'x-alvina-session': token } : {},
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.media)) {
+        const serverRecords: MediaRecord[] = data.media.filter((r: any) => r && !LEGACY_DEMO_IDS.has(r.id));
+        saveMediaRecords(serverRecords);
+        return serverRecords;
+      }
+    }
+  } catch {
+    // offline or unauthenticated fallback
+  } finally {
+    serverSyncInFlight = false;
+  }
+  return readLocalRecords();
+};
+
+async function persistMediaRecordToServer(record: MediaRecord): Promise<MediaRecord> {
+  try {
+    const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('alvina_session_token') || '' : '';
+    let csrf = await getCsrfToken();
+    const doPost = (tok: string) =>
+      fetch('/api/media/upload', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': tok,
+          ...(token ? { 'x-alvina-session': token } : {}),
+        },
+        body: JSON.stringify({ record }),
+      });
+    let res = await doPost(csrf);
+    if (res.status === 403) {
+      resetCsrfToken();
+      csrf = await getCsrfToken();
+      res = await doPost(csrf);
+    }
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data?.record) {
+        return data.record as MediaRecord;
+      }
+    }
+  } catch {
+    // Fallback cleanly to local record if server upload fails
+  }
+  return record;
+}
+
+export const deleteMediaRecordWithServer = async (id: string): Promise<void> => {
+  const current = readLocalRecords().filter((r) => r.id !== id);
+  saveMediaRecords(current);
+  try {
+    const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('alvina_session_token') || '' : '';
+    const csrf = await getCsrfToken();
+    await fetch('/api/media/delete', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrf,
+        ...(token ? { 'x-alvina-session': token } : {}),
+      },
+      body: JSON.stringify({ id }),
+    });
+  } catch {
+    // ignore network failure
+  }
 };
 
 export const formatBytes = (bytes: number): string => {
@@ -166,32 +199,46 @@ export interface ValidatedUploadResult {
 export const processAndValidateMediaFile = async (
   file: File,
   folder: MediaRecord['folder'] = 'Products',
-  uploadedBy = 'Alvina Admin'
+  uploadedBy = 'Alvina Admin',
+  lang: Language = 'en'
 ): Promise<ValidatedUploadResult> => {
+  const isBn = lang === 'bn';
   const mime = file.type.toLowerCase();
-  const isImage = ALLOWED_IMAGE_MIME.includes(mime) || /\.(jpe?g|png|webp)$/i.test(file.name);
+  const isImage = ALLOWED_IMAGE_MIME.includes(mime) || /\.(jpe?g|png|webp|gif)$/i.test(file.name);
 
   if (!isImage) {
-    return { error: `অবৈধ ফরম্যাট (${file.name}): শুধু JPG, JPEG, PNG বা WebP সমর্থিত।` };
+    return {
+      error: isBn
+        ? `অবৈধ ফরম্যাট (${file.name}): শুধুমাত্র JPG, JPEG, PNG, GIF বা WebP সমর্থিত।`
+        : `Invalid format (${file.name}): Only JPG, JPEG, PNG, GIF, or WebP supported.`,
+    };
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    return { error: `ফাইল সাইজ সীমা অতিক্রম করেছে (${file.name}): সর্বোচ্চ 15 MB অনুমোদিত।` };
+    return {
+      error: isBn
+        ? `ফাইল সাইজ সীমা অতিক্রম করেছে (${file.name}): সর্বোচ্চ ১৫ মেগাবাইট অনুমোদিত।`
+        : `File size limit exceeded (${file.name}): Maximum 15 MB allowed.`,
+    };
   }
 
   try {
     const rawDataUrl = await readFileAsDataUrl(file);
     const img = await loadHtmlImage(rawDataUrl);
-    if (img.width < 100 || img.height < 100) {
-      return { error: `রেজ্যুলেশন অত্যন্ত কম (${img.width}×${img.height}): ন্যূনতম 100×100 px প্রয়োজন।` };
+    if (img.width < 16 || img.height < 16) {
+      return {
+        error: isBn
+          ? `ছবির রেজ্যুলেশন অত্যন্ত কম (${img.width}×${img.height})।`
+          : `Image resolution is too small (${img.width}×${img.height}).`,
+      };
     }
 
     const optimizedPath =
       Math.max(img.width, img.height) > 1600
         ? createResizedVariant(img, 1600, mime === 'image/png' ? 'image/png' : 'image/webp', 0.88)
         : rawDataUrl;
-    const thumbnailPath = createResizedVariant(img, 360, 'image/webp', 0.8);
+    const thumbnailPath = createResizedVariant(img, 360, mime === 'image/png' ? 'image/png' : 'image/webp', 0.8);
 
-    const record: MediaRecord = {
+    const draftRecord: MediaRecord = {
       id: `med-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       fileName: file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-'),
       originalFileName: file.name,
@@ -209,11 +256,14 @@ export const processAndValidateMediaFile = async (
       createdAt: new Date().toISOString(),
     };
 
-    const current = getMediaRecords();
-    saveMediaRecords([record, ...current]);
-    return { record };
+    const persisted = await persistMediaRecordToServer(draftRecord);
+    const current = readLocalRecords();
+    saveMediaRecords([persisted, ...current.filter((r) => r.id !== persisted.id)]);
+    return { record: persisted };
   } catch {
-    return { error: `ছবি প্রসেস করতে ব্যর্থ (${file.name})।` };
+    return {
+      error: isBn ? `ছবি প্রসেস করতে ব্যর্থ (${file.name})।` : `Failed to process image (${file.name}).`,
+    };
   }
 };
 

@@ -118,6 +118,10 @@ import {
   LandingRedirectRule,
   LandingImportRecord,
   LandingAnalyticsEvent,
+  LandingFormDefinition,
+  LandingLeadSubmission,
+  LandingLeadSettings,
+  LandingAbExperiment,
   MarketingAutomation,
   MarketingAudience,
   MarketingEmailCampaign,
@@ -326,6 +330,7 @@ import {
   testPaymentGatewayOnServer,
   executeFinanceTransferOnServer,
 } from '../services/api/backendSyncService';
+import { landingV2Service } from '../services/api/landingService';
 
 export const App: React.FC = () => {
   useEffect(() => {
@@ -396,17 +401,24 @@ export const App: React.FC = () => {
     }
   });
 
-  // Preview mode URL route (#preview-landing/<slug> or #preview-page/<slug>)
-  const [previewTarget, setPreviewTarget] = useState<{ type: 'landing' | 'page'; slug: string } | null>(() => {
+  // Preview mode URL route (#preview-landing/<slug>, #preview-page/<slug>, or /landing/<slug>)
+  const [previewTarget, setPreviewTarget] = useState<{ type: 'landing' | 'page'; slug: string; previewToken?: string } | null>(() => {
     try {
       const hash = window.location.hash || '';
+      const params = new URLSearchParams(window.location.search || '');
+      const previewToken = params.get('previewToken') || undefined;
       if (hash.startsWith('#preview-landing/')) {
         const slug = hash.replace('#preview-landing/', '').split('?')[0];
-        return { type: 'landing', slug };
+        return { type: 'landing', slug, previewToken };
       }
       if (hash.startsWith('#preview-page/')) {
         const slug = hash.replace('#preview-page/', '').split('?')[0];
-        return { type: 'page', slug };
+        return { type: 'page', slug, previewToken };
+      }
+      const pathname = window.location.pathname || '/';
+      if (pathname.startsWith('/landing/')) {
+        const slug = decodeURIComponent(pathname.replace(/^\/landing\//, '').split('/')[0] || '');
+        if (slug) return { type: 'landing', slug, previewToken };
       }
       return null;
     } catch {
@@ -453,6 +465,15 @@ export const App: React.FC = () => {
   useEffect(() => {
     const syncFromLocation = () => {
       const pathname = window.location.pathname || '/';
+      const params = new URLSearchParams(window.location.search || '');
+      const previewToken = params.get('previewToken') || undefined;
+      if (pathname.startsWith('/landing/')) {
+        const slug = decodeURIComponent(pathname.replace(/^\/landing\//, '').split('/')[0] || '');
+        if (slug) {
+          setPreviewTarget({ type: 'landing', slug, previewToken });
+          return;
+        }
+      }
       if (
         pathname.startsWith('/beauty-parlour') ||
         pathname.startsWith('/skincare') ||
@@ -463,11 +484,11 @@ export const App: React.FC = () => {
       }
       const hash = window.location.hash || '';
       if (hash.startsWith('#preview-landing/')) {
-        setPreviewTarget({ type: 'landing', slug: hash.replace('#preview-landing/', '').split('?')[0] });
+        setPreviewTarget({ type: 'landing', slug: hash.replace('#preview-landing/', '').split('?')[0], previewToken });
         return;
       }
       if (hash.startsWith('#preview-page/')) {
-        setPreviewTarget({ type: 'page', slug: hash.replace('#preview-page/', '').split('?')[0] });
+        setPreviewTarget({ type: 'page', slug: hash.replace('#preview-page/', '').split('?')[0], previewToken });
         return;
       }
       setPreviewTarget(null);
@@ -628,6 +649,42 @@ export const App: React.FC = () => {
   );
   const [landingAnalyticsEvents, setLandingAnalyticsEvents] = useState<LandingAnalyticsEvent[]>(() =>
     getStoredData('landingAnalyticsEvents', [])
+  );
+  const [landingForms, setLandingForms] = useState<LandingFormDefinition[]>(() =>
+    getStoredData('landingForms', [])
+  );
+  const [landingLeads, setLandingLeads] = useState<LandingLeadSubmission[]>(() =>
+    getStoredData('landingLeads', [])
+  );
+  const [landingLeadSettings, setLandingLeadSettings] = useState<LandingLeadSettings>(() =>
+    getStoredData('landingLeadSettings', {
+      assignmentMode: 'manual',
+      defaultStaffId: undefined,
+      sectionAssignees: {
+        Dress: undefined,
+        Skincare: undefined,
+        'Beauty Parlour': undefined,
+        General: undefined,
+      },
+      notifyOnNewLead: true,
+      notifyChannels: { inApp: true, email: false, whatsapp: false },
+      duplicateDetection: {
+        enabled: true,
+        primaryKey: 'phone_then_email',
+        mergeBehavior: 'link_existing_crm',
+      },
+      retentionDays: 365,
+      consentRequiredByDefault: true,
+      consentDefaultText: 'I agree to be contacted by ALVINA regarding my inquiry.',
+      autoAddToCrm: true,
+      spamProtectionEnabled: true,
+      honeypotEnabled: true,
+      defaultSuccessMessage: 'Thank you! Our team will contact you shortly.',
+      defaultRedirectUrl: '',
+    })
+  );
+  const [landingAbExperiments, setLandingAbExperiments] = useState<LandingAbExperiment[]>(() =>
+    getStoredData('landingAbExperiments', [])
   );
   const [marketingAutomations, setMarketingAutomations] = useState<MarketingAutomation[]>(() =>
     getStoredData('marketingAutomations', [])
@@ -1441,6 +1498,22 @@ export const App: React.FC = () => {
       setLandingAnalyticsEvents(serverData.landingAnalyticsEvents);
       setStoredData('landingAnalyticsEvents', serverData.landingAnalyticsEvents);
     }
+    if (Array.isArray(serverData.landingForms)) {
+      setLandingForms(serverData.landingForms);
+      setStoredData('landingForms', serverData.landingForms);
+    }
+    if (Array.isArray(serverData.landingLeads)) {
+      setLandingLeads(serverData.landingLeads);
+      setStoredData('landingLeads', serverData.landingLeads);
+    }
+    if (serverData.landingLeadSettings) {
+      setLandingLeadSettings(serverData.landingLeadSettings);
+      setStoredData('landingLeadSettings', serverData.landingLeadSettings);
+    }
+    if (Array.isArray(serverData.landingAbExperiments)) {
+      setLandingAbExperiments(serverData.landingAbExperiments);
+      setStoredData('landingAbExperiments', serverData.landingAbExperiments);
+    }
     if (Array.isArray(serverData.campaigns)) {
       setCampaigns(serverData.campaigns);
       setStoredData('marketing', serverData.campaigns);
@@ -1674,6 +1747,10 @@ export const App: React.FC = () => {
       landingRedirects,
       landingImportHistory,
       landingAnalyticsEvents,
+      landingForms,
+      landingLeads,
+      landingLeadSettings,
+      landingAbExperiments,
       marketingAutomations,
       marketingAudiences,
       marketingEmailCampaigns,
@@ -1782,6 +1859,10 @@ export const App: React.FC = () => {
         setLandingRedirects(snap.landingRedirects || getStoredData('landingRedirects', []));
         setLandingImportHistory(snap.landingImportHistory || getStoredData('landingImportHistory', []));
         setLandingAnalyticsEvents(snap.landingAnalyticsEvents || getStoredData('landingAnalyticsEvents', []));
+        setLandingForms(snap.landingForms || getStoredData('landingForms', []));
+        setLandingLeads(snap.landingLeads || getStoredData('landingLeads', []));
+        if (snap.landingLeadSettings) setLandingLeadSettings(snap.landingLeadSettings);
+        setLandingAbExperiments(snap.landingAbExperiments || getStoredData('landingAbExperiments', []));
         setMarketingAutomations(snap.marketingAutomations || getStoredData('marketingAutomations', []));
         setMarketingAudiences(snap.marketingAudiences || getStoredData('marketingAudiences', []));
         setMarketingEmailCampaigns(snap.marketingEmailCampaigns || getStoredData('marketingEmailCampaigns', []));
@@ -4540,16 +4621,32 @@ export const App: React.FC = () => {
       details: `${l.name} (/${uniqueSlug})`,
     };
 
+    const prevHistory = prevRecord?.versionHistory || l.versionHistory || [];
+    const nextVer = (l.version || prevRecord?.version || 0) + 1;
+    const nowIso = new Date().toISOString();
+    const versionEntry = {
+      id: `lp-ver-${Date.now()}`,
+      versionNumber: nextVer,
+      savedAt: nowIso,
+      savedBy: activeUser.name || activeRole,
+      status: l.status,
+      blocks: Array.isArray(l.blocks) ? l.blocks : undefined,
+      importedCode: l.importedCode || undefined,
+    };
+
     const enrichedLanding: LandingPage = {
       ...l,
       slug: uniqueSlug,
+      version: nextVer,
+      versionHistory: [versionEntry, ...prevHistory].slice(0, 5),
+      draftPreviewToken: l.draftPreviewToken || prevRecord?.draftPreviewToken,
       createdAt: prevRecord?.createdAt || l.createdAt || nowDate,
       createdBy: prevRecord?.createdBy || l.createdBy || activeUser.name || activeRole,
       updatedBy: activeUser.name || activeRole,
       updatedAt: nowDate,
       lastPublishedAt:
         l.status === 'Published' || l.status === 'Active'
-          ? l.lastPublishedAt || new Date().toISOString()
+          ? l.lastPublishedAt || nowIso
           : l.lastPublishedAt,
       auditTrail: [auditEntry, ...(l.auditTrail || prevRecord?.auditTrail || [])].slice(0, 40),
     };
@@ -4585,6 +4682,11 @@ export const App: React.FC = () => {
     setLandings(next);
     persistIfReal('landings', next);
     const res = await syncLandingSaveToServer(enrichedLanding, activeUser.name || config.user, activeRole);
+    if (res.landing && !isDemoModeActive()) {
+      const serverSynced = next.map((item) => (item.id === res.landing!.id ? res.landing! : item));
+      setLandings(serverSynced);
+      persistIfReal('landings', serverSynced);
+    }
     if (res.landingRedirects && !isDemoModeActive()) {
       setLandingRedirects(res.landingRedirects);
       persistIfReal('landingRedirects', res.landingRedirects);
@@ -4620,6 +4722,169 @@ export const App: React.FC = () => {
     persistIfReal('landingRedirects', next);
     syncErpCollectionsToServer({ landingRedirects: next }, activeUser.name || config.user, activeRole);
     addToast('success', lang === 'bn' ? 'ইউআরএল রিডাইরেক্ট নিয়ম সংরক্ষিত হয়েছে।' : 'URL redirect rules updated.');
+  };
+
+  const handleSaveLandingForm = async (form: LandingFormDefinition) => {
+    const exists = landingForms.some((f) => f.id === form.id);
+    const next = exists ? landingForms.map((f) => (f.id === form.id ? form : f)) : [form, ...landingForms];
+    setLandingForms(next);
+    persistIfReal('landingForms', next);
+    if (!isDemoModeActive()) {
+      try {
+        const res = await landingV2Service.saveForm(form);
+        if (res.form) {
+          const synced = next.map((f) => (f.id === res.form.id ? res.form : f));
+          setLandingForms(synced);
+          persistIfReal('landingForms', synced);
+        }
+      } catch (err: any) {
+        addToast('error', err?.message || 'Failed to save landing form.');
+        return;
+      }
+    }
+    addToast('success', lang === 'bn' ? 'ফর্ম সংরক্ষিত হয়েছে।' : 'Landing form saved.');
+  };
+
+  const handleDeleteLandingForm = async (id: string) => {
+    const next = landingForms.filter((f) => f.id !== id);
+    setLandingForms(next);
+    persistIfReal('landingForms', next);
+    if (!isDemoModeActive()) {
+      try {
+        await landingV2Service.deleteForm(id);
+      } catch (err: any) {
+        addToast('error', err?.message || 'Failed to delete landing form.');
+        return;
+      }
+    }
+    addToast('info', lang === 'bn' ? 'ফর্ম মুছে ফেলা হয়েছে।' : 'Landing form deleted.');
+  };
+
+  const handleUpdateLandingLead = async (lead: LandingLeadSubmission) => {
+    const exists = landingLeads.some((l) => l.id === lead.id);
+    const next = exists ? landingLeads.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...landingLeads];
+    setLandingLeads(next);
+    persistIfReal('landingLeads', next);
+    if (!isDemoModeActive()) {
+      try {
+        const res = await landingV2Service.updateLead(lead);
+        if (res.lead) {
+          const synced = next.map((l) => (l.id === res.lead.id ? res.lead : l));
+          setLandingLeads(synced);
+          persistIfReal('landingLeads', synced);
+        }
+      } catch (err: any) {
+        addToast('error', err?.message || 'Failed to update lead.');
+        return;
+      }
+    }
+    addToast('success', lang === 'bn' ? 'লিড আপডেট হয়েছে।' : 'Lead updated.');
+  };
+
+  const handleSaveLandingLeadSettings = async (settings: LandingLeadSettings) => {
+    setLandingLeadSettings(settings);
+    persistIfReal('landingLeadSettings', settings);
+    if (!isDemoModeActive()) {
+      try {
+        await landingV2Service.saveLeadSettings(settings);
+      } catch (err: any) {
+        addToast('error', err?.message || 'Failed to save lead settings.');
+        return;
+      }
+    }
+    addToast('success', lang === 'bn' ? 'লিড সেটিংস সংরক্ষিত হয়েছে।' : 'Lead capture settings saved.');
+  };
+
+  const handleSaveLandingAbExperiment = async (exp: LandingAbExperiment) => {
+    const exists = landingAbExperiments.some((e) => e.id === exp.id);
+    const next = exists ? landingAbExperiments.map((e) => (e.id === exp.id ? exp : e)) : [exp, ...landingAbExperiments];
+    setLandingAbExperiments(next);
+    persistIfReal('landingAbExperiments', next);
+    if (!isDemoModeActive()) {
+      try {
+        const res = await landingV2Service.saveAbExperiment(exp);
+        if (res.experiment) {
+          const synced = next.map((e) => (e.id === res.experiment.id ? res.experiment : e));
+          setLandingAbExperiments(synced);
+          persistIfReal('landingAbExperiments', synced);
+        }
+      } catch (err: any) {
+        addToast('error', err?.message || 'Failed to save A/B test.');
+        return;
+      }
+    }
+    addToast('success', lang === 'bn' ? 'এ/বি টেস্ট সংরক্ষিত হয়েছে।' : 'A/B experiment saved.');
+  };
+
+  const handleUpdateLandingAbStatus = async (id: string, status: LandingAbExperiment['status']) => {
+    if (!isDemoModeActive()) {
+      try {
+        const res = await landingV2Service.updateAbStatus(id, status);
+        if (res.experiment) {
+          const next = landingAbExperiments.map((e) => {
+            if (e.id === res.experiment.id) return res.experiment;
+            if (status === 'Running' && e.landingPageId === res.experiment.landingPageId && e.status === 'Running') {
+              return { ...e, status: 'Paused' as const };
+            }
+            return e;
+          });
+          setLandingAbExperiments(next);
+          persistIfReal('landingAbExperiments', next);
+        }
+      } catch (err: any) {
+        addToast('error', err?.message || 'Failed to update A/B test status.');
+        return;
+      }
+    } else {
+      const next = landingAbExperiments.map((e) => (e.id === id ? { ...e, status } : e));
+      setLandingAbExperiments(next);
+    }
+    addToast('success', lang === 'bn' ? 'এ/বি টেস্ট স্ট্যাটাস আপডেট হয়েছে।' : `Experiment marked ${status}.`);
+  };
+
+  const handleSelectLandingAbWinner = async (id: string, winner: 'A' | 'B', applyToPage = true) => {
+    if (!isDemoModeActive()) {
+      try {
+        const res = await landingV2Service.selectAbWinner(id, winner, applyToPage);
+        if (res.experiment) {
+          const nextExp = landingAbExperiments.map((e) => (e.id === res.experiment.id ? res.experiment : e));
+          setLandingAbExperiments(nextExp);
+          persistIfReal('landingAbExperiments', nextExp);
+        }
+        if (res.landing) {
+          const nextLp = landings.map((l) => (l.id === res.landing!.id ? res.landing! : l));
+          setLandings(nextLp);
+          persistIfReal('landings', nextLp);
+        }
+      } catch (err: any) {
+        addToast('error', err?.message || 'Failed to apply A/B winner.');
+        return;
+      }
+    } else {
+      const nextExp = landingAbExperiments.map((e) => (e.id === id ? { ...e, winner, status: 'Completed' as const } : e));
+      setLandingAbExperiments(nextExp);
+    }
+    addToast('success', lang === 'bn' ? `ভ্যারিয়েন্ট ${winner} বিজয়ী হিসেবে প্রয়োগ হয়েছে।` : `Winner Variant ${winner} selected and applied.`);
+  };
+
+  const handleRestoreLandingBackup = async (backupJson: unknown) => {
+    if (isDemoModeActive()) {
+      return { ok: false, error: 'Backup restore requires Live mode.' };
+    }
+    try {
+      const res = await landingV2Service.restoreLandingBackup(backupJson);
+      if (res.ok && res.landing) {
+        const next = [res.landing, ...landings];
+        setLandings(next);
+        persistIfReal('landings', next);
+        addToast('success', lang === 'bn' ? 'ব্যাকআপ থেকে ড্রাফট পেজ রিস্টোর হয়েছে।' : 'Landing page restored as Draft from backup.');
+      }
+      return res;
+    } catch (err: any) {
+      const msg = err?.message || 'Restore failed.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
+    }
   };
 
   const handleSaveMarketingAutomations = (next: MarketingAutomation[]) => {
@@ -5379,6 +5644,9 @@ export const App: React.FC = () => {
           orders={scopedOrders}
           landings={landings}
           landingRedirects={landingRedirects}
+          landingForms={landingForms}
+          landingAbExperiments={landingAbExperiments}
+          beautyServices={beautyServices}
           coupons={coupons}
           reviews={customerReviews}
           dynamicCategories={scopedCategories}
@@ -5402,6 +5670,7 @@ export const App: React.FC = () => {
           storeId={currentStoreId}
           initialRoute={previewTarget ? (previewTarget.type === 'landing' ? 'landing' : 'page') : 'homepage'}
           initialSlug={previewTarget?.slug}
+          previewToken={previewTarget?.previewToken}
           initialSection={
             typeof window !== 'undefined' && window.location.pathname.startsWith('/beauty-parlour')
               ? 'beauty_parlour'
@@ -5414,7 +5683,7 @@ export const App: React.FC = () => {
               ? window.location.pathname
               : undefined
           }
-          allowDraftPreview={Boolean(previewTarget)}
+          allowDraftPreview={Boolean(previewTarget && isLoggedIn)}
           lang={lang}
           onNotify={addToast}
           onSaveOrder={handleSaveOrder}
@@ -5716,9 +5985,21 @@ export const App: React.FC = () => {
         landingRedirects={landingRedirects}
         landingImportHistory={landingImportHistory}
         landingAnalyticsEvents={landingAnalyticsEvents}
+        landingForms={landingForms}
+        landingLeads={landingLeads}
+        landingLeadSettings={landingLeadSettings}
+        landingAbExperiments={landingAbExperiments}
         onSaveLandingRedirects={handleSaveLandingRedirects}
         onRecordLandingImport={handleRecordLandingImport}
         onTrackLandingEvent={handleTrackLandingEvent}
+        onSaveLandingForm={handleSaveLandingForm}
+        onDeleteLandingForm={handleDeleteLandingForm}
+        onUpdateLandingLead={handleUpdateLandingLead}
+        onSaveLandingLeadSettings={handleSaveLandingLeadSettings}
+        onSaveLandingAbExperiment={handleSaveLandingAbExperiment}
+        onUpdateLandingAbStatus={handleUpdateLandingAbStatus}
+        onSelectLandingAbWinner={handleSelectLandingAbWinner}
+        onRestoreLandingBackup={handleRestoreLandingBackup}
         marketingAutomations={marketingAutomations}
         marketingAudiences={marketingAudiences}
         marketingEmailCampaigns={marketingEmailCampaigns}

@@ -33,6 +33,7 @@ import {
   readFileAsDataUrl,
 } from '../modules/payments/utils/financeHelpers';
 import { sounds } from '../utils/soundEffects';
+import { MediaPickerModal } from '../components/media/MediaPickerModal';
 import {
   AlertTriangle,
   ArrowUpDown,
@@ -268,6 +269,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const [verificationCode, setVerificationCode] = useState('');
   const [codeSentMessage, setCodeSentMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [staffPhotoPickerOpen, setStaffPhotoPickerOpen] = useState(false);
 
   // Granular Action Flags
   const [canEditOrders, setCanEditOrders] = useState(true);
@@ -1856,10 +1858,10 @@ export const StaffView: React.FC<StaffViewProps> = ({
               <div>
                 <div className="font-bold text-[var(--admin-text)]">Profile Photo</div>
                 <p className="text-[11px] text-[var(--admin-text-muted)]">PNG/JPG up to 1MB</p>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <label className="px-2.5 py-1 rounded-lg bg-[#831843] text-white keep-white font-semibold cursor-pointer inline-flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                  <label className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] font-semibold cursor-pointer inline-flex items-center gap-1">
                     <Upload className="w-3 h-3" />
-                    <span>Upload Photo</span>
+                    <span>{isBn ? 'ছবি আপলোড' : 'Upload Photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1867,13 +1869,21 @@ export const StaffView: React.FC<StaffViewProps> = ({
                       className="hidden"
                     />
                   </label>
+                  <button
+                    type="button"
+                    onClick={() => setStaffPhotoPickerOpen(true)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors"
+                  >
+                    <Camera className="w-3 h-3" />
+                    <span>{isBn ? 'গ্যালারি থেকে বাছাই' : 'Choose from Gallery'}</span>
+                  </button>
                   {profilePhoto && (
                     <button
                       type="button"
                       onClick={() => setProfilePhoto('')}
-                      className="px-2 py-1 rounded-lg border border-[var(--admin-border)] text-rose-500 cursor-pointer"
+                      className="px-2 py-1.5 rounded-lg border border-[var(--admin-border)] text-rose-500 cursor-pointer"
                     >
-                      Remove
+                      {isBn ? 'সরান' : 'Remove'}
                     </button>
                   )}
                 </div>
@@ -3198,6 +3208,17 @@ export const StaffView: React.FC<StaffViewProps> = ({
           </div>
         </div>
       )}
+      <MediaPickerModal
+        isOpen={staffPhotoPickerOpen}
+        multiple={false}
+        defaultFolder="Pages"
+        selectedUrls={profilePhoto ? [profilePhoto] : []}
+        lang={lang}
+        onClose={() => setStaffPhotoPickerOpen(false)}
+        onSelect={(recs) => {
+          if (recs[0]) setProfilePhoto(recs[0].storagePath);
+        }}
+      />
     </div>
   );
 };

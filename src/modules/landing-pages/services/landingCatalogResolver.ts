@@ -2,7 +2,9 @@
  * ALVINA ERP - LANDING PAGE CENTRAL CATALOG & STOREFRONT RESOLVER
  * Resolves live products, prices, discounts, stock, categories, collections,
  * and approved customer reviews from the single central ERP database.
- * Never caches stale copies of prices or stock.
+ * Strictly enforces:
+ * - Zero out-of-stock products ever displayed on landing pages
+ * - Strict Dress / Skincare / Beauty Parlour separation
  */
 
 import { CustomerReview, DynamicCategory, Product, WebsiteCollection } from '../../../types';
@@ -16,6 +18,14 @@ export interface ResolvedLandingProduct {
   isInStock: boolean;
   availableSizes: string[];
   availableColors: string[];
+}
+
+export function normalizeProductSection(p: Product): 'Dress' | 'Skincare' {
+  const div = String(p.productDivision || p.mainDepartment || p.category || '').toLowerCase();
+  if (div.includes('skincare') || div.includes('serum') || div.includes('cleanser') || div.includes('moisturizer') || div.includes('sunscreen')) {
+    return 'Skincare';
+  }
+  return 'Dress';
 }
 
 export function resolveProductForLanding(p: Product): ResolvedLandingProduct {
@@ -54,6 +64,7 @@ export function resolveProductForLanding(p: Product): ResolvedLandingProduct {
 
 export function resolveBlockProducts(params: {
   products: Product[];
+  websiteSection?: 'Dress' | 'Skincare' | 'Beauty Parlour' | 'General' | string;
   manualProductIds?: number[];
   categoryFilter?: string;
   collectionId?: string;
@@ -62,9 +73,15 @@ export function resolveBlockProducts(params: {
   sortMode?: 'featured' | 'best_sellers' | 'new_arrivals' | 'all';
   limit?: number;
   includeUnpublishedForAdmin?: boolean;
-}): { items: ResolvedLandingProduct[]; missingIds: number[]; unpublishedCount: number } {
+}): {
+  items: ResolvedLandingProduct[];
+  missingIds: number[];
+  unpublishedCount: number;
+  outOfStockHiddenCount: number;
+} {
   const {
     products,
+    websiteSection = 'General',
     manualProductIds,
     categoryFilter,
     collectionId,
@@ -74,8 +91,15 @@ export function resolveBlockProducts(params: {
     includeUnpublishedForAdmin = false,
   } = params;
 
+  const sectionNorm = String(websiteSection || 'General').toLowerCase();
+  // Beauty Parlour landing pages NEVER display physical Dress/Skincare retail products
+  if (sectionNorm === 'beauty parlour' || sectionNorm === 'beauty_parlour') {
+    return { items: [], missingIds: [], unpublishedCount: 0, outOfStockHiddenCount: 0 };
+  }
+
   const missingIds: number[] = [];
   let unpublishedCount = 0;
+  let outOfStockHiddenCount = 0;
 
   let candidates: Product[] = [];
 
@@ -97,6 +121,13 @@ export function resolveBlockProducts(params: {
     }
   } else {
     candidates = [...products];
+  }
+
+  // Enforce strict Dress / Skincare separation when page belongs to Dress or Skincare
+  if (sectionNorm === 'dress') {
+    candidates = candidates.filter((p) => normalizeProductSection(p) === 'Dress');
+  } else if (sectionNorm === 'skincare') {
+    candidates = candidates.filter((p) => normalizeProductSection(p) === 'Skincare');
   }
 
   if (categoryFilter && categoryFilter !== 'All' && categoryFilter !== 'all') {
@@ -121,6 +152,11 @@ export function resolveBlockProducts(params: {
   const resolved: ResolvedLandingProduct[] = [];
   for (const p of candidates) {
     const r = resolveProductForLanding(p);
+    // Strict rule: Out-of-stock products NEVER display on landing pages
+    if (!r.isInStock) {
+      outOfStockHiddenCount += 1;
+      continue;
+    }
     if (!r.isPublished) {
       unpublishedCount += 1;
       if (!includeUnpublishedForAdmin) continue;
@@ -132,15 +168,28 @@ export function resolveBlockProducts(params: {
     items: resolved.slice(0, limit),
     missingIds,
     unpublishedCount,
+    outOfStockHiddenCount,
   };
 }
 
 export function resolveApprovedLandingReviews(
   reviews: CustomerReview[],
   productIds?: number[],
-  limit = 6
+  limit = 6,
+  websiteSection?: 'Dress' | 'Skincare' | 'Beauty Parlour' | 'General' | string
 ): CustomerReview[] {
-  const approved = reviews.filter((r) => r.status === 'Approved');
+  let approved = reviews.filter((r) => r.status === 'Approved');
+  const secLower = String(websiteSection || 'General').toLowerCase();
+  if (secLower === 'beauty parlour' || secLower === 'beauty_parlour') {
+    approved = approved.filter(
+      (r) => r.reviewSource === 'beauty_service' || r.division === 'Beauty Parlour' || Boolean(r.beautyServiceId)
+    );
+  } else if (secLower === 'skincare') {
+    approved = approved.filter((r) => r.division === 'Skincare' || (!r.beautyServiceId && r.division !== 'Beauty Parlour'));
+  } else if (secLower === 'dress') {
+    approved = approved.filter((r) => r.division === 'Dress' || (!r.beautyServiceId && r.division !== 'Beauty Parlour'));
+  }
+
   if (Array.isArray(productIds) && productIds.length > 0) {
     const idSet = new Set(productIds.map((n) => Number(n)));
     const matched = approved.filter((r) => idSet.has(Number(r.productId)));

@@ -14,7 +14,7 @@ import {
   FolderOpen,
   X,
 } from 'lucide-react';
-import { MediaRecord, ProductGalleryItem } from '../../types';
+import { Language, MediaRecord, ProductGalleryItem } from '../../types';
 import {
   cropImageDataUrl,
   processAndValidateMediaFile,
@@ -26,12 +26,15 @@ import { sounds } from '../../utils/soundEffects';
 interface ProductGalleryEditorProps {
   items: ProductGalleryItem[];
   onChange: (items: ProductGalleryItem[]) => void;
+  lang?: Language;
 }
 
 export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
   items,
   onChange,
+  lang = 'en',
 }) => {
+  const isBn = lang === 'bn';
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
   const [croppingIndex, setCroppingIndex] = useState<number | null>(null);
@@ -52,7 +55,7 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
     setErrorMsg(null);
     const added: ProductGalleryItem[] = [];
     for (let i = 0; i < files.length; i++) {
-      const res = await processAndValidateMediaFile(files[i], 'Products');
+      const res = await processAndValidateMediaFile(files[i], 'Products', 'Alvina Admin', lang);
       if (res.error) {
         setErrorMsg(res.error);
       } else if (res.record) {
@@ -129,7 +132,11 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
       onChange(next);
       sounds.playBeep();
     } catch {
-      setErrorMsg('রিমোট ইমেজ রোটেট করতে পারা যায়নি — ডিভাইস থেকে আপলোড করা ছবি ব্যবহার করুন।');
+      setErrorMsg(
+        isBn
+          ? 'রিমোট ইমেজ রোটেট করা যায়নি — ডিভাইস থেকে আপলোড করা ছবি ব্যবহার করুন।'
+          : 'Could not rotate remote image — please use an uploaded image.'
+      );
     }
   };
 
@@ -143,7 +150,7 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
       setCroppingIndex(null);
       sounds.playCashRegister();
     } catch {
-      setErrorMsg('ক্রপ অপারেশন ব্যর্থ হয়েছে।');
+      setErrorMsg(isBn ? 'ক্রপ অপারেশন ব্যর্থ হয়েছে।' : 'Crop operation failed.');
     }
   };
 
@@ -156,12 +163,14 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
     <div className="p-4 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <label className="block text-xs font-bold text-[var(--admin-text)] flex items-center gap-1.5">
-            <ImageIcon className="w-4 h-4 text-[#60A5FA]" />
-            <span>প্রোডাক্ট ইমেজ গ্যালারি ও মিডিয়া এডিটর (Product Gallery Editor)</span>
+          <label className="text-xs font-bold text-[var(--admin-text)] flex items-center gap-1.5">
+            <ImageIcon className="w-4 h-4 text-[#A085AB]" />
+            <span>{isBn ? 'প্রোডাক্ট ইমেজ গ্যালারি ও এডিটর' : 'Product Image Gallery & Editor'}</span>
           </label>
           <p className="text-[11px] text-[var(--admin-text-muted)]">
-            ডিভাইস থেকে আপলোড করুন অথবা সেন্ট্রাল মিডিয়া লাইব্রেরি থেকে একাধিক ছবি সিলেক্ট, ক্রপ, রোটেট ও রি-অর্ডার করুন
+            {isBn
+              ? 'ডিভাইস থেকে আপলোড করুন অথবা গ্যালারি থেকে একাধিক ছবি বাছাই, ক্রপ ও সাজান'
+              : 'Upload from device or choose multiple images from Gallery, crop, rotate and reorder'}
           </p>
         </div>
 
@@ -172,21 +181,21 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
               setReplacingIndex(null);
               setIsPickerOpen(true);
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <FolderOpen className="w-3.5 h-3.5" />
-            <span>Select Images / Media Library</span>
+            <span>{isBn ? 'গ্যালারি থেকে বাছাই' : 'Choose from Gallery'}</span>
           </button>
 
           <label className="px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] text-[var(--admin-soft-text)] border border-[var(--admin-border)] text-xs font-bold flex items-center gap-1.5 cursor-pointer">
             <Upload className="w-3.5 h-3.5" />
-            <span>Browse Files</span>
+            <span>{isBn ? 'আপলোড' : 'Upload'}</span>
             <input
               type="file"
               multiple
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={(e) => {
-                handleDirectFiles(e.target.files);
+                void handleDirectFiles(e.target.files);
                 e.target.value = '';
               }}
               className="hidden"
@@ -196,25 +205,26 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="p-2.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200">
+        <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-300">
           {errorMsg}
         </div>
       )}
 
-      {/* Drag Drop Zone if empty or quick drop */}
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
           if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            handleDirectFiles(e.dataTransfer.files);
+            void handleDirectFiles(e.dataTransfer.files);
           }
         }}
-        className="rounded-xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-surface-alt)] p-3"
+        className="rounded-xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-surface)] p-3"
       >
         {items.length === 0 ? (
           <div className="py-6 text-center text-xs text-[var(--admin-text-muted)]">
-            এখানে ছবি ড্র্যাগ করে ফেলুন অথবা উপরের &ldquo;Select Images / Media Library&rdquo; বাটনে ক্লিক করুন (JPG, PNG, WebP)
+            {isBn
+              ? 'এখানে ছবি ড্র্যাগ করে ছাড়ুন অথবা উপরের গ্যালারি বাটনে ক্লিক করুন'
+              : 'Drag and drop images here or click Choose from Gallery above (JPG, PNG, WebP)'}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -232,31 +242,36 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
                   setDragIdx(null);
                 }}
                 className={`p-2.5 rounded-xl bg-[var(--admin-surface)] border space-y-2 transition-all ${
-                  item.isMain ? 'border-[#2563EB]' : 'border-[var(--admin-border)]'
+                  item.isMain ? 'border-[#A085AB]' : 'border-[var(--admin-border)]'
                 }`}
               >
-                <div className="relative aspect-square rounded-lg overflow-hidden bg-[#070B12]/70">
+                <div className="relative aspect-square rounded-lg overflow-hidden bg-[var(--admin-surface-alt)]">
                   <img
                     src={item.url}
                     alt={item.altText || `Product preview ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />
                   <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
-                    <span className="p-1 rounded bg-[#070B12]/70 text-[var(--admin-text)] cursor-grab" title="Drag to reorder">
+                    <span
+                      className="p-1 rounded bg-black/60 text-white cursor-grab"
+                      title={isBn ? 'সাজাতে টেনে নিন' : 'Drag to reorder'}
+                    >
                       <GripVertical className="w-3 h-3" />
                     </span>
                     {item.isMain && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#2563EB] text-white text-[10px] font-bold">
-                        Main Image
+                      <span className="px-1.5 py-0.5 rounded bg-[#A085AB] text-white keep-white text-[10px] font-bold">
+                        {isBn ? 'মূল ছবি' : 'Main Image'}
                       </span>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRemove(idx)}
-                    className="absolute top-1.5 right-1.5 p-1 rounded bg-[#070B12]/70 hover:bg-rose-600 text-white cursor-pointer"
-                    title="Remove Image"
+                    className="absolute top-1.5 right-1.5 p-1 rounded bg-black/60 hover:bg-rose-600 text-white cursor-pointer"
+                    title={isBn ? 'ছবি সরান' : 'Remove Image'}
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -269,13 +284,13 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
                     onClick={() => handleSetMain(idx)}
                     className={`px-2 py-1 rounded font-bold flex items-center gap-1 cursor-pointer ${
                       item.isMain
-                        ? 'bg-[#2563EB] text-white'
-                        : 'bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)]'
+                        ? 'bg-[#A085AB] text-white keep-white'
+                        : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text)] border border-[var(--admin-border)]'
                     }`}
-                    title="Select Main Image / Thumbnail"
+                    title={isBn ? 'মূল ছবি নির্বাচন করুন' : 'Select Main Image'}
                   >
                     <Star className="w-3 h-3" />
-                    <span>{item.isMain ? 'Main' : 'Set Main'}</span>
+                    <span>{item.isMain ? (isBn ? 'মূল' : 'Main') : (isBn ? 'মূল করুন' : 'Set Main')}</span>
                   </button>
 
                   <div className="flex items-center gap-1">
@@ -283,8 +298,8 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
                       type="button"
                       onClick={() => handleMove(idx, idx - 1)}
                       disabled={idx === 0}
-                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] disabled:opacity-30 cursor-pointer"
-                      title="Move Left"
+                      className="p-1 rounded bg-[var(--admin-surface-alt)] text-[var(--admin-text)] disabled:opacity-30 cursor-pointer"
+                      title={isBn ? 'বামে নিন' : 'Move Left'}
                     >
                       <ArrowLeft className="w-3 h-3" />
                     </button>
@@ -292,32 +307,32 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
                       type="button"
                       onClick={() => handleMove(idx, idx + 1)}
                       disabled={idx === items.length - 1}
-                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] disabled:opacity-30 cursor-pointer"
-                      title="Move Right"
+                      className="p-1 rounded bg-[var(--admin-surface-alt)] text-[var(--admin-text)] disabled:opacity-30 cursor-pointer"
+                      title={isBn ? 'ডানে নিন' : 'Move Right'}
                     >
                       <ArrowRight className="w-3 h-3" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleRotate(idx, -90)}
-                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)] cursor-pointer"
-                      title="Rotate Left 90°"
+                      onClick={() => void handleRotate(idx, -90)}
+                      className="p-1 rounded bg-[var(--admin-surface-alt)] text-[var(--admin-text)] cursor-pointer"
+                      title={isBn ? 'বামে ঘোরান' : 'Rotate Left 90°'}
                     >
                       <RotateCcw className="w-3 h-3" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleRotate(idx, 90)}
-                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)] cursor-pointer"
-                      title="Rotate Right 90°"
+                      onClick={() => void handleRotate(idx, 90)}
+                      className="p-1 rounded bg-[var(--admin-surface-alt)] text-[var(--admin-text)] cursor-pointer"
+                      title={isBn ? 'ডানে ঘোরান' : 'Rotate Right 90°'}
                     >
                       <RotateCw className="w-3 h-3" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setCroppingIndex(idx)}
-                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-text)] hover:text-[var(--admin-text)] cursor-pointer"
-                      title="Crop Aspect Ratio"
+                      className="p-1 rounded bg-[var(--admin-surface-alt)] text-[var(--admin-text)] cursor-pointer"
+                      title={isBn ? 'ক্রপ' : 'Crop Aspect Ratio'}
                     >
                       <Crop className="w-3 h-3" />
                     </button>
@@ -327,8 +342,8 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
                         setReplacingIndex(idx);
                         setIsPickerOpen(true);
                       }}
-                      className="p-1 rounded bg-[var(--admin-surface)] text-[var(--admin-soft-text)] hover:text-[var(--admin-text)] cursor-pointer"
-                      title="Replace Image"
+                      className="p-1 rounded bg-[var(--admin-surface-alt)] text-[var(--admin-text)] cursor-pointer"
+                      title={isBn ? 'পরিবর্তন করুন' : 'Change from Gallery'}
                     >
                       <RefreshCw className="w-3 h-3" />
                     </button>
@@ -341,23 +356,19 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
                     type="text"
                     value={item.altText || ''}
                     onChange={(e) =>
-                      onChange(
-                        items.map((it, i) => (i === idx ? { ...it, altText: e.target.value } : it))
-                      )
+                      onChange(items.map((it, i) => (i === idx ? { ...it, altText: e.target.value } : it)))
                     }
-                    placeholder="Alt text (SEO accessibility)..."
-                    className="w-full px-2 py-1 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
+                    placeholder={isBn ? 'অল্ট টেক্সট...' : 'Alt text...'}
+                    className="w-full px-2 py-1 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded text-[var(--admin-text)] outline-none focus:border-[#A085AB]"
                   />
                   <input
                     type="text"
                     value={item.caption || ''}
                     onChange={(e) =>
-                      onChange(
-                        items.map((it, i) => (i === idx ? { ...it, caption: e.target.value } : it))
-                      )
+                      onChange(items.map((it, i) => (i === idx ? { ...it, caption: e.target.value } : it)))
                     }
-                    placeholder="Image caption..."
-                    className="w-full px-2 py-1 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
+                    placeholder={isBn ? 'ছবির ক্যাপশন...' : 'Image caption...'}
+                    className="w-full px-2 py-1 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded text-[var(--admin-text)] outline-none focus:border-[#A085AB]"
                   />
                 </div>
               </div>
@@ -369,33 +380,39 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
       {/* Crop Aspect Ratio Modal */}
       {croppingIndex !== null && items[croppingIndex] && (
         <div
-          className="fixed inset-0 z-[75] bg-[#070B12]/70 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[75] bg-black/60 flex items-center justify-center p-4"
           onClick={() => setCroppingIndex(null)}
         >
           <div
-            className="max-w-sm w-full bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4 text-xs"
+            className="max-w-sm w-full bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4 text-xs"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-[var(--admin-text)] text-sm">Crop Image Aspect Ratio</h4>
-              <button type="button" onClick={() => setCroppingIndex(null)} className="text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]">
+              <h4 className="font-bold text-[var(--admin-text)] text-sm">
+                {isBn ? 'ছবির অনুপাত ক্রপ করুন' : 'Crop Image Aspect Ratio'}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setCroppingIndex(null)}
+                className="text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <img
               src={items[croppingIndex].url}
-              alt="Crop Preview"
-              className="w-full h-44 object-contain bg-black rounded-xl"
+              alt={isBn ? 'ক্রপ প্রিভিউ' : 'Crop Preview'}
+              className="w-full h-44 object-contain bg-[var(--admin-surface-alt)] rounded-xl"
             />
             <div className="grid grid-cols-3 gap-2">
               {(['1:1', '4:5', '16:9'] as const).map((ratio) => (
                 <button
                   key={ratio}
                   type="button"
-                  onClick={() => handleCrop(croppingIndex, ratio)}
-                  className="py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold cursor-pointer"
+                  onClick={() => void handleCrop(croppingIndex, ratio)}
+                  className="py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
                 >
-                  Crop {ratio}
+                  {ratio}
                 </button>
               ))}
             </div>
@@ -409,6 +426,7 @@ export const ProductGalleryEditor: React.FC<ProductGalleryEditorProps> = ({
         multiple={replacingIndex === null}
         defaultFolder="Products"
         selectedUrls={items.map((i) => i.url)}
+        lang={lang}
         onClose={() => {
           setIsPickerOpen(false);
           setReplacingIndex(null);

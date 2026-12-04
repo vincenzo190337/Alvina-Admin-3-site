@@ -7,41 +7,36 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
-  ExternalLink,
   Eye,
-  EyeOff,
   FlaskConical,
   GripVertical,
   History,
-  Image as ImageIcon,
-  Layers,
-  Megaphone,
+  MessageCircle,
   Monitor,
-  Palette,
   Plus,
   Redo2,
   RotateCcw,
   Save,
   Send,
-  Settings,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Tablet,
   Trash2,
-  Type,
   Undo2,
   X,
 } from 'lucide-react';
 import {
+  BeautyService,
   ContentPublishStatus,
   CustomerReview,
   DynamicCategory,
+  LandingFormDefinition,
   LandingPage,
   Language,
   MarketingCampaign,
   Product,
   PromoCode,
+  SystemConfig,
   WebsiteCollection,
 } from '../../../types';
 import type { BuilderBlock, BuilderBlockType } from '../../../views/LandingPageBuilderView';
@@ -60,8 +55,15 @@ import {
   validateBeforePublish,
 } from '../../../services/publishing/publishingService';
 import { sanitizeHtml } from '../../../services/security/securityService';
-import { resolveApprovedLandingReviews, resolveBlockProducts } from '../services/landingCatalogResolver';
+import {
+  normalizeProductSection,
+  resolveApprovedLandingReviews,
+  resolveBlockProducts,
+  resolveProductForLanding,
+} from '../services/landingCatalogResolver';
 import { toSafeSlug } from '../services/landingSecurityService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
+import { LANDING_PAGE_CATEGORIES } from './LandingAllPagesView';
 import { toastManager } from '../../../services/notifications/toastManager';
 
 interface LandingBuilderWorkspaceViewProps {
@@ -71,8 +73,11 @@ interface LandingBuilderWorkspaceViewProps {
   reviews?: CustomerReview[];
   dynamicCategories?: DynamicCategory[];
   websiteCollections?: WebsiteCollection[];
+  beautyServices?: BeautyService[];
+  landingForms?: LandingFormDefinition[];
   campaigns?: MarketingCampaign[];
   coupons?: PromoCode[];
+  config?: SystemConfig;
   onSelectPage: (page: LandingPage) => void;
   onSaveLanding: (landing: LandingPage) => void;
   onBack: () => void;
@@ -82,47 +87,64 @@ interface LandingBuilderWorkspaceViewProps {
   lang?: Language;
 }
 
+type PaletteGroup =
+  | 'Hero & Banners'
+  | 'Story & Media'
+  | 'Catalogue & Offers'
+  | 'Proof & Conversion'
+  | 'Beauty Parlour'
+  | 'Custom Code';
+
 const COMPONENT_PALETTE: {
-  group: 'Content' | 'Product' | 'Marketing' | 'Social Proof' | 'Other';
+  group: PaletteGroup;
   type: BuilderBlockType;
   label: string;
+  labelBn: string;
 }[] = [
-  { group: 'Content', type: 'hero_banner', label: 'Hero Banner' },
-  { group: 'Content', type: 'heading_text', label: 'Heading & Text' },
-  { group: 'Content', type: 'image_gallery', label: 'Image Gallery' },
-  { group: 'Content', type: 'video_embed', label: 'Video Section' },
-  { group: 'Content', type: 'two_column_section', label: 'Two Column Story' },
-  { group: 'Content', type: 'divider_spacer', label: 'Divider / Spacer' },
-  { group: 'Product', type: 'single_product_spotlight', label: 'Featured Single Product' },
-  { group: 'Product', type: 'product_grid', label: 'Live Product Grid' },
-  { group: 'Product', type: 'product_carousel', label: 'Product Carousel' },
-  { group: 'Product', type: 'category_grid', label: 'Category Grid' },
-  { group: 'Product', type: 'size_guide', label: 'Size Chart (36–56)' },
-  { group: 'Product', type: 'fabric_care', label: 'Fabric & Care' },
-  { group: 'Marketing', type: 'announcement', label: 'Announcement Bar' },
-  { group: 'Marketing', type: 'countdown', label: 'Countdown Timer' },
-  { group: 'Marketing', type: 'scarcity_bar', label: 'Urgency / Stock Bar' },
-  { group: 'Marketing', type: 'coupon_display', label: 'Promo / Coupon Strip' },
-  { group: 'Marketing', type: 'quick_cod_form', label: 'Quick COD Checkout' },
-  { group: 'Marketing', type: 'newsletter_form', label: 'Newsletter Opt-in' },
-  { group: 'Marketing', type: 'lead_form', label: 'Lead Capture Form' },
-  { group: 'Social Proof', type: 'reviews_carousel', label: 'Approved Reviews' },
-  { group: 'Social Proof', type: 'trust_badges', label: 'Trust Badges' },
-  { group: 'Other', type: 'faq_accordion', label: 'FAQ Accordion' },
-  { group: 'Other', type: 'whatsapp_contact', label: 'WhatsApp Concierge' },
-  { group: 'Other', type: 'delivery_info', label: 'Delivery Info' },
-  { group: 'Other', type: 'return_policy', label: 'Return Policy' },
-  { group: 'Other', type: 'custom_html', label: 'Sanitized Custom HTML' },
+  { group: 'Hero & Banners', type: 'hero_banner', label: 'Hero Banner', labelBn: 'হিরো ব্যানার' },
+  { group: 'Hero & Banners', type: 'image_banner', label: 'Image Banner', labelBn: 'ইমেজ ব্যানার' },
+  { group: 'Hero & Banners', type: 'video_embed', label: 'Video Banner', labelBn: 'ভিডিও ব্যানার' },
+  { group: 'Story & Media', type: 'text_section', label: 'Text Section', labelBn: 'টেক্সট সেকশন' },
+  { group: 'Story & Media', type: 'image_and_text', label: 'Image and Text', labelBn: 'ছবি ও টেক্সট' },
+  { group: 'Story & Media', type: 'brand_story', label: 'Brand Story', labelBn: 'ব্র্যান্ড স্টোরি' },
+  { group: 'Story & Media', type: 'benefits_features', label: 'Benefits and Features', labelBn: 'সুবিধা ও বৈশিষ্ট্য' },
+  { group: 'Catalogue & Offers', type: 'product_grid', label: 'Product Grid', labelBn: 'প্রোডাক্ট গ্রিড' },
+  { group: 'Catalogue & Offers', type: 'featured_products', label: 'Featured Products', labelBn: 'ফিচার্ড প্রোডাক্ট' },
+  { group: 'Catalogue & Offers', type: 'new_arrivals', label: 'New Arrivals', labelBn: 'নতুন কালেকশন' },
+  { group: 'Catalogue & Offers', type: 'best_sellers', label: 'Best Sellers', labelBn: 'বেস্ট সেলার' },
+  { group: 'Catalogue & Offers', type: 'product_categories', label: 'Product Categories', labelBn: 'প্রোডাক্ট ক্যাটাগরি' },
+  { group: 'Catalogue & Offers', type: 'shop_the_look', label: 'Shop the Look', labelBn: 'শপ দ্য লুক' },
+  { group: 'Catalogue & Offers', type: 'product_bundles', label: 'Product Bundles', labelBn: 'প্রোডাক্ট বান্ডেল' },
+  { group: 'Catalogue & Offers', type: 'offers_discounts', label: 'Offers and Discounts', labelBn: 'অফার ও ডিসকাউন্ট' },
+  { group: 'Catalogue & Offers', type: 'countdown', label: 'Countdown Timer', labelBn: 'কাউন্টডাউন টাইমার' },
+  { group: 'Proof & Conversion', type: 'reviews_carousel', label: 'Customer Reviews', labelBn: 'কাস্টমার রিভিউ' },
+  { group: 'Proof & Conversion', type: 'testimonials', label: 'Testimonials', labelBn: 'টেস্টিমোনিয়াল' },
+  { group: 'Proof & Conversion', type: 'faq', label: 'FAQ', labelBn: 'প্রশ্নোত্তর' },
+  { group: 'Proof & Conversion', type: 'contact_info', label: 'Contact Information', labelBn: 'যোগাযোগের তথ্য' },
+  { group: 'Proof & Conversion', type: 'newsletter_form', label: 'Newsletter', labelBn: 'নিউজলেটার' },
+  { group: 'Proof & Conversion', type: 'lead_form', label: 'Lead Form', labelBn: 'লিড ফর্ম' },
+  { group: 'Beauty Parlour', type: 'beauty_services', label: 'Beauty Services', labelBn: 'বিউটি সার্ভিস' },
+  { group: 'Beauty Parlour', type: 'appointment_booking_cta', label: 'Appointment Booking CTA', labelBn: 'অ্যাপয়েন্টমেন্ট বুকিং' },
+  { group: 'Beauty Parlour', type: 'location_info', label: 'Location Information', labelBn: 'লোকেশন তথ্য' },
+  { group: 'Custom Code', type: 'custom_html', label: 'Custom HTML Section', labelBn: 'কাস্টম HTML সেকশন' },
 ];
 
-const MEDIA_PRESETS = [
-  { label: 'Organza Three Piece', url: '/src/assets/images/fashion_organza_dress_1791729125639.jpg' },
-  { label: 'Cotton Kurti', url: '/src/assets/images/fashion_cotton_kurti_1791729138136.jpg' },
-  { label: 'Silk Co-ord Set', url: '/src/assets/images/fashion_silk_coord_1791729152610.jpg' },
-  { label: 'Anarkali Gown', url: '/src/assets/images/fashion_anarkali_gown_1791729166627.jpg' },
-];
+const PRODUCT_BLOCK_TYPES = new Set<string>([
+  'product_grid',
+  'product_carousel',
+  'featured_products',
+  'new_arrivals',
+  'best_sellers',
+  'product_bundles',
+  'shop_the_look',
+  'single_product_spotlight',
+]);
 
-function createDefaultBlock(type: BuilderBlockType, products: Product[]): BuilderBlock {
+function createDefaultBlock(
+  type: BuilderBlockType,
+  inStockProducts: Product[],
+  landingForms: LandingFormDefinition[]
+): BuilderBlock {
   const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const meta = COMPONENT_PALETTE.find((c) => c.type === type);
   const title = meta?.label || type;
@@ -137,123 +159,131 @@ function createDefaultBlock(type: BuilderBlockType, products: Product[]): Builde
     textAlign: 'left',
   };
 
-  switch (type) {
-    case 'announcement':
-      return {
-        id,
-        type,
-        title,
-        content: { badge: 'OFFER', text: 'Cash on Delivery across Bangladesh • 7-Day Easy Size Exchange', linkUrl: '#products' },
-        styles: { ...baseStyles, bgColor: '#EC4899', textColor: '#FFFFFF', paddingY: 10, textAlign: 'center', fontSize: 12, fontWeight: '700' },
-      };
-    case 'hero_banner':
-      return {
-        id,
-        type,
-        title,
-        content: {
-          badge: 'NEW SEASON',
-          headline: 'ALVINA Signature Collection',
-          subheadline: 'Handcrafted elegance tailored for comfort and grace.',
-          buttonText: 'Shop Collection',
-          buttonLink: '#products',
-          imageUrl: MEDIA_PRESETS[0].url,
-        },
-        styles: { ...baseStyles, paddingY: 36, textAlign: 'center', fontSize: 28, fontWeight: '800' },
-      };
-    case 'single_product_spotlight':
-      return {
-        id,
-        type,
-        title,
-        content: {
-          productId: products[0]?.id || 1,
-          sizes: ['36', '38', '40', '42', '44'],
-          buttonText: 'Order Now',
-        },
-        styles: baseStyles,
-      };
-    case 'product_grid':
-    case 'product_carousel':
-      return {
-        id,
-        type,
-        title,
-        content: {
-          heading: 'Featured Collection',
-          source: 'all',
-          selectedCategory: 'All',
-          manualProductIds: [],
-          limit: 4,
-          showPrice: true,
-          showDiscount: true,
-          showAddToCart: true,
-          showBuyNow: true,
-        },
-        styles: baseStyles,
-      };
-    case 'countdown':
-      return {
-        id,
-        type,
-        title,
-        content: { label: 'Offer Ends In', hours: 18, minutes: 30, seconds: 0, urgencyText: 'Limited Festive Stock Remaining' },
-        styles: { ...baseStyles, bgColor: '#FDF2F8', textColor: '#9D174D', textAlign: 'center', paddingY: 18 },
-      };
-    case 'coupon_display':
-      return {
-        id,
-        type,
-        title,
-        content: { code: 'ALVINA10', description: 'Apply coupon code at checkout for instant savings' },
-        styles: { ...baseStyles, bgColor: '#FDF2F8', textColor: '#9D174D', textAlign: 'center', paddingY: 18 },
-      };
-    case 'quick_cod_form':
-      return {
-        id,
-        type,
-        title,
-        content: { formTitle: 'Express Cash on Delivery Order', insideDhakaDelivery: 80, outsideDhakaDelivery: 150 },
-        styles: { ...baseStyles, textAlign: 'center' },
-      };
-    case 'reviews_carousel':
-      return {
-        id,
-        type,
-        title,
-        content: { heading: 'Verified Customer Reviews' },
-        styles: baseStyles,
-      };
-    case 'trust_badges':
-      return {
-        id,
-        type,
-        title,
-        content: {
-          badge1: 'Cash on Delivery',
-          badge2: '7-Day Exchange',
-          badge3: '100% Original Fabric',
-          badge4: 'Check Before Pay',
-        },
-        styles: { ...baseStyles, textAlign: 'center', paddingY: 18 },
-      };
-    case 'custom_html':
-      return {
-        id,
-        type,
-        title,
-        content: { title: 'Custom Section', html: '<div style="padding:16px"><h3>Custom Editorial Section</h3><p>Edit sanitized HTML content safely.</p></div>' },
-        styles: baseStyles,
-      };
-    default:
-      return {
-        id,
-        type,
-        title,
-        content: { heading: title, text: 'Configure this section in the right-hand Content & Data panel.' },
-        styles: baseStyles,
-      };
+  if (type === 'hero_banner') {
+    return {
+      id,
+      type,
+      title,
+      content: {
+        badge: 'NEW SEASON',
+        headline: 'ALVINA Signature Collection',
+        subheadline: 'Handcrafted elegance tailored for comfort and grace.',
+        buttonText: 'Shop Collection',
+        buttonLink: '#products',
+        imageUrl: '',
+      },
+      styles: { ...baseStyles, paddingY: 36, textAlign: 'center', fontSize: 28, fontWeight: '800' },
+    };
   }
+  if (type === 'image_banner' || type === 'image_and_text' || type === 'brand_story') {
+    return {
+      id,
+      type,
+      title,
+      content: {
+        heading: title,
+        text: 'Share your campaign story or product highlight.',
+        imageUrl: '',
+        buttonText: 'Explore',
+        buttonLink: '#products',
+      },
+      styles: baseStyles,
+    };
+  }
+  if (type === 'video_embed') {
+    return {
+      id,
+      type,
+      title,
+      content: { heading: title, videoUrl: '', text: 'Paste an HTTPS YouTube or Vimeo link.' },
+      styles: { ...baseStyles, textAlign: 'center' },
+    };
+  }
+  if (PRODUCT_BLOCK_TYPES.has(type) && type !== 'single_product_spotlight') {
+    return {
+      id,
+      type,
+      title,
+      content: {
+        heading: title,
+        source: type === 'featured_products' ? 'featured' : type === 'new_arrivals' ? 'new_arrivals' : type === 'best_sellers' ? 'bestsellers' : 'all',
+        selectedCategory: 'All',
+        manualProductIds: [],
+        limit: 4,
+      },
+      styles: baseStyles,
+    };
+  }
+  if (type === 'single_product_spotlight') {
+    return {
+      id,
+      type,
+      title,
+      content: { productId: inStockProducts[0]?.id || 0, buttonText: 'Order Now' },
+      styles: baseStyles,
+    };
+  }
+  if (type === 'offers_discounts' || type === 'coupon_display') {
+    return {
+      id,
+      type,
+      title,
+      content: { code: 'ALVINA10', heading: 'Special Offer', description: 'Apply coupon at checkout.' },
+      styles: { ...baseStyles, bgColor: '#FAF5FF', textAlign: 'center', paddingY: 20 },
+    };
+  }
+  if (type === 'countdown') {
+    return {
+      id,
+      type,
+      title,
+      content: { label: 'Offer Ends In', hours: 18, minutes: 30, urgencyText: 'Limited Offer' },
+      styles: { ...baseStyles, bgColor: '#FAF5FF', textAlign: 'center', paddingY: 18 },
+    };
+  }
+  if (type === 'lead_form') {
+    return {
+      id,
+      type,
+      title,
+      content: { formTitle: 'Request Info / Lead Form', formId: landingForms[0]?.id || '', buttonText: 'Submit' },
+      styles: baseStyles,
+    };
+  }
+  if (type === 'beauty_services') {
+    return {
+      id,
+      type,
+      title,
+      content: { heading: 'Beauty Parlour Services', limit: 6 },
+      styles: baseStyles,
+    };
+  }
+  if (type === 'appointment_booking_cta') {
+    return {
+      id,
+      type,
+      title,
+      content: { heading: 'Book Your Appointment', text: 'Reserve your beauty parlour slot.', buttonText: 'Book Now', buttonLink: '#booking' },
+      styles: { ...baseStyles, bgColor: '#FAF5FF', textAlign: 'center' },
+    };
+  }
+  if (type === 'custom_html') {
+    return {
+      id,
+      type,
+      title,
+      content: { title, html: '<div style="padding:16px"><h3>Custom Section</h3><p>Sanitized HTML block.</p></div>' },
+      styles: baseStyles,
+    };
+  }
+  return {
+    id,
+    type,
+    title,
+    content: { heading: title, text: 'Configure content in the right-hand inspector.' },
+    styles: baseStyles,
+  };
 }
 
 export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewProps> = ({
@@ -263,8 +293,11 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
   reviews = [],
   dynamicCategories = [],
   websiteCollections = [],
+  beautyServices = [],
+  landingForms = [],
   campaigns = [],
   coupons = [],
+  config,
   onSelectPage,
   onSaveLanding,
   onBack,
@@ -286,29 +319,46 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
   const [leftTab, setLeftTab] = useState<'components' | 'layers' | 'media'>('components');
   const [rightTab, setRightTab] = useState<'content' | 'style' | 'settings'>('content');
 
-  // Editable page-level state synced when activePage switches
   const [name, setName] = useState(activePage?.name || 'New Landing Page');
   const [slug, setSlug] = useState(activePage?.slug || 'new-landing-page');
+  const [pageCategory, setPageCategory] = useState<NonNullable<LandingPage['pageCategory']>>(
+    activePage?.pageCategory || 'General / Brand'
+  );
+  const [websiteSection, setWebsiteSection] = useState<NonNullable<LandingPage['websiteSection']>>(
+    activePage?.websiteSection || 'General'
+  );
   const [status, setStatus] = useState<ContentPublishStatus>(normalizeWorkflowStatus(activePage?.status));
+  const [thumbnail, setThumbnail] = useState(activePage?.thumbnail || '');
+  const [ogImage, setOgImage] = useState(activePage?.ogImage || '');
   const [seoTitle, setSeoTitle] = useState(activePage?.seoTitle || '');
   const [seoDescription, setSeoDescription] = useState(activePage?.seoDescription || '');
+  const [seoSchemaJson, setSeoSchemaJson] = useState(activePage?.seoSchemaJson || '');
+  const [lazyLoadImages, setLazyLoadImages] = useState(activePage?.lazyLoadImages !== false);
   const [scheduledAt, setScheduledAt] = useState(activePage?.scheduledAt || '');
   const [expiryAt, setExpiryAt] = useState(activePage?.expiryAt || '');
   const [campaignName, setCampaignName] = useState(activePage?.campaignLink?.campaignName || activePage?.campaign || '');
   const [promoCode, setPromoCode] = useState(activePage?.campaignLink?.promoCode || '');
-  const [utmSource, setUtmSource] = useState(activePage?.campaignLink?.utmSource || 'facebook');
-  const [utmCampaign, setUtmCampaign] = useState(activePage?.campaignLink?.utmCampaign || '');
 
-  // A/B state
-  const [abEnabled, setAbEnabled] = useState(Boolean(activePage?.abTest?.enabled));
-  const [abStatus, setAbStatus] = useState<'Draft' | 'Running' | 'Paused' | 'Completed'>(activePage?.abTest?.status || 'Draft');
-  const [abSplit, setAbSplit] = useState(activePage?.abTest?.trafficSplitPercent ?? 50);
+  const [waEnabled, setWaEnabled] = useState(Boolean(activePage?.whatsappCta?.enabled));
+  const [waPhone, setWaPhone] = useState(activePage?.whatsappCta?.phoneNumber || config?.whatsapp || '');
+  const [waLabel, setWaLabel] = useState(activePage?.whatsappCta?.buttonLabel || 'Order on WhatsApp');
+  const [waPrefill, setWaPrefill] = useState(activePage?.whatsappCta?.prefillMessage || 'Hello, I want to order:');
 
-  // Separate history stacks for Variant A & B
+  const scopedInStockProducts = useMemo(() => {
+    if (websiteSection === 'Beauty Parlour') return [];
+    return products.filter((p) => {
+      const r = resolveProductForLanding(p);
+      if (!r.isInStock) return false;
+      if (websiteSection === 'Dress') return normalizeProductSection(p) === 'Dress';
+      if (websiteSection === 'Skincare') return normalizeProductSection(p) === 'Skincare';
+      return true;
+    });
+  }, [products, websiteSection]);
+
   const initialA: BuilderBlock[] =
     Array.isArray(activePage?.blocks) && activePage!.blocks.length > 0
       ? activePage!.blocks
-      : [createDefaultBlock('hero_banner', products), createDefaultBlock('product_grid', products), createDefaultBlock('quick_cod_form', products)];
+      : [createDefaultBlock('hero_banner', scopedInStockProducts, landingForms)];
   const initialB: BuilderBlock[] =
     Array.isArray(activePage?.abTest?.variantBBlocks) && activePage!.abTest!.variantBBlocks!.length > 0
       ? activePage!.abTest!.variantBBlocks!
@@ -334,32 +384,41 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
     return draft && Array.isArray(draft.blocksA) ? draft : null;
   });
 
-  // Modals / Drawers
   const [versionDrawerOpen, setVersionDrawerOpen] = useState(false);
-  const [versionList, setVersionList] = useState<StructuredProjectVersion[]>(() => getVersionHistory(entityKey));
+  const [versionList, setVersionList] = useState<StructuredProjectVersion[]>(() =>
+    getVersionHistory(entityKey).slice(0, 5)
+  );
   const [checklistModalOpen, setChecklistModalOpen] = useState(false);
   const [validationReport, setValidationReport] = useState<PublishValidationReport | null>(null);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [unsavedModalOpen, setUnsavedModalOpen] = useState(false);
   const [dragBlockIndex, setDragBlockIndex] = useState<number | null>(null);
 
-  // Sync state if user picks a different page from the top selector
   const switchPage = (target: LandingPage) => {
     setName(target.name);
     setSlug(target.slug);
+    setPageCategory(target.pageCategory || 'General / Brand');
+    setWebsiteSection(target.websiteSection || 'General');
     setStatus(normalizeWorkflowStatus(target.status));
+    setThumbnail(target.thumbnail || '');
+    setOgImage(target.ogImage || '');
     setSeoTitle(target.seoTitle || '');
     setSeoDescription(target.seoDescription || '');
+    setSeoSchemaJson(target.seoSchemaJson || '');
+    setLazyLoadImages(target.lazyLoadImages !== false);
     setScheduledAt(target.scheduledAt || '');
     setExpiryAt(target.expiryAt || '');
     setCampaignName(target.campaignLink?.campaignName || target.campaign || '');
     setPromoCode(target.campaignLink?.promoCode || '');
-    setUtmSource(target.campaignLink?.utmSource || 'facebook');
-    setUtmCampaign(target.campaignLink?.utmCampaign || '');
-    setAbEnabled(Boolean(target.abTest?.enabled));
-    setAbStatus(target.abTest?.status || 'Draft');
-    setAbSplit(target.abTest?.trafficSplitPercent ?? 50);
-    const nextA = Array.isArray(target.blocks) && target.blocks.length > 0 ? target.blocks : [createDefaultBlock('hero_banner', products)];
+    setWaEnabled(Boolean(target.whatsappCta?.enabled));
+    setWaPhone(target.whatsappCta?.phoneNumber || config?.whatsapp || '');
+    setWaLabel(target.whatsappCta?.buttonLabel || 'Order on WhatsApp');
+    setWaPrefill(target.whatsappCta?.prefillMessage || 'Hello, I want to order:');
+
+    const nextA =
+      Array.isArray(target.blocks) && target.blocks.length > 0
+        ? target.blocks
+        : [createDefaultBlock('hero_banner', scopedInStockProducts, landingForms)];
     const nextB =
       Array.isArray(target.abTest?.variantBBlocks) && target.abTest!.variantBBlocks!.length > 0
         ? target.abTest!.variantBBlocks!
@@ -371,11 +430,10 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
     setActiveVariant('A');
     setSelectedBlockId(nextA[0]?.id || null);
     setDirty(false);
-    setVersionList(getVersionHistory(`landing:${target.id}`));
+    setVersionList(getVersionHistory(`landing:${target.id}`).slice(0, 5));
     onSelectPage(target);
   };
 
-  // Debounced autosave
   useEffect(() => {
     if (!dirty) return;
     const timer = window.setTimeout(() => {
@@ -401,24 +459,12 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
   const canUndo = activeVariant === 'A' ? idxA > 0 : idxB > 0;
   const canRedo = activeVariant === 'A' ? idxA < historyA.length - 1 : idxB < historyB.length - 1;
 
-  const handleUndo = () => {
-    if (!canUndo) return;
-    if (activeVariant === 'A') setIdxA((i) => i - 1);
-    else setIdxB((i) => i - 1);
-  };
-
-  const handleRedo = () => {
-    if (!canRedo) return;
-    if (activeVariant === 'A') setIdxA((i) => i + 1);
-    else setIdxB((i) => i + 1);
-  };
-
   const insertBlock = (type: BuilderBlockType, atIndex?: number) => {
     if (!canEdit) {
-      toastManager.show('error', 'Edit permission required.');
+      toastManager.show('error', isBn ? 'এডিট অনুমতি নেই।' : 'Edit permission required.');
       return;
     }
-    const blk = createDefaultBlock(type, products);
+    const blk = createDefaultBlock(type, scopedInStockProducts, landingForms);
     const next = [...activeBlocks];
     if (typeof atIndex === 'number') next.splice(atIndex, 0, blk);
     else next.push(blk);
@@ -455,40 +501,34 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
 
   const updateSelectedContent = (key: string, val: any) => {
     if (!selectedBlock) return;
-    const next = activeBlocks.map((b) =>
-      b.id === selectedBlock.id ? { ...b, content: { ...b.content, [key]: val } } : b
-    );
-    commitBlocks(next);
+    commitBlocks(activeBlocks.map((b) => (b.id === selectedBlock.id ? { ...b, content: { ...b.content, [key]: val } } : b)));
   };
 
   const updateSelectedStyle = (key: string, val: any) => {
     if (!selectedBlock) return;
-    const next = activeBlocks.map((b) =>
-      b.id === selectedBlock.id ? { ...b, styles: { ...b.styles, [key]: val } } : b
-    );
-    commitBlocks(next);
+    commitBlocks(activeBlocks.map((b) => (b.id === selectedBlock.id ? { ...b, styles: { ...b.styles, [key]: val } } : b)));
   };
 
   const persistPage = (targetStatus: ContentPublishStatus, customSched?: string) => {
     if (!canEdit) {
-      toastManager.show('error', 'Permission denied.');
+      toastManager.show('error', isBn ? 'অনুমতি নেই।' : 'Permission denied.');
       return;
     }
     if ((targetStatus === 'Published' || targetStatus === 'Scheduled') && !canPublish) {
-      toastManager.show('error', 'Publish permission required.');
+      toastManager.show('error', isBn ? 'পাবলিশ অনুমতি প্রয়োজন।' : 'Publish permission required.');
       return;
     }
 
     const sanitizedA = blocksA.map((b) => sanitizeBuilderBlock(b, false));
     const sanitizedB = blocksB.map((b) => sanitizeBuilderBlock(b, false));
     const cleanSlug = toSafeSlug(slug || name);
-    const prevSlug = activePage?.slug;
+    const nextVerNum = (activePage?.version || 0) + 1;
 
     const updated: LandingPage = {
       ...(activePage || {
         id: Date.now(),
         merchantId: null,
-        offer: promoCode || campaignName || 'Campaign Offer',
+        offer: promoCode || campaignName || pageCategory,
         isVerified: true,
         documents: [],
         createdBy: userName,
@@ -497,35 +537,37 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
       name: name.trim() || 'Untitled Landing Page',
       pageTitle: name.trim() || 'Untitled Landing Page',
       slug: cleanSlug,
+      pageCategory,
+      websiteSection,
+      renderMode: 'builder',
+      draftPreviewToken:
+        activePage?.draftPreviewToken || `prv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      thumbnail: thumbnail || undefined,
+      ogImage: ogImage || thumbnail || undefined,
       status: targetStatus,
       scheduledAt: targetStatus === 'Scheduled' ? customSched || scheduledAt : activePage?.scheduledAt,
       expiryAt: expiryAt || undefined,
       lastPublishedAt: targetStatus === 'Published' ? new Date().toISOString() : activePage?.lastPublishedAt,
       seoTitle: seoTitle.trim() || `${name} | ALVINA`,
       seoDescription: seoDescription.trim() || `ALVINA ${name}`,
+      seoSchemaJson: seoSchemaJson.trim() || undefined,
+      lazyLoadImages,
+      whatsappCta: {
+        enabled: waEnabled,
+        phoneNumber: waPhone.trim(),
+        buttonLabel: waLabel.trim() || 'Order on WhatsApp',
+        prefillMessage: waPrefill.trim(),
+      },
       campaign: campaignName || activePage?.campaign,
       campaignLink: {
         ...(activePage?.campaignLink || {}),
         campaignName: campaignName || undefined,
         promoCode: promoCode || undefined,
-        utmSource: utmSource || undefined,
-        utmCampaign: utmCampaign || cleanSlug,
+        utmCampaign: cleanSlug,
       },
-      abTest: abEnabled || activePage?.abTest
-        ? {
-            id: activePage?.abTest?.id || `ab-${Date.now()}`,
-            enabled: abEnabled,
-            status: abStatus,
-            trafficSplitPercent: abSplit,
-            variantBBlocks: sanitizedB,
-            winner: activePage?.abTest?.winner || null,
-            minimumViewsThreshold: 20,
-            minimumConversionsThreshold: 5,
-            createdAt: activePage?.abTest?.createdAt || new Date().toISOString(),
-          }
-        : undefined,
+      abTest: activePage?.abTest ? { ...activePage.abTest, variantBBlocks: sanitizedB } : undefined,
       blocks: sanitizedA,
-      version: (activePage?.version || 0) + 1,
+      version: nextVerNum,
       updatedBy: userName,
       updatedAt: new Date().toISOString().slice(0, 10),
     };
@@ -539,78 +581,81 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
       status: targetStatus,
       editorName: userName,
       editorRole: userRole,
-      summary: `${targetStatus} (${sanitizedA.length} blocks)${prevSlug && prevSlug !== updated.slug ? ` • Slug changed /${prevSlug} -> /${updated.slug}` : ''}`,
-      snapshot: {
-        name: updated.name,
-        slug: updated.slug,
-        seoTitle: updated.seoTitle,
-        seoDescription: updated.seoDescription,
-        blocksA: sanitizedA,
-        blocksB: sanitizedB,
-      },
+      summary: `${targetStatus} (${sanitizedA.length} sections)`,
+      snapshot: { name: updated.name, slug: updated.slug, blocksA: sanitizedA, blocksB: sanitizedB },
     });
-    setVersionList((prev) => [savedVer, ...prev]);
+    setVersionList((prev) => [savedVer, ...prev].slice(0, 5));
     setStatus(targetStatus);
     setSlug(updated.slug);
     setDirty(false);
     clearAutosaveDraft(entityKey);
-    toastManager.show('success', `Saved "${updated.name}" (${targetStatus}).`);
-  };
-
-  const handleOpenPublishChecklist = () => {
-    const report = validateBeforePublish({
-      entityType: 'landing',
-      title: name,
-      slug: toSafeSlug(slug || name),
-      seoTitle,
-      seoDescription,
-      blocks: blocksA,
-      existingSlugs: landings.filter((l) => l.id !== activePage?.id && !l.deletedAt).map((l) => l.slug),
-      products,
-    });
-    setValidationReport(report);
-    setChecklistModalOpen(true);
+    toastManager.show('success', isBn ? 'সংরক্ষিত হয়েছে।' : `Saved "${updated.name}" (${targetStatus}).`);
   };
 
   const groupedPalette = useMemo(() => {
-    const groups: ('Content' | 'Product' | 'Marketing' | 'Social Proof' | 'Other')[] = [
-      'Content',
-      'Product',
-      'Marketing',
-      'Social Proof',
-      'Other',
+    const groups: PaletteGroup[] = [
+      'Hero & Banners',
+      'Story & Media',
+      'Catalogue & Offers',
+      'Proof & Conversion',
+      'Beauty Parlour',
+      'Custom Code',
     ];
     return groups.map((g) => ({ group: g, items: COMPONENT_PALETTE.filter((c) => c.group === g) }));
   }, []);
 
+  const effectiveVersions = useMemo(() => {
+    const serverEntries = (activePage?.versionHistory || []).slice(0, 5).map((vh) => ({
+      id: vh.id,
+      versionLabel: `v${vh.versionNumber}.0`,
+      status: vh.status as ContentPublishStatus,
+      summary: vh.note || `${vh.blocks?.length || 0} sections`,
+      editorName: vh.savedBy,
+      createdAt: vh.savedAt,
+      snapshot: { blocksA: vh.blocks },
+    }));
+    const merged = [...serverEntries, ...versionList];
+    const unique: typeof merged = [];
+    const seen = new Set<string>();
+    for (const item of merged) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        unique.push(item);
+      }
+      if (unique.length >= 5) break;
+    }
+    return unique;
+  }, [activePage?.versionHistory, versionList]);
+
   if (!activePage && landings.length === 0) {
     return (
       <div className="p-8 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-center space-y-3 text-xs">
-        <div className="font-bold text-sm text-[var(--admin-text)]">No landing page selected</div>
-        <p className="text-[var(--admin-text-muted)]">Create a landing page first or pick a template to open in Page Builder.</p>
+        <div className="font-bold text-sm text-[var(--admin-text)]">
+          {isBn ? 'কোনো ল্যান্ডিং পেজ নেই' : 'No landing page selected'}
+        </div>
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 rounded-xl bg-[#EC4899] text-white font-bold cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold cursor-pointer transition-colors"
         >
-          Go to All Pages
+          {isBn ? 'সব পেজে ফিরে যান' : 'Go to All Pages'}
         </button>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-110px)] min-h-[640px] rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] overflow-hidden text-xs">
-      {/* Top Workspace Toolbar */}
+    <div className="flex flex-col h-[calc(100vh-140px)] min-h-[640px] rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] overflow-hidden text-xs">
+      {/* Top Toolbar */}
       <div className="px-4 py-2.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-alt)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => (dirty ? setUnsavedModalOpen(true) : onBack())}
-            className="px-2.5 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] hover:text-[#EC4899] flex items-center gap-1 cursor-pointer shrink-0"
+            className="px-2.5 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] hover:border-[#A085AB] flex items-center gap-1 cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
+            <span>{isBn ? 'ফিরে যান' : 'Back'}</span>
           </button>
 
           <select
@@ -621,49 +666,39 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
             }}
             className="px-2.5 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] font-bold max-w-[200px] truncate"
           >
-            {landings
-              .filter((l) => !l.deletedAt)
-              .map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
+            {landings.filter((l) => !l.deletedAt).map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
           </select>
 
-          <span className="px-2 py-0.5 rounded-full bg-[#EC4899]/15 text-[#EC4899] font-bold text-[10px]">
+          <span className="px-2 py-0.5 rounded-full bg-[#A085AB]/15 text-[#A085AB] font-bold text-[10px]">
+            {websiteSection}
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] font-bold text-[10px]">
             {status}
           </span>
 
-          {/* Variant A / B Switcher */}
-          {canAb && (
+          {canAb && activePage?.abTest?.enabled && (
             <div className="flex items-center bg-[var(--admin-surface)] p-0.5 rounded-xl border border-[var(--admin-border)]">
-              <button
-                type="button"
-                onClick={() => setActiveVariant('A')}
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
-                  activeVariant === 'A' ? 'bg-[#EC4899] text-white' : 'text-[var(--admin-text-muted)]'
-                }`}
-              >
-                Var A
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAbEnabled(true);
-                  setActiveVariant('B');
-                }}
-                className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer ${
-                  activeVariant === 'B' ? 'bg-[#EC4899] text-white' : 'text-[var(--admin-text-muted)]'
-                }`}
-              >
-                <FlaskConical className="w-3 h-3" />
-                <span>Var B</span>
-              </button>
+              {(['A', 'B'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setActiveVariant(v)}
+                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer flex items-center gap-1 ${
+                    activeVariant === v ? 'bg-[#A085AB] text-white keep-white' : 'text-[var(--admin-text-muted)]'
+                  }`}
+                >
+                  {v === 'B' && <FlaskConical className="w-3 h-3" />}
+                  <span>Var {v}</span>
+                </button>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Center Responsive Toggles & History */}
         <div className="flex items-center gap-1.5">
           <div className="flex items-center bg-[var(--admin-surface)] p-0.5 rounded-xl border border-[var(--admin-border)]">
             {([
@@ -676,7 +711,7 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                 type="button"
                 onClick={() => setViewport(vp.id)}
                 className={`p-1.5 rounded-lg cursor-pointer ${
-                  viewport === vp.id ? 'bg-[#EC4899] text-white' : 'text-[var(--admin-text-muted)]'
+                  viewport === vp.id ? 'bg-[#A085AB] text-white keep-white' : 'text-[var(--admin-text-muted)]'
                 }`}
               >
                 <vp.icon className="w-3.5 h-3.5" />
@@ -687,8 +722,7 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
           <button
             type="button"
             disabled={!canUndo}
-            onClick={handleUndo}
-            title="Undo"
+            onClick={() => (activeVariant === 'A' ? setIdxA((i) => i - 1) : setIdxB((i) => i - 1))}
             className="p-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] disabled:opacity-35 cursor-pointer"
           >
             <Undo2 className="w-3.5 h-3.5" />
@@ -696,8 +730,7 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
           <button
             type="button"
             disabled={!canRedo}
-            onClick={handleRedo}
-            title="Redo"
+            onClick={() => (activeVariant === 'A' ? setIdxA((i) => i + 1) : setIdxB((i) => i + 1))}
             className="p-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] disabled:opacity-35 cursor-pointer"
           >
             <Redo2 className="w-3.5 h-3.5" />
@@ -705,29 +738,32 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
           <button
             type="button"
             onClick={() => setVersionDrawerOpen(true)}
-            title="Version History"
             className="px-2.5 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] flex items-center gap-1 cursor-pointer"
           >
-            <History className="w-3.5 h-3.5 text-[#EC4899]" />
-            <span className="hidden sm:inline">Versions ({versionList.length})</span>
+            <History className="w-3.5 h-3.5 text-[#A085AB]" />
+            <span className="hidden sm:inline">{effectiveVersions.length}/5</span>
           </button>
         </div>
 
-        {/* Right Actions */}
         <div className="flex items-center gap-1.5">
           {autosaveTime && (
-            <span className="text-[10px] text-[var(--admin-text-muted)] hidden xl:inline">Autosaved {autosaveTime}</span>
+            <span className="text-[10px] text-[var(--admin-text-muted)] hidden xl:inline">
+              {isBn ? `অটোসেভ ${autosaveTime}` : `Autosaved ${autosaveTime}`}
+            </span>
           )}
           <button
             type="button"
             onClick={() => {
               persistPage(status);
-              window.location.hash = buildPreviewUrl('landing', toSafeSlug(slug || name));
+              const tok = activePage?.draftPreviewToken;
+              window.location.hash = tok
+                ? `#preview-landing/${toSafeSlug(slug || name)}?previewToken=${encodeURIComponent(tok)}`
+                : buildPreviewUrl('landing', toSafeSlug(slug || name));
             }}
             className="px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] font-semibold flex items-center gap-1 cursor-pointer"
           >
-            <Eye className="w-3.5 h-3.5 text-[#EC4899]" />
-            <span>Preview</span>
+            <Eye className="w-3.5 h-3.5 text-[#A085AB]" />
+            <span>{isBn ? 'প্রিভিউ' : 'Preview'}</span>
           </button>
           <button
             type="button"
@@ -735,7 +771,7 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
             className="px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] font-semibold flex items-center gap-1 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>Save Draft</span>
+            <span>{isBn ? 'ড্রাফট' : 'Save Draft'}</span>
           </button>
           {canPublish && (
             <>
@@ -743,28 +779,39 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                 type="button"
                 onClick={() => setScheduleModalOpen(true)}
                 className="p-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-amber-500 cursor-pointer"
-                title="Schedule"
               >
                 <Calendar className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
-                onClick={handleOpenPublishChecklist}
-                className="px-3.5 py-1.5 rounded-xl bg-[#EC4899] hover:bg-[#DB2777] text-white font-bold flex items-center gap-1 cursor-pointer"
+                onClick={() => {
+                  const report = validateBeforePublish({
+                    entityType: 'landing',
+                    title: name,
+                    slug: toSafeSlug(slug || name),
+                    seoTitle,
+                    seoDescription,
+                    blocks: blocksA,
+                    existingSlugs: landings.filter((l) => l.id !== activePage?.id && !l.deletedAt).map((l) => l.slug),
+                    products,
+                  });
+                  setValidationReport(report);
+                  setChecklistModalOpen(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] text-white keep-white font-bold flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Publish</span>
+                <span>{isBn ? 'পাবলিশ' : 'Publish'}</span>
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Autosave Recovery Banner */}
       {autosavePrompt && (
-        <div className="px-4 py-2 bg-[#EC4899]/10 border-b border-[#EC4899]/30 flex items-center justify-between gap-2">
+        <div className="px-4 py-2 bg-[#A085AB]/10 border-b border-[#A085AB]/30 flex items-center justify-between gap-2">
           <span className="text-[var(--admin-text)]">
-            Unsaved autosave draft found from {new Date(autosavePrompt.savedAt).toLocaleString()}.
+            {isBn ? 'অসংরক্ষিত অটোসেভ ড্রাফট পাওয়া গেছে।' : `Unsaved autosave draft found (${new Date(autosavePrompt.savedAt).toLocaleString()}).`}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -776,11 +823,10 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                 setIdxB(0);
                 setAutosavePrompt(null);
                 setDirty(true);
-                toastManager.show('info', 'Restored autosave draft into canvas.');
               }}
-              className="px-2.5 py-1 rounded-lg bg-[#EC4899] text-white font-bold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[#A085AB] text-white keep-white font-bold cursor-pointer"
             >
-              Restore
+              {isBn ? 'রিস্টোর' : 'Restore'}
             </button>
             <button
               type="button"
@@ -790,28 +836,28 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
               }}
               className="px-2.5 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text)] cursor-pointer"
             >
-              Dismiss
+              {isBn ? 'বাদ দিন' : 'Dismiss'}
             </button>
           </div>
         </div>
       )}
 
-      {/* 3-Panel Studio Workspace */}
+      {/* 3-Panel Studio */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
         {/* LEFT PANEL */}
         <aside className="lg:col-span-3 border-r border-[var(--admin-border)] bg-[var(--admin-surface)] flex flex-col min-h-0">
           <div className="p-2 border-b border-[var(--admin-border)] grid grid-cols-3 gap-1">
             {([
-              { id: 'components', label: 'Blocks' },
-              { id: 'layers', label: `Layers (${activeBlocks.length})` },
-              { id: 'media', label: 'Media' },
+              { id: 'components', label: isBn ? 'সেকশন (২৬)' : 'Sections (26)' },
+              { id: 'layers', label: `${isBn ? 'লেয়ার' : 'Layers'} (${activeBlocks.length})` },
+              { id: 'media', label: isBn ? 'গ্যালারি' : 'Gallery' },
             ] as const).map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setLeftTab(t.id)}
                 className={`py-1.5 rounded-lg font-bold text-[11px] cursor-pointer ${
-                  leftTab === t.id ? 'bg-[#EC4899] text-white' : 'text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-alt)]'
+                  leftTab === t.id ? 'bg-[#A085AB] text-white keep-white' : 'text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-alt)]'
                 }`}
               >
                 {t.label}
@@ -834,10 +880,10 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                         draggable
                         onDragStart={(e) => e.dataTransfer.setData('text/block-type', item.type)}
                         onClick={() => insertBlock(item.type)}
-                        className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] hover:border-[#EC4899]/60 border border-[var(--admin-border)] text-left flex items-center justify-between gap-2 text-[var(--admin-text)] cursor-pointer transition-colors"
+                        className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] hover:border-[#A085AB] border border-[var(--admin-border)] text-left flex items-center justify-between gap-2 text-[var(--admin-text)] cursor-pointer transition-colors"
                       >
-                        <span className="font-semibold truncate">{item.label}</span>
-                        <Plus className="w-3.5 h-3.5 text-[#EC4899] shrink-0" />
+                        <span className="font-semibold truncate">{isBn ? item.labelBn : item.label}</span>
+                        <Plus className="w-3.5 h-3.5 text-[#A085AB] shrink-0" />
                       </button>
                     ))}
                   </div>
@@ -851,9 +897,7 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                     key={blk.id}
                     onClick={() => setSelectedBlockId(blk.id)}
                     className={`p-2 rounded-xl border flex items-center justify-between gap-2 cursor-pointer ${
-                      selectedBlock?.id === blk.id
-                        ? 'bg-[#EC4899]/10 border-[#EC4899]'
-                        : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)]'
+                      selectedBlock?.id === blk.id ? 'bg-[#A085AB]/10 border-[#A085AB]' : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)]'
                     }`}
                   >
                     <div className="min-w-0 flex items-center gap-1.5">
@@ -861,24 +905,10 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                       <span className="truncate font-semibold text-[var(--admin-text)]">{blk.title || blk.type}</span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          moveBlock(i, -1);
-                        }}
-                        className="p-1 hover:text-[#EC4899] cursor-pointer"
-                      >
+                      <button type="button" onClick={(e) => { e.stopPropagation(); moveBlock(i, -1); }} className="p-1 cursor-pointer">
                         <ChevronUp className="w-3 h-3" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          moveBlock(i, 1);
-                        }}
-                        className="p-1 hover:text-[#EC4899] cursor-pointer"
-                      >
+                      <button type="button" onClick={(e) => { e.stopPropagation(); moveBlock(i, 1); }} className="p-1 cursor-pointer">
                         <ChevronDown className="w-3 h-3" />
                       </button>
                     </div>
@@ -888,28 +918,22 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
             )}
 
             {leftTab === 'media' && (
-              <div className="space-y-2.5">
-                <div className="text-[11px] text-[var(--admin-text-muted)]">
-                  Click an image preset to apply it to the selected Hero or Section image.
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {MEDIA_PRESETS.map((m) => (
-                    <button
-                      key={m.url}
-                      type="button"
-                      onClick={() => {
-                        if (!selectedBlock) return;
-                        updateSelectedContent('imageUrl', m.url);
-                        toastManager.show('info', `Applied "${m.label}" image.`);
-                      }}
-                      className="rounded-xl border border-[var(--admin-border)] overflow-hidden bg-[var(--admin-surface-alt)] hover:border-[#EC4899] text-left cursor-pointer"
-                    >
-                      <img src={m.url} alt={m.label} className="w-full h-20 object-cover" />
-                      <div className="p-1.5 text-[10px] font-semibold text-[var(--admin-text)] truncate">{m.label}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <GalleryImageField
+                label={isBn ? 'গ্যালারি থেকে ছবি নির্বাচন' : 'Pick Image from Gallery'}
+                value={selectedBlock?.content?.imageUrl || ''}
+                onChange={(url) => {
+                  if (!selectedBlock) {
+                    const blk = createDefaultBlock('image_banner', scopedInStockProducts, landingForms);
+                    blk.content.imageUrl = url;
+                    commitBlocks([...activeBlocks, blk]);
+                    setSelectedBlockId(blk.id);
+                  } else {
+                    updateSelectedContent('imageUrl', url);
+                  }
+                }}
+                folder="Landing Pages"
+                lang={lang}
+              />
             )}
           </div>
         </aside>
@@ -930,28 +954,32 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
           >
             {activeBlocks.length === 0 ? (
               <div className="p-12 rounded-2xl border-2 border-dashed border-[var(--admin-border)] text-center text-[var(--admin-text-muted)]">
-                Drag or click blocks from the left panel to start building {activeVariant === 'B' ? 'Variant B' : 'the page'}.
+                {isBn ? 'বাম দিক থেকে সেকশন যোগ করুন।' : 'Drag or click sections from the left panel.'}
               </div>
             ) : (
               activeBlocks.map((blk, index) => {
                 const isSelected = selectedBlock?.id === blk.id;
-                const hiddenOnCurrent =
-                  (viewport === 'mobile' && blk.styles.hideOnMobile) ||
-                  (viewport === 'tablet' && blk.styles.hideOnTablet) ||
-                  (viewport === 'desktop' && blk.styles.hideOnDesktop);
-
-                const resolvedProd =
-                  blk.type === 'product_grid' || blk.type === 'product_carousel'
-                    ? resolveBlockProducts({
-                        products,
-                        manualProductIds: blk.content.manualProductIds,
-                        categoryFilter: blk.content.selectedCategory,
-                        collectionId: blk.content.collectionId,
-                        collections: websiteCollections,
-                        limit: Number(blk.content.limit || 4),
-                        includeUnpublishedForAdmin: true,
-                      })
-                    : null;
+                const isProdBlock = PRODUCT_BLOCK_TYPES.has(blk.type) && blk.type !== 'single_product_spotlight';
+                const sortMode =
+                  blk.type === 'featured_products'
+                    ? 'featured'
+                    : blk.type === 'best_sellers'
+                    ? 'best_sellers'
+                    : blk.type === 'new_arrivals'
+                    ? 'new_arrivals'
+                    : 'all';
+                const resolvedProd = isProdBlock
+                  ? resolveBlockProducts({
+                      products,
+                      websiteSection,
+                      manualProductIds: blk.content.manualProductIds,
+                      categoryFilter: blk.content.selectedCategory,
+                      collectionId: blk.content.collectionId,
+                      collections: websiteCollections,
+                      sortMode,
+                      limit: Number(blk.content.limit || 4),
+                    })
+                  : null;
 
                 return (
                   <div
@@ -962,9 +990,8 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                     onDrop={(e) => {
                       e.stopPropagation();
                       const newType = e.dataTransfer.getData('text/block-type') as BuilderBlockType;
-                      if (newType) {
-                        insertBlock(newType, index);
-                      } else if (dragBlockIndex !== null && dragBlockIndex !== index) {
+                      if (newType) insertBlock(newType, index);
+                      else if (dragBlockIndex !== null && dragBlockIndex !== index) {
                         const next = [...activeBlocks];
                         const [moved] = next.splice(dragBlockIndex, 1);
                         next.splice(index, 0, moved);
@@ -973,113 +1000,90 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
                       }
                     }}
                     onClick={() => setSelectedBlockId(blk.id)}
-                    className={`group relative rounded-2xl border transition-all overflow-hidden cursor-pointer ${
-                      isSelected ? 'border-[#EC4899] ring-2 ring-[#EC4899]/25' : 'border-[var(--admin-border)] hover:border-[#EC4899]/50'
-                    } ${hiddenOnCurrent ? 'opacity-45' : ''}`}
+                    className={`rounded-2xl border transition-all overflow-hidden cursor-pointer ${
+                      isSelected ? 'border-[#A085AB] ring-2 ring-[#A085AB]/25' : 'border-[var(--admin-border)]'
+                    }`}
                     style={{
                       backgroundColor: blk.styles.bgColor || '#FFFFFF',
                       color: blk.styles.textColor || '#111827',
-                      paddingTop: `${blk.styles.paddingY || 24}px`,
-                      paddingBottom: `${blk.styles.paddingY || 24}px`,
-                      paddingLeft: '20px',
-                      paddingRight: '20px',
+                      padding: `${blk.styles.paddingY || 24}px 20px`,
                       textAlign: blk.styles.textAlign || 'left',
                     }}
                   >
-                    {/* Section Action Toolbar */}
                     <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-current/10 text-[10px]">
-                      <span className="font-mono font-bold uppercase tracking-wider opacity-75">
-                        {index + 1}. {blk.title || blk.type} {hiddenOnCurrent ? `(Hidden on ${viewport})` : ''}
+                      <span className="font-mono font-bold uppercase opacity-75">
+                        {index + 1}. {blk.title || blk.type}
                       </span>
                       <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" onClick={() => moveBlock(index, -1)} className="p-1 rounded hover:bg-black/10 cursor-pointer">
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" onClick={() => moveBlock(index, 1)} className="p-1 rounded hover:bg-black/10 cursor-pointer">
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" onClick={() => duplicateBlock(blk, index)} className="p-1 rounded hover:bg-black/10 cursor-pointer">
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" onClick={() => deleteBlock(blk.id)} className="p-1 rounded hover:bg-rose-500/20 text-rose-500 cursor-pointer">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <button type="button" onClick={() => moveBlock(index, -1)} className="p-1 cursor-pointer"><ChevronUp className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => moveBlock(index, 1)} className="p-1 cursor-pointer"><ChevronDown className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => duplicateBlock(blk, index)} className="p-1 cursor-pointer"><Copy className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => deleteBlock(blk.id)} className="p-1 text-rose-500 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
 
-                    {/* Visual Block Body Preview */}
-                    {blk.type === 'hero_banner' && (
-                      <div className="space-y-2">
-                        {blk.content.badge && (
-                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EC4899] text-white text-[10px] font-bold">
-                            {blk.content.badge}
-                          </span>
-                        )}
-                        <h2 className="text-xl font-bold">{blk.content.headline || name}</h2>
-                        <p className="text-xs opacity-80">{blk.content.subheadline}</p>
-                        {blk.content.imageUrl && (
-                          <img src={blk.content.imageUrl} alt="Hero" className="w-full h-44 object-cover rounded-xl mt-2" />
-                        )}
-                      </div>
-                    )}
-
-                    {(blk.type === 'product_grid' || blk.type === 'product_carousel') && resolvedProd && (
-                      <div className="space-y-2">
-                        <div className="font-bold text-sm">{blk.content.heading || 'Live Catalogue'}</div>
-                        <div className={`grid gap-2 ${viewport === 'mobile' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
-                          {resolvedProd.items.map((item) => (
-                            <div key={item.product.id} className="p-2 rounded-xl border border-current/15 bg-black/5 text-left">
-                              <img src={item.product.image} alt={item.product.name} className="w-full h-24 object-cover rounded-lg" />
-                              <div className="font-semibold text-[11px] truncate mt-1.5">{item.product.name}</div>
-                              <div className="font-mono text-[11px] font-bold text-[#EC4899]">৳{item.effectivePrice}</div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {blk.type === 'single_product_spotlight' && (() => {
-                      const prod = products.find((p) => Number(p.id) === Number(blk.content.productId)) || products[0];
-                      return (
-                        <div className="flex flex-col sm:flex-row items-center gap-4 text-left">
-                          {prod && <img src={prod.image} alt={prod.name} className="w-24 h-24 rounded-xl object-cover shrink-0" />}
-                          <div>
-                            <div className="font-bold text-sm">{prod?.name || 'Select a product'}</div>
-                            <div className="font-mono text-sm font-bold text-[#EC4899] mt-1">
-                              ৳{prod ? (prod.offer > 0 && prod.offer < prod.price ? prod.offer : prod.price) : 0}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {blk.type === 'custom_html' && (
-                      <div
-                        className="prose prose-sm max-w-none"
-                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(blk.content.html || ''), false) }}
+                    {blk.content.imageUrl && (
+                      <img
+                        src={blk.content.imageUrl}
+                        alt={blk.title}
+                        loading={lazyLoadImages ? 'lazy' : undefined}
+                        className="w-full h-40 object-cover rounded-xl mb-2"
                       />
                     )}
 
-                    {blk.type === 'reviews_carousel' && (
+                    {resolvedProd ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-sm">{blk.content.heading || blk.title}</span>
+                          {resolvedProd.outOfStockHiddenCount > 0 && (
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 font-semibold">
+                              {resolvedProd.outOfStockHiddenCount} out-of-stock hidden
+                            </span>
+                          )}
+                        </div>
+                        {websiteSection === 'Beauty Parlour' ? (
+                          <div className="p-3 rounded-xl bg-amber-500/10 text-amber-700 text-[11px]">
+                            {isBn ? 'বিউটি পার্লার পেজে ড্রেস বা স্কিনকেয়ার প্রোডাক্ট দেখানো হয় না।' : 'Retail products are isolated from Beauty Parlour pages.'}
+                          </div>
+                        ) : (
+                          <div className={`grid gap-2 ${viewport === 'mobile' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+                            {resolvedProd.items.map((item) => (
+                              <div key={item.product.id} className="p-2 rounded-xl border border-current/15 bg-black/5 text-left">
+                                {item.product.image && <img src={item.product.image} alt={item.product.name} className="w-full h-20 object-cover rounded-lg" />}
+                                <div className="font-semibold text-[11px] truncate mt-1">{item.product.name}</div>
+                                <div className="font-mono text-[11px] font-bold text-[#A085AB]">৳{item.effectivePrice}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ) : blk.type === 'beauty_services' ? (
                       <div className="space-y-2 text-left">
-                        <div className="font-bold text-sm">{blk.content.heading || 'Verified Reviews'}</div>
+                        <div className="font-bold text-sm">{blk.content.heading || 'Beauty Services'}</div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {resolveApprovedLandingReviews(reviews, activePage?.productIds, 4).map((rv) => (
-                            <div key={rv.id} className="p-2.5 rounded-xl border border-current/15 bg-black/5">
-                              <div className="font-bold text-[11px]">{rv.customerName} · {'★'.repeat(rv.rating)}</div>
-                              <div className="text-[11px] opacity-80 mt-0.5 line-clamp-2">{rv.comment}</div>
+                          {beautyServices.slice(0, Number(blk.content.limit || 6)).map((srv) => (
+                            <div key={srv.id} className="p-2 rounded-xl border border-current/15 flex justify-between">
+                              <span className="font-semibold">{isBn ? srv.nameBn || srv.nameEn : srv.nameEn}</span>
+                              <span className="font-mono font-bold text-[#A085AB]">৳{srv.price}</span>
                             </div>
                           ))}
                         </div>
                       </div>
-                    )}
-
-                    {!['hero_banner', 'product_grid', 'product_carousel', 'single_product_spotlight', 'custom_html', 'reviews_carousel'].includes(blk.type) && (
+                    ) : blk.type === 'custom_html' ? (
+                      <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(blk.content.html || ''), false) }} />
+                    ) : blk.type === 'reviews_carousel' || blk.type === 'testimonials' ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                        {resolveApprovedLandingReviews(reviews, activePage?.productIds, 4, websiteSection).map((rv) => (
+                          <div key={rv.id} className="p-2 rounded-xl border border-current/15">
+                            <div className="font-bold text-[11px]">{rv.customerName}</div>
+                            <div className="text-[11px] opacity-80 line-clamp-2">{rv.comment}</div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
                       <div>
                         <div className="font-bold text-sm">{blk.content.headline || blk.content.heading || blk.content.formTitle || blk.content.code || blk.title}</div>
-                        <div className="text-xs opacity-75 mt-0.5">
-                          {blk.content.text || blk.content.description || blk.content.label || blk.content.formSubtitle || 'Configured section'}
-                        </div>
+                        <div className="text-xs opacity-75 mt-0.5">{blk.content.subheadline || blk.content.text || blk.content.description || ''}</div>
                       </div>
                     )}
                   </div>
@@ -1089,20 +1093,20 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
           </div>
         </main>
 
-        {/* RIGHT INSPECTOR PANEL */}
+        {/* RIGHT INSPECTOR */}
         <aside className="lg:col-span-3 border-l border-[var(--admin-border)] bg-[var(--admin-surface)] flex flex-col min-h-0">
           <div className="p-2 border-b border-[var(--admin-border)] grid grid-cols-3 gap-1">
             {([
-              { id: 'content', label: 'Content' },
-              { id: 'style', label: 'Style' },
-              { id: 'settings', label: 'Campaign & SEO' },
+              { id: 'content', label: isBn ? 'কনটেন্ট' : 'Content' },
+              { id: 'style', label: isBn ? 'স্টাইল' : 'Style' },
+              { id: 'settings', label: isBn ? 'সেটিংস ও SEO' : 'Page & SEO' },
             ] as const).map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setRightTab(t.id)}
                 className={`py-1.5 rounded-lg font-bold text-[11px] cursor-pointer ${
-                  rightTab === t.id ? 'bg-[#EC4899] text-white' : 'text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-alt)]'
+                  rightTab === t.id ? 'bg-[#A085AB] text-white keep-white' : 'text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-alt)]'
                 }`}
               >
                 {t.label}
@@ -1114,174 +1118,111 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
             {rightTab === 'content' && selectedBlock && (
               <div className="space-y-3">
                 <div className="font-bold text-[var(--admin-text)] pb-1.5 border-b border-[var(--admin-border)]">
-                  Editing: {selectedBlock.title}
+                  {selectedBlock.title}
                 </div>
-
                 {'headline' in selectedBlock.content && (
-                  <div>
-                    <label className="block text-[var(--admin-text-muted)] mb-1">Headline</label>
-                    <input
-                      type="text"
-                      value={selectedBlock.content.headline || ''}
-                      onChange={(e) => updateSelectedContent('headline', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={selectedBlock.content.headline || ''}
+                    onChange={(e) => updateSelectedContent('headline', e.target.value)}
+                    placeholder={isBn ? 'শিরোনাম' : 'Headline'}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  />
                 )}
-
                 {'subheadline' in selectedBlock.content && (
-                  <div>
-                    <label className="block text-[var(--admin-text-muted)] mb-1">Subheadline</label>
-                    <textarea
-                      rows={2}
-                      value={selectedBlock.content.subheadline || ''}
-                      onChange={(e) => updateSelectedContent('subheadline', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    />
-                  </div>
+                  <textarea
+                    rows={2}
+                    value={selectedBlock.content.subheadline || ''}
+                    onChange={(e) => updateSelectedContent('subheadline', e.target.value)}
+                    placeholder={isBn ? 'উপ-শিরোনাম' : 'Subheadline'}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  />
                 )}
-
                 {'heading' in selectedBlock.content && (
-                  <div>
-                    <label className="block text-[var(--admin-text-muted)] mb-1">Section Heading</label>
-                    <input
-                      type="text"
-                      value={selectedBlock.content.heading || ''}
-                      onChange={(e) => updateSelectedContent('heading', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={selectedBlock.content.heading || ''}
+                    onChange={(e) => updateSelectedContent('heading', e.target.value)}
+                    placeholder={isBn ? 'সেকশন শিরোনাম' : 'Section Heading'}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  />
                 )}
-
                 {'text' in selectedBlock.content && (
-                  <div>
-                    <label className="block text-[var(--admin-text-muted)] mb-1">Text</label>
-                    <textarea
-                      rows={2}
-                      value={selectedBlock.content.text || ''}
-                      onChange={(e) => updateSelectedContent('text', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    />
-                  </div>
+                  <textarea
+                    rows={3}
+                    value={selectedBlock.content.text || ''}
+                    onChange={(e) => updateSelectedContent('text', e.target.value)}
+                    placeholder={isBn ? 'বিবরণ' : 'Text'}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  />
                 )}
-
                 {'buttonText' in selectedBlock.content && (
                   <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[var(--admin-text-muted)] mb-1">Button Text</label>
-                      <input
-                        type="text"
-                        value={selectedBlock.content.buttonText || ''}
-                        onChange={(e) => updateSelectedContent('buttonText', e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[var(--admin-text-muted)] mb-1">Button Link</label>
-                      <input
-                        type="text"
-                        value={selectedBlock.content.buttonLink || '#products'}
-                        onChange={(e) => updateSelectedContent('buttonLink', e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-mono"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {'imageUrl' in selectedBlock.content && (
-                  <div>
-                    <label className="block text-[var(--admin-text-muted)] mb-1">Image URL</label>
                     <input
                       type="text"
-                      value={selectedBlock.content.imageUrl || ''}
-                      onChange={(e) => updateSelectedContent('imageUrl', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-mono"
+                      value={selectedBlock.content.buttonText || ''}
+                      onChange={(e) => updateSelectedContent('buttonText', e.target.value)}
+                      placeholder="CTA"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                    />
+                    <input
+                      type="text"
+                      value={selectedBlock.content.buttonLink || '#products'}
+                      onChange={(e) => updateSelectedContent('buttonLink', e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
                     />
                   </div>
                 )}
-
-                {(selectedBlock.type === 'product_grid' || selectedBlock.type === 'product_carousel') && (
+                {'imageUrl' in selectedBlock.content && (
+                  <GalleryImageField
+                    label={isBn ? 'ছবি' : 'Section Image'}
+                    value={selectedBlock.content.imageUrl || ''}
+                    onChange={(url) => updateSelectedContent('imageUrl', url)}
+                    folder="Landing Pages"
+                    lang={lang}
+                  />
+                )}
+                {PRODUCT_BLOCK_TYPES.has(selectedBlock.type) && selectedBlock.type !== 'single_product_spotlight' && (
                   <div className="space-y-2 pt-2 border-t border-[var(--admin-border)]">
-                    <label className="block font-semibold text-[var(--admin-text)]">Product Data Source</label>
-                    <select
-                      value={selectedBlock.content.source || 'all'}
-                      onChange={(e) => updateSelectedContent('source', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    >
-                      <option value="all">All Active Products</option>
-                      <option value="featured">Featured Products</option>
-                      <option value="bestsellers">Best Sellers</option>
-                      <option value="new_arrivals">New Arrivals</option>
-                      <option value="category">By Category</option>
-                      <option value="manual">Manual Product Pick</option>
-                    </select>
-
                     <select
                       value={selectedBlock.content.selectedCategory || 'All'}
                       onChange={(e) => updateSelectedContent('selectedCategory', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
                     >
-                      <option value="All">All Categories</option>
+                      <option value="All">{isBn ? 'সব ক্যাটাগরি' : 'All Categories'}</option>
                       {dynamicCategories.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
-                        </option>
+                        <option key={c.id} value={c.name}>{c.name}</option>
                       ))}
                     </select>
-
-                    <div>
-                      <label className="block text-[var(--admin-text-muted)] mb-1">Max Products to Display</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={24}
-                        value={selectedBlock.content.limit || 4}
-                        onChange={(e) => updateSelectedContent('limit', Number(e.target.value) || 4)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-mono"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {selectedBlock.type === 'single_product_spotlight' && (
-                  <div>
-                    <label className="block font-semibold text-[var(--admin-text)] mb-1">Select Spotlight Product</label>
-                    <select
-                      value={selectedBlock.content.productId || ''}
-                      onChange={(e) => updateSelectedContent('productId', Number(e.target.value))}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    >
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} (৳{p.price})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {selectedBlock.type === 'coupon_display' && (
-                  <div className="space-y-2">
-                    <label className="block font-semibold text-[var(--admin-text)]">Coupon Code</label>
                     <input
-                      type="text"
-                      value={selectedBlock.content.code || ''}
-                      onChange={(e) => updateSelectedContent('code', e.target.value.toUpperCase())}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-mono"
+                      type="number"
+                      min={1}
+                      max={24}
+                      value={selectedBlock.content.limit || 4}
+                      onChange={(e) => updateSelectedContent('limit', Number(e.target.value) || 4)}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
                     />
                   </div>
                 )}
-
+                {selectedBlock.type === 'lead_form' && (
+                  <select
+                    value={selectedBlock.content.formId || ''}
+                    onChange={(e) => updateSelectedContent('formId', e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                  >
+                    <option value="">{isBn ? 'ডিফল্ট ফর্ম' : 'Default Form'}</option>
+                    {landingForms.filter((f) => f.status === 'Active').map((f) => (
+                      <option key={f.id} value={f.id}>{f.name}</option>
+                    ))}
+                  </select>
+                )}
                 {selectedBlock.type === 'custom_html' && (
-                  <div>
-                    <label className="block font-semibold text-[var(--admin-text)] mb-1">Sanitized HTML Code</label>
-                    <textarea
-                      rows={6}
-                      value={selectedBlock.content.html || ''}
-                      onChange={(e) => updateSelectedContent('html', sanitizeHtml(e.target.value, false))}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-mono"
-                    />
-                  </div>
+                  <textarea
+                    rows={6}
+                    value={selectedBlock.content.html || ''}
+                    onChange={(e) => updateSelectedContent('html', sanitizeHtml(e.target.value, false))}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                  />
                 )}
               </div>
             )}
@@ -1290,73 +1231,44 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[var(--admin-text-muted)] mb-1">Background</label>
+                    <label className="block text-[var(--admin-text-muted)] mb-1">{isBn ? 'ব্যাকগ্রাউন্ড' : 'Background'}</label>
                     <input
                       type="color"
                       value={selectedBlock.styles.bgColor || '#FFFFFF'}
                       onChange={(e) => updateSelectedStyle('bgColor', e.target.value)}
-                      className="w-full h-9 rounded-lg border border-[var(--admin-border)] bg-transparent cursor-pointer"
+                      className="w-full h-9 rounded-lg border border-[var(--admin-border)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[var(--admin-text-muted)] mb-1">Text Color</label>
+                    <label className="block text-[var(--admin-text-muted)] mb-1">{isBn ? 'টেক্সট রঙ' : 'Text'}</label>
                     <input
                       type="color"
                       value={selectedBlock.styles.textColor || '#111827'}
                       onChange={(e) => updateSelectedStyle('textColor', e.target.value)}
-                      className="w-full h-9 rounded-lg border border-[var(--admin-border)] bg-transparent cursor-pointer"
+                      className="w-full h-9 rounded-lg border border-[var(--admin-border)]"
                     />
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-[var(--admin-text-muted)] mb-1">Vertical Padding ({selectedBlock.styles.paddingY || 24}px)</label>
-                  <input
-                    type="range"
-                    min={8}
-                    max={72}
-                    value={selectedBlock.styles.paddingY || 24}
-                    onChange={(e) => updateSelectedStyle('paddingY', Number(e.target.value))}
-                    className="w-full accent-[#EC4899]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[var(--admin-text-muted)] mb-1">Text Alignment</label>
-                  <div className="grid grid-cols-3 gap-1">
-                    {(['left', 'center', 'right'] as const).map((al) => (
-                      <button
-                        key={al}
-                        type="button"
-                        onClick={() => updateSelectedStyle('textAlign', al)}
-                        className={`py-1 rounded-lg uppercase font-bold cursor-pointer ${
-                          selectedBlock.styles.textAlign === al
-                            ? 'bg-[#EC4899] text-white'
-                            : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)]'
-                        }`}
-                      >
-                        {al}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 pt-2 border-t border-[var(--admin-border)]">
-                  <div className="text-[10px] font-bold uppercase text-[var(--admin-text-muted)]">Device Visibility</div>
-                  {[
-                    { k: 'hideOnDesktop', l: 'Hide on Desktop' },
-                    { k: 'hideOnTablet', l: 'Hide on Tablet' },
-                    { k: 'hideOnMobile', l: 'Hide on Mobile' },
-                  ].map((v) => (
-                    <label key={v.k} className="flex items-center justify-between text-[var(--admin-text)] cursor-pointer">
-                      <span>{v.l}</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean((selectedBlock.styles as any)[v.k])}
-                        onChange={(e) => updateSelectedStyle(v.k, e.target.checked)}
-                        className="accent-[#EC4899]"
-                      />
-                    </label>
+                <input
+                  type="range"
+                  min={8}
+                  max={72}
+                  value={selectedBlock.styles.paddingY || 24}
+                  onChange={(e) => updateSelectedStyle('paddingY', Number(e.target.value))}
+                  className="w-full accent-[#A085AB]"
+                />
+                <div className="grid grid-cols-3 gap-1">
+                  {(['left', 'center', 'right'] as const).map((al) => (
+                    <button
+                      key={al}
+                      type="button"
+                      onClick={() => updateSelectedStyle('textAlign', al)}
+                      className={`py-1 rounded-lg uppercase font-bold cursor-pointer ${
+                        selectedBlock.styles.textAlign === al ? 'bg-[#A085AB] text-white keep-white' : 'bg-[var(--admin-surface-alt)]'
+                      }`}
+                    >
+                      {al}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -1364,145 +1276,96 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
 
             {rightTab === 'settings' && (
               <div className="space-y-3">
-                <div>
-                  <label className="block font-semibold text-[var(--admin-text)] mb-1">Page Name</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      setDirty(true);
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-[var(--admin-text)] mb-1">Custom URL Slug</label>
-                  <input
-                    type="text"
-                    value={slug}
-                    onChange={(e) => {
-                      setSlug(e.target.value);
-                      setDirty(true);
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-mono"
-                  />
-                  {activePage?.status === 'Published' && toSafeSlug(slug) !== activePage.slug && (
-                    <p className="text-[10px] text-amber-500 mt-1">
-                      Changing a published slug auto-creates a 301 redirect from /landing/{activePage.slug}.
-                    </p>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); setDirty(true); }}
+                  placeholder={isBn ? 'পেজের নাম' : 'Page Name'}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                />
+                <input
+                  type="text"
+                  value={slug}
+                  onChange={(e) => { setSlug(e.target.value); setDirty(true); }}
+                  placeholder="slug"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+                <select
+                  value={pageCategory}
+                  onChange={(e) => { setPageCategory(e.target.value as any); setDirty(true); }}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                >
+                  {LANDING_PAGE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <select
+                  value={websiteSection}
+                  onChange={(e) => { setWebsiteSection(e.target.value as any); setDirty(true); }}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                >
+                  {(['Dress', 'Skincare', 'Beauty Parlour', 'General'] as const).map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <GalleryImageField
+                  label={isBn ? 'থাম্বনেইল' : 'Thumbnail'}
+                  value={thumbnail}
+                  onChange={(url) => { setThumbnail(url); setDirty(true); }}
+                  folder="Landing Pages"
+                  lang={lang}
+                />
+                <GalleryImageField
+                  label="OG Image"
+                  value={ogImage}
+                  onChange={(url) => { setOgImage(url); setDirty(true); }}
+                  folder="Landing Pages"
+                  lang={lang}
+                />
+                <input
+                  type="text"
+                  value={seoTitle}
+                  onChange={(e) => { setSeoTitle(e.target.value); setDirty(true); }}
+                  placeholder="SEO Title"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                />
+                <textarea
+                  rows={2}
+                  value={seoDescription}
+                  onChange={(e) => { setSeoDescription(e.target.value); setDirty(true); }}
+                  placeholder="SEO Description"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]"
+                />
+                <textarea
+                  rows={2}
+                  value={seoSchemaJson}
+                  onChange={(e) => { setSeoSchemaJson(e.target.value); setDirty(true); }}
+                  placeholder="Schema JSON-LD"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
+                />
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="font-semibold">{isBn ? 'ইমেজ লেজি লোড' : 'Lazy Load Images'}</span>
+                  <input type="checkbox" checked={lazyLoadImages} onChange={(e) => { setLazyLoadImages(e.target.checked); setDirty(true); }} className="accent-[#A085AB]" />
+                </label>
+                <div className="pt-2 border-t border-[var(--admin-border)] space-y-1.5">
+                  <label className="flex items-center justify-between font-bold cursor-pointer">
+                    <span className="flex items-center gap-1"><MessageCircle className="w-3.5 h-3.5 text-emerald-500" /><span>WhatsApp CTA</span></span>
+                    <input type="checkbox" checked={waEnabled} onChange={(e) => { setWaEnabled(e.target.checked); setDirty(true); }} className="accent-[#A085AB]" />
+                  </label>
+                  {waEnabled && (
+                    <>
+                      <input type="text" value={waPhone} onChange={(e) => { setWaPhone(e.target.value); setDirty(true); }} placeholder="+8801XXXXXXXXX" className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
+                      <input type="text" value={waLabel} onChange={(e) => { setWaLabel(e.target.value); setDirty(true); }} placeholder="Button Label" className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+                      <input type="text" value={waPrefill} onChange={(e) => { setWaPrefill(e.target.value); setDirty(true); }} placeholder="Prefill Message" className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+                    </>
                   )}
                 </div>
-                <div>
-                  <label className="block font-semibold text-[var(--admin-text)] mb-1">SEO Title</label>
-                  <input
-                    type="text"
-                    value={seoTitle}
-                    onChange={(e) => {
-                      setSeoTitle(e.target.value);
-                      setDirty(true);
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-[var(--admin-text)] mb-1">SEO Meta Description</label>
-                  <textarea
-                    rows={2}
-                    value={seoDescription}
-                    onChange={(e) => {
-                      setSeoDescription(e.target.value);
-                      setDirty(true);
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                  />
-                </div>
-
                 {canSeo && (
-                  <div className="pt-2 border-t border-[var(--admin-border)] space-y-2">
-                    <div className="font-bold text-[var(--admin-text)]">Campaign & Promo</div>
-                    <select
-                      value={campaignName}
-                      onChange={(e) => {
-                        setCampaignName(e.target.value);
-                        setDirty(true);
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    >
-                      <option value="">No Linked Campaign</option>
-                      {campaigns.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
+                  <div className="pt-2 border-t border-[var(--admin-border)] space-y-1.5">
+                    <select value={campaignName} onChange={(e) => { setCampaignName(e.target.value); setDirty(true); }} className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                      <option value="">{isBn ? 'ক্যাম্পেইন নেই' : 'No Campaign'}</option>
+                      {campaigns.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
                     </select>
-                    <select
-                      value={promoCode}
-                      onChange={(e) => {
-                        setPromoCode(e.target.value);
-                        setDirty(true);
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                    >
-                      <option value="">No Promo Code</option>
-                      {coupons.map((cp) => (
-                        <option key={cp.id} value={cp.code}>
-                          {cp.code}
-                        </option>
-                      ))}
+                    <select value={promoCode} onChange={(e) => { setPromoCode(e.target.value); setDirty(true); }} className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+                      <option value="">{isBn ? 'কুপন নেই' : 'No Coupon'}</option>
+                      {coupons.map((cp) => <option key={cp.id} value={cp.code}>{cp.code}</option>)}
                     </select>
-                  </div>
-                )}
-
-                {canAb && (
-                  <div className="pt-2 border-t border-[var(--admin-border)] space-y-2">
-                    <div className="font-bold text-[var(--admin-text)] flex items-center justify-between">
-                      <span>A/B Testing</span>
-                      <input
-                        type="checkbox"
-                        checked={abEnabled}
-                        onChange={(e) => {
-                          setAbEnabled(e.target.checked);
-                          if (e.target.checked && abStatus === 'Draft') setAbStatus('Running');
-                          setDirty(true);
-                        }}
-                        className="accent-[#EC4899]"
-                      />
-                    </div>
-                    {abEnabled && (
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-[10px] text-[var(--admin-text-muted)]">Status</label>
-                          <select
-                            value={abStatus}
-                            onChange={(e) => {
-                              setAbStatus(e.target.value as any);
-                              setDirty(true);
-                            }}
-                            className="w-full px-2 py-1 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-                          >
-                            <option value="Draft">Draft</option>
-                            <option value="Running">Running</option>
-                            <option value="Paused">Paused</option>
-                            <option value="Completed">Completed</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[10px] text-[var(--admin-text-muted)]">Variant B %</label>
-                          <input
-                            type="number"
-                            min={10}
-                            max={90}
-                            value={abSplit}
-                            onChange={(e) => {
-                              setAbSplit(Math.min(90, Math.max(10, Number(e.target.value) || 50)));
-                              setDirty(true);
-                            }}
-                            className="w-full px-2 py-1 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono"
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
@@ -1511,84 +1374,69 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
         </aside>
       </div>
 
-      {/* Pre-Publish Validation Checklist Modal */}
+      {/* Checklist Modal */}
       {checklistModalOpen && validationReport && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setChecklistModalOpen(false)}>
-          <div className="max-w-lg w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onClick={() => setChecklistModalOpen(false)}>
+          <div className="max-w-lg w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between pb-2 border-b border-[var(--admin-border)]">
-              <h3 className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#EC4899]" />
-                <span>Pre-Publish 7-Point Verification (Score: {validationReport.score}%)</span>
-              </h3>
-              <button type="button" onClick={() => setChecklistModalOpen(false)} className="text-[var(--admin-text-muted)] cursor-pointer">✕</button>
+              <h3 className="text-sm font-bold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#A085AB]" /><span>{validationReport.score}%</span></h3>
+              <button type="button" onClick={() => setChecklistModalOpen(false)} className="cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {validationReport.checks.map((c) => (
                 <div key={c.id} className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-start gap-2">
-                  {c.passed ? <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />}
+                  {c.passed ? <Check className="w-4 h-4 text-emerald-500 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />}
                   <div>
-                    <div className="font-bold text-[var(--admin-text)]">{isBn ? c.labelBn : c.labelEn}</div>
+                    <div className="font-bold">{isBn ? c.labelBn : c.labelEn}</div>
                     <div className="text-[11px] text-[var(--admin-text-muted)]">{c.detail}</div>
                   </div>
                 </div>
               ))}
             </div>
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setChecklistModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] cursor-pointer"
-              >
-                Cancel
+              <button type="button" onClick={() => setChecklistModalOpen(false)} className="px-4 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer">
+                {isBn ? 'বাতিল' : 'Cancel'}
               </button>
               <button
                 type="button"
                 disabled={!validationReport.canPublish}
-                onClick={() => {
-                  setChecklistModalOpen(false);
-                  persistPage('Published');
-                }}
-                className="px-4 py-2 rounded-xl bg-[#EC4899] hover:bg-[#DB2777] disabled:opacity-40 text-white font-bold cursor-pointer"
+                onClick={() => { setChecklistModalOpen(false); persistPage('Published'); }}
+                className="px-4 py-2 rounded-xl bg-[#A085AB] hover:bg-[#C192D6] disabled:opacity-40 text-white keep-white font-bold cursor-pointer"
               >
-                Confirm & Publish Live
+                {isBn ? 'পাবলিশ করুন' : 'Publish'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Version History Drawer Modal */}
+      {/* Versions Drawer (Max 5) */}
       {versionDrawerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setVersionDrawerOpen(false)}>
-          <div className="max-w-xl w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onClick={() => setVersionDrawerOpen(false)}>
+          <div className="max-w-xl w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between pb-2 border-b border-[var(--admin-border)]">
-              <h3 className="text-sm font-bold text-[var(--admin-text)]">Version History ({versionList.length})</h3>
-              <button type="button" onClick={() => setVersionDrawerOpen(false)} className="text-[var(--admin-text-muted)] cursor-pointer">✕</button>
+              <h3 className="text-sm font-bold">{isBn ? `সর্বশেষ ৫টি ভার্সন (${effectiveVersions.length}/5)` : `Last 5 Versions (${effectiveVersions.length}/5)`}</h3>
+              <button type="button" onClick={() => setVersionDrawerOpen(false)} className="cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="max-h-80 overflow-y-auto space-y-2">
-              {versionList.length === 0 ? (
-                <div className="p-6 text-center text-[var(--admin-text-muted)]">No saved snapshots yet. Save Draft or Publish to record versions.</div>
+              {effectiveVersions.length === 0 ? (
+                <div className="p-6 text-center text-[var(--admin-text-muted)]">{isBn ? 'কোনো ভার্সন নেই।' : 'No saved versions yet.'}</div>
               ) : (
-                versionList.map((v) => (
+                effectiveVersions.map((v) => (
                   <div key={v.id} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="font-bold text-[var(--admin-text)]">
-                        <span className="font-mono text-[#EC4899]">{v.versionLabel}</span> · {v.status}
-                      </div>
-                      <div className="text-[11px] text-[var(--admin-text-muted)] truncate">{v.summary}</div>
-                      <div className="text-[10px] text-[var(--admin-text-muted)]">{v.editorName} · {new Date(v.createdAt).toLocaleString()}</div>
+                    <div>
+                      <div className="font-bold"><span className="font-mono text-[#A085AB]">{v.versionLabel}</span> · {v.status}</div>
+                      <div className="text-[11px] text-[var(--admin-text-muted)]">{v.summary}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         if (Array.isArray(v.snapshot?.blocksA)) commitBlocks(v.snapshot.blocksA);
-                        if (v.snapshot?.name) setName(v.snapshot.name);
                         setVersionDrawerOpen(false);
-                        toastManager.show('success', `Restored ${v.versionLabel}.`);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#EC4899]/15 text-[#EC4899] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-[#A085AB] text-white keep-white font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" /> Restore
+                      <RotateCcw className="w-3 h-3" /> {isBn ? 'রিস্টোর' : 'Restore'}
                     </button>
                   </div>
                 ))
@@ -1600,84 +1448,39 @@ export const LandingBuilderWorkspaceView: React.FC<LandingBuilderWorkspaceViewPr
 
       {/* Schedule Modal */}
       {scheduleModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setScheduleModalOpen(false)}>
-          <div className="max-w-sm w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-bold text-[var(--admin-text)]">Schedule Publication & Expiry</h3>
-            <div>
-              <label className="block text-[var(--admin-text-muted)] mb-1">Auto-Publish Time</label>
-              <input
-                type="datetime-local"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-              />
-            </div>
-            <div>
-              <label className="block text-[var(--admin-text-muted)] mb-1">Auto-Expiry Time (Optional)</label>
-              <input
-                type="datetime-local"
-                value={expiryAt}
-                onChange={(e) => setExpiryAt(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
-              />
-            </div>
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onClick={() => setScheduleModalOpen(false)}>
+          <div className="max-w-md w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-bold">{isBn ? 'শিডিউল ও মেয়াদ' : 'Schedule & Expiry'}</h3>
+            <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
+            <input type="datetime-local" value={expiryAt} onChange={(e) => setExpiryAt(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setScheduleModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] cursor-pointer"
-              >
-                Cancel
-              </button>
+              <button type="button" onClick={() => setScheduleModalOpen(false)} className="px-4 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer">{isBn ? 'বাতিল' : 'Cancel'}</button>
               <button
                 type="button"
                 onClick={() => {
+                  if (!scheduledAt) return;
                   setScheduleModalOpen(false);
                   persistPage('Scheduled', scheduledAt);
                 }}
-                className="px-4 py-2 rounded-xl bg-[#EC4899] text-white font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#A085AB] text-white keep-white font-bold cursor-pointer"
               >
-                Schedule
+                {isBn ? 'সংরক্ষণ' : 'Save'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Unsaved Changes Exit Guard Modal */}
       {unsavedModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setUnsavedModalOpen(false)}>
-          <div className="max-w-sm w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-bold text-[var(--admin-text)]">Unsaved Builder Changes</h3>
-            <p className="text-[var(--admin-text-muted)]">Save your progress as Draft before returning to All Pages, or discard changes?</p>
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onClick={() => setUnsavedModalOpen(false)}>
+          <div className="max-w-md w-full rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-bold">{isBn ? 'অসংরক্ষিত পরিবর্তন রয়েছে' : 'Unsaved Changes'}</h3>
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setUnsavedModalOpen(false)}
-                className="px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] cursor-pointer"
-              >
-                Stay
+              <button type="button" onClick={() => { setUnsavedModalOpen(false); onBack(); }} className="px-4 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-rose-500 cursor-pointer">
+                {isBn ? 'বাদ দিন' : 'Discard'}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setUnsavedModalOpen(false);
-                  onBack();
-                }}
-                className="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-500 font-bold cursor-pointer"
-              >
-                Discard
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  persistPage('Draft');
-                  setUnsavedModalOpen(false);
-                  onBack();
-                }}
-                className="px-4 py-2 rounded-xl bg-[#EC4899] text-white font-bold cursor-pointer"
-              >
-                Save Draft & Exit
+              <button type="button" onClick={() => { persistPage('Draft'); setUnsavedModalOpen(false); onBack(); }} className="px-4 py-2 rounded-xl bg-[#A085AB] text-white keep-white font-bold cursor-pointer">
+                {isBn ? 'সংরক্ষণ ও ফিরে যান' : 'Save & Exit'}
               </button>
             </div>
           </div>

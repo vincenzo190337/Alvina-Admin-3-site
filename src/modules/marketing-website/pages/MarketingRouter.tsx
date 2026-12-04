@@ -52,6 +52,15 @@ import {
   LandingRedirectRule,
   LandingImportRecord,
   LandingAnalyticsEvent,
+  LandingFormDefinition,
+  LandingLeadSubmission,
+  LandingLeadSettings,
+  LandingAbExperiment,
+  BeautyService,
+  BeautyPackage,
+  BeautyBooking,
+  BeautyGalleryItem,
+  BeautySpecialist,
   PromoCode,
   FlashSale,
   GiftCard,
@@ -137,9 +146,26 @@ interface MarketingRouterProps {
   landingRedirects?: LandingRedirectRule[];
   landingImportHistory?: LandingImportRecord[];
   landingAnalyticsEvents?: LandingAnalyticsEvent[];
+  landingForms?: LandingFormDefinition[];
+  landingLeads?: LandingLeadSubmission[];
+  landingLeadSettings?: LandingLeadSettings;
+  landingAbExperiments?: LandingAbExperiment[];
+  beautyServices?: BeautyService[];
+  beautyPackages?: BeautyPackage[];
+  beautyBookings?: BeautyBooking[];
+  beautyGallery?: BeautyGalleryItem[];
+  beautySpecialists?: BeautySpecialist[];
   onSaveLandingRedirects?: (next: LandingRedirectRule[]) => void;
   onRecordLandingImport?: (record: LandingImportRecord, page?: LandingPage) => void | Promise<void>;
   onTrackLandingEvent?: (ev: Omit<LandingAnalyticsEvent, 'id' | 'timestamp'>) => void;
+  onSaveLandingForm?: (form: LandingFormDefinition) => void | Promise<void>;
+  onDeleteLandingForm?: (id: string) => void | Promise<void>;
+  onUpdateLandingLead?: (lead: LandingLeadSubmission) => void | Promise<void>;
+  onSaveLandingLeadSettings?: (settings: LandingLeadSettings) => void | Promise<void>;
+  onSaveLandingAbExperiment?: (exp: LandingAbExperiment) => void | Promise<void>;
+  onUpdateLandingAbStatus?: (id: string, status: LandingAbExperiment['status']) => void | Promise<void>;
+  onSelectLandingAbWinner?: (id: string, winner: 'A' | 'B', applyToPage?: boolean) => void | Promise<void>;
+  onRestoreLandingBackup?: (backupJson: unknown) => Promise<{ ok: boolean; landing?: LandingPage; error?: string }>;
   merchants: Merchant[];
   products?: Product[];
   orders?: Order[];
@@ -297,9 +323,26 @@ export const MarketingRouter: React.FC<MarketingRouterProps> = ({
   landingRedirects = [],
   landingImportHistory = [],
   landingAnalyticsEvents = [],
+  landingForms = [],
+  landingLeads = [],
+  landingLeadSettings,
+  landingAbExperiments = [],
+  beautyServices = [],
+  beautyPackages = [],
+  beautyBookings = [],
+  beautyGallery = [],
+  beautySpecialists = [],
   onSaveLandingRedirects,
   onRecordLandingImport,
   onTrackLandingEvent,
+  onSaveLandingForm,
+  onDeleteLandingForm,
+  onUpdateLandingLead,
+  onSaveLandingLeadSettings,
+  onSaveLandingAbExperiment,
+  onUpdateLandingAbStatus,
+  onSelectLandingAbWinner,
+  onRestoreLandingBackup,
   merchants,
   products = [],
   orders = [],
@@ -569,12 +612,16 @@ export const MarketingRouter: React.FC<MarketingRouterProps> = ({
     const activeRoute = effectivePageId;
 
   const LANDING_MODULE_ROUTES = new Set([
+    'landing_overview',
+    'landing_pages.overview',
     'all_landing_pages',
     'landings',
     'create_landing_page',
     'import_landing_page',
     'landing_templates',
     'visual_builder',
+    'landing_forms_leads',
+    'landing_forms',
     'landing_analytics',
     'landing_settings',
     'landing_leads',
@@ -584,6 +631,8 @@ export const MarketingRouter: React.FC<MarketingRouterProps> = ({
     'landing_pages.import',
     'landing_pages.templates',
     'landing_pages.builder',
+    'landing_pages.forms',
+    'landing_pages.leads',
     'landing_pages.analytics',
   ]);
 
@@ -596,6 +645,8 @@ export const MarketingRouter: React.FC<MarketingRouterProps> = ({
         products={products}
         orders={orders}
         staff={staff}
+        customers={customers}
+        config={config}
         reviews={reviews}
         campaigns={campaigns}
         coupons={coupons}
@@ -605,12 +656,29 @@ export const MarketingRouter: React.FC<MarketingRouterProps> = ({
         landingRedirects={landingRedirects}
         landingImportHistory={landingImportHistory}
         landingAnalyticsEvents={landingAnalyticsEvents}
+        landingForms={landingForms}
+        landingLeads={landingLeads}
+        landingLeadSettings={landingLeadSettings}
+        landingAbExperiments={landingAbExperiments}
+        beautyServices={beautyServices}
+        beautyPackages={beautyPackages}
+        beautyBookings={beautyBookings}
+        beautyGallery={beautyGallery}
+        beautySpecialists={beautySpecialists}
         onSaveLanding={onSaveLanding}
         onDeleteLanding={onDeleteLanding}
         onSaveLandingTemplate={onSaveLandingTemplate}
         onDeleteLandingTemplate={onDeleteLandingTemplate}
         onSaveLandingRedirects={onSaveLandingRedirects}
         onRecordLandingImport={onRecordLandingImport}
+        onSaveLandingForm={onSaveLandingForm}
+        onDeleteLandingForm={onDeleteLandingForm}
+        onUpdateLandingLead={onUpdateLandingLead}
+        onSaveLandingLeadSettings={onSaveLandingLeadSettings}
+        onSaveLandingAbExperiment={onSaveLandingAbExperiment}
+        onUpdateLandingAbStatus={onUpdateLandingAbStatus}
+        onSelectLandingAbWinner={onSelectLandingAbWinner}
+        onRestoreLandingBackup={onRestoreLandingBackup}
         onNavigate={onNavigate}
         userRole={userRole}
         userName={userName}

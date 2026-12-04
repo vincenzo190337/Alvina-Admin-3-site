@@ -51,6 +51,11 @@ import {
   ensureSettingsDefaults,
   registerSettingsRoutes,
 } from './server/settings/registerSettingsRoutes.ts';
+import {
+  ensureLandingV2Defaults,
+  enforceLandingScheduleAndExpiry,
+  registerLandingRoutes,
+} from './server/landing/registerLandingRoutes.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -141,6 +146,11 @@ interface DbSchema {
   landingRedirects: any[];
   landingImportHistory: any[];
   landingAnalyticsEvents: any[];
+  mediaRecords?: any[];
+  landingForms?: any[];
+  landingLeads?: any[];
+  landingLeadSettings?: any;
+  landingAbExperiments?: any[];
   campaigns?: any[];
   marketingAutomations: any[];
   marketingAudiences: any[];
@@ -405,6 +415,35 @@ const DEFAULT_DB: DbSchema = {
   landingRedirects: [],
   landingImportHistory: [],
   landingAnalyticsEvents: [],
+  mediaRecords: [],
+  landingForms: [],
+  landingLeads: [],
+  landingLeadSettings: {
+    assignmentMode: 'manual',
+    defaultStaffId: undefined,
+    sectionAssignees: {
+      Dress: undefined,
+      Skincare: undefined,
+      'Beauty Parlour': undefined,
+      General: undefined,
+    },
+    notifyOnNewLead: true,
+    notifyChannels: { inApp: true, email: false, whatsapp: false },
+    duplicateDetection: {
+      enabled: true,
+      primaryKey: 'phone_then_email',
+      mergeBehavior: 'link_existing_crm',
+    },
+    retentionDays: 365,
+    consentRequiredByDefault: true,
+    consentDefaultText: 'I agree to be contacted by ALVINA regarding my inquiry.',
+    autoAddToCrm: true,
+    spamProtectionEnabled: true,
+    honeypotEnabled: true,
+    defaultSuccessMessage: 'Thank you! Our team will contact you shortly.',
+    defaultRedirectUrl: '',
+  },
+  landingAbExperiments: [],
   campaigns: [],
   marketingAutomations: [],
   marketingAudiences: [],
@@ -574,6 +613,8 @@ async function readDb(): Promise<DbSchema> {
     ensureInitialAdminRecords(merged);
     ensureIntegrationDefaults(merged);
     ensureSettingsDefaults(merged);
+    ensureLandingV2Defaults(merged);
+    enforceLandingScheduleAndExpiry(merged);
     return merged;
   } catch {
     const fresh: DbSchema = {
@@ -583,6 +624,7 @@ async function readDb(): Promise<DbSchema> {
     ensureInitialAdminRecords(fresh);
     ensureIntegrationDefaults(fresh);
     ensureSettingsDefaults(fresh);
+    ensureLandingV2Defaults(fresh);
     return fresh;
   }
 }
@@ -646,9 +688,9 @@ function verifyCsrf(req: express.Request, res: express.Response, next: express.N
   next();
 }
 
-const PUBLISH_ALLOWED_ROLES = new Set(['Super Admin', 'Admin', 'Manager']);
-const DELETE_ALLOWED_ROLES = new Set(['Super Admin', 'Admin']);
-const RESTORE_ALLOWED_ROLES = new Set(['Super Admin', 'Admin', 'Manager']);
+const PUBLISH_ALLOWED_ROLES = new Set(['Founder', 'Super Admin', 'Admin', 'Manager']);
+const DELETE_ALLOWED_ROLES = new Set(['Founder', 'Super Admin', 'Admin']);
+const RESTORE_ALLOWED_ROLES = new Set(['Founder', 'Super Admin', 'Admin', 'Manager']);
 
 // Cryptographic Password Hashing (scryptSync) + Signed HttpOnly Session Cookie
 const SESSION_COOKIE_NAME = 'alvina_session';
@@ -1374,6 +1416,11 @@ async function startServer() {
       landingRedirects: db.landingRedirects || [],
       landingImportHistory: db.landingImportHistory || [],
       landingAnalyticsEvents: db.landingAnalyticsEvents || [],
+      mediaRecords: db.mediaRecords || [],
+      landingForms: db.landingForms || [],
+      landingLeads: sessionUser ? (db.landingLeads || []) : [],
+      landingLeadSettings: db.landingLeadSettings || DEFAULT_DB.landingLeadSettings,
+      landingAbExperiments: db.landingAbExperiments || [],
       campaigns: db.campaigns || [],
       marketingAutomations: db.marketingAutomations || [],
       marketingAudiences: db.marketingAudiences || [],
@@ -1621,6 +1668,10 @@ async function startServer() {
       'landingRedirects',
       'landingImportHistory',
       'landingAnalyticsEvents',
+      'landingForms',
+      'landingLeads',
+      'landingLeadSettings',
+      'landingAbExperiments',
       'campaigns',
       'marketingAutomations',
       'marketingAudiences',
@@ -2413,6 +2464,7 @@ async function startServer() {
     }
 
     const canEdit =
+      role === 'Founder' ||
       role === 'Super Admin' ||
       role === 'Admin' ||
       role === 'Manager' ||
@@ -2426,10 +2478,11 @@ async function startServer() {
       return;
     }
 
-    const allowDevCode = role === 'Super Admin';
+    const allowDevCode = role === 'Super Admin' || role === 'Founder';
     const sanitized = sanitizeDeep(landing, allowDevCode);
 
     const outcome = await withTransaction((db) => {
+      ensureLandingV2Defaults(db);
       if (!Array.isArray(db.landingRedirects)) db.landingRedirects = [];
       const rawSlug = String(sanitized.slug || sanitized.name || '')
         .toLowerCase()
@@ -2446,20 +2499,42 @@ async function startServer() {
       const idx = db.landings.findIndex((l) => Number(l.id) === Number(sanitized.id));
       const prevRecord = idx >= 0 ? db.landings[idx] : null;
       const nextVersion = (sanitized.version || (prevRecord?.version || 0)) + 1;
-      const nowDate = new Date().toISOString().slice(0, 10);
+      const nowIso = new Date().toISOString();
+      const nowDate = nowIso.slice(0, 10);
       const auditEntry = {
         id: `lp-aud-${Date.now()}`,
-        timestamp: new Date().toISOString(),
+        timestamp: nowIso,
         user: userName,
         role,
         action: prevRecord ? `Updated (${sanitized.status || 'Draft'})` : 'Created',
         details: `${sanitized.name} (/${uniqueSlug})`,
       };
 
+      const prevHistory = Array.isArray(prevRecord?.versionHistory)
+        ? prevRecord.versionHistory
+        : Array.isArray(sanitized.versionHistory)
+        ? sanitized.versionHistory
+        : [];
+      const newVersionSnapshot = {
+        versionNumber: nextVersion,
+        savedAt: nowIso,
+        savedBy: userName,
+        status: sanitized.status || 'Draft',
+        sectionsSnapshot: Array.isArray(sanitized.builderSections) ? sanitized.builderSections : undefined,
+        importedCodeSnapshot: sanitized.importedCode || undefined,
+      };
+      // Strictly keep last 5 versions only
+      const cappedVersionHistory = [newVersionSnapshot, ...prevHistory].slice(0, 5);
+
       const record = {
         ...sanitized,
         slug: uniqueSlug,
         version: nextVersion,
+        draftPreviewToken:
+          sanitized.draftPreviewToken ||
+          prevRecord?.draftPreviewToken ||
+          crypto.randomBytes(12).toString('hex'),
+        versionHistory: cappedVersionHistory,
         updatedBy: userName,
         updatedAt: nowDate,
         createdAt: prevRecord?.createdAt || sanitized.createdAt || nowDate,
@@ -2484,7 +2559,7 @@ async function startServer() {
           isActive: true,
           hits: existingRedirectIdx >= 0 ? db.landingRedirects[existingRedirectIdx].hits || 0 : 0,
           createdBy: userName,
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
         };
         if (existingRedirectIdx >= 0) {
           db.landingRedirects[existingRedirectIdx] = redirectObj;
@@ -2559,6 +2634,7 @@ async function startServer() {
     const role = authUser.role;
     const grantedPerms = new Set(authUser.grantedPermissions || []);
     if (
+      role !== 'Founder' &&
       role !== 'Super Admin' &&
       role !== 'Admin' &&
       role !== 'Manager' &&
@@ -2649,6 +2725,43 @@ async function startServer() {
       };
       db.landingAnalyticsEvents.unshift(fullEvent);
       db.landingAnalyticsEvents = db.landingAnalyticsEvents.slice(0, 5000);
+
+      // Update Running A/B Experiment metrics when variant is provided
+      if ((fullEvent.variant === 'A' || fullEvent.variant === 'B') && Array.isArray(db.landingAbExperiments)) {
+        const expIdx = db.landingAbExperiments.findIndex(
+          (e: any) => Number(e.landingPageId) === Number(fullEvent.landingPageId) && e.status === 'Running'
+        );
+        if (expIdx >= 0) {
+          const exp = db.landingAbExperiments[expIdx];
+          const vKey = fullEvent.variant === 'B' ? 'B' : 'A';
+          const prevMetrics = exp.metrics || {
+            A: { visitors: 0, clicks: 0, formSubmissions: 0, orders: 0, bookings: 0 },
+            B: { visitors: 0, clicks: 0, formSubmissions: 0, orders: 0, bookings: 0 },
+          };
+          const prevStats = prevMetrics[vKey] || { visitors: 0, clicks: 0, formSubmissions: 0, orders: 0, bookings: 0 };
+          const nextStats = { ...prevStats };
+          if (fullEvent.eventType === 'view' || fullEvent.eventType === 'page_view') {
+            nextStats.visitors = Number(nextStats.visitors || 0) + 1;
+          } else if (['product_click', 'add_to_cart', 'buy_now', 'cta_click'].includes(fullEvent.eventType)) {
+            nextStats.clicks = Number(nextStats.clicks || 0) + 1;
+          } else if (fullEvent.eventType === 'form_submit') {
+            nextStats.formSubmissions = Number(nextStats.formSubmissions || 0) + 1;
+          } else if (fullEvent.eventType === 'purchase') {
+            nextStats.orders = Number(nextStats.orders || 0) + 1;
+          } else if (fullEvent.eventType === 'booking_complete') {
+            nextStats.bookings = Number(nextStats.bookings || 0) + 1;
+          }
+          db.landingAbExperiments[expIdx] = {
+            ...exp,
+            metrics: {
+              ...prevMetrics,
+              [vKey]: nextStats,
+            },
+            updatedAt: new Date().toISOString(),
+          };
+        }
+      }
+
       return { deduplicated: false, event: fullEvent };
     });
     res.json({ ok: true, ...saved });
@@ -2721,6 +2834,7 @@ async function startServer() {
     if (!authUser) return;
     const grantedPerms = new Set(authUser.grantedPermissions || []);
     if (
+      authUser.role !== 'Founder' &&
       authUser.role !== 'Super Admin' &&
       authUser.role !== 'Admin' &&
       authUser.role !== 'Manager' &&
@@ -7747,6 +7861,18 @@ async function startServer() {
     verifyPasswordAgainstStored,
     hashPasswordScrypt,
     syncRevokedSessionsCache,
+  });
+
+  // 10. Media Gallery & Landing Pages V2 Routes (Forms, Leads, Importer, Export/Restore, A/B Testing)
+  registerLandingRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    getVerifiedSessionUser: getSessionUser,
+    verifyCsrf,
+    sanitizeDeep,
+    extractClientIp,
+    pushServerNotification,
   });
 
   // Mount Vite in dev mode or serve production static bundle

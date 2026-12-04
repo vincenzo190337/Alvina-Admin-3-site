@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Language, SystemConfig } from '../../../types';
 import { SettingsPanelShell } from './SettingsPanelShell';
 import { settingsApiService } from '../../../services/api/settingsService';
+import { GalleryImageField } from '../../../components/media/GalleryImageField';
 import {
   CheckCircle2,
   ExternalLink,
@@ -319,33 +320,19 @@ export const WebsiteSettingsView: React.FC<WebsiteSettingsViewProps> = ({
         <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-4 text-xs">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {([
-              ['logoUrl', 'Primary Desktop Logo'],
-              ['mobileLogoUrl', 'Mobile Logo'],
-              ['faviconUrl', 'Website Favicon'],
+              ['logoUrl', isBn ? 'প্রাইমারি ডেস্কটপ লোগো' : 'Primary Desktop Logo'],
+              ['mobileLogoUrl', isBn ? 'মোবাইল লোগো' : 'Mobile Logo'],
+              ['faviconUrl', isBn ? 'ওয়েবসাইট ফ্যাভিকন' : 'Website Favicon'],
             ] as const).map(([field, label]) => (
               <div key={field} className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
-                <div className="font-bold flex items-center gap-1.5">
-                  <Image className="w-3.5 h-3.5 text-[#831843]" />
-                  <span>{label}</span>
-                </div>
-                {web[field] ? (
-                  <img src={web[field]} alt={label} className="h-12 object-contain rounded-lg bg-white p-1 border border-[var(--admin-border)]" />
-                ) : (
-                  <div className="h-12 rounded-lg border border-dashed border-[var(--admin-border)] flex items-center justify-center text-[var(--admin-text-muted)]">
-                    No asset uploaded
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-1.5">
-                  <label className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] font-semibold cursor-pointer">
-                    {web[field] ? 'Replace Logo' : 'Upload Logo'}
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleFileUpload(field, e.target.files[0])} />
-                  </label>
-                  {web[field] && (
-                    <button type="button" onClick={() => setField(field, '')} className="px-2.5 py-1.5 rounded-lg border border-rose-500/40 text-rose-500 font-semibold cursor-pointer">
-                      Remove Logo
-                    </button>
-                  )}
-                </div>
+                <GalleryImageField
+                  label={label}
+                  value={web[field] || ''}
+                  onChange={(url) => setField(field, url)}
+                  folder="Logos"
+                  previewShape={field === 'faviconUrl' ? 'square' : 'logo'}
+                  lang={lang}
+                />
               </div>
             ))}
           </div>
@@ -568,6 +555,16 @@ export const WebsiteSettingsView: React.FC<WebsiteSettingsViewProps> = ({
               <span className="font-semibold text-[var(--admin-text-muted)]">GA4 Measurement ID</span>
               <input value={web.ga4MeasurementId || ''} onChange={(e) => setField('ga4MeasurementId', e.target.value)} placeholder="G-XXXXXXXXXX" className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
             </label>
+            <div className="md:col-span-2 p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+              <GalleryImageField
+                label={isBn ? 'ডিফল্ট OG শেয়ার ছবি' : 'Default Social Share (OG) Image'}
+                value={web.defaultOgImage || ''}
+                onChange={(url) => setField('defaultOgImage', url)}
+                folder="Banners"
+                previewShape="landscape"
+                lang={lang}
+              />
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] cursor-pointer">
@@ -726,12 +723,15 @@ export const WebsiteSettingsView: React.FC<WebsiteSettingsViewProps> = ({
               <span className="font-semibold">Temporary Admin Bypass Access</span>
               <input type="checkbox" checked={web.temporaryAccess !== false} onChange={(e) => setField('temporaryAccess', e.target.checked)} />
             </label>
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
-              <span className="font-semibold">Maintenance Banner Image</span>
-              <label className="px-3 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] font-semibold cursor-pointer">
-                Upload Image
-                <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleFileUpload('maintenanceImage', e.target.files[0])} />
-              </label>
+            <div className="md:col-span-2 p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+              <GalleryImageField
+                label={isBn ? 'মেইনটেন্যান্স ব্যানার ছবি' : 'Maintenance Banner Image'}
+                value={web.maintenanceImage || ''}
+                onChange={(url) => setField('maintenanceImage', url)}
+                folder="Banners"
+                previewShape="landscape"
+                lang={lang}
+              />
             </div>
           </div>
 

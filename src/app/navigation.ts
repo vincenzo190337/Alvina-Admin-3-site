@@ -33,6 +33,7 @@ export type MainMenuId =
   | 'overview'
   | 'orders'
   | 'website'
+  | 'landing-pages'
   | 'sales-pos'
   | 'products'
   | 'purchase'
@@ -173,16 +174,24 @@ export const ROUTE_ALIASES: Record<string, string> = {
   crm_loyalty: 'discount_campaigns',
   crm_campaigns: 'discount_campaigns',
   crm_affiliates: 'marketing_referrals',
-  // Landing Pages
+  // Landing Pages (strict 4 flat submenus; deep-links highlight canonical submenu)
   landings: 'all_landing_pages',
+  'landing_pages.overview': 'landing_overview',
   'landing_pages.all': 'all_landing_pages',
-  'landing_pages.create': 'create_landing_page',
-  'landing_pages.import': 'import_landing_page',
-  'landing_pages.templates': 'landing_templates',
-  'landing_pages.builder': 'visual_builder',
+  'landing_pages.create': 'all_landing_pages',
+  'landing_pages.import': 'all_landing_pages',
+  'landing_pages.templates': 'all_landing_pages',
+  'landing_pages.builder': 'all_landing_pages',
+  create_landing_page: 'all_landing_pages',
+  import_landing_page: 'all_landing_pages',
+  landing_templates: 'all_landing_pages',
+  visual_builder: 'all_landing_pages',
+  landing_forms: 'landing_forms_leads',
+  landing_leads: 'landing_forms_leads',
+  'landing_pages.forms': 'landing_forms_leads',
+  'landing_pages.leads': 'landing_forms_leads',
   'landing_pages.analytics': 'landing_analytics',
   landing_settings: 'all_landing_pages',
-  landing_leads: 'landing_analytics',
   landing_history: 'all_landing_pages',
   // Marketing
   marketing: 'marketing_dashboard',
@@ -386,6 +395,20 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     iconName: 'Globe',
     colorClass: 'text-[#EC4899]',
     pages: WEBSITE_SIDEBAR_MENU_PAGES,
+  },
+  {
+    id: 'landing-pages',
+    order: 4,
+    titleEn: 'Landing Pages',
+    titleBn: 'ল্যান্ডিং পেজ',
+    iconName: 'LayoutTemplate',
+    colorClass: 'text-[#A085AB]',
+    pages: [
+      { id: 'landing_overview', titleEn: 'Overview', titleBn: 'ওভারভিউ', iconName: 'LayoutDashboard', keywords: ['landing', 'overview', 'stats', 'top pages', 'conversions'] },
+      { id: 'all_landing_pages', titleEn: 'Landing Pages', titleBn: 'ল্যান্ডিং পেজসমূহ', iconName: 'LayoutTemplate', keywords: ['pages', 'templates', 'builder', 'code importer', 'campaign', 'offer'] },
+      { id: 'landing_forms_leads', titleEn: 'Forms & Leads', titleBn: 'ফর্ম ও লিডস', iconName: 'FileText', keywords: ['forms', 'leads', 'submissions', 'crm', 'lead generation'] },
+      { id: 'landing_analytics', titleEn: 'Analytics & Reports', titleBn: 'অ্যানালিটিক্স ও রিপোর্ট', iconName: 'BarChart3', keywords: ['analytics', 'reports', 'utm', 'ab testing', 'conversions'] },
+    ],
   },
   {
     id: 'sales-pos',

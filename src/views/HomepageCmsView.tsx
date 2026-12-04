@@ -6,6 +6,7 @@
 
 import React, { useState } from 'react';
 import { HomepageSectionConfig, CustomerReview, Product, Language } from '../types';
+import { GalleryImageField } from '../components/media/GalleryImageField';
 import {
   LayoutTemplate,
   Sliders,
@@ -265,22 +266,22 @@ export const HomepageCmsView: React.FC<HomepageCmsViewProps> = ({
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs text-[var(--admin-text-muted)] block">ব্যানার ইমেজ লিংক (WebP / JPG)</label>
-                <input
-                  type="text"
+                <GalleryImageField
+                  label={isBn ? 'ব্যানার ইমেজ (WebP / JPG)' : 'Hero Banner Image'}
                   value={
                     sectionList.find((s) => s.type === 'hero_slider')?.bannerImage ||
                     '/src/assets/images/fashion_organza_dress_1791729125639.jpg'
                   }
-                  onChange={(e) => {
-                    const val = e.target.value;
+                  onChange={(val) => {
                     setSectionList(
                       sectionList.map((s) =>
                         s.type === 'hero_slider' ? { ...s, bannerImage: val } : s
                       )
                     );
                   }}
-                  className="w-full bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl px-3 py-2 text-xs text-[var(--admin-text)]"
+                  folder="Banners"
+                  previewShape="landscape"
+                  lang={lang}
                 />
               </div>
               <div className="space-y-2">

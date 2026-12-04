@@ -7,6 +7,10 @@ use App\Http\Controllers\Api\ExternalV1Controller;
 use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\HrStaffController;
 use App\Http\Controllers\Api\IntegrationsController;
+use App\Http\Controllers\Api\LandingAbTestingController;
+use App\Http\Controllers\Api\LandingFormsLeadsController;
+use App\Http\Controllers\Api\LandingPagesController;
+use App\Http\Controllers\Api\MediaGalleryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\SecurityController;
@@ -95,6 +99,44 @@ Route::middleware(['auth:sanctum', 'maintenance.guard:admin'])->group(function (
 
     Route::get('/hr/staff', [HrStaffController::class, 'index']);
     Route::post('/hr/staff', [HrStaffController::class, 'store']);
+
+    // 5. Media Gallery & Landing Pages V2
+    Route::prefix('media')->group(function (): void {
+        Route::get('/', [MediaGalleryController::class, 'index']);
+        Route::post('/upload', [MediaGalleryController::class, 'upload']);
+        Route::delete('/{id}', [MediaGalleryController::class, 'destroy']);
+    });
+
+    Route::prefix('landings')->group(function (): void {
+        Route::get('/', [LandingPagesController::class, 'index']);
+        Route::post('/save', [LandingPagesController::class, 'save']);
+        Route::post('/{id}/rollback', [LandingPagesController::class, 'rollback']);
+        Route::get('/{id}/export', [LandingPagesController::class, 'exportBackup']);
+        Route::post('/restore', [LandingPagesController::class, 'restoreBackup']);
+        Route::post('/import-code', [LandingPagesController::class, 'importCode']);
+
+        Route::get('/forms-leads', [LandingFormsLeadsController::class, 'index']);
+        Route::post('/forms/save', [LandingFormsLeadsController::class, 'saveForm']);
+        Route::delete('/forms/{id}', [LandingFormsLeadsController::class, 'deleteForm']);
+        Route::post('/leads/{id}', [LandingFormsLeadsController::class, 'updateLead']);
+        Route::post('/lead-settings/save', [LandingFormsLeadsController::class, 'saveSettings']);
+
+        Route::get('/ab-experiments', [LandingAbTestingController::class, 'index']);
+        Route::post('/ab-experiments/save', [LandingAbTestingController::class, 'save']);
+        Route::post('/ab-experiments/{id}/status', [LandingAbTestingController::class, 'updateStatus']);
+        Route::post('/ab-experiments/{id}/winner', [LandingAbTestingController::class, 'selectWinner']);
+    });
+});
+
+// Public Media Asset Serving
+Route::get('/media/{filename}', [MediaGalleryController::class, 'serve'])
+    ->where('filename', '[A-Za-z0-9._-]+');
+
+// Public Storefront Landing Routes
+Route::prefix('storefront')->middleware(['maintenance.guard:website'])->group(function (): void {
+    Route::get('/landing/{slug}', [LandingPagesController::class, 'resolvePublic']);
+    Route::post('/landing-form-submit', [LandingFormsLeadsController::class, 'submitPublic']);
+    Route::post('/landing-event', [LandingAbTestingController::class, 'trackEvent']);
 });
 
 // External Website / Mobile App API v1 Routes

@@ -123,6 +123,10 @@ import {
   LandingRedirectRule,
   LandingImportRecord,
   LandingAnalyticsEvent,
+  LandingFormDefinition,
+  LandingLeadSubmission,
+  LandingLeadSettings,
+  LandingAbExperiment,
   MarketingAutomation,
   MarketingAudience,
   MarketingEmailCampaign,
@@ -276,9 +280,21 @@ export interface AppRouterProps {
   landingRedirects?: LandingRedirectRule[];
   landingImportHistory?: LandingImportRecord[];
   landingAnalyticsEvents?: LandingAnalyticsEvent[];
+  landingForms?: LandingFormDefinition[];
+  landingLeads?: LandingLeadSubmission[];
+  landingLeadSettings?: LandingLeadSettings;
+  landingAbExperiments?: LandingAbExperiment[];
   onSaveLandingRedirects?: (next: LandingRedirectRule[]) => void;
   onRecordLandingImport?: (record: LandingImportRecord, page?: LandingPage) => void | Promise<void>;
   onTrackLandingEvent?: (ev: Omit<LandingAnalyticsEvent, 'id' | 'timestamp'>) => void;
+  onSaveLandingForm?: (form: LandingFormDefinition) => void | Promise<void>;
+  onDeleteLandingForm?: (id: string) => void | Promise<void>;
+  onUpdateLandingLead?: (lead: LandingLeadSubmission) => void | Promise<void>;
+  onSaveLandingLeadSettings?: (settings: LandingLeadSettings) => void | Promise<void>;
+  onSaveLandingAbExperiment?: (exp: LandingAbExperiment) => void | Promise<void>;
+  onUpdateLandingAbStatus?: (id: string, status: LandingAbExperiment['status']) => void | Promise<void>;
+  onSelectLandingAbWinner?: (id: string, winner: 'A' | 'B', applyToPage?: boolean) => void | Promise<void>;
+  onRestoreLandingBackup?: (backupJson: unknown) => Promise<{ ok: boolean; landing?: LandingPage; error?: string }>;
   marketingAutomations?: MarketingAutomation[];
   marketingAudiences?: MarketingAudience[];
   marketingEmailCampaigns?: MarketingEmailCampaign[];
@@ -655,12 +671,16 @@ const WEBSITE_PAGES = [
 ];
 
 const LANDING_PAGES = [
+  'landing_overview',
+  'landing_pages.overview',
   'landing_templates',
   'all_landing_pages',
   'landings',
   'create_landing_page',
   'visual_builder',
   'import_landing_page',
+  'landing_forms_leads',
+  'landing_forms',
   'landing_settings',
   'landing_leads',
   'landing_analytics',
@@ -670,6 +690,8 @@ const LANDING_PAGES = [
   'landing_pages.import',
   'landing_pages.templates',
   'landing_pages.builder',
+  'landing_pages.forms',
+  'landing_pages.leads',
   'landing_pages.analytics',
 ];
 
@@ -1566,9 +1588,26 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         landingRedirects={props.landingRedirects}
         landingImportHistory={props.landingImportHistory}
         landingAnalyticsEvents={props.landingAnalyticsEvents}
+        landingForms={props.landingForms}
+        landingLeads={props.landingLeads}
+        landingLeadSettings={props.landingLeadSettings}
+        landingAbExperiments={props.landingAbExperiments}
+        beautyServices={props.beautyServices}
+        beautyPackages={props.beautyPackages}
+        beautyBookings={props.beautyBookings}
+        beautyGallery={props.beautyGallery}
+        beautySpecialists={props.beautySpecialists}
         onSaveLandingRedirects={props.onSaveLandingRedirects}
         onRecordLandingImport={props.onRecordLandingImport}
         onTrackLandingEvent={props.onTrackLandingEvent}
+        onSaveLandingForm={props.onSaveLandingForm}
+        onDeleteLandingForm={props.onDeleteLandingForm}
+        onUpdateLandingLead={props.onUpdateLandingLead}
+        onSaveLandingLeadSettings={props.onSaveLandingLeadSettings}
+        onSaveLandingAbExperiment={props.onSaveLandingAbExperiment}
+        onUpdateLandingAbStatus={props.onUpdateLandingAbStatus}
+        onSelectLandingAbWinner={props.onSelectLandingAbWinner}
+        onRestoreLandingBackup={props.onRestoreLandingBackup}
         merchants={props.merchants}
         products={props.products}
         orders={activeOrders}

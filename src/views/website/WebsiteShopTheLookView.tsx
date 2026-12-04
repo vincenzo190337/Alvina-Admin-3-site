@@ -8,6 +8,7 @@ import {
   ShopLookProductPin,
 } from '../../types';
 import { INITIAL_SHOP_LOOK_CONFIG } from '../../data/initialData';
+import { GalleryImageField } from '../../components/media/GalleryImageField';
 
 interface WebsiteShopTheLookViewProps {
   shopLookConfig?: ShopLookConfig;
@@ -285,13 +286,14 @@ export const WebsiteShopTheLookView: React.FC<WebsiteShopTheLookViewProps> = ({
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
+              <div className="grid grid-cols-1 gap-3">
+                <GalleryImageField
+                  label={isBn ? 'মডেল / লুক ছবি' : 'Model / Look Image'}
                   value={activeLook.modelImage}
-                  onChange={(e) => updateLook(activeLook.id, { modelImage: e.target.value })}
-                  placeholder="Model Image URL"
-                  className="px-3 py-2 rounded-xl border border-[var(--admin-border)] font-mono"
+                  onChange={(url) => updateLook(activeLook.id, { modelImage: url })}
+                  folder="Banners"
+                  previewShape="square"
+                  lang={lang}
                 />
                 <input
                   type="text"

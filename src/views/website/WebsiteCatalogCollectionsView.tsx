@@ -8,6 +8,7 @@ import {
 } from '../../types';
 import { INITIAL_PRODUCT_DISPLAY_CONFIG } from '../../data/initialData';
 import { getProductDivision } from './helpers';
+import { GalleryImageField } from '../../components/media/GalleryImageField';
 
 interface WebsiteCatalogCollectionsViewProps {
   products: Product[];
@@ -365,12 +366,13 @@ export const WebsiteCatalogCollectionsView: React.FC<WebsiteCatalogCollectionsVi
                 <option value="Inactive">Inactive</option>
               </select>
             </div>
-            <input
-              type="text"
+            <GalleryImageField
+              label={isBn ? 'কালেকশন ব্যানার ছবি' : 'Collection Banner Image'}
               value={colForm.bannerImage}
-              onChange={(e) => setColForm((p) => ({ ...p, bannerImage: e.target.value }))}
-              placeholder="Collection Banner URL"
-              className="w-full px-3 py-2 rounded-xl border border-[var(--admin-border)] font-mono"
+              onChange={(url) => setColForm((p) => ({ ...p, bannerImage: url }))}
+              folder="Banners"
+              previewShape="landscape"
+              lang={lang}
             />
             <textarea
               rows={2}

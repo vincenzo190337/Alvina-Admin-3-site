@@ -1085,6 +1085,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
               <ProductGalleryEditor
                 items={galleryItems}
+                lang={lang}
                 onChange={(nextItems) => {
                   setGalleryItems(nextItems);
                   const main = nextItems.find((it) => it.isMain) || nextItems[0];

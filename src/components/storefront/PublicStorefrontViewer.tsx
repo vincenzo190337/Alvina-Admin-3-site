@@ -24,11 +24,14 @@ import {
   AffiliateCommissionRecord,
   AffiliateConfig,
   BankMfsAccount,
+  BeautyService,
   CustomerReview,
   DynamicCategory,
   GuestCartSession,
   HomepageSectionConfig,
+  LandingAbExperiment,
   LandingAnalyticsEvent,
+  LandingFormDefinition,
   LandingPage,
   LandingRedirectRule,
   Language,
@@ -110,6 +113,9 @@ export interface PublicStorefrontViewerProps {
   orders?: Order[];
   landings?: LandingPage[];
   landingRedirects?: LandingRedirectRule[];
+  landingForms?: LandingFormDefinition[];
+  landingAbExperiments?: LandingAbExperiment[];
+  beautyServices?: BeautyService[];
   coupons?: PromoCode[];
   reviews?: CustomerReview[];
   dynamicCategories?: DynamicCategory[];
@@ -133,6 +139,7 @@ export interface PublicStorefrontViewerProps {
   storeId?: string;
   initialRoute?: StorefrontViewRoute;
   initialSlug?: string;
+  previewToken?: string;
   initialSection?: 'store' | 'dress' | 'skincare' | 'beauty_parlour';
   initialBeautyPath?: string;
   allowDraftPreview?: boolean;
@@ -168,6 +175,10 @@ const AlvinaStorefrontInner: React.FC<{
   erpReviews: CustomerReview[];
   landings: LandingPage[];
   landingRedirects: LandingRedirectRule[];
+  landingForms?: LandingFormDefinition[];
+  landingAbExperiments?: LandingAbExperiment[];
+  beautyServices?: BeautyService[];
+  previewToken?: string;
   dynamicCategories: DynamicCategory[];
   websiteCollections: WebsiteCollection[];
   sizeGuides: SizeGuideEntry[];
@@ -182,6 +193,7 @@ const AlvinaStorefrontInner: React.FC<{
   previewModeToggle = false,
   initialRoute = 'homepage',
   initialSlug,
+  previewToken,
   initialDept = 'dress',
   isBeautyActive,
   onSetBeautyActive,
@@ -191,6 +203,9 @@ const AlvinaStorefrontInner: React.FC<{
   erpReviews,
   landings,
   landingRedirects,
+  landingForms = [],
+  landingAbExperiments = [],
+  beautyServices = [],
   dynamicCategories,
   websiteCollections,
   sizeGuides,
@@ -740,6 +755,10 @@ const AlvinaStorefrontInner: React.FC<{
               websiteCollections={websiteCollections}
               sizeGuides={sizeGuides}
               landingRedirects={landingRedirects}
+              landingForms={landingForms}
+              landingAbExperiments={landingAbExperiments}
+              beautyServices={beautyServices}
+              previewToken={previewToken}
               allowDraftPreview={allowDraftPreview}
               storeId={storeId}
               onTrackLandingEvent={onTrackLandingEvent}
@@ -1947,6 +1966,9 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
   orders = [],
   landings = [],
   landingRedirects = [],
+  landingForms = [],
+  landingAbExperiments = [],
+  beautyServices = [],
   coupons = [],
   reviews = [],
   dynamicCategories = [],
@@ -1966,6 +1988,7 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
   storeId,
   initialRoute = 'homepage',
   initialSlug,
+  previewToken,
   initialSection,
   initialBeautyPath,
   allowDraftPreview = false,
@@ -2046,6 +2069,7 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
           previewModeToggle={previewModeToggle}
           initialRoute={initialRoute}
           initialSlug={initialSlug}
+          previewToken={previewToken}
           initialDept={initialDept}
           isBeautyActive={isBeautyActive}
           onSetBeautyActive={setIsBeautyActive}
@@ -2055,6 +2079,9 @@ export const PublicStorefrontViewer: React.FC<PublicStorefrontViewerProps> = ({
           erpReviews={reviews}
           landings={landings}
           landingRedirects={landingRedirects}
+          landingForms={landingForms}
+          landingAbExperiments={landingAbExperiments}
+          beautyServices={beautyServices}
           dynamicCategories={dynamicCategories}
           websiteCollections={websiteCollections}
           sizeGuides={sizeGuides}
