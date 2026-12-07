@@ -76,6 +76,11 @@ interface SalesPosRouterProps {
     reason?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onSaveOrder: (order: Order) => void;
+  onCompletePosSale?: (order: Order, tx?: PosTransaction) => void;
+  heldBills?: HeldPosBill[];
+  onParkHeldBill?: (bill: HeldPosBill) => void;
+  onResumeHeldBill?: (bill: HeldPosBill) => void;
+  onDeleteHeldBill?: (billId: string) => void;
   onUpdateOrderStatus?: (orderId: number, status: OrderStatus | string) => void;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   onNavigate: (pageId: string) => void;
@@ -100,6 +105,11 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
   onApproveCashierDeposit,
   onPosExchange,
   onSaveOrder,
+  onCompletePosSale,
+  heldBills: externalHeldBills,
+  onParkHeldBill,
+  onResumeHeldBill,
+  onDeleteHeldBill,
   onNotify,
   onNavigate,
   userName,
@@ -186,8 +196,8 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
   const [exchangeNotice, setExchangeNotice] = useState<string | null>(null);
   const [isPosExSubmitting, setIsPosExSubmitting] = useState(false);
 
-  // Held Bills State (persisted across Showroom Sales pages)
-  const [heldBills, setHeldBills] = useState<HeldPosBill[]>(() => {
+  // Held Bills State (persisted via Laravel API when controlled, fallback localStorage in standalone/demo)
+  const [localHeldBills, setLocalHeldBills] = useState<HeldPosBill[]>(() => {
     try {
       const raw = localStorage.getItem(HELD_BILLS_STORAGE_KEY);
       return raw ? JSON.parse(raw) : [];
@@ -195,6 +205,7 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
       return [];
     }
   });
+  const heldBills = externalHeldBills !== undefined ? externalHeldBills : localHeldBills;
   const [resumedHeldBill, setResumedHeldBill] = useState<HeldPosBill | null>(null);
   const [heldSearch, setHeldSearch] = useState('');
   const [salesSearch, setSalesSearch] = useState('');
@@ -221,20 +232,29 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
   const [reqStatusFilter, setReqStatusFilter] = useState<'All' | 'Pending' | 'In Transit' | 'Completed'>('All');
 
   useEffect(() => {
+    if (externalHeldBills !== undefined) return;
     try {
-      localStorage.setItem(HELD_BILLS_STORAGE_KEY, JSON.stringify(heldBills));
+      localStorage.setItem(HELD_BILLS_STORAGE_KEY, JSON.stringify(localHeldBills));
     } catch {
       // ignore storage quota errors
     }
-  }, [heldBills]);
+  }, [localHeldBills, externalHeldBills]);
 
   const handleParkHeldBill = (bill: HeldPosBill) => {
-    setHeldBills((prev) => [bill, ...prev]);
+    if (onParkHeldBill) {
+      onParkHeldBill(bill);
+    } else {
+      setLocalHeldBills((prev) => [bill, ...prev]);
+    }
   };
 
   const handleResumeHeldBill = (bill: HeldPosBill) => {
     setResumedHeldBill(bill);
-    setHeldBills((prev) => prev.filter((b) => b.id !== bill.id));
+    if (onResumeHeldBill) {
+      onResumeHeldBill(bill);
+    } else {
+      setLocalHeldBills((prev) => prev.filter((b) => b.id !== bill.id));
+    }
     onNavigate('new_sale');
   };
 
@@ -1083,8 +1103,16 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
         enteredBy: bill.cashier || activeOperatorName,
         shippingNote: `Resumed Held Bill ${bill.id}`,
       };
-      onSaveOrder(newOrder);
-      setHeldBills((prev) => prev.filter((x) => x.id !== bill.id));
+      if (onCompletePosSale) {
+        onCompletePosSale(newOrder);
+      } else {
+        onSaveOrder(newOrder);
+      }
+      if (onDeleteHeldBill) {
+        onDeleteHeldBill(bill.id);
+      } else {
+        setLocalHeldBills((prev) => prev.filter((x) => x.id !== bill.id));
+      }
       onNotify?.('success', `Held bill ${bill.id} completed as ${invoiceNo}.`);
     };
 
@@ -1183,7 +1211,11 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        setHeldBills((prev) => prev.filter((x) => x.id !== bill.id));
+                        if (onDeleteHeldBill) {
+                          onDeleteHeldBill(bill.id);
+                        } else {
+                          setLocalHeldBills((prev) => prev.filter((x) => x.id !== bill.id));
+                        }
                         onNotify?.('info', `Removed held bill ${bill.id}.`);
                       }}
                       className="p-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-rose-500 hover:bg-rose-500/10 cursor-pointer"
@@ -2899,7 +2931,11 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
           enteredBy: tx.cashier || activeOperatorName,
           shippingNote: `POS Receipt: ${invoiceNo}`,
         };
-        onSaveOrder(newOrder);
+        if (onCompletePosSale) {
+          onCompletePosSale(newOrder, tx);
+        } else {
+          onSaveOrder(newOrder);
+        }
         if (onSaveCashierSessions) {
           const openSession = cashierSessions.find((s) => s.status === 'Open');
           if (openSession) {

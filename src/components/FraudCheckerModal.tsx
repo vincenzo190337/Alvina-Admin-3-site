@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Order, CrmCustomer } from '../types';
+import { Order, CrmCustomer, CourierFraudReport } from '../types';
 import { Language, t } from '../utils/i18n';
+import { checkCustomerFraudOnServer } from '../services/api/backendSyncService';
+import { normalizeBdPhone } from '../utils/fraudChecker';
+import { isDemoModeActive } from '../utils/storage';
 import {
   ShieldAlert,
   Search,
@@ -10,6 +13,7 @@ import {
   AlertTriangle,
   X,
   Phone,
+  Loader2,
 } from 'lucide-react';
 
 interface FraudCheckerModalProps {
@@ -29,6 +33,9 @@ export const FraudCheckerModal: React.FC<FraudCheckerModalProps> = ({
 }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const [serverReport, setServerReport] = useState<CourierFraudReport | null>(null);
+  const [loadingServer, setLoadingServer] = useState(false);
+  const [serverError, setServerError] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,8 +45,10 @@ export const FraudCheckerModal: React.FC<FraudCheckerModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  const demoMode = isDemoModeActive();
+
   // Normalize phone digits
-  const cleanPhone = phoneNumber.replace(/\D/g, '');
+  const cleanPhone = normalizeBdPhone(phoneNumber);
 
   // Search matching in CRM & Orders
   const matchedCustomer = customers.find(
@@ -53,15 +62,47 @@ export const FraudCheckerModal: React.FC<FraudCheckerModalProps> = ({
   // Calculate live parcel statistics
   const localDelivered = matchedOrders.filter((o) => o.status === 'Delivered').length;
   const localCancelled = matchedOrders.filter((o) => ['Cancelled', 'Returned'].includes(o.status)).length;
-  const localTotal = matchedOrders.length;
 
-  // Simulate or retrieve historical external BD courier statistics based on phone number hash
-  const getCourierStats = () => {
-    if (!cleanPhone || cleanPhone.length < 6) return null;
+  useEffect(() => {
+    if (demoMode) {
+      setServerReport(null);
+      setServerError('');
+      setLoadingServer(false);
+      return;
+    }
+    if (cleanPhone.length < 11) {
+      setServerReport(null);
+      setServerError('');
+      setLoadingServer(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingServer(true);
+    setServerError('');
+    const timer = setTimeout(() => {
+      void checkCustomerFraudOnServer(cleanPhone).then((res) => {
+        if (cancelled) return;
+        setLoadingServer(false);
+        if (res.ok && res.report) {
+          setServerReport(res.report);
+        } else {
+          setServerReport(null);
+          setServerError(res.error || 'Could not retrieve fraud check record.');
+        }
+      });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cleanPhone, demoMode]);
 
-    // Use phone digits hash to create stable realistic courier history
+  // Simulate historical BD courier statistics strictly in Demo Mode
+  const getDemoCourierStats = () => {
+    if (!demoMode || !cleanPhone || cleanPhone.length < 6) return null;
+
     const seed = cleanPhone.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const isBadCustomer = cleanPhone.endsWith('22') || cleanPhone.endsWith('00') || (matchedCustomer && matchedCustomer.isBlacklisted);
+    const isBadCustomer = cleanPhone.endsWith('22') || cleanPhone.endsWith('00') || Boolean(matchedCustomer?.isBlacklisted);
 
     const steadfastDelivered = isBadCustomer ? 0 : (seed % 5) + (localDelivered > 0 ? localDelivered : 1);
     const steadfastCancelled = isBadCustomer ? 3 : (seed % 3 === 0 ? 1 : 0);
@@ -81,7 +122,7 @@ export const FraudCheckerModal: React.FC<FraudCheckerModalProps> = ({
     const successRate = totalParcels > 0 ? Math.round((totalDelivered / totalParcels) * 100) : 0;
 
     let riskLevel: 'Safe' | 'Moderate' | 'High Risk' = 'Safe';
-    if (successRate < 60 || totalCancelled >= 3 || (matchedCustomer && matchedCustomer.isBlacklisted)) {
+    if (successRate < 60 || totalCancelled >= 3 || Boolean(matchedCustomer?.isBlacklisted)) {
       riskLevel = 'High Risk';
     } else if (successRate < 85 || totalCancelled >= 1) {
       riskLevel = 'Moderate';
@@ -102,11 +143,43 @@ export const FraudCheckerModal: React.FC<FraudCheckerModalProps> = ({
     };
   };
 
-  const stats = cleanPhone.length >= 6 ? getCourierStats() : null;
+  const stats = demoMode
+    ? getDemoCourierStats()
+    : serverReport
+    ? {
+        totalParcels: serverReport.totalParcels,
+        totalDelivered: serverReport.delivered,
+        totalCancelled: serverReport.cancelled,
+        successRate: Math.round(serverReport.deliveryRate),
+        riskLevel: (serverReport.riskLevel === 'High' ? 'High Risk' : serverReport.riskLevel) as
+          | 'Safe'
+          | 'Moderate'
+          | 'High Risk',
+        couriers: [
+          { name: 'Steadfast Courier', ...serverReport.courierBreakdown.steadfast },
+          { name: 'Pathao Courier', ...serverReport.courierBreakdown.pathao },
+          { name: 'RedX Logistics', ...serverReport.courierBreakdown.redx },
+          { name: 'Paperfly', ...serverReport.courierBreakdown.paperfly },
+          { name: 'eCourier BD', ...serverReport.courierBreakdown.ecourier },
+        ],
+      }
+    : null;
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setHasSearched(true);
+    if (!demoMode && cleanPhone.length >= 8) {
+      setLoadingServer(true);
+      setServerError('');
+      const res = await checkCustomerFraudOnServer(cleanPhone);
+      setLoadingServer(false);
+      if (res.ok && res.report) {
+        setServerReport(res.report);
+      } else {
+        setServerReport(null);
+        setServerError(res.error || 'Could not retrieve fraud check record.');
+      }
+    }
   };
 
   return (
@@ -159,39 +232,50 @@ export const FraudCheckerModal: React.FC<FraudCheckerModalProps> = ({
               <span>{t('checkNow', language)}</span>
             </button>
           </form>
-          <div className="flex items-center gap-2 text-[11px] text-[var(--admin-text-muted)]">
-            <span>{language === 'bn' ? 'ডেমো পরীক্ষা করতে লিখুন:' : 'Try demo numbers:'}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setPhoneNumber('01711987654');
-                setHasSearched(true);
-              }}
-              className="text-[#36c98b] underline font-mono"
-            >
-              01711987654 (Safe)
-            </button>
-            <span>·</span>
-            <button
-              type="button"
-              onClick={() => {
-                setPhoneNumber('01988001122');
-                setHasSearched(true);
-              }}
-              className="text-[var(--admin-error-text)] underline font-mono"
-            >
-              01988001122 (Fraud)
-            </button>
-          </div>
+          {demoMode && (
+            <div className="flex items-center gap-2 text-[11px] text-[var(--admin-text-muted)]">
+              <span>{language === 'bn' ? 'ডেমো পরীক্ষা করতে লিখুন:' : 'Try demo numbers:'}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhoneNumber('01711987654');
+                  setHasSearched(true);
+                }}
+                className="text-[#36c98b] underline font-mono"
+              >
+                01711987654 (Safe)
+              </button>
+              <span>·</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhoneNumber('01988001122');
+                  setHasSearched(true);
+                }}
+                className="text-[var(--admin-error-text)] underline font-mono"
+              >
+                01988001122 (Fraud)
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Results Area */}
         <div className="p-5 flex-1 overflow-y-auto space-y-5">
-          {!stats ? (
+          {loadingServer ? (
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-[var(--admin-text-muted)] border border-dashed border-[var(--admin-border)] rounded-2xl">
+              <Loader2 className="w-5 h-5 animate-spin text-[#60A5FA]" />
+              <span>{language === 'bn' ? 'কুরিয়ার ও স্টোর রেকর্ড যাচাই করা হচ্ছে...' : 'Checking live courier & store order history...'}</span>
+            </div>
+          ) : serverError ? (
+            <div className="py-10 px-4 text-center text-xs text-[var(--admin-error-text)] border border-[var(--admin-error-border)] bg-[var(--admin-error-bg)] rounded-2xl">
+              {serverError}
+            </div>
+          ) : !stats ? (
             <div className="py-12 text-center text-xs text-[var(--admin-text-muted)] border border-dashed border-[var(--admin-border)] rounded-2xl">
               {language === 'bn'
-                ? 'উপরের বক্সে কাস্টমারের মোবাইল নম্বর লিখলে সাথে সাথে কুরিয়ার ডেলিভারি ও ক্যান্সেলেশন হিস্ট্রি প্রদর্শিত হবে।'
-                : 'Enter a mobile number above to inspect delivery success and courier return history.'}
+                ? 'উপরের বক্সে ১১ ডিজিটের মোবাইল নম্বর লিখলে কুরিয়ার ডেলিভারি ও ক্যান্সেলেশন হিস্ট্রি প্রদর্শিত হবে।'
+                : 'Enter an 11-digit mobile number above to inspect delivery success and courier return history.'}
             </div>
           ) : (
             <>

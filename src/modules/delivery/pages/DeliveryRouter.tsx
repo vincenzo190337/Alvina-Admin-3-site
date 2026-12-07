@@ -43,6 +43,8 @@ import { CourierTrackingView } from '../../../views/courier/CourierTrackingView'
 import { CourierReturnsView } from '../../../views/courier/CourierReturnsView';
 import { CourierApiLogsView } from '../../../views/courier/CourierApiLogsView';
 import { PersonalDeliveryView } from '../../../views/PersonalDeliveryView';
+import { fetchCourierStateFromServer } from '../../../services/api/backendSyncService';
+import { isDemoModeActive } from '../../../utils/storage';
 import { Bike, FileCode, MapPin, Package, RotateCcw, Truck, Wallet } from 'lucide-react';
 
 interface DeliveryRouterProps {
@@ -127,6 +129,19 @@ export const DeliveryRouter: React.FC<DeliveryRouterProps> = ({
   useEffect(() => {
     refreshData();
   }, [orders, exchanges]);
+
+  useEffect(() => {
+    if (isDemoModeActive()) return;
+    let cancelled = false;
+    void fetchCourierStateFromServer().then((res) => {
+      if (cancelled || !res.ok) return;
+      courierService.hydrateFromServerBootstrap(res);
+      refreshData();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const legacyHint = useMemo(() => {
     if (rawPageId && COURIER_DELIVERY_LEGACY_HINTS[rawPageId]) {

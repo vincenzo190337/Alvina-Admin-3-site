@@ -33,9 +33,7 @@ class SystemController extends Controller
         return response()->json([
             'app' => [
                 'name' => config('app.name'),
-                'version' => '4.5.0',
                 'environment' => app()->environment(),
-                'laravelVersion' => app()->version(),
                 'phpVersion' => PHP_VERSION,
                 'timezone' => config('app.timezone'),
             ],

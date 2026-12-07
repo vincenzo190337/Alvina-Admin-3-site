@@ -18,8 +18,12 @@ import {
 import { CourierBrandIcon } from '../../components/ProviderBadge';
 import {
   courierService,
-  inferProviderId,
 } from '../../integrations/couriers/courierService';
+import {
+  fetchCourierStateFromServer,
+  refreshOrdersCourierStatusOnServer,
+} from '../../services/api/backendSyncService';
+import { isDemoModeActive } from '../../utils/storage';
 
 interface CourierTrackingViewProps {
   shipments: ShipmentRecord[];
@@ -93,41 +97,43 @@ export const CourierTrackingView: React.FC<CourierTrackingViewProps> = ({
   const handleSyncWithServer = async (shipment: ShipmentRecord) => {
     setSyncBusy(true);
     try {
-      const pid = inferProviderId(shipment.courierId || shipment.courierName);
-      const cfgs = courierService.getConfigs();
-      const cfg = cfgs[pid];
-      const res = await fetch('/api/orders/courier-refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: shipment.orderId,
-          courierService: shipment.courierName,
-          consignmentId: shipment.consignmentId,
-          trackingCode: shipment.trackingCode,
-          apiKey: cfg?.apiKey || '',
-          token: cfg?.apiSecret || '',
-          baseUrl: cfg?.apiUrl || '',
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.courierStatus) {
-        const result = courierService.processTrackingEvent({
-          shipmentId: shipment.id,
-          rawStatus: String(data.providerStatus || data.courierStatus),
-          location: shipment.district || shipment.area || 'Courier Network',
-          note: String(data.note || 'Synced from courier endpoint'),
-          source: 'api',
-          exchanges,
-          rawPayload: data,
-        });
+      if (!isDemoModeActive()) {
+        const serverRes = await refreshOrdersCourierStatusOnServer([shipment.orderId]);
+        const stateRes = await fetchCourierStateFromServer();
+        if (stateRes.ok) {
+          courierService.hydrateFromServerBootstrap(stateRes);
+        }
         onRefreshData();
-        onNotify?.(result.exchangeLocked ? 'info' : 'success', result.message);
-      } else {
-        onNotify?.(
-          'info',
-          data?.message || 'Live courier endpoint returned no external status (configure real merchant API credentials for remote sync).'
-        );
+
+        const firstResult = serverRes.results?.[0];
+        if (firstResult?.outcome === 'updated' && firstResult.order && onSaveOrder) {
+          onSaveOrder({ ...firstResult.order, _syncedOnServer: true } as Order);
+        }
+
+        if (!serverRes.ok) {
+          onNotify?.('error', serverRes.error || 'Failed to refresh tracking from courier endpoint.');
+        } else if ((serverRes.updatedCount ?? 0) > 0) {
+          onNotify?.('success', `Synced live courier status (${firstResult?.courierStatus || 'Updated'}).`);
+        } else {
+          onNotify?.(
+            'info',
+            firstResult?.reason ||
+              'Live courier endpoint returned no status change (configure merchant API credentials for remote sync).'
+          );
+        }
+        return;
       }
+
+      const result = await courierService.processTrackingEvent({
+        shipmentId: shipment.id,
+        rawStatus: 'in_transit',
+        location: shipment.district || shipment.area || 'Dhaka Sorting Hub',
+        note: 'Demo tracking refresh simulated',
+        source: 'api',
+        exchanges,
+      });
+      onRefreshData();
+      onNotify?.(result.exchangeLocked ? 'info' : 'success', result.message);
     } catch (err) {
       onNotify?.('error', err instanceof Error ? err.message : 'Tracking sync failed.');
     } finally {
@@ -135,11 +141,11 @@ export const CourierTrackingView: React.FC<CourierTrackingViewProps> = ({
     }
   };
 
-  const handleRecordEvent = (e: React.FormEvent) => {
+  const handleRecordEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeShipment) return;
     const ts = eventTimestamp.trim() || new Date().toISOString();
-    const res = courierService.processTrackingEvent({
+    const res = await courierService.processTrackingEvent({
       shipmentId: activeShipment.id,
       rawStatus: eventRawStatus,
       location: eventLocation,
@@ -155,20 +161,28 @@ export const CourierTrackingView: React.FC<CourierTrackingViewProps> = ({
       },
     });
     onRefreshData();
-    if (res.duplicate) {
-      onNotify?.('info', res.message);
-    } else if (res.exchangeLocked) {
+    if (!res.success) {
+      onNotify?.('error', res.message);
+    } else if (res.duplicate || res.exchangeLocked) {
       onNotify?.('info', res.message);
     } else {
       onNotify?.('success', res.message);
-      if (onSaveOrder && res.shipment && res.shipment.shipmentStatus === 'Delivered' && !res.shipment.exchangeDeliveryLocked) {
-        const linked = orders.find((o) => o.id === res.shipment!.orderId);
-        if (linked && !linked.isExchangeReplacement && linked.status !== 'Delivered') {
-          onSaveOrder({
-            ...linked,
-            status: 'Delivered',
-            courierStatus: 'Delivered',
-          });
+      if (onSaveOrder) {
+        if (res.order) {
+          onSaveOrder({ ...res.order, _syncedOnServer: true } as Order);
+        } else if (
+          res.shipment &&
+          res.shipment.shipmentStatus === 'Delivered' &&
+          !res.shipment.exchangeDeliveryLocked
+        ) {
+          const linked = orders.find((o) => o.id === res.shipment!.orderId);
+          if (linked && !linked.isExchangeReplacement && linked.status !== 'Delivered') {
+            onSaveOrder({
+              ...linked,
+              status: 'Delivered',
+              courierStatus: 'Delivered',
+            });
+          }
         }
       }
     }

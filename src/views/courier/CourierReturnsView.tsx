@@ -87,14 +87,14 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
   const [excDesc, setExcDesc] = useState('');
   const [excStaff, setExcStaff] = useState(staff[0]?.name || actorName || 'Delivery Manager');
 
-  const handleCreateReturn = (e: React.FormEvent) => {
+  const handleCreateReturn = async (e: React.FormEvent) => {
     e.preventDefault();
     const shp = shipments.find((s) => s.id === retShipmentId);
     if (!shp) {
       onNotify?.('error', 'Select a valid shipment to initiate return.');
       return;
     }
-    const created = courierService.createCourierReturn({
+    const res = await courierService.createCourierReturn({
       orderId: shp.orderId,
       orderNumber: shp.orderNumber,
       shipmentId: shp.id,
@@ -108,19 +108,23 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
       linkedExchangeId: shp.linkedExchangeId,
       actor: actorName,
     });
+    if (!res.success || !res.courierReturn) {
+      onNotify?.('error', res.message || 'Failed to create return shipment.');
+      return;
+    }
     setShowReturnForm(false);
     setRetShipmentId('');
     setRetConsignment('');
     onRefreshData();
-    onNotify?.('success', `Return ${created.returnCode} created (Separate Return CN: ${created.returnConsignmentId}).`);
+    onNotify?.('success', `Return ${res.courierReturn.returnCode} created (Separate Return CN: ${res.courierReturn.returnConsignmentId}).`);
   };
 
-  const handleCreateException = (e: React.FormEvent) => {
+  const handleCreateException = async (e: React.FormEvent) => {
     e.preventDefault();
     const ord = orders.find(
       (o) => String(o.id) === excOrderNumber.replace('#', '') || o.orderNumber === excOrderNumber
     );
-    courierService.createDeliveryException({
+    const res = await courierService.createDeliveryException({
       orderId: ord?.id || 0,
       orderNumber: excOrderNumber.trim() || 'UNLINKED',
       courierName: excCourier,
@@ -128,6 +132,10 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
       description: excDesc.trim() || `${excType} reported`,
       assignedStaff: excStaff,
     });
+    if (!res.success) {
+      onNotify?.('error', res.message || 'Failed to log delivery exception.');
+      return;
+    }
     setShowExceptionForm(false);
     setExcOrderNumber('');
     setExcDesc('');
@@ -316,15 +324,20 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
                         <td className="p-3 text-right">
                           <select
                             value={r.returnStatus}
-                            onChange={(e) => {
-                              courierService.updateReturnStatus(
+                            onChange={async (e) => {
+                              const nextSt = e.target.value as CourierReturnRecord['returnStatus'];
+                              const res = await courierService.updateReturnStatus(
                                 r.id,
-                                e.target.value as CourierReturnRecord['returnStatus'],
+                                nextSt,
                                 actorName,
                                 `Updated from Returns Manager`
                               );
+                              if (!res.success) {
+                                onNotify?.('error', res.message || 'Failed to update return status.');
+                                return;
+                              }
                               onRefreshData();
-                              onNotify?.('success', `Return ${r.returnCode} updated to ${e.target.value}`);
+                              onNotify?.('success', `Return ${r.returnCode} updated to ${nextSt}`);
                             }}
                             className="px-2 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[11px]"
                           >
@@ -397,10 +410,14 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
                         <td className="p-3">
                           <select
                             value={f.customerContactStatus}
-                            onChange={(e) => {
-                              courierService.updateFailedDeliveryCase(f.id, {
+                            onChange={async (e) => {
+                              const res = await courierService.updateFailedDeliveryCase(f.id, {
                                 customerContactStatus: e.target.value as FailedDeliveryCase['customerContactStatus'],
                               });
+                              if (!res.success) {
+                                onNotify?.('error', res.message || 'Failed to update contact status.');
+                                return;
+                              }
                               onRefreshData();
                             }}
                             className="px-2 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[11px]"
@@ -415,10 +432,14 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
                         <td className="p-3">
                           <select
                             value={f.nextAction}
-                            onChange={(e) => {
-                              courierService.updateFailedDeliveryCase(f.id, {
+                            onChange={async (e) => {
+                              const res = await courierService.updateFailedDeliveryCase(f.id, {
                                 nextAction: e.target.value as FailedDeliveryCase['nextAction'],
                               });
+                              if (!res.success) {
+                                onNotify?.('error', res.message || 'Failed to update next action.');
+                                return;
+                              }
                               onRefreshData();
                             }}
                             className="px-2 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[11px]"
@@ -434,8 +455,8 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
                         <td className="p-3 text-right">
                           <button
                             type="button"
-                            onClick={() => {
-                              courierService.createCourierReturn({
+                            onClick={async () => {
+                              const retRes = await courierService.createCourierReturn({
                                 orderId: f.orderId,
                                 orderNumber: f.orderNumber,
                                 shipmentId: f.shipmentId,
@@ -446,7 +467,11 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
                                 returnReason: f.failedReason,
                                 actor: actorName,
                               });
-                              courierService.updateFailedDeliveryCase(f.id, {
+                              if (!retRes.success) {
+                                onNotify?.('error', retRes.message || 'Failed to initiate return.');
+                                return;
+                              }
+                              await courierService.updateFailedDeliveryCase(f.id, {
                                 customerContactStatus: 'Confirmed Return',
                                 nextAction: 'Initiate Return',
                               });
@@ -578,13 +603,17 @@ export const CourierReturnsView: React.FC<CourierReturnsViewProps> = ({
                           {ex.resolutionStatus !== 'Resolved' ? (
                             <button
                               type="button"
-                              onClick={() => {
-                                courierService.updateDeliveryException(
+                              onClick={async () => {
+                                const res = await courierService.updateDeliveryException(
                                   ex.id,
                                   'Resolved',
                                   actorName,
                                   `Resolved by ${actorName}`
                                 );
+                                if (!res.success) {
+                                  onNotify?.('error', res.message || 'Failed to resolve exception.');
+                                  return;
+                                }
                                 onRefreshData();
                                 onNotify?.('success', `Exception ${ex.exceptionCode} resolved.`);
                               }}

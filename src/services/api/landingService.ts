@@ -1,4 +1,4 @@
-import { getCsrfToken, resetCsrfToken } from '../security/securityService';
+import { ensureSanctumCsrfCookie, getCsrfToken, getXsrfCookieToken, resetCsrfToken } from '../security/securityService';
 import type {
   CrmCustomer,
   LandingAbExperiment,
@@ -10,10 +10,10 @@ import type {
 } from '../../types';
 
 function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  const token =
-    typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('alvina_session_token') || '' : '';
+  const xsrf = getXsrfCookieToken();
   return {
-    ...(token ? { 'x-alvina-session': token } : {}),
+    Accept: 'application/json',
+    ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}),
     ...extra,
   };
 }
@@ -26,20 +26,20 @@ async function postJson<T = any>(url: string, body: Record<string, any>): Promis
       credentials: 'include',
       headers: authHeaders({
         'Content-Type': 'application/json',
-        'X-CSRF-Token': tok,
+        ...(tok ? { 'X-XSRF-TOKEN': tok, 'X-CSRF-Token': tok } : {}),
       }),
       body: JSON.stringify(body),
     });
 
   let res = await attempt(csrf);
-  if (res.status === 403) {
+  if (res.status === 419 || res.status === 403) {
     resetCsrfToken();
-    csrf = await getCsrfToken();
+    csrf = (await ensureSanctumCsrfCookie(true)) || (await getCsrfToken());
     res = await attempt(csrf);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new Error(data.error || data.message || `Request failed (${res.status})`);
   }
   return data as T;
 }

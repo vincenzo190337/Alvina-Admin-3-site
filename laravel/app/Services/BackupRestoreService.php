@@ -22,7 +22,7 @@ class BackupRestoreService
 
     public function storageUsage(): array
     {
-        $quotaMb = (int) env('ALVINA_BACKUP_QUOTA_MB', 2048);
+        $quotaMb = (int) config('services.backup.quota_mb', 2048);
         $quotaBytes = max(100, $quotaMb) * 1024 * 1024;
         $usedBytes = (int) BackupRecord::whereNull('deleted_file_at')->sum('size_bytes');
         $percent = min(100, round(($usedBytes / $quotaBytes) * 100, 1));
@@ -38,12 +38,17 @@ class BackupRestoreService
             $level = 'warning_80';
         }
 
+        $formattedUsed = $usedBytes >= 1048576
+            ? number_format($usedBytes / 1048576, 2) . ' MB'
+            : number_format($usedBytes / 1024, 1) . ' KB';
+
         return [
             'usedBytes' => $usedBytes,
             'quotaBytes' => $quotaBytes,
             'percentUsed' => $percent,
             'thresholdLevel' => $level,
             'activeFilesCount' => BackupRecord::whereNull('deleted_file_at')->count(),
+            'formatted' => "{$formattedUsed} ({$percent}%)",
         ];
     }
 

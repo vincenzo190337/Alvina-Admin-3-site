@@ -2,8 +2,8 @@
     RewriteEngine On
 
     # Block direct web access to sensitive root files & directories
-    RewriteRule ^(\.env|composer\.(json|lock)|artisan|README\.md|DATABASE-SETUP\.md) - [F,L,NC]
-    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L,NC]
+    RewriteRule ^(\.env.*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|vite\.config\.js|artisan|README\.md|DATABASE-SETUP\.md|.*\.sql)$ - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|node_modules|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L,NC]
 
     # Preserve Authorization header for Sanctum & API tokens
     RewriteCond %{HTTP:Authorization} .

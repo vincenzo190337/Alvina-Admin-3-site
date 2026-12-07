@@ -11,18 +11,26 @@ class EnforceMaintenanceMode
 {
     public function handle(Request $request, Closure $next, string $scope = 'website'): Response
     {
-        $maintenance = SystemSetting::where('key', 'maintenance_config')->value('value') ?? [];
+        $settingsRows = SystemSetting::whereIn('key', ['maintenance_settings', 'system_maintenance_settings', 'maintenance_config'])
+            ->pluck('value', 'key');
+
+        $maintenance = [];
+        foreach (['maintenance_config', 'system_maintenance_settings', 'maintenance_settings'] as $key) {
+            if (is_array($settingsRows->get($key))) {
+                $maintenance = array_merge($maintenance, $settingsRows->get($key));
+            }
+        }
+
         $active = $scope === 'admin'
-            ? (bool) ($maintenance['adminMaintenance'] ?? false)
-            : (bool) ($maintenance['websiteMaintenance'] ?? false);
+            ? (bool) ($maintenance['admin_maintenance'] ?? $maintenance['adminMaintenance'] ?? false)
+            : (bool) ($maintenance['website_maintenance'] ?? $maintenance['websiteMaintenance'] ?? false);
 
         if (! $active) {
             return $next($request);
         }
 
-        // Bypass for Founder/Super Admin or allowlisted IPs
         $userRole = $request->user()?->role ?? '';
-        if (($maintenance['allowedAdminAccess'] ?? true) && in_array($userRole, ['Founder', 'Super Admin'], true)) {
+        if (($maintenance['allowedAdminAccess'] ?? $maintenance['allowed_admin_access'] ?? true) && in_array($userRole, ['Founder', 'Super Admin'], true)) {
             return $next($request);
         }
 
@@ -31,10 +39,24 @@ class EnforceMaintenanceMode
             return $next($request);
         }
 
-        return response()->json([
-            'maintenance' => true,
-            'title' => $maintenance['maintenanceTitle'] ?? 'ALVINA — Scheduled Maintenance',
-            'message' => $maintenance['maintenanceMessage'] ?? 'We are performing scheduled maintenance and will return shortly.',
-        ], 503);
+        $title = (string) ($maintenance['maintenanceTitle'] ?? 'ALVINA — Scheduled Maintenance');
+        $message = (string) ($maintenance['maintenanceMessage'] ?? 'We are performing scheduled maintenance and will return shortly.');
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'maintenance' => true,
+                'title' => $title,
+                'message' => $message,
+            ], 503);
+        }
+
+        if (view()->exists('errors.maintenance')) {
+            return response()->view('errors.maintenance', [
+                'title' => $title,
+                'message' => $message,
+            ], 503);
+        }
+
+        return response("<h1>{$title}</h1><p>{$message}</p>", 503);
     }
 }

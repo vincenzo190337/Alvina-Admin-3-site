@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { checkCustomerFraud, normalizeBdPhone } from '../utils/fraudChecker';
+import { checkCustomerFraudOnServer } from '../services/api/backendSyncService';
+import { isDemoModeActive } from '../utils/storage';
 import { CourierFraudReport, CrmCustomer, Language } from '../types';
 import {
   ShieldAlert,
@@ -27,6 +29,7 @@ export const LiveFraudCheckerWidget: React.FC<LiveFraudCheckerWidgetProps> = ({
 }) => {
   const [phoneNumber, setPhoneNumber] = useState(initialPhone);
   const [report, setReport] = useState<CourierFraudReport | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (initialPhone) {
@@ -36,16 +39,44 @@ export const LiveFraudCheckerWidget: React.FC<LiveFraudCheckerWidgetProps> = ({
 
   useEffect(() => {
     const clean = normalizeBdPhone(phoneNumber);
-    if (clean.length >= 6) {
-      const result = checkCustomerFraud(clean, crmCustomers);
-      setReport(result);
-    } else {
-      setReport(null);
+    if (isDemoModeActive()) {
+      setLoading(false);
+      if (clean.length >= 6) {
+        setReport(checkCustomerFraud(clean, crmCustomers));
+      } else {
+        setReport(null);
+      }
+      return;
     }
+
+    if (clean.length < 11) {
+      setReport(null);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    const timer = setTimeout(() => {
+      void checkCustomerFraudOnServer(clean).then((res) => {
+        if (cancelled) return;
+        setLoading(false);
+        if (res.ok && res.report) {
+          setReport(res.report);
+        } else {
+          setReport(null);
+        }
+      });
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [phoneNumber, crmCustomers]);
 
   const isBn = lang === 'bn';
-  const showReport = Boolean(report && normalizeBdPhone(phoneNumber).length >= 8);
+  const showReport = Boolean(report && normalizeBdPhone(phoneNumber).length >= (isDemoModeActive() ? 8 : 11));
 
   return (
     <div
@@ -80,6 +111,11 @@ export const LiveFraudCheckerWidget: React.FC<LiveFraudCheckerWidgetProps> = ({
           <h3 className="text-xs sm:text-sm font-bold text-[var(--admin-text)] whitespace-nowrap">
             {isBn ? 'লাইভ কুরিয়ার ফ্রড চেকার' : 'Live Courier Fraud Checker'}
           </h3>
+          {loading && (
+            <span className="text-[10px] font-mono text-[var(--admin-text-muted)]">
+              {isBn ? 'যাচাই চলছে...' : 'Checking...'}
+            </span>
+          )}
           {report && (
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${

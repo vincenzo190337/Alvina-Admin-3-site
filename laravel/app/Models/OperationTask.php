@@ -8,11 +8,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OperationTask extends Model
 {
     protected $fillable = [
+        'frontend_id',
         'title',
         'division',
         'assignee_staff_id',
+        'assigned_to',
         'priority',
         'due_date',
+        'deadline',
         'status',
         'notes',
     ];

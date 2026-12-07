@@ -60,4 +60,14 @@ class Product extends Model
     {
         return $this->hasMany(CustomerReview::class);
     }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }

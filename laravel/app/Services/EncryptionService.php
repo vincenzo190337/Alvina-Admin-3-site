@@ -10,7 +10,11 @@ class EncryptionService
 
     public function key(): string
     {
-        $raw = (string) (config('app.key') ?: env('ALVINA_BACKUP_ENCRYPTION_KEY', 'alvina-default-change-me'));
+        $raw = (string) (config('app.key') ?: config('services.backup.encryption_key'));
+        if ($raw === '') {
+            throw new RuntimeException('Application APP_KEY or ALVINA_BACKUP_ENCRYPTION_KEY must be configured before encrypting backups.');
+        }
+
         if (str_starts_with($raw, 'base64:')) {
             $decoded = base64_decode(substr($raw, 7), true);
             if ($decoded !== false && strlen($decoded) >= 32) {

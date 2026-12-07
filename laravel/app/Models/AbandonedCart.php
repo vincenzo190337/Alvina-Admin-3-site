@@ -14,6 +14,7 @@ class AbandonedCart extends Model
         'customer_phone',
         'division',
         'items',
+        'meta',
         'cart_total',
         'reminder_status',
         'last_reminded_at',
@@ -22,6 +23,7 @@ class AbandonedCart extends Model
 
     protected $casts = [
         'items' => 'array',
+        'meta' => 'array',
         'last_reminded_at' => 'datetime',
     ];
 

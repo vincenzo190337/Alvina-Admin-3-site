@@ -19,16 +19,26 @@ import {
   WebsitePaymentConfig,
 } from '../../types';
 import {
+  fetchStorefrontCustomerMe,
   forgotStorefrontPassword,
+  getCustomerAuthToken,
   joinStorefrontAffiliate,
+  loginStorefrontCustomer,
+  logoutStorefrontCustomer,
   logStorefrontSearch,
+  placeStorefrontCheckoutOrder,
   recordStorefrontCartActivity,
+  registerStorefrontCustomer,
+  sendStorefrontOtpOnServer,
+  subscribeStorefrontNewsletter,
   submitStorefrontReturnRequest,
   submitStorefrontReview,
   syncOrderTransactionToServer,
   updateStorefrontCustomerProfile,
   validateStorefrontCoupon,
+  verifyStorefrontOtpOnServer,
 } from '../../services/api/backendSyncService';
+import { isDemoModeActive } from '../../utils/storage';
 import { decryptVaultData, encryptVaultData, getOrCreateDeviceSalt, registerDeviceBiometric, verifyDeviceBiometric } from './alvinaSecurity';
 import { sounds } from '../../utils/soundEffects';
 import {
@@ -369,6 +379,15 @@ interface AlvinaWebsiteContextValue {
   disableBiometricLogin: () => Promise<void>;
   hasBiometricSetup: boolean;
   loginWithBiometric: () => Promise<boolean>;
+  sendCustomerOtp: (
+    phone: string,
+    purpose?: 'register' | 'login' | 'reset' | 'verify'
+  ) => Promise<{ ok: boolean; message?: string; expiresInSeconds?: number; cooldownSeconds?: number; error?: string }>;
+  verifyCustomerOtp: (
+    phone: string,
+    code: string,
+    purpose?: 'register' | 'login' | 'reset' | 'verify'
+  ) => Promise<{ ok: boolean; error?: string }>;
   registerWithMobileAccount: (data: {
     name: string;
     phone: string;
@@ -377,9 +396,10 @@ interface AlvinaWebsiteContextValue {
     password: string;
     birthday?: string;
     anniversary?: string;
+    otpCode?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   loginWithMobileAccount: (phone: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  resetMobilePassword: (phone: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  resetMobilePassword: (phone: string, newPassword: string, otpCode?: string) => Promise<{ ok: boolean; error?: string }>;
   loginDemoMember: () => Promise<boolean>;
   logout: () => Promise<void>;
   subscribeNewsletter: (contact: string) => Promise<void>;
@@ -725,6 +745,39 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         sessionStorage.setItem('alvina_pending_ref', ref.toUpperCase());
       }
     } catch {}
+
+    // Verify existing Sanctum customer session/token on live mode
+    if (!isDemoModeActive() && (getCustomerAuthToken() || localStorage.getItem(PROFILE_STORAGE_KEY))) {
+      void fetchStorefrontCustomerMe().then((res) => {
+        if (!active || !res.ok || !res.customer) return;
+        const c = res.customer;
+        setProfile((prev) => {
+          const synced: StoreUserProfile = {
+            uid: String(c.id),
+            displayName: c.name,
+            phone: c.phone,
+            email: c.email || undefined,
+            membershipLevel: prev?.membershipLevel || 'Bronze',
+            points: c.rewardPoints || 0,
+            totalSpent: prev?.totalSpent || 0,
+            referralCode: c.referralCode || `ALV-${c.phone.slice(-5)}`,
+            welcomeOfferClaimed: prev?.welcomeOfferClaimed ?? false,
+            biometricEnabled: prev?.biometricEnabled ?? false,
+            biometricCredentialId: prev?.biometricCredentialId,
+            darkMode,
+            batterySaver,
+            notificationPrefs: DEFAULT_PREFS,
+            birthday: c.birthday,
+            anniversary: c.weddingAnniversary,
+          };
+          try {
+            localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(synced));
+          } catch {}
+          return synced;
+        });
+        if (onCustomerUpdated) onCustomerUpdated(c);
+      });
+    }
 
     return () => {
       active = false;
@@ -1199,12 +1252,21 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
   const toggleWishlist = useCallback(
     (productId: string) => {
       const exists = vaultRef.current.wishlist.includes(productId);
-      mutateVault((prev) => ({
+      const nextVault = mutateVault((prev) => ({
         ...prev,
         wishlist: prev.wishlist.includes(productId)
           ? prev.wishlist.filter((id) => id !== productId)
           : [productId, ...prev.wishlist],
       }));
+      if (profile?.uid && !isDemoModeActive()) {
+        const erpIds = nextVault.wishlist
+          .map((id) => catalog.find((p) => p.id === id)?.erpId ?? Number(id.replace(/\D/g, '')))
+          .filter((n) => Number.isFinite(n) && n > 0);
+        void updateStorefrontCustomerProfile({
+          customerId: profile.uid,
+          wishlistProductIds: erpIds,
+        });
+      }
       showToast(
         language === 'bn'
           ? exists
@@ -1216,7 +1278,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         'info'
       );
     },
-    [mutateVault, language, showToast]
+    [mutateVault, profile?.uid, catalog, language, showToast]
   );
 
   const [compareSkincareIds, setCompareSkincareIds] = useState<string[]>(() => {
@@ -1696,11 +1758,76 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         utmCampaign: input.utmCampaign,
       };
 
+      // Authoritative Laravel MySQL storefront checkout when not in Demo Mode
+      let syncedServerOrder: Order | undefined;
+      if (!isDemoModeActive()) {
+        const checkoutRes = await placeStorefrontCheckoutOrder({
+          orderNumber,
+          storeId,
+          sessionId,
+          customerId: profile?.uid,
+          customerName: newOrder.customerName,
+          customerPhone: newOrder.customerPhone,
+          customerEmail: newOrder.customerEmail,
+          customerAddress: newOrder.customerAddress,
+          district: newOrder.district || (input.deliveryZone === 'dhaka' ? 'Dhaka' : 'Other'),
+          area: newOrder.area,
+          deliveryZone: input.deliveryZone,
+          note: newOrder.note,
+          paymentMethod: erpOrder.paymentMethod,
+          paymentFromNumber: input.paymentFromNumber,
+          transactionId: input.transactionId,
+          bankTransferDetails: input.bankTransferDetails,
+          couponCode: newOrder.couponCode,
+          referralCode: referralCodeUsed,
+          landingPageId: input.landingPageId,
+          landingPageSlug: input.landingPageSlug,
+          abVariant: input.abVariant,
+          utmSource: input.utmSource,
+          utmCampaign: input.utmCampaign,
+          items: erpOrder.items.map((it) => ({
+            productId: it.productId ?? undefined,
+            name: it.name,
+            sku: it.sku,
+            size: it.size,
+            qty: it.qty,
+            price: it.price,
+            image: it.image,
+          })),
+        });
+        if (!checkoutRes.ok) {
+          throw new Error(
+            checkoutRes.error ||
+              (language === 'bn'
+                ? 'অর্ডার জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+                : 'Unable to submit order. Please verify stock and details.')
+          );
+        }
+        if (checkoutRes.order) {
+          syncedServerOrder = checkoutRes.order;
+          newOrder.id = `ord_${checkoutRes.order.id}`;
+          newOrder.orderNumber = checkoutRes.order.orderNumber || newOrder.orderNumber;
+          newOrder.subtotal = Number(checkoutRes.order.subtotal ?? newOrder.subtotal);
+          newOrder.discount = Number(checkoutRes.order.discount ?? newOrder.discount);
+          newOrder.deliveryCharge = Number(checkoutRes.order.charge ?? newOrder.deliveryCharge);
+          newOrder.total = Number(checkoutRes.order.total ?? newOrder.total);
+          newOrder.syncedToCloud = true;
+        }
+      }
+
+      const finalErpOrder: Order & { _syncedOnServer?: boolean } = syncedServerOrder
+        ? { ...erpOrder, ...syncedServerOrder, _syncedOnServer: true }
+        : { ...erpOrder, _syncedOnServer: !isDemoModeActive() };
+
       if (onSaveOrder) {
-        onSaveOrder(erpOrder);
+        onSaveOrder(finalErpOrder);
+      } else if (isDemoModeActive()) {
+        sounds.playWebsiteOrderSound();
       } else {
         sounds.playWebsiteOrderSound();
-        void syncOrderTransactionToServer(erpOrder, newOrder.customerName, 'Customer');
+        if (!syncedServerOrder) {
+          void syncOrderTransactionToServer(erpOrder, newOrder.customerName, 'Customer');
+        }
       }
 
       mutateVault((prev) => {
@@ -1738,49 +1865,67 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
 
       setLastPlacedOrder(newOrder);
       addNotification({
-        title: language === 'bn' ? `অর্ডার #${orderNumber} নিশ্চিত হয়েছে!` : `Order #${orderNumber} Confirmed!`,
+        title: language === 'bn' ? `অর্ডার #${newOrder.orderNumber} নিশ্চিত হয়েছে!` : `Order #${newOrder.orderNumber} Confirmed!`,
         body:
           language === 'bn'
-            ? `মোট ${total} টাকা — আমাদের টিম শীঘ্রই কল করে কনফার্ম করবে।`
-            : `Total ৳${total} — our team will reach out shortly to confirm dispatch.`,
+            ? `মোট ${newOrder.total} টাকা — আমাদের টিম শীঘ্রই কল করে কনফার্ম করবে।`
+            : `Total ৳${newOrder.total} — our team will reach out shortly to confirm dispatch.`,
         category: 'order',
       });
-      syncCartActivity([], 'Converted', numId);
+      syncCartActivity([], 'Converted', Number(syncedServerOrder?.id || numId));
       return newOrder;
     },
-    [validateCoupon, isLoggedIn, isOnline, storeId, profile?.uid, deliverySettings, loyaltyPointsMultiplier, onSaveOrder, mutateVault, addNotification, language, syncCartActivity]
+    [validateCoupon, isLoggedIn, isOnline, storeId, sessionId, profile?.uid, deliverySettings, loyaltyPointsMultiplier, onSaveOrder, mutateVault, addNotification, language, syncCartActivity]
   );
 
   const addAddress = useCallback(
     (addr: Omit<SavedAddress, 'id'>) => {
       const id = `addr-${Date.now()}`;
-      mutateVault((prev) => {
+      const nextVault = mutateVault((prev) => {
         const list = addr.isDefault ? prev.addresses.map((a) => ({ ...a, isDefault: false })) : prev.addresses;
         return {
           ...prev,
           addresses: [{ ...addr, id, isDefault: addr.isDefault ?? list.length === 0 }, ...list],
         };
       });
+      if (profile?.uid && !isDemoModeActive()) {
+        void updateStorefrontCustomerProfile({
+          customerId: profile.uid,
+          savedAddresses: nextVault.addresses as any,
+        });
+      }
       showToast(language === 'bn' ? 'নতুন ঠিকানা সংরক্ষণ হয়েছে।' : 'Address saved.');
     },
-    [mutateVault, showToast, language]
+    [mutateVault, profile?.uid, showToast, language]
   );
 
   const deleteAddress = useCallback(
     (id: string) => {
-      mutateVault((prev) => ({ ...prev, addresses: prev.addresses.filter((a) => a.id !== id) }));
+      const nextVault = mutateVault((prev) => ({ ...prev, addresses: prev.addresses.filter((a) => a.id !== id) }));
+      if (profile?.uid && !isDemoModeActive()) {
+        void updateStorefrontCustomerProfile({
+          customerId: profile.uid,
+          savedAddresses: nextVault.addresses as any,
+        });
+      }
     },
-    [mutateVault]
+    [mutateVault, profile?.uid]
   );
 
   const setDefaultAddress = useCallback(
     (id: string) => {
-      mutateVault((prev) => ({
+      const nextVault = mutateVault((prev) => ({
         ...prev,
         addresses: prev.addresses.map((a) => ({ ...a, isDefault: a.id === id })),
       }));
+      if (profile?.uid && !isDemoModeActive()) {
+        void updateStorefrontCustomerProfile({
+          customerId: profile.uid,
+          savedAddresses: nextVault.addresses as any,
+        });
+      }
     },
-    [mutateVault]
+    [mutateVault, profile?.uid]
   );
 
   const markAllNotificationsRead = useCallback(() => {
@@ -1952,9 +2097,16 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
 
   const generateAffiliateLink = useCallback(
     async (productId: string) => {
-      const refCode = userProfile?.referralCode || `ALV-${(userProfile?.uid || 'GUEST').slice(0, 5).toUpperCase()}`;
-      if (userProfile?.uid) {
-        void joinStorefrontAffiliate(userProfile.uid);
+      let refCode = userProfile?.referralCode || `ALV-${(userProfile?.uid || 'GUEST').slice(0, 5).toUpperCase()}`;
+      if (userProfile?.uid && !isDemoModeActive()) {
+        const res = await joinStorefrontAffiliate({
+          customerId: userProfile.uid,
+          phone: userProfile.phone,
+          name: userProfile.displayName,
+        });
+        if (res.ok && res.referralCode) {
+          refCode = res.referralCode;
+        }
       }
       const url =
         typeof window !== 'undefined'
@@ -2025,6 +2177,80 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     return false;
   }, [profile?.biometricCredentialId, language, showToast]);
 
+  const sendCustomerOtp = useCallback(
+    async (
+      phone: string,
+      purpose: 'register' | 'login' | 'reset' | 'verify' = 'verify'
+    ): Promise<{ ok: boolean; message?: string; expiresInSeconds?: number; cooldownSeconds?: number; error?: string }> => {
+      const phoneCheck = validateBdPhone11(phone);
+      if (!phoneCheck.valid) {
+        return {
+          ok: false,
+          error:
+            language === 'bn'
+              ? 'সঠিক বাংলাদেশী ১১-সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)।'
+              : 'Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).',
+        };
+      }
+      if (isDemoModeActive()) {
+        return {
+          ok: true,
+          message: language === 'bn' ? 'ডেমো মোডে OTP যাচাই ছাড়াই এগিয়ে যান।' : 'Demo mode: proceed without SMS OTP.',
+        };
+      }
+      return sendStorefrontOtpOnServer({ phone: phoneCheck.normalized, purpose });
+    },
+    [language]
+  );
+
+  const verifyCustomerOtp = useCallback(
+    async (
+      phone: string,
+      code: string,
+      purpose: 'register' | 'login' | 'reset' | 'verify' = 'verify'
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const phoneCheck = validateBdPhone11(phone);
+      if (!phoneCheck.valid) {
+        return {
+          ok: false,
+          error:
+            language === 'bn'
+              ? 'সঠিক বাংলাদেশী ১১-সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)।'
+              : 'Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).',
+        };
+      }
+      if (isDemoModeActive()) {
+        return { ok: true };
+      }
+      const res = await verifyStorefrontOtpOnServer({ phone: phoneCheck.normalized, code: code.trim(), purpose });
+      if (res.ok && res.customer) {
+        const c = res.customer;
+        const nextProf: StoreUserProfile = {
+          uid: String(c.id),
+          displayName: c.name,
+          phone: c.phone,
+          email: c.email || undefined,
+          membershipLevel: 'Bronze',
+          points: c.rewardPoints || 0,
+          totalSpent: 0,
+          referralCode: c.referralCode || `ALV-${c.phone.slice(-5)}`,
+          welcomeOfferClaimed: false,
+          biometricEnabled: false,
+          darkMode,
+          batterySaver,
+          notificationPrefs: DEFAULT_PREFS,
+          birthday: c.birthday,
+          anniversary: c.weddingAnniversary,
+        };
+        setProfile(nextProf);
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProf));
+        if (onCustomerUpdated) onCustomerUpdated(c);
+      }
+      return { ok: res.ok, error: res.error };
+    },
+    [language, darkMode, batterySaver, onCustomerUpdated]
+  );
+
   const registerWithMobileAccount = useCallback(
     async (data: {
       name: string;
@@ -2034,6 +2260,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
       password: string;
       birthday?: string;
       anniversary?: string;
+      otpCode?: string;
     }): Promise<{ ok: boolean; error?: string }> => {
       const phoneCheck = validateBdPhone11(data.phone);
       const cleanPhone = phoneCheck.normalized;
@@ -2046,111 +2273,136 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
               : 'Enter a valid 11-digit Bangladesh mobile number (e.g., 01XXXXXXXXX).',
         };
       }
-      if (data.password.length < 4) {
-        return {
-          ok: false,
-          error: language === 'bn' ? 'পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।' : 'Password must be at least 4 characters.',
-        };
-      }
-
-      const rawList = localStorage.getItem(MOBILE_ACCOUNTS_KEY);
-      const list: MobileAccountRecord[] = rawList ? JSON.parse(rawList) : [];
-      if (list.some((a) => a.phone === cleanPhone)) {
+      const minLen = isDemoModeActive() ? 4 : 8;
+      if (data.password.length < minLen) {
         return {
           ok: false,
           error:
             language === 'bn'
-              ? 'এই মোবাইল নম্বরে ইতোমধ্যে অ্যাকাউন্ট আছে। অনুগ্রহ করে লগইন করুন।'
-              : 'An account with this mobile number already exists. Please sign in.',
+              ? `পাসওয়ার্ড কমপক্ষে ${minLen} অক্ষরের হতে হবে।`
+              : `Password must be at least ${minLen} characters.`,
         };
       }
 
-      const uid = `cust-${Date.now()}`;
-      const record: MobileAccountRecord = {
-        uid,
-        displayName: data.name.trim(),
-        phone: cleanPhone,
-        address: data.address.trim(),
-        email: data.email?.trim() || `${cleanPhone}@member.alvina.bd`,
-        password: data.password,
-        birthday: data.birthday,
-        anniversary: data.anniversary,
-        createdAt: new Date().toISOString(),
-      };
-      localStorage.setItem(MOBILE_ACCOUNTS_KEY, JSON.stringify([record, ...list]));
+      if (isDemoModeActive()) {
+        const rawList = localStorage.getItem(MOBILE_ACCOUNTS_KEY);
+        const list: MobileAccountRecord[] = rawList ? JSON.parse(rawList) : [];
+        if (list.some((a) => a.phone === cleanPhone)) {
+          return {
+            ok: false,
+            error:
+              language === 'bn'
+                ? 'এই মোবাইল নম্বরে ইতোমধ্যে অ্যাকাউন্ট আছে। অনুগ্রহ করে লগইন করুন।'
+                : 'An account with this mobile number already exists. Please sign in.',
+          };
+        }
+        const uid = `cust-${Date.now()}`;
+        const record: MobileAccountRecord = {
+          uid,
+          displayName: data.name.trim(),
+          phone: cleanPhone,
+          address: data.address.trim(),
+          email: data.email?.trim() || `${cleanPhone}@member.alvina.bd`,
+          password: data.password,
+          birthday: data.birthday,
+          anniversary: data.anniversary,
+          createdAt: new Date().toISOString(),
+        };
+        localStorage.setItem(MOBILE_ACCOUNTS_KEY, JSON.stringify([record, ...list]));
+        const newProfile: StoreUserProfile = {
+          uid,
+          displayName: record.displayName,
+          phone: cleanPhone,
+          email: record.email,
+          membershipLevel: 'Bronze',
+          points: 0,
+          totalSpent: 0,
+          referralCode: `ALV-${cleanPhone.slice(-5)}`,
+          welcomeOfferClaimed: false,
+          biometricEnabled: false,
+          darkMode,
+          batterySaver,
+          notificationPrefs: DEFAULT_PREFS,
+          birthday: data.birthday,
+          anniversary: data.anniversary,
+          isLocalOnly: true,
+        };
+        setProfile(newProfile);
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(newProfile));
+        showToast(language === 'bn' ? 'স্বাগতম! ডেমো অ্যাকাউন্ট তৈরি হয়েছে।' : 'Welcome! Demo account created.');
+        return { ok: true };
+      }
 
-      const newProfile: StoreUserProfile = {
-        uid,
-        displayName: record.displayName,
+      let pendingRef: string | undefined;
+      try {
+        pendingRef = sessionStorage.getItem('alvina_pending_ref') || undefined;
+      } catch {}
+
+      const regRes = await registerStorefrontCustomer({
+        name: data.name.trim(),
         phone: cleanPhone,
-        email: record.email,
+        email: data.email?.trim() || undefined,
+        password: data.password,
+        address: data.address.trim(),
+        birthday: data.birthday || undefined,
+        weddingAnniversary: data.anniversary || undefined,
+        storeId,
+        referralCode: pendingRef,
+        otpCode: data.otpCode?.trim() || undefined,
+      });
+
+      if (!regRes.ok || !regRes.customer) {
+        return {
+          ok: false,
+          error:
+            regRes.error ||
+            (language === 'bn' ? 'অ্যাকাউন্ট তৈরি করা যায়নি।' : 'Could not create customer account.'),
+        };
+      }
+
+      const c = regRes.customer;
+      const newProfile: StoreUserProfile = {
+        uid: String(c.id),
+        displayName: c.name,
+        phone: c.phone,
+        email: c.email || undefined,
         membershipLevel: 'Bronze',
-        points: 0,
+        points: c.rewardPoints || 0,
         totalSpent: 0,
-        referralCode: `ALV-${cleanPhone.slice(-5)}`,
+        referralCode: c.referralCode || `ALV-${c.phone.slice(-5)}`,
         welcomeOfferClaimed: false,
         biometricEnabled: false,
         darkMode,
         batterySaver,
         notificationPrefs: DEFAULT_PREFS,
-        birthday: data.birthday,
-        anniversary: data.anniversary,
+        birthday: c.birthday,
+        anniversary: c.weddingAnniversary,
         isLocalOnly: false,
       };
       setProfile(newProfile);
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(newProfile));
 
-      if (record.address) {
+      if (data.address.trim()) {
+        const defaultAddr: SavedAddress = {
+          id: `addr-${Date.now()}`,
+          label: language === 'bn' ? 'মূল ঠিকানা' : 'Primary Address',
+          recipientName: c.name,
+          phone: c.phone,
+          address: data.address.trim(),
+          deliveryZone:
+            data.address.toLowerCase().includes('dhaka') || data.address.includes('ঢাকা') ? 'dhaka' : 'outside',
+          isDefault: true,
+        };
         mutateVault((prev) => ({
           ...prev,
           birthday: data.birthday,
           anniversary: data.anniversary,
-          addresses: prev.addresses.length
-            ? prev.addresses
-            : [
-                {
-                  id: `addr-${Date.now()}`,
-                  label: language === 'bn' ? 'মূল ঠিকানা' : 'Primary Address',
-                  recipientName: record.displayName,
-                  phone: cleanPhone,
-                  address: record.address,
-                  deliveryZone: record.address.toLowerCase().includes('dhaka') || record.address.includes('ঢাকা') ? 'dhaka' : 'outside',
-                  isDefault: true,
-                },
-              ],
+          addresses: prev.addresses.length ? prev.addresses : [defaultAddr],
         }));
       }
 
-      // Sync to backend ERP customer registry
-      try {
-        await fetch('/api/storefront/customers/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: record.displayName,
-            phone: cleanPhone,
-            email: record.email,
-            password: data.password,
-            address: record.address,
-            birthday: data.birthday,
-            weddingAnniversary: data.anniversary,
-            storeId,
-          }),
-        });
-      } catch {}
-
       if (onCustomerRegistered) {
-        onCustomerRegistered({
-          id: uid,
-          name: record.displayName,
-          phone: cleanPhone,
-          email: record.email || '',
-          address: record.address,
-          birthday: data.birthday,
-          weddingAnniversary: data.anniversary,
-          createdAt: record.createdAt,
-          storeId,
-        });
+        onCustomerRegistered(c);
       }
 
       addNotification({
@@ -2169,112 +2421,156 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
 
   const loginWithMobileAccount = useCallback(
     async (phone: string, password: string): Promise<{ ok: boolean; error?: string }> => {
-      const cleanPhone = phone.replace(/[\s-]/g, '');
-      const rawList = localStorage.getItem(MOBILE_ACCOUNTS_KEY);
-      const list: MobileAccountRecord[] = rawList ? JSON.parse(rawList) : [];
-      const found = list.find((a) => a.phone === cleanPhone && a.password === password);
-      if (found) {
+      const phoneCheck = validateBdPhone11(phone);
+      const cleanPhone = phoneCheck.valid ? phoneCheck.normalized : phone.replace(/[\s-]/g, '');
+
+      if (isDemoModeActive()) {
+        const rawList = localStorage.getItem(MOBILE_ACCOUNTS_KEY);
+        const list: MobileAccountRecord[] = rawList ? JSON.parse(rawList) : [];
+        const found = list.find((a) => a.phone === cleanPhone && a.password === password);
+        if (found) {
+          const nextProf: StoreUserProfile = {
+            uid: found.uid,
+            displayName: found.displayName,
+            phone: found.phone,
+            email: found.email,
+            membershipLevel: 'Bronze',
+            points: 0,
+            totalSpent: 0,
+            referralCode: `ALV-${found.phone.slice(-5)}`,
+            welcomeOfferClaimed: false,
+            biometricEnabled: false,
+            darkMode,
+            batterySaver,
+            notificationPrefs: DEFAULT_PREFS,
+            birthday: found.birthday,
+            anniversary: found.anniversary,
+            isLocalOnly: true,
+          };
+          setProfile(nextProf);
+          localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProf));
+          showToast(language === 'bn' ? `স্বাগতম, ${found.displayName}!` : `Welcome back, ${found.displayName}!`);
+          return { ok: true };
+        }
+        return {
+          ok: false,
+          error:
+            language === 'bn' ? 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি।' : 'Mobile number or password did not match.',
+        };
+      }
+
+      const res = await loginStorefrontCustomer({ phone: cleanPhone, password });
+      if (res.ok && res.customer) {
+        const c = res.customer;
         const nextProf: StoreUserProfile = {
-          uid: found.uid,
-          displayName: found.displayName,
-          phone: found.phone,
-          email: found.email,
+          uid: String(c.id),
+          displayName: c.name,
+          phone: c.phone,
+          email: c.email || undefined,
           membershipLevel: 'Bronze',
-          points: 0,
+          points: c.rewardPoints || 0,
           totalSpent: 0,
-          referralCode: `ALV-${found.phone.slice(-5)}`,
+          referralCode: c.referralCode || `ALV-${c.phone.slice(-5)}`,
           welcomeOfferClaimed: false,
           biometricEnabled: false,
           darkMode,
           batterySaver,
           notificationPrefs: DEFAULT_PREFS,
-          birthday: found.birthday,
-          anniversary: found.anniversary,
+          birthday: c.birthday,
+          anniversary: c.weddingAnniversary,
         };
         setProfile(nextProf);
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProf));
-        showToast(language === 'bn' ? `স্বাগতম, ${found.displayName}!` : `Welcome back, ${found.displayName}!`);
+        if (Array.isArray(c.savedAddresses) && c.savedAddresses.length > 0) {
+          mutateVault((prev) => ({
+            ...prev,
+            birthday: c.birthday ?? prev.birthday,
+            anniversary: c.weddingAnniversary ?? prev.anniversary,
+            addresses: prev.addresses.length > 0 ? prev.addresses : (c.savedAddresses as any),
+          }));
+        }
+        if (onCustomerUpdated) onCustomerUpdated(c);
+        showToast(language === 'bn' ? `স্বাগতম, ${c.name}!` : `Welcome back, ${c.name}!`);
         return { ok: true };
       }
-
-      // Check backend API customer database as fallback
-      try {
-        const res = await fetch('/api/storefront/customers/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: cleanPhone, password }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.customer) {
-            const c = data.customer as RegisteredWebCustomer;
-            const nextProf: StoreUserProfile = {
-              uid: c.id,
-              displayName: c.name,
-              phone: c.phone,
-              email: c.email,
-              membershipLevel: 'Bronze',
-              points: c.rewardPoints || 0,
-              totalSpent: 0,
-              referralCode: `ALV-${c.phone.slice(-5)}`,
-              welcomeOfferClaimed: false,
-              biometricEnabled: false,
-              darkMode,
-              batterySaver,
-              notificationPrefs: DEFAULT_PREFS,
-              birthday: c.birthday,
-              anniversary: c.weddingAnniversary,
-            };
-            setProfile(nextProf);
-            localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProf));
-            if (onCustomerUpdated) onCustomerUpdated(c);
-            showToast(language === 'bn' ? `স্বাগতম, ${c.name}!` : `Welcome back, ${c.name}!`);
-            return { ok: true };
-          }
-        }
-      } catch {}
 
       return {
         ok: false,
         error:
-          language === 'bn'
-            ? 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি।'
-            : 'Mobile number or password did not match.',
+          res.error ||
+          (language === 'bn' ? 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি।' : 'Mobile number or password did not match.'),
       };
     },
-    [darkMode, batterySaver, language, showToast, onCustomerUpdated]
+    [darkMode, batterySaver, language, showToast, mutateVault, onCustomerUpdated]
   );
 
   const resetMobilePassword = useCallback(
-    async (phone: string, newPassword: string): Promise<{ ok: boolean; error?: string }> => {
-      const cleanPhone = phone.replace(/[\s-]/g, '');
-      if (newPassword.length < 4) {
+    async (phone: string, newPassword: string, otpCode?: string): Promise<{ ok: boolean; error?: string }> => {
+      const phoneCheck = validateBdPhone11(phone);
+      const cleanPhone = phoneCheck.valid ? phoneCheck.normalized : phone.replace(/[\s-]/g, '');
+      const minLen = isDemoModeActive() ? 4 : 8;
+      if (newPassword.length < minLen) {
         return {
           ok: false,
-          error: language === 'bn' ? 'নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের দিন।' : 'Password must be at least 4 characters.',
+          error:
+            language === 'bn'
+              ? `নতুন পাসওয়ার্ড কমপক্ষে ${minLen} অক্ষরের দিন।`
+              : `Password must be at least ${minLen} characters.`,
         };
       }
-      const rawList = localStorage.getItem(MOBILE_ACCOUNTS_KEY);
-      const list: MobileAccountRecord[] = rawList ? JSON.parse(rawList) : [];
-      const idx = list.findIndex((a) => a.phone === cleanPhone);
-      if (idx >= 0) {
-        list[idx] = { ...list[idx], password: newPassword };
-        localStorage.setItem(MOBILE_ACCOUNTS_KEY, JSON.stringify(list));
+      if (isDemoModeActive()) {
+        const rawList = localStorage.getItem(MOBILE_ACCOUNTS_KEY);
+        const list: MobileAccountRecord[] = rawList ? JSON.parse(rawList) : [];
+        const idx = list.findIndex((a) => a.phone === cleanPhone);
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], password: newPassword };
+          localStorage.setItem(MOBILE_ACCOUNTS_KEY, JSON.stringify(list));
+          showToast(language === 'bn' ? 'পাসওয়ার্ড আপডেট হয়েছে। এখন লগইন করুন।' : 'Password updated. Please sign in.');
+          return { ok: true };
+        }
+        return {
+          ok: false,
+          error: language === 'bn' ? 'এই নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি।' : 'No account found with this number.',
+        };
       }
-      const serverRes = await forgotStorefrontPassword({ phone: cleanPhone, newPassword });
-      if (idx >= 0 || serverRes.ok) {
+
+      if (!otpCode || !otpCode.trim()) {
+        return {
+          ok: false,
+          error:
+            language === 'bn'
+              ? 'রিসেট সম্পন্ন করতে অনুগ্রহ করে SMS OTP কোড দিন।'
+              : 'Please enter the SMS OTP verification code.',
+        };
+      }
+
+      const serverRes = await forgotStorefrontPassword({
+        phone: cleanPhone,
+        otpCode: otpCode.trim(),
+        newPassword,
+      });
+      if (serverRes.ok) {
         showToast(language === 'bn' ? 'পাসওয়ার্ড আপডেট হয়েছে। এখন লগইন করুন।' : 'Password updated. Please sign in.');
         return { ok: true };
       }
       return {
         ok: false,
-        error: serverRes.error || (language === 'bn' ? 'এই নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি।' : 'No account found with this number.'),
+        error:
+          serverRes.error ||
+          (language === 'bn' ? 'পাসওয়ার্ড আপডেট করা যায়নি।' : 'Could not update password.'),
       };
     },
     [language, showToast]
   );
 
   const loginDemoMember = useCallback(async () => {
+    if (!isDemoModeActive()) {
+      showToast(
+        language === 'bn' ? 'অনুগ্রহ করে আপনার মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।' : 'Please sign in with your mobile number and password.',
+        'info'
+      );
+      return false;
+    }
     const demoProfile: StoreUserProfile = {
       uid: 'cust-member-alvina',
       displayName: language === 'bn' ? 'তানহা চৌধুরী' : 'Tanha Chowdhury',
@@ -2297,6 +2593,7 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
   }, [language, darkMode, batterySaver, showToast]);
 
   const logout = useCallback(async () => {
+    await logoutStorefrontCustomer();
     setProfile(null);
     localStorage.removeItem(PROFILE_STORAGE_KEY);
     showToast(language === 'bn' ? 'সফলভাবে লগআউট হয়েছে।' : 'Signed out cleanly.', 'info');
@@ -2306,21 +2603,22 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     async (contact: string) => {
       const clean = contact.trim().slice(0, 120);
       if (!clean) return;
-      try {
-        await fetch('/api/storefront/newsletter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contact: clean, source: 'website', storeId }),
-        });
-      } catch {}
+      const res = await subscribeStorefrontNewsletter({
+        contact: clean,
+        email: clean,
+        source: 'website',
+        storeId,
+      });
       if (onNewsletterSubscribed) {
-        onNewsletterSubscribed({
-          id: `sub-${Date.now()}`,
-          email: clean,
-          source: 'website',
-          subscribedAt: new Date().toISOString(),
-          storeId,
-        });
+        onNewsletterSubscribed(
+          res.subscriber || {
+            id: `sub-${Date.now()}`,
+            email: clean,
+            source: 'website',
+            subscribedAt: new Date().toISOString(),
+            storeId,
+          }
+        );
       }
       showToast(language === 'bn' ? 'নিউজলেটারে সফলভাবে সাবস্ক্রাইব করেছেন!' : 'Subscribed to updates!');
     },
@@ -2407,6 +2705,8 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     disableBiometricLogin,
     hasBiometricSetup,
     loginWithBiometric,
+    sendCustomerOtp,
+    verifyCustomerOtp,
     registerWithMobileAccount,
     loginWithMobileAccount,
     resetMobilePassword,

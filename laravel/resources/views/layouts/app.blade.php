@@ -5,17 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name', 'ALVINA'))</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .btn-alvina {
-            background-color: #A085AB;
-            color: #FFFFFF;
-            transition: background-color 150ms ease;
-        }
-        .btn-alvina:hover {
-            background-color: #C192D6;
-        }
-    </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
 <body class="bg-white text-slate-900 antialiased min-h-screen">

@@ -18,6 +18,25 @@ import {
   ShipmentTrackingEventItem,
 } from '../../types';
 import { notificationService } from '../../services/notifications/notificationsService';
+import { isDemoModeActive } from '../../utils/storage';
+import {
+  bulkDispatchCourierOnServer,
+  cancelShipmentOnServer,
+  dispatchCourierOnServer,
+  handoverCourierManifestOnServer,
+  recordCourierTrackingEventOnServer,
+  resolveCourierExceptionOnServer,
+  retryCourierApiLogOnServer,
+  saveCourierExceptionOnServer,
+  saveCourierManifestOnServer,
+  saveCourierPickupOnServer,
+  saveCourierReturnOnServer,
+  ServerBootstrapPayload,
+  testCourierOnServer,
+  updateCourierPickupStatusOnServer,
+  updateCourierReturnStatusOnServer,
+  updateFailedDeliveryOnServer,
+} from '../../services/api/backendSyncService';
 import {
   COURIER_ADAPTERS,
   CourierProviderId,
@@ -267,8 +286,60 @@ class CourierService {
     writeStorage(STORAGE_KEY_CONFIGS, current);
   }
 
+  hydrateFromServerBootstrap(payload?: Partial<ServerBootstrapPayload> | null): void {
+    if (!payload || isDemoModeActive()) return;
+
+    if (Array.isArray(payload.couriers)) {
+      const nextConfigs = { ...DEFAULT_COURIER_CONFIGS };
+      payload.couriers.forEach((c) => {
+        const pid = inferProviderId(c.providerId || c.name);
+        const base = nextConfigs[pid] || DEFAULT_COURIER_CONFIGS.steadfast;
+        nextConfigs[pid] = {
+          ...base,
+          name: c.name || base.name,
+          apiUrl: c.baseUrl || base.apiUrl,
+          apiKey: c.apiKey || '',
+          apiSecret: c.token || '',
+          clientId: c.clientId || '',
+          storeId: c.storeId || '',
+          isConnected:
+            c.connectionStatus === 'Connected' ||
+            (c.status === 'Active' && Boolean(c.hasCredentials || c.apiKey || c.token || c.clientId)),
+          lastTestedAt: c.lastSyncAt || base.lastTestedAt,
+        };
+      });
+      writeStorage(STORAGE_KEY_CONFIGS, nextConfigs);
+    }
+
+    if (Array.isArray(payload.shipments)) {
+      this.saveShipments(payload.shipments);
+    }
+    if (Array.isArray(payload.courierPickups)) {
+      this.savePickups(payload.courierPickups);
+    }
+    if (Array.isArray(payload.courierManifests)) {
+      this.saveManifests(payload.courierManifests);
+    }
+    if (Array.isArray(payload.courierReturns)) {
+      this.saveCourierReturns(payload.courierReturns);
+    }
+    if (Array.isArray(payload.failedDeliveries)) {
+      this.saveFailedDeliveries(payload.failedDeliveries);
+    }
+    if (Array.isArray(payload.courierExceptions)) {
+      this.saveDeliveryExceptions(payload.courierExceptions);
+    }
+    if (Array.isArray(payload.courierApiLogs)) {
+      writeStorage(STORAGE_KEY_LOGS, payload.courierApiLogs);
+    }
+  }
+
   getApiLogs(): CourierApiLog[] {
     return readStorage<CourierApiLog[]>(STORAGE_KEY_LOGS, []);
+  }
+
+  saveApiLogs(logs: CourierApiLog[]): void {
+    writeStorage(STORAGE_KEY_LOGS, logs.slice(0, 300));
   }
 
   logApiCall(log: Omit<CourierApiLog, 'id' | 'timestamp'>): CourierApiLog {
@@ -285,6 +356,22 @@ class CourierService {
   }
 
   async testConnection(providerId: CourierProviderId): Promise<{ success: boolean; message: string }> {
+    if (!isDemoModeActive()) {
+      const res = await testCourierOnServer(providerId);
+      if (Array.isArray(res.courierApiLogs)) {
+        this.saveApiLogs(res.courierApiLogs);
+      }
+      if (Array.isArray(res.couriers)) {
+        this.hydrateFromServerBootstrap({ couriers: res.couriers });
+      } else {
+        this.saveConfig(providerId, { lastTestedAt: new Date().toISOString(), isConnected: res.ok });
+      }
+      return {
+        success: res.ok,
+        message: res.message || res.error || 'Connection test finished.',
+      };
+    }
+
     const config = this.getConfigs()[providerId];
     const adapter = COURIER_ADAPTERS[providerId];
     if (!config || (!config.apiKey && !config.apiSecret && !config.clientId)) {
@@ -324,8 +411,8 @@ class CourierService {
       },
       responsePayload: {
         status: 200,
-        mode: 'local-credential-validation',
-        message: 'Adapter configuration validated (sandbox-safe; configure backend proxy for live carrier calls)',
+        mode: 'demo-credential-validation',
+        message: 'Demo Mode adapter validation',
       },
       statusCode: 200,
       durationMs: duration,
@@ -479,6 +566,41 @@ class CourierService {
    * without inventing fake orders or overriding user-modified shipment records.
    */
   syncFromOrdersAndExchanges(orders: Order[], exchanges: ExchangeRecord[] = []): ShipmentRecord[] {
+    if (!isDemoModeActive()) {
+      const existing = [...this.getShipments()];
+      let changed = false;
+      const exchangeByOrderId = new Map<number, ExchangeRecord>();
+      exchanges.forEach((ex) => {
+        if (ex.replacementOrderId) exchangeByOrderId.set(ex.replacementOrderId, ex);
+        const numericOrder = Number(String(ex.orderId).replace(/\D/g, ''));
+        if (numericOrder) exchangeByOrderId.set(numericOrder, ex);
+      });
+      const activeOrders = orders.filter((o) => !o.deletedAt);
+      const updated = existing.map((shp) => {
+        const ord = activeOrders.find((o) => o.id === shp.orderId);
+        const linkedEx = shp.linkedExchangeId
+          ? exchanges.find((ex) => ex.id === shp.linkedExchangeId)
+          : ord?.linkedExchangeId
+          ? exchanges.find((ex) => ex.id === ord.linkedExchangeId)
+          : exchangeByOrderId.get(shp.orderId);
+        const locked = Boolean(
+          linkedEx &&
+            (ord?.isExchangeReplacement || linkedEx.replacementOrderId === shp.orderId) &&
+            linkedEx.deliveryStatusLocked !== false &&
+            !linkedEx.receivedAccepted
+        );
+        if (shp.exchangeDeliveryLocked !== locked) {
+          changed = true;
+          return { ...shp, exchangeDeliveryLocked: locked };
+        }
+        return shp;
+      });
+      if (changed) {
+        this.saveShipments(updated);
+      }
+      return updated;
+    }
+
     const activeOrders = orders.filter((o) => !o.deletedAt);
     const shipments = [...this.getShipments()];
     let shipmentsChanged = false;
@@ -689,10 +811,13 @@ class CourierService {
       district?: string;
       area?: string;
       specialInstructions?: string;
+      manualConsignmentId?: string;
+      manualTrackingCode?: string;
+      courierName?: string;
     },
     actor = 'Admin',
     allowRebook = false
-  ): Promise<{ success: boolean; shipment?: ShipmentRecord; message: string }> {
+  ): Promise<{ success: boolean; shipment?: ShipmentRecord; order?: Order; message: string }> {
     const shipments = this.getShipments();
     const existingActive = shipments.find(
       (s) => s.orderId === order.id && s.shipmentStatus !== 'Cancelled'
@@ -721,6 +846,53 @@ class CourierService {
     const deliveryCharge =
       overrides?.deliveryCharge !== undefined ? Math.max(0, overrides.deliveryCharge) : Number(order.charge || 0);
     const weightKg = Math.max(0.1, overrides?.parcelWeightKg || 0.5);
+
+    if (!isDemoModeActive()) {
+      const serverRes = await dispatchCourierOnServer({
+        orderId: order.id,
+        providerId,
+        courierName: overrides?.courierName,
+        parcelWeightKg: weightKg,
+        codAmount,
+        deliveryCharge,
+        district: overrides?.district || order.district || order.customArea || order.area || 'Dhaka',
+        area: overrides?.area || order.area || 'Inside Dhaka',
+        specialInstructions: overrides?.specialInstructions || order.note,
+        manual_consignment_id: overrides?.manualConsignmentId,
+        manual_tracking_code: overrides?.manualTrackingCode,
+        allowRebook,
+      });
+
+      if (!serverRes.ok || !serverRes.shipment) {
+        return {
+          success: false,
+          message: serverRes.error || `Booking failed for Order #${order.orderNumber || order.id}.`,
+        };
+      }
+
+      const shp = serverRes.shipment;
+      const now = new Date().toISOString();
+      const nextShipments = allowRebook
+        ? [
+            shp,
+            ...shipments
+              .filter((s) => s.id !== shp.id)
+              .map((s) =>
+                s.orderId === order.id && s.shipmentStatus !== 'Cancelled'
+                  ? { ...s, shipmentStatus: 'Cancelled' as NormalizedShipmentStatus, updatedAt: now }
+                  : s
+              ),
+          ]
+        : [shp, ...shipments.filter((s) => s.id !== shp.id)];
+
+      this.saveShipments(nextShipments);
+      return {
+        success: true,
+        shipment: shp,
+        order: serverRes.order,
+        message: `${shp.courierName} parcel booked (CN #${shp.consignmentId})`,
+      };
+    }
 
     const res = await this.createBooking(providerId, {
       orderId: order.id,
@@ -830,6 +1002,36 @@ class CourierService {
     succeeded: ShipmentRecord[];
     failed: { order: Order; reason: string }[];
   }> {
+    if (!isDemoModeActive()) {
+      const serverRes = await bulkDispatchCourierOnServer({
+        orderIds: orders.map((o) => o.id),
+        providerId,
+        parcelWeightKg: weightKg,
+      });
+      if (!serverRes.ok && (!serverRes.succeeded || serverRes.succeeded.length === 0)) {
+        return {
+          succeeded: [],
+          failed: orders.map((order) => ({
+            order,
+            reason: serverRes.error || 'Bulk courier booking failed on server.',
+          })),
+        };
+      }
+      const succeeded = serverRes.succeeded || [];
+      if (succeeded.length > 0) {
+        const existingIds = new Set(succeeded.map((s) => s.id));
+        this.saveShipments([...succeeded, ...this.getShipments().filter((s) => !existingIds.has(s.id))]);
+      }
+      const failed = (serverRes.failed || [])
+        .map((f) => {
+          const order = orders.find((o) => o.id === f.orderId) || orders[0];
+          return order ? { order, reason: f.reason } : null;
+        })
+        .filter((x): x is { order: Order; reason: string } => Boolean(x));
+
+      return { succeeded, failed };
+    }
+
     const succeeded: ShipmentRecord[] = [];
     const failed: { order: Order; reason: string }[] = [];
 
@@ -860,17 +1062,31 @@ class CourierService {
     return { succeeded, failed };
   }
 
-  cancelShipment(
+  async cancelShipment(
     shipmentId: string,
     actor = 'Admin',
     reason = 'Cancelled from Shipments Console'
-  ): { success: boolean; message: string; shipment?: ShipmentRecord } {
+  ): Promise<{ success: boolean; message: string; shipment?: ShipmentRecord }> {
     const shipments = this.getShipments();
     const target = shipments.find((s) => s.id === shipmentId);
     if (!target) return { success: false, message: 'Shipment record not found.' };
     if (target.shipmentStatus === 'Delivered' || target.shipmentStatus === 'Cancelled') {
       return { success: false, message: `Cannot cancel a shipment in ${target.shipmentStatus} state.` };
     }
+
+    if (!isDemoModeActive()) {
+      const res = await cancelShipmentOnServer(shipmentId, reason);
+      if (!res.ok || !res.shipment) {
+        return { success: false, message: res.error || 'Failed to cancel shipment on server.' };
+      }
+      this.saveShipments(shipments.map((s) => (s.id === shipmentId ? res.shipment! : s)));
+      return {
+        success: true,
+        shipment: res.shipment,
+        message: res.message || `Cancelled ${res.shipment.consignmentId}.`,
+      };
+    }
+
     const providerId = inferProviderId(target.courierId || target.courierName);
     const adapter = COURIER_ADAPTERS[providerId];
     const now = new Date().toISOString();
@@ -919,7 +1135,7 @@ class CourierService {
     };
   }
 
-  createPickupRequest(input: {
+  async createPickupRequest(input: {
     courierId: CourierProviderId;
     pickupLocation: string;
     pickupAddress: string;
@@ -929,7 +1145,33 @@ class CourierService {
     pickupDate: string;
     notes?: string;
     actor: string;
-  }): PickupRequestRecord {
+  }): Promise<{ success: boolean; pickup?: PickupRequestRecord; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await saveCourierPickupOnServer({
+        courierId: input.courierId,
+        pickupLocation: input.pickupLocation,
+        pickupAddress: input.pickupAddress,
+        pickupContact: input.pickupContact,
+        pickupPhone: input.pickupPhone,
+        shipmentIds: input.shipmentIds,
+        pickupDate: input.pickupDate,
+        notes: input.notes,
+      });
+      if (!res.ok || !res.pickup) {
+        return { success: false, message: res.error || 'Failed to save pickup request.' };
+      }
+      this.savePickups([res.pickup, ...this.getPickups().filter((p) => p.id !== res.pickup!.id)]);
+      const now = new Date().toISOString();
+      this.saveShipments(
+        this.getShipments().map((s) =>
+          input.shipmentIds.includes(s.id) && s.shipmentStatus === 'Booked'
+            ? { ...s, pickupRequestId: res.pickup!.id, shipmentStatus: 'Pickup Requested', trackingStatus: 'Pickup Requested', updatedAt: now }
+            : s
+        )
+      );
+      return { success: true, pickup: res.pickup };
+    }
+
     const adapter = COURIER_ADAPTERS[input.courierId];
     const pickupMode = adapter.capabilities.supportsApiPickup ? 'API' : 'Manual';
     const now = new Date().toISOString();
@@ -992,14 +1234,24 @@ class CourierService {
     );
     this.saveShipments(shipments);
     this.savePickups([record, ...this.getPickups()]);
-    return record;
+    return { success: true, pickup: record };
   }
 
-  updatePickupStatus(
+  async updatePickupStatus(
     pickupId: string,
     status: PickupRequestRecord['status'],
     failureReason?: string
-  ): PickupRequestRecord[] {
+  ): Promise<{ success: boolean; pickups: PickupRequestRecord[]; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await updateCourierPickupStatusOnServer(pickupId, status, failureReason);
+      if (!res.ok || !res.pickup) {
+        return { success: false, pickups: this.getPickups(), message: res.error || 'Failed to update pickup status.' };
+      }
+      const next = this.getPickups().map((p) => (p.id === pickupId ? res.pickup! : p));
+      this.savePickups(next);
+      return { success: true, pickups: next };
+    }
+
     const next = this.getPickups().map((p) =>
       p.id === pickupId ? { ...p, status, failureReason: failureReason || p.failureReason } : p
     );
@@ -1007,7 +1259,7 @@ class CourierService {
     if (status === 'Failed') {
       const target = next.find((p) => p.id === pickupId);
       if (target) {
-        this.createDeliveryException({
+        await this.createDeliveryException({
           orderId: 0,
           orderNumber: target.pickupReferenceId,
           courierName: target.courierName,
@@ -1017,18 +1269,37 @@ class CourierService {
         });
       }
     }
-    return next;
+    return { success: true, pickups: next };
   }
 
   /**
    * Creates a manifest in Ready state WITHOUT marking parcels Picked Up.
    */
-  createManifest(input: {
+  async createManifest(input: {
     courierName: string;
     pickupLocation: string;
     shipmentIds: string[];
     actor: string;
-  }): ShipmentManifestRecord {
+  }): Promise<{ success: boolean; manifest?: ShipmentManifestRecord; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await saveCourierManifestOnServer({
+        courierName: input.courierName,
+        pickupLocation: input.pickupLocation,
+        shipmentIds: input.shipmentIds,
+      });
+      if (!res.ok || !res.manifest) {
+        return { success: false, message: res.error || 'Failed to generate manifest.' };
+      }
+      const now = new Date().toISOString();
+      this.saveShipments(
+        this.getShipments().map((s) =>
+          input.shipmentIds.includes(s.id) ? { ...s, manifestId: res.manifest!.id, updatedAt: now } : s
+        )
+      );
+      this.saveManifests([res.manifest, ...this.getManifests().filter((m) => m.id !== res.manifest!.id)]);
+      return { success: true, manifest: res.manifest };
+    }
+
     const allShipments = this.getShipments();
     const chosen = allShipments.filter((s) => input.shipmentIds.includes(s.id));
     const now = new Date().toISOString();
@@ -1051,10 +1322,32 @@ class CourierService {
     );
     this.saveShipments(nextShipments);
     this.saveManifests([manifest, ...this.getManifests()]);
-    return manifest;
+    return { success: true, manifest };
   }
 
-  markManifestHandedOver(manifestId: string, staffName: string): ShipmentManifestRecord[] {
+  async markManifestHandedOver(
+    manifestId: string,
+    staffName: string
+  ): Promise<{ success: boolean; manifests: ShipmentManifestRecord[]; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await handoverCourierManifestOnServer(manifestId, staffName);
+      if (!res.ok || !res.manifest) {
+        return { success: false, manifests: this.getManifests(), message: res.error || 'Failed to mark manifest handed over.' };
+      }
+      const updatedManifests = this.getManifests().map((m) => (m.id === manifestId ? res.manifest! : m));
+      this.saveManifests(updatedManifests);
+      const now = new Date().toISOString();
+      this.saveShipments(
+        this.getShipments().map((s) =>
+          res.manifest!.shipmentIds.includes(s.id) &&
+          (s.shipmentStatus === 'Booked' || s.shipmentStatus === 'Pickup Requested')
+            ? { ...s, pickupDate: now.slice(0, 10), shipmentStatus: 'Picked Up', trackingStatus: 'Picked Up', updatedAt: now }
+            : s
+        )
+      );
+      return { success: true, manifests: updatedManifests };
+    }
+
     const now = new Date().toISOString();
     const manifests = this.getManifests();
     const target = manifests.find((m) => m.id === manifestId);
@@ -1098,13 +1391,13 @@ class CourierService {
       this.saveShipments(nextShipments);
     }
 
-    return updatedManifests;
+    return { success: true, manifests: updatedManifests };
   }
 
   /**
    * Idempotent webhook & tracking processor enforcing Exchange Delivery Lock.
    */
-  processTrackingEvent(input: {
+  async processTrackingEvent(input: {
     shipmentId: string;
     rawStatus: string;
     location: string;
@@ -1113,13 +1406,42 @@ class CourierService {
     eventTimestamp?: string;
     exchanges?: ExchangeRecord[];
     rawPayload?: Record<string, any>;
-  }): {
+  }): Promise<{
     success: boolean;
     duplicate?: boolean;
     exchangeLocked?: boolean;
     shipment?: ShipmentRecord;
+    order?: Order;
     message: string;
-  } {
+  }> {
+    if (!isDemoModeActive()) {
+      const res = await recordCourierTrackingEventOnServer({
+        shipmentId: input.shipmentId,
+        rawStatus: input.rawStatus,
+        location: input.location,
+        note: input.note,
+        source: input.source,
+        eventTimestamp: input.eventTimestamp,
+      });
+      if (!res.ok || !res.shipment) {
+        return {
+          success: false,
+          message: res.error || 'Failed to record tracking update on server.',
+        };
+      }
+      this.saveShipments(
+        this.getShipments().map((s) => (s.id === input.shipmentId ? res.shipment! : s))
+      );
+      return {
+        success: true,
+        duplicate: res.duplicate,
+        exchangeLocked: res.exchangeLocked,
+        shipment: res.shipment,
+        order: res.order,
+        message: res.message || 'Tracking event applied.',
+      };
+    }
+
     const shipments = this.getShipments();
     const idx = shipments.findIndex((s) => s.id === input.shipmentId);
     if (idx === -1) return { success: false, message: 'Shipment not found.' };
@@ -1254,7 +1576,7 @@ class CourierService {
     };
   }
 
-  createCourierReturn(input: {
+  async createCourierReturn(input: {
     orderId: number;
     orderNumber: string;
     shipmentId?: string;
@@ -1267,7 +1589,36 @@ class CourierService {
     assignedReceivingStaff?: string;
     linkedExchangeId?: number;
     actor: string;
-  }): CourierReturnRecord {
+  }): Promise<{ success: boolean; courierReturn?: CourierReturnRecord; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await saveCourierReturnOnServer({
+        orderId: input.orderId,
+        orderNumber: input.orderNumber,
+        shipmentId: input.shipmentId,
+        courierName: input.courierName,
+        originalConsignmentId: input.originalConsignmentId,
+        returnConsignmentId: input.returnConsignmentId,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        returnReason: input.returnReason,
+        assignedReceivingStaff: input.assignedReceivingStaff,
+        linkedExchangeId: input.linkedExchangeId,
+      });
+      if (!res.ok || !res.courierReturn) {
+        return { success: false, message: res.error || 'Failed to initiate return shipment.' };
+      }
+      this.saveCourierReturns([res.courierReturn, ...this.getCourierReturns().filter((r) => r.id !== res.courierReturn!.id)]);
+      if (input.shipmentId) {
+        const now = new Date().toISOString();
+        this.saveShipments(
+          this.getShipments().map((s) =>
+            s.id === input.shipmentId ? { ...s, shipmentStatus: 'Return Initiated', trackingStatus: 'Return Initiated', updatedAt: now } : s
+          )
+        );
+      }
+      return { success: true, courierReturn: res.courierReturn };
+    }
+
     const now = new Date().toISOString();
     const record: CourierReturnRecord = {
       id: `RET-${Date.now()}`,
@@ -1315,15 +1666,25 @@ class CourierService {
       'warning',
       'courier_returns'
     );
-    return record;
+    return { success: true, courierReturn: record };
   }
 
-  updateReturnStatus(
+  async updateReturnStatus(
     returnId: string,
     status: CourierReturnRecord['returnStatus'],
     actor: string,
     note?: string
-  ): CourierReturnRecord[] {
+  ): Promise<{ success: boolean; returns: CourierReturnRecord[]; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await updateCourierReturnStatusOnServer(returnId, status, note);
+      if (!res.ok || !res.courierReturn) {
+        return { success: false, returns: this.getCourierReturns(), message: res.error || 'Failed to update return status.' };
+      }
+      const updated = this.getCourierReturns().map((r) => (r.id === returnId ? res.courierReturn! : r));
+      this.saveCourierReturns(updated);
+      return { success: true, returns: updated };
+    }
+
     const now = new Date().toISOString();
     const updated = this.getCourierReturns().map((r) =>
       r.id === returnId
@@ -1337,21 +1698,31 @@ class CourierService {
         : r
     );
     this.saveCourierReturns(updated);
-    return updated;
+    return { success: true, returns: updated };
   }
 
-  updateFailedDeliveryCase(
+  async updateFailedDeliveryCase(
     caseId: string,
     updates: Partial<FailedDeliveryCase>
-  ): FailedDeliveryCase[] {
+  ): Promise<{ success: boolean; failedDeliveries: FailedDeliveryCase[]; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await updateFailedDeliveryOnServer(caseId, updates);
+      if (!res.ok || !res.failedCase) {
+        return { success: false, failedDeliveries: this.getFailedDeliveries(), message: res.error || 'Failed to update failed delivery case.' };
+      }
+      const next = this.getFailedDeliveries().map((f) => (f.id === caseId ? res.failedCase! : f));
+      this.saveFailedDeliveries(next);
+      return { success: true, failedDeliveries: next };
+    }
+
     const next = this.getFailedDeliveries().map((f) =>
       f.id === caseId ? { ...f, ...updates, updatedAt: new Date().toISOString() } : f
     );
     this.saveFailedDeliveries(next);
-    return next;
+    return { success: true, failedDeliveries: next };
   }
 
-  createDeliveryException(input: {
+  async createDeliveryException(input: {
     orderId: number;
     orderNumber: string;
     shipmentId?: string;
@@ -1359,7 +1730,16 @@ class CourierService {
     exceptionType: DeliveryExceptionType;
     description: string;
     assignedStaff: string;
-  }): DeliveryExceptionRecord {
+  }): Promise<{ success: boolean; exception?: DeliveryExceptionRecord; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await saveCourierExceptionOnServer(input);
+      if (!res.ok || !res.exception) {
+        return { success: false, message: res.error || 'Failed to log delivery exception.' };
+      }
+      this.saveDeliveryExceptions([res.exception, ...this.getDeliveryExceptions().filter((e) => e.id !== res.exception!.id)]);
+      return { success: true, exception: res.exception };
+    }
+
     const now = new Date().toISOString();
     const record: DeliveryExceptionRecord = {
       id: `EXC-${Date.now()}`,
@@ -1390,15 +1770,25 @@ class CourierService {
       'critical',
       'courier_returns'
     );
-    return record;
+    return { success: true, exception: record };
   }
 
-  updateDeliveryException(
+  async updateDeliveryException(
     exceptionId: string,
     resolutionStatus: DeliveryExceptionRecord['resolutionStatus'],
     actor: string,
     note: string
-  ): DeliveryExceptionRecord[] {
+  ): Promise<{ success: boolean; exceptions: DeliveryExceptionRecord[]; message?: string }> {
+    if (!isDemoModeActive()) {
+      const res = await resolveCourierExceptionOnServer(exceptionId, resolutionStatus, note);
+      if (!res.ok || !res.exception) {
+        return { success: false, exceptions: this.getDeliveryExceptions(), message: res.error || 'Failed to resolve delivery exception.' };
+      }
+      const next = this.getDeliveryExceptions().map((ex) => (ex.id === exceptionId ? res.exception! : ex));
+      this.saveDeliveryExceptions(next);
+      return { success: true, exceptions: next };
+    }
+
     const now = new Date().toISOString();
     const next = this.getDeliveryExceptions().map((ex) =>
       ex.id === exceptionId
@@ -1414,10 +1804,21 @@ class CourierService {
         : ex
     );
     this.saveDeliveryExceptions(next);
-    return next;
+    return { success: true, exceptions: next };
   }
 
   async retryFailedApiLog(logId: string, actor = 'Admin'): Promise<{ success: boolean; message: string }> {
+    if (!isDemoModeActive()) {
+      const res = await retryCourierApiLogOnServer(logId);
+      if (Array.isArray(res.courierApiLogs)) {
+        this.saveApiLogs(res.courierApiLogs);
+      }
+      return {
+        success: res.ok,
+        message: res.message || res.error || 'Retry completed.',
+      };
+    }
+
     const logs = this.getApiLogs();
     const target = logs.find((l) => l.id === logId);
     if (!target) return { success: false, message: 'API log entry not found.' };

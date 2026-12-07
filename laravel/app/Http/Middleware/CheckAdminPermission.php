@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\SecuritySession;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,16 +13,24 @@ class CheckAdminPermission
     public function handle(Request $request, Closure $next, string ...$requiredPermissions): Response
     {
         $user = $request->user();
-        if (! $user) {
-            return response()->json(['error' => 'Unauthenticated admin session required.'], 401);
+        if (! $user instanceof User || ! $user->is_active) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['error' => 'Unauthenticated or inactive admin session required.'], 401);
+            }
+
+            return redirect()->route('admin.login');
         }
 
         // Enforce immediate server-side session revocation check
-        $sessionId = $request->header('X-Alvina-Session');
-        if ($sessionId) {
+        $sessionId = (string) ($request->header('X-Alvina-Session') ?: ($request->hasSession() ? $request->session()->get('alvina_security_session_id') : ''));
+        if ($sessionId !== '') {
             $session = SecuritySession::where('session_id', $sessionId)->first();
             if ($session && $session->status === 'Revoked') {
-                return response()->json(['error' => 'Session has been revoked by Administrator.'], 401);
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json(['error' => 'Session has been revoked by Administrator.'], 401);
+                }
+
+                return redirect()->route('admin.login')->withErrors(['email' => 'Session revoked by Administrator.']);
             }
         }
 
@@ -33,9 +42,14 @@ class CheckAdminPermission
         $granted = is_array($user->granted_permissions ?? null) ? $user->granted_permissions : [];
         foreach ($requiredPermissions as $perm) {
             if (! in_array($perm, $granted, true)) {
-                return response()->json([
-                    'error' => "Permission denied. Missing required capability: {$perm}",
-                ], 403);
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'error' => "Permission denied. Missing required capability: {$perm}",
+                    ], 403);
+                }
+
+                return redirect()->route('admin.dashboard')
+                    ->withErrors(['permission' => "Permission denied. Missing capability: {$perm}"]);
             }
         }
 

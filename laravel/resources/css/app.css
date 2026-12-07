@@ -3,6 +3,8 @@
 :root {
   --alvina-primary: #A085AB;
   --alvina-primary-hover: #C192D6;
+  --alvina-navy: #0F2342;
+  --alvina-pink: #EC4899;
   --alvina-surface: #FFFFFF;
   --alvina-surface-muted: #F8FAFC;
   --alvina-border: #E2E8F0;
@@ -13,9 +15,38 @@
 .btn-alvina {
   background-color: var(--alvina-primary);
   color: #FFFFFF;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, transform 100ms ease;
 }
 
 .btn-alvina:hover {
   background-color: var(--alvina-primary-hover);
+}
+
+.btn-alvina:active {
+  transform: translateY(0.5px);
+}
+
+.alvina-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #CBD5E1;
+  border-radius: 9999px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
 }

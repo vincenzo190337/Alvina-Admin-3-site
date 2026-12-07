@@ -167,7 +167,10 @@ import {
   HrCustomRoleRecord,
   HrPerformanceReview,
   HrActivityLog,
+  PosTransaction,
+  ProductAttributeGroup,
 } from '../types';
+import type { HeldPosBill } from '../views/PosBillingView';
 
 import {
   getStoredData,
@@ -329,7 +332,80 @@ import {
   savePaymentGatewayConfigOnServer,
   testPaymentGatewayOnServer,
   executeFinanceTransferOnServer,
+  syncCatalogCategorySaveToServer,
+  syncCatalogCategoryDeleteToServer,
+  syncProductAttributesToServer,
+  syncVariantsToServer,
+  syncBrandsToServer,
+  syncBundlesToServer,
+  syncSizeGuidesToServer,
+  syncPriceHistoryToServer,
+  syncWarehousesToServer,
+  syncStoresToServer,
+  syncSuppliersToServer,
+  syncPurchasesToServer,
+  syncStockAuditsToServer,
+  syncStockTransfersListToServer,
+  syncCashierSessionsToServer,
+  syncHeldBillParkToServer,
+  syncHeldBillStatusToServer,
+  syncPosSaleToServer,
+  syncPreorderSaveToServer,
+  syncPreorderDeleteToServer,
+  syncReturnSaveToServer,
+  syncReturnDeleteToServer,
+  saveCourierOnServer,
+  deleteCourierOnServer,
+  saveCodSettlementOnServer,
+  saveDeliveryMenOnServer,
+  saveBankAccountsOnServer,
+  savePaymentMethodsOnServer,
+  saveExpensesOnServer,
+  saveFinancialTransactionsOnServer,
+  saveIncomeEntriesOnServer,
+  saveFinanceCategoriesOnServer,
+  saveFinancePayablesOnServer,
+  saveFinanceReceivablesOnServer,
+  saveFinanceAdvancesOnServer,
+  saveFinanceCashMovementsOnServer,
+  saveReconciliationsOnServer,
+  saveChartOfAccountsOnServer,
+  saveJournalEntriesOnServer,
+  saveTaxRulesOnServer,
+  saveTaxRecordsOnServer,
+  saveFinanceBudgetsOnServer,
+  saveCustomersOnServer,
+  toggleCustomerBlockOnServer,
+  saveCustomerNotesOnServer,
+  saveCustomerGroupsOnServer,
+  saveCustomerSegmentsOnServer,
+  saveCustomerRiskLogsOnServer,
+  saveCustomerRiskConfigOnServer,
+  saveCustomerStatusRulesOnServer,
+  saveDiscountReferencesOnServer,
+  saveCouponOnServer,
+  saveCouponsBatchOnServer,
+  saveFlashSaleOnServer,
+  deleteFlashSaleOnServer,
+  saveGiftCardOnServer,
+  saveLoyaltyOnServer,
+  saveLoyaltyRulesOnServer,
+  saveMembershipTiersOnServer,
+  saveAffiliateOnServer,
+  saveAffiliateConfigOnServer,
+  saveReferrersOnServer,
+  saveReferralConfigOnServer,
+  actionReferralRewardOnServer,
+  saveBeautyCatalogOnServer,
+  saveStaffMemberOnServer,
+  deleteStaffMemberOnServer,
+  saveAttendanceOnServer,
+  saveLeavesOnServer,
+  savePayrollOnServer,
+  saveHrCollectionOnServer,
+  syncOperationalTasksOnServer,
 } from '../services/api/backendSyncService';
+import { courierService } from '../integrations/couriers/courierService';
 import { landingV2Service } from '../services/api/landingService';
 
 export const App: React.FC = () => {
@@ -337,13 +413,7 @@ export const App: React.FC = () => {
     initializeStorage();
   }, []);
 
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('alvina_logged_in') !== 'no';
-    } catch {
-      return true;
-    }
-  });
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
 
   const [showSplash, setShowSplash] = useState<boolean>(true);
 
@@ -811,6 +881,12 @@ export const App: React.FC = () => {
   const [stockTransfers, setStockTransfers] = useState<StockTransferRecord[]>(() =>
     getStoredData('stockTransfers', INITIAL_STOCK_TRANSFERS)
   );
+  const [productAttributes, setProductAttributes] = useState<ProductAttributeGroup[]>(() =>
+    getStoredData('productAttributes', [])
+  );
+  const [heldPosBills, setHeldPosBills] = useState<HeldPosBill[]>(() =>
+    getStoredData('heldPosBills', [])
+  );
   const [apiTokens, setApiTokens] = useState<ExternalApiToken[]>(() => getStoredData('apiTokens', INITIAL_API_TOKENS));
   const [osPrefersDark, setOsPrefersDark] = useState<boolean>(() => {
     try {
@@ -886,6 +962,14 @@ export const App: React.FC = () => {
   const [payrollRecords, setPayrollRecords] = useState<PayrollRecord[]>(() =>
     getStoredData('payrollRecords', [])
   );
+  const [operationalTasks, setOperationalTasks] = useState<any[]>(() => {
+    try {
+      const saved = localStorage.getItem('alvina_operational_tasks_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [cashierSessions, setCashierSessions] = useState<CashierSessionRecord[]>(() =>
     getStoredData('cashierSessions', [
       {
@@ -1208,9 +1292,57 @@ export const App: React.FC = () => {
       setProducts(serverData.products);
       setStoredData('products', serverData.products);
     }
-    if (Array.isArray(serverData.orders) && serverData.orders.length > 0) {
+    if (Array.isArray(serverData.dynamicCategories) && serverData.dynamicCategories.length > 0) {
+      setDynamicCategories(serverData.dynamicCategories);
+      setStoredData('dynamicCategories', serverData.dynamicCategories);
+    }
+    if (Array.isArray(serverData.productAttributes) && serverData.productAttributes.length > 0) {
+      setProductAttributes(serverData.productAttributes);
+      setStoredData('productAttributes', serverData.productAttributes);
+    }
+    if (Array.isArray(serverData.brands) && serverData.brands.length > 0) {
+      setBrands(serverData.brands);
+      setStoredData('brands', serverData.brands);
+    }
+    if (Array.isArray(serverData.variants)) {
+      setVariants(serverData.variants);
+      setStoredData('variants', serverData.variants);
+    }
+    if (Array.isArray(serverData.bundles)) {
+      setBundles(serverData.bundles);
+      setStoredData('bundles', serverData.bundles);
+    }
+    if (Array.isArray(serverData.priceHistory)) {
+      setPriceHistory(serverData.priceHistory);
+      setStoredData('priceHistory', serverData.priceHistory);
+    }
+    if (Array.isArray(serverData.warehouses) && serverData.warehouses.length > 0) {
+      setWarehouses(serverData.warehouses);
+      setStoredData('warehouses', serverData.warehouses);
+    }
+    if (Array.isArray(serverData.suppliers)) {
+      setSuppliers(serverData.suppliers);
+      setStoredData('suppliers', serverData.suppliers);
+    }
+    if (Array.isArray(serverData.purchases)) {
+      setPurchases(serverData.purchases);
+      setStoredData('purchases', serverData.purchases);
+    }
+    if (Array.isArray(serverData.stockAudits)) {
+      setStockAudits(serverData.stockAudits);
+      setStoredData('stockAudit', serverData.stockAudits);
+    }
+    if (Array.isArray(serverData.heldPosBills)) {
+      setHeldPosBills(serverData.heldPosBills);
+      setStoredData('heldPosBills', serverData.heldPosBills);
+    }
+    if (Array.isArray(serverData.orders)) {
       setOrders(serverData.orders);
       setStoredData('orders', serverData.orders);
+    }
+    if (Array.isArray(serverData.preorders)) {
+      setPreorders(serverData.preorders);
+      setStoredData('preorders', serverData.preorders);
     }
     if (Array.isArray(serverData.customers) && serverData.customers.length > 0) {
       setCustomers(serverData.customers);
@@ -1238,6 +1370,10 @@ export const App: React.FC = () => {
       setExpenses(serverData.expenses);
       setStoredData('expenses', serverData.expenses);
     }
+    if (Array.isArray(serverData.reconciliations)) {
+      setReconciliations(serverData.reconciliations);
+      setStoredData('reconciliation', serverData.reconciliations);
+    }
     if (Array.isArray(serverData.returns)) {
       setReturns(serverData.returns);
       setStoredData('returns', serverData.returns);
@@ -1250,6 +1386,11 @@ export const App: React.FC = () => {
       setCouriers(serverData.couriers);
       setStoredData('couriers', serverData.couriers);
     }
+    courierService.hydrateFromServerBootstrap(serverData);
+    if (Array.isArray(serverData.deliveryMen)) {
+      setDeliveryMen(serverData.deliveryMen);
+      setStoredData('deliveryMen', serverData.deliveryMen);
+    }
     if (Array.isArray(serverData.landings) && serverData.landings.length > 0) {
       setLandings(serverData.landings);
       setStoredData('landings', serverData.landings);
@@ -1258,7 +1399,7 @@ export const App: React.FC = () => {
       setCustomLandingTemplates(serverData.customLandingTemplates);
       setStoredData('customLandingTemplates', serverData.customLandingTemplates);
     }
-    if (Array.isArray(serverData.exchanges) && serverData.exchanges.length > 0) {
+    if (Array.isArray(serverData.exchanges)) {
       setExchanges(serverData.exchanges);
       setStoredData('exchanges', serverData.exchanges);
     }
@@ -1566,9 +1707,23 @@ export const App: React.FC = () => {
       setFinanceBudgets(serverData.financeBudgets);
       setStoredData('financeBudgets', serverData.financeBudgets);
     }
+    if (Array.isArray(serverData.attendanceRecords)) {
+      setAttendanceRecords(serverData.attendanceRecords);
+      setStoredData('attendanceRecords', serverData.attendanceRecords);
+    }
+    if (Array.isArray(serverData.leaveRequests)) {
+      setLeaveRequests(serverData.leaveRequests);
+      setStoredData('leaveRequests', serverData.leaveRequests);
+    }
     if (Array.isArray(serverData.payrollRecords)) {
       setPayrollRecords(serverData.payrollRecords);
       setStoredData('payrollRecords', serverData.payrollRecords);
+    }
+    if (Array.isArray(serverData.operationalTasks)) {
+      setOperationalTasks(serverData.operationalTasks);
+      try {
+        localStorage.setItem('alvina_operational_tasks_v1', JSON.stringify(serverData.operationalTasks));
+      } catch {}
     }
     if (Array.isArray(serverData.hrVacancies)) {
       setHrVacancies(serverData.hrVacancies);
@@ -1646,9 +1801,14 @@ export const App: React.FC = () => {
       setFinanceAdvances(serverData.financeAdvances);
       setStoredData('financeAdvances', serverData.financeAdvances);
     }
-    if (Array.isArray(serverData.settlements) && serverData.settlements.length > 0) {
-      setSettlements(serverData.settlements);
-      setStoredData('codSettlement', serverData.settlements);
+    const nextSettlements = Array.isArray(serverData.codSettlements)
+      ? serverData.codSettlements
+      : Array.isArray(serverData.settlements)
+      ? serverData.settlements
+      : null;
+    if (nextSettlements && nextSettlements.length > 0) {
+      setSettlements(nextSettlements);
+      setStoredData('codSettlement', nextSettlements);
     }
     if (Array.isArray(serverData.hrCustomRoles)) {
       setHrCustomRoles(serverData.hrCustomRoles);
@@ -1927,29 +2087,35 @@ export const App: React.FC = () => {
   const bootstrapPromiseRef = useRef<Promise<void> | null>(null);
   const notifiedCheckoutDraftsRef = useRef<Set<string>>(new Set());
 
-  // Express Persistent Server DB Hydration, Cookie Auth & Website CMS Sync
+  // Server Session Verification & ERP Bootstrap Hydration
   useEffect(() => {
     let mounted = true;
     const bootstrapServer = async () => {
-      const [sessionUser, serverData] = await Promise.all([
-        fetchCurrentSessionUser(),
-        fetchServerState(),
-      ]);
+      const sessionUser = await fetchCurrentSessionUser();
       if (!mounted) return;
-      if (sessionUser) {
-        const mappedUser: ActiveSessionUser = {
-          id: String(sessionUser.id),
-          name: sessionUser.name,
-          account: sessionUser.email,
-          role: sessionUser.role,
-          allowedPageIds: sessionUser.allowedPageIds,
-          grantedPermissions: sessionUser.grantedPermissions,
-        };
-        sessionStorage.setItem('alvina_logged_in', 'yes');
-        sessionStorage.setItem('alvina_active_user', JSON.stringify(mappedUser));
-        setActiveUser(mappedUser);
-        setIsLoggedIn(true);
+      if (!sessionUser) {
+        sessionStorage.removeItem('alvina_logged_in');
+        sessionStorage.removeItem('alvina_active_user');
+        sessionStorage.removeItem('alvina_staff_granted_perms');
+        setIsLoggedIn(false);
+        return;
       }
+
+      const mappedUser: ActiveSessionUser = {
+        id: String(sessionUser.id),
+        name: sessionUser.name,
+        account: sessionUser.email,
+        role: sessionUser.role,
+        allowedPageIds: sessionUser.allowedPageIds,
+        grantedPermissions: sessionUser.grantedPermissions,
+      };
+      sessionStorage.setItem('alvina_logged_in', 'yes');
+      sessionStorage.setItem('alvina_active_user', JSON.stringify(mappedUser));
+      setActiveUser(mappedUser);
+      setIsLoggedIn(true);
+
+      const serverData = await fetchServerState();
+      if (!mounted) return;
       if (isDemoModeActive()) {
         if (serverData) {
           prodSnapshotRef.current = { ...serverData };
@@ -2260,7 +2426,8 @@ export const App: React.FC = () => {
   };
 
   // Order Handlers (Atomic Transaction: Store Stamp + Sequential ID + Stock Deduction + Delivered Lock + Server Sync)
-  const handleSaveOrder = (rawSaved: Order) => {
+  const handleSaveOrder = (rawSavedWithFlag: Order) => {
+    const { _syncedOnServer, ...rawSaved } = rawSavedWithFlag as Order & { _syncedOnServer?: boolean };
     const exists = orders.some((o) => o.id === rawSaved.id);
     const existingOrder = exists ? orders.find((o) => o.id === rawSaved.id) : null;
     if (
@@ -2363,33 +2530,145 @@ export const App: React.FC = () => {
       details: `${saved.customer} (৳${saved.total}) Status: ${saved.status}`,
     });
 
-    // Persistent backend multi-record transaction
-    syncOrderTransactionToServer(saved, activeUser.name, activeRole).then((res) => {
-      if (isDemoModeActive()) return;
-      if (res.ok && res.order) {
-        setOrders((prev) => {
-          const updated = prev.map((o) => (o.id === saved.id ? res.order! : o));
-          persistIfReal('orders', updated);
-          return updated;
-        });
-      }
-      if (res.ok && res.updatedProducts) {
-        setProducts(res.updatedProducts);
-        persistIfReal('products', res.updatedProducts);
-      }
-      if (res.ok && res.registeredCustomers) {
-        setRegisteredCustomers(res.registeredCustomers);
-        persistIfReal('registeredCustomers', res.registeredCustomers);
-      }
-      if (res.ok && res.affiliateCommissions) {
-        setAffiliateCommissions(res.affiliateCommissions);
-        persistIfReal('affiliateCommissions', res.affiliateCommissions);
-      }
-      if (res.ok && res.coupons) {
-        setCoupons(res.coupons);
-        persistIfReal('coupons', res.coupons);
-      }
+    // Persistent backend multi-record transaction (skip if storefront checkout already committed to Laravel)
+    if (!_syncedOnServer) {
+      syncOrderTransactionToServer(saved, activeUser.name, activeRole).then((res) => {
+        if (isDemoModeActive()) return;
+        if (res.ok && res.order) {
+          setOrders((prev) => {
+            const updated = prev.map((o) => (o.id === saved.id ? res.order! : o));
+            persistIfReal('orders', updated);
+            return updated;
+          });
+        }
+        if (res.ok && res.updatedProducts) {
+          setProducts(res.updatedProducts);
+          persistIfReal('products', res.updatedProducts);
+        }
+        if (res.ok && res.registeredCustomers) {
+          setRegisteredCustomers(res.registeredCustomers);
+          persistIfReal('registeredCustomers', res.registeredCustomers);
+        }
+        if (res.ok && res.affiliateCommissions) {
+          setAffiliateCommissions(res.affiliateCommissions);
+          persistIfReal('affiliateCommissions', res.affiliateCommissions);
+        }
+        if (res.ok && res.coupons) {
+          setCoupons(res.coupons);
+          persistIfReal('coupons', res.coupons);
+        }
+      });
+    }
+  };
+
+  const handleCompletePosSale = (rawSaved: Order, _tx?: PosTransaction) => {
+    const saved: Order = {
+      ...rawSaved,
+      storeId: rawSaved.storeId || currentStoreId,
+      enteredBy: rawSaved.enteredBy || activeUser.name,
+    };
+    const nextOrders = [saved, ...orders];
+    setOrders(nextOrders);
+    persistIfReal('orders', nextOrders);
+    addToast('success', getToastMessage('order_created', lang, { id: saved.orderNumber || saved.id }));
+
+    const nextProducts = products.map((p) => {
+      const orderedQty = (saved.items || [])
+        .filter((it) => Number(it.productId) === Number(p.id))
+        .reduce((sum, it) => sum + Number(it.qty || 1), 0);
+      return orderedQty > 0 ? { ...p, stock: Math.max(0, Number(p.stock) - orderedQty) } : p;
     });
+    setProducts(nextProducts);
+    persistIfReal('products', nextProducts);
+
+    if (saved.phone && saved.phone !== '01700000000') {
+      const existingCust = customers.find((c) => c.phone === saved.phone);
+      const nextCustomers: CrmCustomer[] = existingCust
+        ? customers.map((c) =>
+            c.phone === saved.phone
+              ? {
+                  ...c,
+                  name: saved.customer || c.name,
+                  totalOrders: (c.totalOrders || 0) + 1,
+                  totalSpent: (c.totalSpent || 0) + Number(saved.total || 0),
+                }
+              : c
+          )
+        : [
+            {
+              id: Date.now(),
+              name: saved.customer,
+              phone: saved.phone,
+              email: saved.email || '',
+              address: saved.address,
+              totalOrders: 1,
+              deliveredCount: 1,
+              cancelledCount: 0,
+              totalSpent: Number(saved.total || 0),
+              fraudRiskScore: 'Safe',
+              tags: ['Showroom POS'],
+              isBlacklisted: false,
+            },
+            ...customers,
+          ];
+      setCustomers(nextCustomers);
+      persistIfReal('crm', nextCustomers);
+    }
+
+    auditService.logEvent({
+      entityType: 'order',
+      entityId: String(saved.id),
+      action: 'CREATE',
+      changedBy: { userId: activeUser.account, userName: activeUser.name, role: activeRole },
+      details: `POS Counter Sale ${saved.invoiceNo || saved.id} (৳${saved.total})`,
+    });
+
+    if (isDemoModeActive()) return;
+
+    const allHaveProductId =
+      (saved.items || []).length > 0 &&
+      (saved.items || []).every((it) => Number(it.productId || 0) > 0);
+
+    if (allHaveProductId) {
+      const numericStoreId = Number(saved.storeId);
+      syncPosSaleToServer({
+        store_id: Number.isFinite(numericStoreId) && numericStoreId > 0 ? numericStoreId : null,
+        customer_name: saved.customer,
+        customer_phone: saved.phone,
+        payment_method: saved.paymentMethod || 'Cash',
+        discount: Number(saved.discount || 0),
+        tax_amount: 0,
+        paid_amount: Number(saved.advance || saved.total || 0),
+        items: (saved.items || []).map((it) => ({
+          product_id: Number(it.productId),
+          quantity: Math.max(1, Number(it.qty || 1)),
+          size: it.size || 'Std',
+          unit_price: Number(it.price || 0),
+        })),
+      }).then((res) => {
+        if (!res.ok) {
+          syncOrderTransactionToServer(saved, activeUser.name, activeRole);
+          return;
+        }
+        if (Array.isArray(res.products)) {
+          setProducts(res.products);
+          persistIfReal('products', res.products);
+        }
+        if (res.sale?.invoice_no) {
+          setOrders((prev) => {
+            const updated = prev.map((o) =>
+              o.id === saved.id
+                ? { ...o, orderNumber: res.sale.invoice_no, invoiceNo: res.sale.invoice_no }
+                : o
+            );
+            persistIfReal('orders', updated);
+            return updated;
+          });
+        }
+      });
+    } else {
+      syncOrderTransactionToServer(saved, activeUser.name, activeRole);
+    }
   };
 
   const handleUpdateOrderStatus = (orderId: number, nextStatus: string, reason?: string) => {
@@ -2566,7 +2845,16 @@ export const App: React.FC = () => {
     const next = exists ? staff.map((s) => (s.id === member.id ? member : s)) : [member, ...staff];
     setStaff(next);
     persistIfReal('staff', next);
-    syncErpCollectionsToServer({ staff: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveStaffMemberOnServer(member).then((res) => {
+        if (res.ok && Array.isArray(res.staff)) {
+          setStaff(res.staff);
+          persistIfReal('staff', res.staff);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save staff member.');
+        }
+      });
+    }
     addToast('success', getToastMessage('staff_saved', lang, { name: member.name }));
   };
 
@@ -2579,7 +2867,16 @@ export const App: React.FC = () => {
     const next = staff.filter((s) => s.id !== id);
     setStaff(next);
     persistIfReal('staff', next);
-    syncErpCollectionsToServer({ staff: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void deleteStaffMemberOnServer(id).then((res) => {
+        if (res.ok && Array.isArray(res.staff)) {
+          setStaff(res.staff);
+          persistIfReal('staff', res.staff);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to delete staff member.');
+        }
+      });
+    }
     addToast('info', getToastMessage('staff_deleted', lang));
   };
 
@@ -2864,11 +3161,27 @@ export const App: React.FC = () => {
     const next = exists ? preorders.map((p) => (p.id === po.id ? po : p)) : [po, ...preorders];
     setPreorders(next);
     persistIfReal('preorders', next);
+    if (!isDemoModeActive()) {
+      void syncPreorderSaveToServer(po).then((res) => {
+        if (res.ok && Array.isArray(res.preorders)) {
+          setPreorders(res.preorders);
+          persistIfReal('preorders', res.preorders);
+        }
+      });
+    }
   };
   const handleDeletePreOrder = (id: number) => {
     const next = preorders.filter((p) => p.id !== id);
     setPreorders(next);
     persistIfReal('preorders', next);
+    if (!isDemoModeActive()) {
+      void syncPreorderDeleteToServer(id).then((res) => {
+        if (res.ok && Array.isArray(res.preorders)) {
+          setPreorders(res.preorders);
+          persistIfReal('preorders', res.preorders);
+        }
+      });
+    }
     addToast('info', lang === 'bn' ? 'প্রি-অর্ডার মুছে ফেলা হয়েছে।' : 'Pre-order deleted.');
   };
   const handleSaveReturn = (ret: ReturnRefund) => {
@@ -2876,13 +3189,27 @@ export const App: React.FC = () => {
     const next = exists ? returns.map((r) => (r.id === ret.id ? ret : r)) : [ret, ...returns];
     setReturns(next);
     persistIfReal('returns', next);
-    syncErpCollectionsToServer({ returns: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void syncReturnSaveToServer(ret).then((res) => {
+        if (res.ok && Array.isArray(res.returns)) {
+          setReturns(res.returns);
+          persistIfReal('returns', res.returns);
+        }
+      });
+    }
   };
   const handleDeleteReturn = (id: number) => {
     const next = returns.filter((r) => r.id !== id);
     setReturns(next);
     persistIfReal('returns', next);
-    syncErpCollectionsToServer({ returns: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void syncReturnDeleteToServer(id).then((res) => {
+        if (res.ok && Array.isArray(res.returns)) {
+          setReturns(res.returns);
+          persistIfReal('returns', res.returns);
+        }
+      });
+    }
     addToast('info', getToastMessage('return_removed', lang));
   };
 
@@ -3081,10 +3408,26 @@ export const App: React.FC = () => {
   const handleSaveBrands = (next: Brand[]) => {
     setBrands(next);
     persistIfReal('brands', next);
+    syncBrandsToServer(next);
+  };
+  const handleSaveProductAttributes = (next: ProductAttributeGroup[]) => {
+    setProductAttributes(next);
+    persistIfReal('productAttributes', next);
+    syncProductAttributesToServer(next);
   };
   const handleSaveDeliveryMen = (next: PersonalDeliveryMan[]) => {
     setDeliveryMen(next);
     persistIfReal('deliveryMen', next);
+    if (!isDemoModeActive()) {
+      void saveDeliveryMenOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.deliveryMen)) {
+          setDeliveryMen(res.deliveryMen);
+          persistIfReal('deliveryMen', res.deliveryMen);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save delivery personnel to server.');
+        }
+      });
+    }
   };
   const handleAddOrderSource = (src: string) => {
     const trimmed = src.trim();
@@ -3102,6 +3445,7 @@ export const App: React.FC = () => {
     const next = [rec, ...priceHistory];
     setPriceHistory(next);
     persistIfReal('priceHistory', next);
+    syncPriceHistoryToServer(rec);
   };
   const handleSaveCampaign = (cmp: MarketingCampaign) => {
     const exists = campaigns.some((c) => c.id === cmp.id);
@@ -3116,18 +3460,42 @@ export const App: React.FC = () => {
     const next = exists ? flashSales.map((f) => (f.id === fs.id ? fs : f)) : [fs, ...flashSales];
     setFlashSales(next);
     persistIfReal('flashSales', next);
+    void saveFlashSaleOnServer(fs).then((res) => {
+      if (!res.ok) {
+        addToast('error', res.error || 'Failed to save flash sale.');
+      } else if (Array.isArray(res.flashSales) && res.flashSales.length > 0 && !isDemoModeActive()) {
+        setFlashSales(res.flashSales);
+        persistIfReal('flashSales', res.flashSales);
+      }
+    });
     addToast('success', lang === 'bn' ? 'ফ্ল্যাশ সেল সংরক্ষিত হয়েছে' : `Flash sale "${fs.title}" saved.`);
   };
   const handleDeleteFlashSale = (id: number) => {
     const next = flashSales.filter((f) => f.id !== id);
     setFlashSales(next);
     persistIfReal('flashSales', next);
+    void deleteFlashSaleOnServer(id).then((res) => {
+      if (!res.ok) {
+        addToast('error', res.error || 'Failed to delete flash sale.');
+      } else if (Array.isArray(res.flashSales) && !isDemoModeActive()) {
+        setFlashSales(res.flashSales);
+        persistIfReal('flashSales', res.flashSales);
+      }
+    });
   };
   const handleSaveGiftCard = (gc: GiftCard) => {
     const exists = giftCards.some((g) => g.id === gc.id);
     const next = exists ? giftCards.map((g) => (g.id === gc.id ? gc : g)) : [gc, ...giftCards];
     setGiftCards(next);
     persistIfReal('giftCards', next);
+    void saveGiftCardOnServer(gc).then((res) => {
+      if (!res.ok) {
+        addToast('error', res.error || 'Failed to save gift card.');
+      } else if (Array.isArray(res.giftCards) && res.giftCards.length > 0 && !isDemoModeActive()) {
+        setGiftCards(res.giftCards);
+        persistIfReal('giftCards', res.giftCards);
+      }
+    });
     addToast('success', lang === 'bn' ? 'গিফট কার্ড সংরক্ষিত হয়েছে' : `Gift card ${gc.code} saved.`);
   };
   const handleSaveLoyalty = (ly: LoyaltyAccount) => {
@@ -3137,6 +3505,14 @@ export const App: React.FC = () => {
       : [ly, ...loyalty];
     setLoyalty(next);
     persistIfReal('loyalty', next);
+    void saveLoyaltyOnServer(ly).then((res) => {
+      if (!res.ok) {
+        addToast('error', res.error || 'Failed to update loyalty account.');
+      } else if (Array.isArray(res.loyalty) && res.loyalty.length > 0 && !isDemoModeActive()) {
+        setLoyalty(res.loyalty);
+        persistIfReal('loyalty', res.loyalty);
+      }
+    });
     addToast('success', lang === 'bn' ? 'লয়ালটি পয়েন্ট আপডেট হয়েছে' : `Loyalty updated for ${ly.customerName}.`);
   };
   const handleSaveAffiliate = (af: AffiliatePartner) => {
@@ -3144,6 +3520,14 @@ export const App: React.FC = () => {
     const next = exists ? affiliates.map((a) => (a.id === af.id ? af : a)) : [af, ...affiliates];
     setAffiliates(next);
     persistIfReal('affiliates', next);
+    void saveAffiliateOnServer(af).then((res) => {
+      if (!res.ok) {
+        addToast('error', res.error || 'Failed to save affiliate partner.');
+      } else if (Array.isArray(res.affiliates) && res.affiliates.length > 0 && !isDemoModeActive()) {
+        setAffiliates(res.affiliates);
+        persistIfReal('affiliates', res.affiliates);
+      }
+    });
     addToast('success', lang === 'bn' ? 'অ্যাফিলিয়েট তথ্য সংরক্ষিত হয়েছে' : `Affiliate ${af.name} saved.`);
   };
   const handleSavePixel = (tp: TrackingPixel) => {
@@ -3410,31 +3794,47 @@ export const App: React.FC = () => {
   const handleSaveStockTransfers = (next: StockTransferRecord[]) => {
     setStockTransfers(next);
     persistIfReal('stockTransfers', next);
-    syncErpCollectionsToServer({ stockTransfers: next }, activeUser.name, activeRole);
+    syncStockTransfersListToServer(next);
   };
   const handleSaveWarehouses = (next: Warehouse[]) => {
     setWarehouses(next);
     persistIfReal('warehouses', next);
+    syncWarehousesToServer(next);
   };
   const handleSaveSuppliers = (next: Supplier[]) => {
     setSuppliers(next);
     persistIfReal('suppliers', next);
+    syncSuppliersToServer(next).then((res) => {
+      if (res.ok && Array.isArray(res.suppliers) && res.suppliers.length > 0 && !isDemoModeActive()) {
+        setSuppliers(res.suppliers);
+        persistIfReal('suppliers', res.suppliers);
+      }
+    });
   };
   const handleSavePurchases = (next: PurchaseOrder[]) => {
     setPurchases(next);
     persistIfReal('purchases', next);
+    syncPurchasesToServer(next).then((res) => {
+      if (res.ok && Array.isArray(res.purchases) && res.purchases.length > 0 && !isDemoModeActive()) {
+        setPurchases(res.purchases);
+        persistIfReal('purchases', res.purchases);
+      }
+    });
   };
   const handleSaveVariants = (next: ProductVariant[]) => {
     setVariants(next);
     persistIfReal('variants', next);
+    syncVariantsToServer(next);
   };
   const handleSaveBundles = (next: ProductBundle[]) => {
     setBundles(next);
     persistIfReal('bundles', next);
+    syncBundlesToServer(next);
   };
   const handleSaveStockAudits = (next: StockAuditRecord[]) => {
     setStockAudits(next);
     persistIfReal('stockAudit', next);
+    syncStockAuditsToServer(next);
   };
   const handleSaveApiTokens = (next: ExternalApiToken[]) => {
     setApiTokens(next);
@@ -3523,47 +3923,135 @@ export const App: React.FC = () => {
   const handleSaveStores = (next: StoreType[]) => {
     setStores(next);
     persistIfReal('stores', next);
-    syncErpCollectionsToServer({ stores: next }, activeUser.name, activeRole);
+    syncStoresToServer(next).then((res) => {
+      if (res.ok && Array.isArray(res.stores) && res.stores.length > 0 && !isDemoModeActive()) {
+        setStores(res.stores);
+        persistIfReal('stores', res.stores);
+      }
+    });
   };
   const handleSaveAttendance = (next: AttendanceEntry[]) => {
     setAttendanceRecords(next);
     persistIfReal('attendanceRecords', next);
-    syncErpCollectionsToServer({ attendanceRecords: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveAttendanceOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.attendanceRecords)) {
+          setAttendanceRecords(res.attendanceRecords);
+          persistIfReal('attendanceRecords', res.attendanceRecords);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save attendance records.');
+        }
+      });
+    }
   };
   const handleSaveLeaves = (next: LeaveRequestRecord[]) => {
     setLeaveRequests(next);
     persistIfReal('leaveRequests', next);
-    syncErpCollectionsToServer({ leaveRequests: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveLeavesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.leaveRequests)) {
+          setLeaveRequests(res.leaveRequests);
+          persistIfReal('leaveRequests', res.leaveRequests);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save leave requests.');
+        }
+      });
+    }
   };
   const handleSavePayroll = (next: PayrollRecord[]) => {
     setPayrollRecords(next);
     persistIfReal('payrollRecords', next);
-    syncErpCollectionsToServer({ payrollRecords: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void savePayrollOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.payrollRecords)) {
+          setPayrollRecords(res.payrollRecords);
+          persistIfReal('payrollRecords', res.payrollRecords);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save payroll records.');
+        }
+      });
+    }
+  };
+  const handleSaveOperationalTasks = (next: any[]) => {
+    setOperationalTasks(next);
+    try {
+      localStorage.setItem('alvina_operational_tasks_v1', JSON.stringify(next));
+    } catch {}
+    if (!isDemoModeActive()) {
+      void syncOperationalTasksOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.operationalTasks)) {
+          setOperationalTasks(res.operationalTasks);
+          try {
+            localStorage.setItem('alvina_operational_tasks_v1', JSON.stringify(res.operationalTasks));
+          } catch {}
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync operational tasks.');
+        }
+      });
+    }
   };
   const handleSaveCashierSessions = (next: CashierSessionRecord[]) => {
     setCashierSessions(next);
     persistIfReal('cashierSessions', next);
-    syncErpCollectionsToServer({ cashierSessions: next }, activeUser.name, activeRole);
+    syncCashierSessionsToServer(next);
+  };
+  const handleParkHeldBill = (bill: HeldPosBill) => {
+    const next = [bill, ...heldPosBills.filter((b) => b.id !== bill.id)];
+    setHeldPosBills(next);
+    persistIfReal('heldPosBills', next);
+    syncHeldBillParkToServer(bill).then((res) => {
+      if (res.ok && Array.isArray(res.heldBills) && !isDemoModeActive()) {
+        setHeldPosBills(res.heldBills);
+        persistIfReal('heldPosBills', res.heldBills);
+      }
+    });
+  };
+  const handleResumeHeldBill = (bill: HeldPosBill) => {
+    const next = heldPosBills.filter((b) => b.id !== bill.id);
+    setHeldPosBills(next);
+    persistIfReal('heldPosBills', next);
+    syncHeldBillStatusToServer(bill.id, 'Resumed');
+  };
+  const handleDeleteHeldBill = (billId: string) => {
+    const next = heldPosBills.filter((b) => b.id !== billId);
+    setHeldPosBills(next);
+    persistIfReal('heldPosBills', next);
+    syncHeldBillStatusToServer(billId, 'Cancelled');
   };
   const handleSaveBankMfsAccounts = (next: BankMfsAccount[]) => {
     setBankMfsAccounts(next);
     persistIfReal('bankMfsAccounts', next);
-    syncErpCollectionsToServer({ bankMfsAccounts: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBankAccountsOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.bankMfsAccounts)) {
+          setBankMfsAccounts(res.bankMfsAccounts);
+          persistIfReal('bankMfsAccounts', res.bankMfsAccounts);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync bank/MFS accounts.');
+        }
+      });
+    }
   };
   const handleSaveCustomerNotes = (next: CustomerNoteRecord[]) => {
     setCustomerNotes(next);
     persistIfReal('customerNotes', next);
-    syncErpCollectionsToServer({ customerNotes: next }, activeUser.name, activeRole);
+    void saveCustomerNotesOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync customer notes.');
+    });
   };
   const handleSaveCustomerGroups = (next: CustomerGroupRecord[]) => {
     setCustomerGroups(next);
     persistIfReal('customerGroups', next);
-    syncErpCollectionsToServer({ customerGroups: next }, activeUser.name, activeRole);
+    void saveCustomerGroupsOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync customer groups.');
+    });
   };
   const handleSaveCustomerSegments = (next: CustomerSegmentRecord[]) => {
     setCustomerSegments(next);
     persistIfReal('customerSegments', next);
-    syncErpCollectionsToServer({ customerSegments: next }, activeUser.name, activeRole);
+    void saveCustomerSegmentsOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync customer segments.');
+    });
   };
   const handleSaveCustomerImports = (next: CustomerImportBatch[]) => {
     setCustomerImports(next);
@@ -3690,32 +4178,42 @@ export const App: React.FC = () => {
   const handleSaveCustomerRiskLogs = (next: CustomerRiskLogEntry[]) => {
     setCustomerRiskLogs(next);
     persistIfReal('customerRiskLogs', next);
-    syncErpCollectionsToServer({ customerRiskLogs: next }, activeUser.name, activeRole);
+    void saveCustomerRiskLogsOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync customer risk logs.');
+    });
   };
   const handleSaveCustomerRiskConfig = (next: CustomerRiskConfig) => {
     setCustomerRiskConfig(next);
     persistIfReal('customerRiskConfig', next);
-    syncErpCollectionsToServer({ customerRiskConfig: next }, activeUser.name, activeRole);
+    void saveCustomerRiskConfigOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync risk rules.');
+    });
   };
   const handleSaveCustomerStatusRules = (next: CustomerStatusRuleConfig) => {
     setCustomerStatusRules(next);
     persistIfReal('customerStatusRules', next);
-    syncErpCollectionsToServer({ customerStatusRules: next }, activeUser.name, activeRole);
+    void saveCustomerStatusRulesOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync customer status rules.');
+    });
   };
   const handleSaveDiscountReferences = (next: DiscountReferenceRecord[]) => {
     setDiscountReferences(next);
     persistIfReal('discountReferences', next);
-    syncErpCollectionsToServer({ discountReferences: next }, activeUser.name, activeRole);
+    void saveDiscountReferencesOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync discount references.');
+    });
   };
   const handleSaveCustomers = (next: CrmCustomer[]) => {
     setCustomers(next);
     persistIfReal('crm', next);
-    syncErpCollectionsToServer({ customers: next }, activeUser.name, activeRole);
+    void saveCustomersOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync customers.');
+    });
   };
   const handleSaveSizeGuides = (next: SizeGuideEntry[]) => {
     setSizeGuides(next);
     persistIfReal('sizeGuides', next);
-    syncErpCollectionsToServer({ sizeGuides: next }, activeUser.name, activeRole);
+    syncSizeGuidesToServer(next);
   };
   const handleSavePromotionalBanners = (next: PromotionalBannerItem[]) => {
     setPromotionalBanners(next);
@@ -3820,13 +4318,17 @@ export const App: React.FC = () => {
   const handleSaveMembershipTiers = (next: MembershipTier[]) => {
     setMembershipTiers(next);
     persistIfReal('membershipTiers', next);
-    syncErpCollectionsToServer({ membershipTiers: next }, activeUser.name, activeRole);
+    void saveMembershipTiersOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync membership tiers.');
+    });
     addToast('success', 'Membership tiers updated.');
   };
   const handleSaveLoyaltyRules = (next: LoyaltyRuleConfig) => {
     setLoyaltyRules(next);
     persistIfReal('loyaltyRules', next);
-    syncErpCollectionsToServer({ loyaltyRules: next }, activeUser.name, activeRole);
+    void saveLoyaltyRulesOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync loyalty rules.');
+    });
     addToast('success', 'Loyalty points rules updated.');
   };
   const handleSaveOfferCampaigns = (next: WebsiteOfferCampaign[]) => {
@@ -3856,7 +4358,9 @@ export const App: React.FC = () => {
   const handleSaveAffiliateConfig = (next: AffiliateConfig) => {
     setAffiliateConfig(next);
     persistIfReal('affiliateConfig', next);
-    syncErpCollectionsToServer({ affiliateConfig: next }, activeUser.name, activeRole);
+    void saveAffiliateConfigOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to sync affiliate config.');
+    });
     addToast('success', 'Affiliate & Share-and-Earn settings saved.');
   };
   const handleSaveRegisteredCustomers = (next: RegisteredWebCustomer[]) => {
@@ -3890,6 +4394,18 @@ export const App: React.FC = () => {
       setOrders(next);
       persistIfReal('orders', next);
     }
+    if (Array.isArray(res.bankMfsAccounts)) {
+      setBankMfsAccounts(res.bankMfsAccounts);
+      persistIfReal('bankMfsAccounts', res.bankMfsAccounts);
+    }
+    if (Array.isArray(res.financialTransactions)) {
+      setFinancialTransactions(res.financialTransactions);
+      persistIfReal('financialTransactions', res.financialTransactions);
+    }
+    if (Array.isArray(res.journalEntries)) {
+      setJournalEntries(res.journalEntries);
+      persistIfReal('journalEntries', res.journalEntries);
+    }
     addToast('success', `Bank Transfer marked ${decision}.`);
     return { ok: true };
   };
@@ -3914,6 +4430,14 @@ export const App: React.FC = () => {
       setAffiliatePayouts(res.affiliatePayouts);
       persistIfReal('affiliatePayouts', res.affiliatePayouts);
     }
+    if (res.affiliates) {
+      setAffiliates(res.affiliates);
+      persistIfReal('affiliates', res.affiliates);
+    }
+    if (res.loyalty) {
+      setLoyalty(res.loyalty);
+      persistIfReal('loyalty', res.loyalty);
+    }
     addToast('success', payload.action === 'approve' ? 'Commissions approved.' : 'Affiliate payout completed.');
     return { ok: true };
   };
@@ -3922,56 +4446,128 @@ export const App: React.FC = () => {
   const handleSaveBeautyConfig = (next: BeautyParlourConfig) => {
     setBeautyConfig(next);
     persistIfReal('beautyParlourConfig', next);
-    syncErpCollectionsToServer({ beautyParlourConfig: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautyParlourConfig: next }).then((res) => {
+        if (res.ok && res.beautyParlourConfig) {
+          setBeautyConfig(res.beautyParlourConfig);
+          persistIfReal('beautyParlourConfig', res.beautyParlourConfig);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync Beauty Parlour settings.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'বিউটি পার্লার সেটিংস সংরক্ষিত হয়েছে।' : 'Beauty Parlour settings saved.');
   };
 
   const handleSaveBeautyBranches = (next: BeautyBranch[]) => {
     setBeautyBranches(next);
     persistIfReal('beautyBranches', next);
-    syncErpCollectionsToServer({ beautyBranches: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautyBranches: next }).then((res) => {
+        if (res.ok && Array.isArray(res.beautyBranches)) {
+          setBeautyBranches(res.beautyBranches);
+          persistIfReal('beautyBranches', res.beautyBranches);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync beauty branches.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'শাখার তথ্য সংরক্ষিত হয়েছে।' : 'Beauty branches updated.');
   };
 
   const handleSaveBeautyCategories = (next: BeautyServiceCategory[]) => {
     setBeautyCategories(next);
     persistIfReal('beautyServiceCategories', next);
-    syncErpCollectionsToServer({ beautyServiceCategories: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautyServiceCategories: next }).then((res) => {
+        if (res.ok && Array.isArray(res.beautyServiceCategories)) {
+          setBeautyCategories(res.beautyServiceCategories);
+          persistIfReal('beautyServiceCategories', res.beautyServiceCategories);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync beauty categories.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'সার্ভিস ক্যাটাগরি সংরক্ষিত হয়েছে।' : 'Beauty categories updated.');
   };
 
   const handleSaveBeautyServices = (next: BeautyService[]) => {
     setBeautyServices(next);
     persistIfReal('beautyServices', next);
-    syncErpCollectionsToServer({ beautyServices: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautyServices: next }).then((res) => {
+        if (res.ok && Array.isArray(res.beautyServices)) {
+          setBeautyServices(res.beautyServices);
+          persistIfReal('beautyServices', res.beautyServices);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync beauty services.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'বিউটি সার্ভিস সংরক্ষিত হয়েছে।' : 'Beauty services updated.');
   };
 
   const handleSaveBeautyAddons = (next: BeautyServiceAddon[]) => {
     setBeautyAddons(next);
     persistIfReal('beautyAddons', next);
-    syncErpCollectionsToServer({ beautyAddons: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautyAddons: next }).then((res) => {
+        if (res.ok && Array.isArray(res.beautyAddons)) {
+          setBeautyAddons(res.beautyAddons);
+          persistIfReal('beautyAddons', res.beautyAddons);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync beauty add-ons.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'সার্ভিস অ্যাড-অন সংরক্ষিত হয়েছে।' : 'Beauty add-ons updated.');
   };
 
   const handleSaveBeautyPackages = (next: BeautyPackage[]) => {
     setBeautyPackages(next);
     persistIfReal('beautyPackages', next);
-    syncErpCollectionsToServer({ beautyPackages: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautyPackages: next }).then((res) => {
+        if (res.ok && Array.isArray(res.beautyPackages)) {
+          setBeautyPackages(res.beautyPackages);
+          persistIfReal('beautyPackages', res.beautyPackages);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync beauty packages.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'বিউটি প্যাকেজ সংরক্ষিত হয়েছে।' : 'Beauty packages updated.');
   };
 
   const handleSaveBeautySpecialists = (next: BeautySpecialist[]) => {
     setBeautySpecialists(next);
     persistIfReal('beautySpecialists', next);
-    syncErpCollectionsToServer({ beautySpecialists: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautySpecialists: next }).then((res) => {
+        if (res.ok && Array.isArray(res.beautySpecialists)) {
+          setBeautySpecialists(res.beautySpecialists);
+          persistIfReal('beautySpecialists', res.beautySpecialists);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync beauty specialists.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'বিউটি স্পেশালিস্ট তালিকা সংরক্ষিত হয়েছে।' : 'Beauty specialists updated.');
   };
 
   const handleSaveBeautyGallery = (next: BeautyGalleryItem[]) => {
     setBeautyGallery(next);
     persistIfReal('beautyGallery', next);
-    syncErpCollectionsToServer({ beautyGallery: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveBeautyCatalogOnServer({ beautyGallery: next }).then((res) => {
+        if (res.ok && Array.isArray(res.beautyGallery)) {
+          setBeautyGallery(res.beautyGallery);
+          persistIfReal('beautyGallery', res.beautyGallery);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync beauty gallery.');
+        }
+      });
+    }
     addToast('success', lang === 'bn' ? 'বিউটি গ্যালারি সংরক্ষিত হয়েছে।' : 'Beauty gallery updated.');
   };
 
@@ -4524,10 +5120,25 @@ export const App: React.FC = () => {
   // Courier Handlers
   const handleSaveCourier = (c: CourierServiceType) => {
     const exists = couriers.some((item) => item.id === c.id);
-    const next = exists ? couriers.map((item) => (item.id === c.id ? c : item)) : [...couriers, c];
+    let next = exists ? couriers.map((item) => (item.id === c.id ? c : item)) : [...couriers, c];
+    if (c.isDefault) {
+      next = next.map((item) => ({ ...item, isDefault: item.id === c.id }));
+    }
     setCouriers(next);
     persistIfReal('couriers', next);
-    syncErpCollectionsToServer({ couriers: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveCourierOnServer(c).then((res) => {
+        if (res.ok && Array.isArray(res.couriers)) {
+          setCouriers(res.couriers);
+          persistIfReal('couriers', res.couriers);
+          courierService.hydrateFromServerBootstrap({ couriers: res.couriers });
+          addToast('success', getToastMessage('courier_saved', lang, { name: c.name }));
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save courier on server.');
+        }
+      });
+      return;
+    }
     addToast('success', getToastMessage('courier_saved', lang, { name: c.name }));
   };
 
@@ -4535,7 +5146,19 @@ export const App: React.FC = () => {
     const next = couriers.filter((c) => c.id !== id);
     setCouriers(next);
     persistIfReal('couriers', next);
-    syncErpCollectionsToServer({ couriers: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void deleteCourierOnServer(id).then((res) => {
+        if (res.ok && Array.isArray(res.couriers)) {
+          setCouriers(res.couriers);
+          persistIfReal('couriers', res.couriers);
+          courierService.hydrateFromServerBootstrap({ couriers: res.couriers });
+          addToast('info', getToastMessage('courier_deleted', lang));
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to delete courier on server.');
+        }
+      });
+      return;
+    }
     addToast('info', getToastMessage('courier_deleted', lang));
   };
 
@@ -4545,7 +5168,24 @@ export const App: React.FC = () => {
     const next = exists ? settlements.map((s) => (s.id === st.id ? st : s)) : [st, ...settlements];
     setSettlements(next);
     persistIfReal('codSettlement', next);
-    syncErpCollectionsToServer({ settlements: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveCodSettlementOnServer(st).then((res) => {
+        if (res.ok && res.settlement) {
+          setSettlements((prev) => {
+            const hasRow = prev.some((s) => s.id === res.settlement!.id);
+            const updated = hasRow
+              ? prev.map((s) => (s.id === res.settlement!.id ? res.settlement! : s))
+              : [res.settlement!, ...prev];
+            persistIfReal('codSettlement', updated);
+            return updated;
+          });
+          addToast('success', getToastMessage('settlement_saved', lang));
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save COD settlement on server.');
+        }
+      });
+      return;
+    }
     addToast('success', getToastMessage('settlement_saved', lang));
   };
 
@@ -4555,14 +5195,48 @@ export const App: React.FC = () => {
     const next = exists ? expenses.map((e) => (e.id === exp.id ? exp : e)) : [exp, ...expenses];
     setExpenses(next);
     persistIfReal('expenses', next);
-    syncErpCollectionsToServer({ expenses: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void saveExpensesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.expenses)) {
+          setExpenses(res.expenses);
+          persistIfReal('expenses', res.expenses);
+          if (Array.isArray(res.bankMfsAccounts)) {
+            setBankMfsAccounts(res.bankMfsAccounts);
+            persistIfReal('bankMfsAccounts', res.bankMfsAccounts);
+          }
+          if (Array.isArray(res.financialTransactions)) {
+            setFinancialTransactions(res.financialTransactions);
+            persistIfReal('financialTransactions', res.financialTransactions);
+          }
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync expense.');
+        }
+      });
+    }
     addToast('success', getToastMessage('expense_added', lang, { amount: exp.amount }));
   };
 
   const handleSaveExpenses = (next: ExpenseRecord[]) => {
     setExpenses(next);
     persistIfReal('expenses', next);
-    syncErpCollectionsToServer({ expenses: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveExpensesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.expenses)) {
+          setExpenses(res.expenses);
+          persistIfReal('expenses', res.expenses);
+          if (Array.isArray(res.bankMfsAccounts)) {
+            setBankMfsAccounts(res.bankMfsAccounts);
+            persistIfReal('bankMfsAccounts', res.bankMfsAccounts);
+          }
+          if (Array.isArray(res.financialTransactions)) {
+            setFinancialTransactions(res.financialTransactions);
+            persistIfReal('financialTransactions', res.financialTransactions);
+          }
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to save expenses.');
+        }
+      });
+    }
   };
 
   const handleSaveReconciliation = (rec: ReconciliationRecord) => {
@@ -4570,6 +5244,16 @@ export const App: React.FC = () => {
     const next = exists ? reconciliations.map((r) => (r.id === rec.id ? rec : r)) : [rec, ...reconciliations];
     setReconciliations(next);
     persistIfReal('reconciliation', next);
+    if (!isDemoModeActive()) {
+      void saveReconciliationsOnServer({ reconciliations: next }).then((res) => {
+        if (res.ok && Array.isArray(res.reconciliations)) {
+          setReconciliations(res.reconciliations);
+          persistIfReal('reconciliation', res.reconciliations);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync reconciliation record.');
+        }
+      });
+    }
     addToast('success', getToastMessage('reconciliation_updated', lang));
   };
 
@@ -4932,99 +5616,153 @@ export const App: React.FC = () => {
   const handleSaveChartOfAccounts = (next: FinanceAccountRecord[]) => {
     setChartOfAccounts(next);
     persistIfReal('chartOfAccounts', next);
-    syncErpCollectionsToServer({ chartOfAccounts: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveChartOfAccountsOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.chartOfAccounts)) {
+          setChartOfAccounts(res.chartOfAccounts);
+          persistIfReal('chartOfAccounts', res.chartOfAccounts);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync chart of accounts.');
+        }
+      });
+    }
   };
 
   const handleSaveJournalEntries = (next: FinanceJournalEntry[]) => {
     setJournalEntries(next);
     persistIfReal('journalEntries', next);
-    syncErpCollectionsToServer({ journalEntries: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveJournalEntriesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.journalEntries)) {
+          setJournalEntries(res.journalEntries);
+          persistIfReal('journalEntries', res.journalEntries);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to post journal entries.');
+        }
+      });
+    }
   };
 
   const handleSaveTaxRules = (next: FinanceTaxRule[]) => {
     setTaxRules(next);
     persistIfReal('taxRules', next);
-    syncErpCollectionsToServer({ taxRules: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveTaxRulesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.taxRules)) {
+          setTaxRules(res.taxRules);
+          persistIfReal('taxRules', res.taxRules);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync tax rules.');
+        }
+      });
+    }
   };
 
   const handleSaveTaxRecords = (next: FinanceTaxRecord[]) => {
     setTaxRecords(next);
     persistIfReal('taxRecords', next);
-    syncErpCollectionsToServer({ taxRecords: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveTaxRecordsOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.taxRecords)) {
+          setTaxRecords(res.taxRecords);
+          persistIfReal('taxRecords', res.taxRecords);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync tax filings.');
+        }
+      });
+    }
   };
 
   const handleSaveFinanceBudgets = (next: FinanceBudgetPlan[]) => {
     setFinanceBudgets(next);
     persistIfReal('financeBudgets', next);
-    syncErpCollectionsToServer({ financeBudgets: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveFinanceBudgetsOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financeBudgets)) {
+          setFinanceBudgets(res.financeBudgets);
+          persistIfReal('financeBudgets', res.financeBudgets);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync budgets.');
+        }
+      });
+    }
   };
 
   const handleSaveHrVacancies = (next: HrJobVacancy[]) => {
     setHrVacancies(next);
     persistIfReal('hrVacancies', next);
-    syncErpCollectionsToServer({ hrVacancies: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrVacancies: next });
   };
   const handleSaveHrCandidates = (next: HrCandidate[]) => {
     setHrCandidates(next);
     persistIfReal('hrCandidates', next);
-    syncErpCollectionsToServer({ hrCandidates: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrCandidates: next });
   };
   const handleSaveHrOnboardings = (next: HrOnboardingRecord[]) => {
     setHrOnboardings(next);
     persistIfReal('hrOnboardings', next);
-    syncErpCollectionsToServer({ hrOnboardings: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrOnboardings: next });
   };
   const handleSaveHrTrainings = (next: HrTrainingProgram[]) => {
     setHrTrainings(next);
     persistIfReal('hrTrainings', next);
-    syncErpCollectionsToServer({ hrTrainings: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrTrainings: next });
   };
   const handleSaveHrEmployeeDocuments = (next: HrEmployeeDocument[]) => {
     setHrEmployeeDocuments(next);
     persistIfReal('hrEmployeeDocuments', next);
-    syncErpCollectionsToServer({ hrEmployeeDocuments: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrEmployeeDocuments: next });
   };
   const handleSaveHrProfileRequests = (next: HrProfileUpdateRequest[]) => {
     setHrProfileRequests(next);
     persistIfReal('hrProfileRequests', next);
-    syncErpCollectionsToServer({ hrProfileRequests: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrProfileRequests: next });
   };
   const handleSaveHrNotices = (next: HrStaffNotice[]) => {
     setHrNotices(next);
     persistIfReal('hrNotices', next);
-    syncErpCollectionsToServer({ hrNotices: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrNotices: next });
   };
   const handleSaveHrHolidays = (next: HrHolidayItem[]) => {
     setHrHolidays(next);
     persistIfReal('hrHolidays', next);
-    syncErpCollectionsToServer({ hrHolidays: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrHolidays: next });
   };
   const handleSaveHrOffboardings = (next: HrOffboardingRecord[]) => {
     setHrOffboardings(next);
     persistIfReal('hrOffboardings', next);
-    syncErpCollectionsToServer({ hrOffboardings: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrOffboardings: next });
   };
 
   const handleSaveHrCustomRoles = (next: HrCustomRoleRecord[]) => {
     setHrCustomRoles(next);
     persistIfReal('hrCustomRoles', next);
-    syncErpCollectionsToServer({ hrCustomRoles: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrCustomRoles: next });
   };
   const handleSaveHrPerformanceReviews = (next: HrPerformanceReview[]) => {
     setHrPerformanceReviews(next);
     persistIfReal('hrPerformanceReviews', next);
-    syncErpCollectionsToServer({ hrPerformanceReviews: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrPerformanceReviews: next });
   };
   const handleSaveHrActivityLogs = (next: HrActivityLog[]) => {
     setHrActivityLogs(next);
     persistIfReal('hrActivityLogs', next);
-    syncErpCollectionsToServer({ hrActivityLogs: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) void saveHrCollectionOnServer({ hrActivityLogs: next });
   };
 
   const handleSavePaymentMethods = (next: PaymentMethodConfig[]) => {
     setPaymentMethods(next);
     persistIfReal('paymentMethods', next);
-    syncErpCollectionsToServer({ paymentMethods: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void savePaymentMethodsOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.paymentMethods)) {
+          setPaymentMethods(res.paymentMethods);
+          persistIfReal('paymentMethods', res.paymentMethods);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync payment methods.');
+        }
+      });
+    }
     if (next.length > 0) {
       const findWebToggle = (pred: (m: PaymentMethodConfig) => boolean) => {
         const match = next.find(pred);
@@ -5059,32 +5797,86 @@ export const App: React.FC = () => {
   const handleSaveFinancialTransactions = (next: FinancialTransactionRecord[]) => {
     setFinancialTransactions(next);
     persistIfReal('financialTransactions', next);
-    syncErpCollectionsToServer({ financialTransactions: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveFinancialTransactionsOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financialTransactions)) {
+          setFinancialTransactions(res.financialTransactions);
+          persistIfReal('financialTransactions', res.financialTransactions);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync ledger transactions.');
+        }
+      });
+    }
   };
   const handleSaveFinanceIncomeEntries = (next: FinanceIncomeRecord[]) => {
     setFinanceIncomeEntries(next);
     persistIfReal('financeIncomeEntries', next);
-    syncErpCollectionsToServer({ financeIncomeEntries: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveIncomeEntriesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financeIncomeEntries)) {
+          setFinanceIncomeEntries(res.financeIncomeEntries);
+          persistIfReal('financeIncomeEntries', res.financeIncomeEntries);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync income entries.');
+        }
+      });
+    }
   };
   const handleSaveFinanceCategories = (next: FinanceCategoryRecord[]) => {
     setFinanceCategories(next);
     persistIfReal('financeCategories', next);
-    syncErpCollectionsToServer({ financeCategories: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveFinanceCategoriesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financeCategories)) {
+          setFinanceCategories(res.financeCategories);
+          persistIfReal('financeCategories', res.financeCategories);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync finance categories.');
+        }
+      });
+    }
   };
   const handleSaveFinancePayables = (next: FinancePayableRecord[]) => {
     setFinancePayables(next);
     persistIfReal('financePayables', next);
-    syncErpCollectionsToServer({ financePayables: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveFinancePayablesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financePayables)) {
+          setFinancePayables(res.financePayables);
+          persistIfReal('financePayables', res.financePayables);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync payables.');
+        }
+      });
+    }
   };
   const handleSaveFinanceReceivables = (next: FinanceReceivableRecord[]) => {
     setFinanceReceivables(next);
     persistIfReal('financeReceivables', next);
-    syncErpCollectionsToServer({ financeReceivables: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveFinanceReceivablesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financeReceivables)) {
+          setFinanceReceivables(res.financeReceivables);
+          persistIfReal('financeReceivables', res.financeReceivables);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync receivables.');
+        }
+      });
+    }
   };
   const handleSaveFinanceCashMovements = (next: FinanceCashMovement[]) => {
     setFinanceCashMovements(next);
     persistIfReal('financeCashMovements', next);
-    syncErpCollectionsToServer({ financeCashMovements: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveFinanceCashMovementsOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financeCashMovements)) {
+          setFinanceCashMovements(res.financeCashMovements);
+          persistIfReal('financeCashMovements', res.financeCashMovements);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync cash movements.');
+        }
+      });
+    }
   };
   const handleSaveFinanceAccountTransfers = (next: FinanceAccountTransfer[]) => {
     setFinanceAccountTransfers(next);
@@ -5094,12 +5886,30 @@ export const App: React.FC = () => {
   const handleSaveFinanceReconBatches = (next: FinanceReconciliationBatch[]) => {
     setFinanceReconBatches(next);
     persistIfReal('financeReconBatches', next);
-    syncErpCollectionsToServer({ financeReconBatches: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveReconciliationsOnServer({ financeReconBatches: next }).then((res) => {
+        if (res.ok && Array.isArray(res.financeReconBatches)) {
+          setFinanceReconBatches(res.financeReconBatches);
+          persistIfReal('financeReconBatches', res.financeReconBatches);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync reconciliation batches.');
+        }
+      });
+    }
   };
   const handleSaveFinanceAdvances = (next: FinanceAdvanceRecord[]) => {
     setFinanceAdvances(next);
     persistIfReal('financeAdvances', next);
-    syncErpCollectionsToServer({ financeAdvances: next }, activeUser.name || config.user, activeRole);
+    if (!isDemoModeActive()) {
+      void saveFinanceAdvancesOnServer(next).then((res) => {
+        if (res.ok && Array.isArray(res.financeAdvances)) {
+          setFinanceAdvances(res.financeAdvances);
+          persistIfReal('financeAdvances', res.financeAdvances);
+        } else if (!res.ok) {
+          addToast('error', res.error || 'Failed to sync advances.');
+        }
+      });
+    }
   };
 
   const handleSavePaymentGatewayCredentials = async (payload: {
@@ -5378,6 +6188,15 @@ export const App: React.FC = () => {
       : [...dynamicCategories, cat];
     setDynamicCategories(next);
     persistIfReal('dynamicCategories', next);
+    syncCatalogCategorySaveToServer(cat).then((res) => {
+      if (res.ok && res.category && !isDemoModeActive()) {
+        setDynamicCategories((prev) => {
+          const synced = prev.map((c) => (c.id === cat.id ? res.category! : c));
+          persistIfReal('dynamicCategories', synced);
+          return synced;
+        });
+      }
+    });
     addToast('success', getToastMessage('category_saved', lang, { name: cat.name }));
   };
 
@@ -5385,6 +6204,7 @@ export const App: React.FC = () => {
     const next = dynamicCategories.filter((c) => c.id !== id);
     setDynamicCategories(next);
     persistIfReal('dynamicCategories', next);
+    syncCatalogCategoryDeleteToServer(id);
     addToast('info', getToastMessage('category_deleted', lang));
   };
 
@@ -5392,7 +6212,9 @@ export const App: React.FC = () => {
   const handleSaveReferralConfig = (cfg: ReferralCampaignConfig) => {
     setReferralConfig(cfg);
     persistIfReal('referralConfig', cfg);
-    syncErpCollectionsToServer({ referralConfig: cfg }, activeUser.name, activeRole);
+    void saveReferralConfigOnServer(cfg).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to save referral policy.');
+    });
     addToast('success', getToastMessage('referral_policy_saved', lang));
   };
 
@@ -5400,7 +6222,9 @@ export const App: React.FC = () => {
     const next = [rec, ...referrers];
     setReferrers(next);
     persistIfReal('referrers', next);
-    syncErpCollectionsToServer({ referrers: next }, activeUser.name, activeRole);
+    void saveReferrersOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to save referrer.');
+    });
     addToast('success', getToastMessage('referral_link_created', lang));
   };
 
@@ -5447,7 +6271,11 @@ export const App: React.FC = () => {
     );
     setReferrers(nextReferrers);
     persistIfReal('referrers', nextReferrers);
-    syncErpCollectionsToServer({ referralRewards: next, referrers: nextReferrers }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void actionReferralRewardOnServer(id, 'approve').then((res) => {
+        if (!res.ok) addToast('error', res.error || 'Failed to approve referral reward.');
+      });
+    }
     addToast('success', getToastMessage('referral_approved', lang));
   };
 
@@ -5457,7 +6285,11 @@ export const App: React.FC = () => {
     );
     setReferralRewards(next);
     persistIfReal('referralRewards', next);
-    syncErpCollectionsToServer({ referralRewards: next }, activeUser.name, activeRole);
+    if (!isDemoModeActive()) {
+      void actionReferralRewardOnServer(id, 'reject', reason).then((res) => {
+        if (!res.ok) addToast('error', res.error || 'Failed to reject referral reward.');
+      });
+    }
     addToast('info', getToastMessage('referral_rejected', lang));
   };
 
@@ -5467,7 +6299,9 @@ export const App: React.FC = () => {
     );
     setReferrers(next);
     persistIfReal('referrers', next);
-    syncErpCollectionsToServer({ referrers: next }, activeUser.name, activeRole);
+    void saveReferrersOnServer(next).then((res) => {
+      if (!res.ok) addToast('error', res.error || 'Failed to update referrer balance.');
+    });
     addToast('success', getToastMessage('referral_balance_updated', lang));
   };
 
@@ -5750,7 +6584,7 @@ export const App: React.FC = () => {
     return (
       <LoginView
         lang={lang}
-        onLogin={async (userInput, pass) => {
+        onLogin={async (userInput, pass = '') => {
           if (bootstrapPromiseRef.current) {
             await bootstrapPromiseRef.current.catch(() => undefined);
           }
@@ -5769,47 +6603,10 @@ export const App: React.FC = () => {
             sessionStorage.setItem('alvina_active_user', JSON.stringify(mapped));
             setActiveUser(mapped);
             setIsLoggedIn(true);
-            return true;
-          }
-          if (serverRes.error !== 'Network unavailable') {
-            return false;
-          }
-          // Offline fallback only when backend server is unreachable
-          if (clean === config.user && pass === config.password) {
-            const adminUser: ActiveSessionUser = {
-              id: 'superadmin',
-              name: config.user || 'Super Admin',
-              account: config.user || 'admin',
-              role: 'Super Admin',
-            };
-            sessionStorage.setItem('alvina_logged_in', 'yes');
-            sessionStorage.setItem('alvina_active_user', JSON.stringify(adminUser));
-            setActiveUser(adminUser);
-            setIsLoggedIn(true);
-            return true;
-          }
-          const matchedStaff = staff.find(
-            (s) =>
-              s.status === 'Active' &&
-              s.password &&
-              s.password === pass &&
-              (s.email?.toLowerCase() === clean.toLowerCase() ||
-                s.name.toLowerCase() === clean.toLowerCase() ||
-                s.phone === clean)
-          );
-          if (matchedStaff) {
-            const staffUser: ActiveSessionUser = {
-              id: String(matchedStaff.id),
-              name: matchedStaff.name,
-              account: matchedStaff.email || matchedStaff.phone || matchedStaff.name,
-              role: matchedStaff.role,
-              allowedPageIds: matchedStaff.allowedPageIds,
-              grantedPermissions: matchedStaff.grantedPermissions,
-            };
-            sessionStorage.setItem('alvina_logged_in', 'yes');
-            sessionStorage.setItem('alvina_active_user', JSON.stringify(staffUser));
-            setActiveUser(staffUser);
-            setIsLoggedIn(true);
+            const serverData = await fetchServerState();
+            if (serverData && !isDemoModeActive()) {
+              applyServerSnapshot(serverData);
+            }
             return true;
           }
           return false;
@@ -6097,6 +6894,8 @@ export const App: React.FC = () => {
         onSaveAttendance={handleSaveAttendance}
         onSaveLeaves={handleSaveLeaves}
         onSavePayroll={handleSavePayroll}
+        operationalTasks={operationalTasks}
+        onSaveOperationalTasks={handleSaveOperationalTasks}
         onSaveCashierSessions={handleSaveCashierSessions}
         onSaveBankMfsAccounts={handleSaveBankMfsAccounts}
         onSaveCustomerNotes={handleSaveCustomerNotes}
@@ -6110,6 +6909,13 @@ export const App: React.FC = () => {
         onSaveDiscountReferences={handleSaveDiscountReferences}
         onSaveCustomers={handleSaveCustomers}
         onSaveSizeGuides={handleSaveSizeGuides}
+        productAttributes={productAttributes}
+        onSaveProductAttributes={handleSaveProductAttributes}
+        heldPosBills={heldPosBills}
+        onParkHeldBill={handleParkHeldBill}
+        onResumeHeldBill={handleResumeHeldBill}
+        onDeleteHeldBill={handleDeleteHeldBill}
+        onCompletePosSale={handleCompletePosSale}
         onSavePromotionalBanners={handleSavePromotionalBanners}
         onCustomerRegistered={handleCustomerRegistered}
         onCartSessionUpdated={handleCartSessionUpdated}
@@ -6160,6 +6966,13 @@ export const App: React.FC = () => {
           const next = exists ? coupons.map((item) => (item.id === c.id ? c : item)) : [c, ...coupons];
           setCoupons(next);
           persistIfReal('coupons', next);
+          void saveCouponOnServer(c).then((res) => {
+            if (!res.ok) addToast('error', res.error || 'Failed to save coupon.');
+            else if (Array.isArray(res.coupons) && res.coupons.length > 0 && !isDemoModeActive()) {
+              setCoupons(res.coupons);
+              persistIfReal('coupons', res.coupons);
+            }
+          });
           addToast('success', getToastMessage('coupon_saved', lang));
         }}
         onSaveCampaign={handleSaveCampaign}
@@ -6187,6 +7000,20 @@ export const App: React.FC = () => {
           const next = customers.map((c) => (c.id === cid ? { ...c, isBlacklisted: !c.isBlacklisted } : c));
           setCustomers(next);
           persistIfReal('crm', next);
+          if (!isDemoModeActive()) {
+            void toggleCustomerBlockOnServer(cid).then((res) => {
+              if (!res.ok) {
+                addToast('error', res.error || 'Failed to update block status.');
+              } else {
+                if (res.customer) {
+                  setCustomers((prev) => prev.map((c) => (c.id === cid ? res.customer! : c)));
+                }
+                if (res.riskLog) {
+                  setCustomerRiskLogs((prev) => [res.riskLog!, ...prev]);
+                }
+              }
+            });
+          }
           addToast('success', getToastMessage('customer_updated', lang, { name: target?.name || '' }));
         }}
         onUpdateApproval={(id, status) => {
@@ -6253,7 +7080,9 @@ export const App: React.FC = () => {
         onSaveCouponsBatch={(next) => {
           setCoupons(next);
           persistIfReal('coupons', next);
-          syncErpCollectionsToServer({ coupons: next }, activeUser.name, activeRole);
+          void saveCouponsBatchOnServer(next).then((res) => {
+            if (!res.ok) addToast('error', res.error || 'Failed to sync coupons.');
+          });
         }}
         beautyConfig={beautyConfig}
         beautyBranches={beautyBranches}

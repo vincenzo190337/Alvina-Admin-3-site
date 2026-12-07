@@ -90,29 +90,64 @@ export function validateSafeImageUpload(file: File): { valid: boolean; error?: s
   return { valid: true };
 }
 
+export function getXsrfCookieToken(): string {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith('XSRF-TOKEN='));
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match.slice('XSRF-TOKEN='.length));
+  } catch {
+    return match.slice('XSRF-TOKEN='.length);
+  }
+}
+
+export async function ensureSanctumCsrfCookie(force = false): Promise<string> {
+  if (!force) {
+    const existing = getXsrfCookieToken();
+    if (existing) return existing;
+  }
+  try {
+    await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
+    const cookieTok = getXsrfCookieToken();
+    if (cookieTok) {
+      cachedCsrfToken = cookieTok;
+      return cookieTok;
+    }
+  } catch {
+    // Fallback to API CSRF endpoint below
+  }
+  return '';
+}
+
 /**
- * Fetches or generates a CSRF protection token for mutating API requests.
+ * Fetches server-issued CSRF protection token for mutating API requests.
  */
 export async function getCsrfToken(): Promise<string> {
+  const xsrf = await ensureSanctumCsrfCookie();
+  if (xsrf) {
+    cachedCsrfToken = xsrf;
+    return xsrf;
+  }
   if (cachedCsrfToken) return cachedCsrfToken;
   try {
-    const res = await fetch('/api/security/csrf', { credentials: 'same-origin' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.csrfToken) {
-        cachedCsrfToken = data.csrfToken;
-        return cachedCsrfToken!;
+    for (const csrfUrl of ['/api/v1/auth/csrf', '/api/security/csrf']) {
+      const res = await fetch(csrfUrl, { credentials: 'include' });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data?.csrfToken) {
+          cachedCsrfToken = data.csrfToken;
+          return cachedCsrfToken!;
+        }
       }
     }
   } catch {
-    // Fallback client token if offline
+    // Ignore when backend unreachable
   }
-  const fallback =
-    typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `csrf-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  cachedCsrfToken = fallback;
-  return fallback;
+  return '';
 }
 
 export function resetCsrfToken(): void {

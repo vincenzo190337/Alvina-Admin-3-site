@@ -3,7 +3,7 @@
  * Handles Outlets & Showrooms, Business Documents, Operational Tasks, and Internal Approvals.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MerchantsView } from '../../../views/MerchantsView';
 import { Merchant, ApprovalRequest } from '../../../types';
 import {
@@ -21,6 +21,8 @@ interface OperationsRouterProps {
   onDeleteMerchant: (id: number) => void;
   onNavigate: (pageId: string) => void;
   lang?: 'en' | 'bn';
+  externalTasks?: OperationalTask[];
+  onSaveTasks?: (next: OperationalTask[]) => void;
 }
 
 interface OperationalTask {
@@ -50,6 +52,8 @@ export const OperationsRouter: React.FC<OperationsRouterProps> = ({
   onSaveMerchant,
   onDeleteMerchant,
   lang = 'en',
+  externalTasks,
+  onSaveTasks,
 }) => {
   const isBn = lang === 'bn';
 
@@ -81,6 +85,9 @@ export const OperationsRouter: React.FC<OperationsRouterProps> = ({
   ];
 
   const [tasks, setTasks] = useState<OperationalTask[]>(() => {
+    if (Array.isArray(externalTasks) && externalTasks.length > 0) {
+      return externalTasks;
+    }
     try {
       const saved = localStorage.getItem('alvina_operational_tasks_v1');
       return saved ? JSON.parse(saved) : DEFAULT_TASKS;
@@ -89,12 +96,19 @@ export const OperationsRouter: React.FC<OperationsRouterProps> = ({
     }
   });
 
+  useEffect(() => {
+    if (Array.isArray(externalTasks) && externalTasks.length > 0) {
+      setTasks(externalTasks);
+    }
+  }, [externalTasks]);
+
   const persistTasks = (updater: (prev: OperationalTask[]) => OperationalTask[]) => {
     setTasks((prev) => {
       const next = updater(prev);
       try {
         localStorage.setItem('alvina_operational_tasks_v1', JSON.stringify(next));
       } catch {}
+      onSaveTasks?.(next);
       return next;
     });
   };

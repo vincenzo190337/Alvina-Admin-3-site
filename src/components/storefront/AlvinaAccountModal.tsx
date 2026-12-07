@@ -42,6 +42,7 @@ import {
   submitBeautyServiceReview,
   submitStorefrontCustomerNote,
 } from '../../services/api/backendSyncService';
+import { isDemoModeActive } from '../../utils/storage';
 import { useBeautyParlour } from './beauty-parlour/BeautyParlourContext';
 import type { BeautyBooking, ReturnRefund, ReturnRequestItem } from '../../types';
 
@@ -87,6 +88,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
     enableBiometricLogin,
     disableBiometricLogin,
     loginWithBiometric,
+    sendCustomerOtp,
     registerWithMobileAccount,
     loginWithMobileAccount,
     resetMobilePassword,
@@ -100,6 +102,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
   } = useAlvinaWebsite();
 
   const isBn = language === 'bn';
+  const isDemo = isDemoModeActive();
   const [tab, setTab] = useState(initialTab);
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'recover'>('login');
   const [showPass, setShowPass] = useState(false);
@@ -109,13 +112,19 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
   const [loginPass, setLoginPass] = useState('');
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
+  const [regOtp, setRegOtp] = useState('');
   const [regAddress, setRegAddress] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regBirthday, setRegBirthday] = useState('');
   const [regAnniversary, setRegAnniversary] = useState('');
   const [regPass, setRegPass] = useState('');
   const [recPhone, setRecPhone] = useState('');
+  const [recOtp, setRecOtp] = useState('');
   const [recPass, setRecPass] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Add address form fields
@@ -204,6 +213,14 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
       setAnniversaryInput(userProfile.anniversary || '');
     }
   }, [userProfile]);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
 
   useEffect(() => {
     if (!open) return;
@@ -677,10 +694,33 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
     );
   };
 
+  const handleSendOtp = async (phoneValue: string, purpose: 'register' | 'reset') => {
+    setAuthError(null);
+    setOtpNotice(null);
+    if (!phoneValue.trim()) {
+      setAuthError(isBn ? 'অনুগ্রহ করে মোবাইল নম্বর দিন।' : 'Please enter your mobile number.');
+      return;
+    }
+    setOtpSending(true);
+    const res = await sendCustomerOtp(phoneValue, purpose);
+    setOtpSending(false);
+    if (res.ok) {
+      setOtpCooldown(res.cooldownSeconds || 60);
+      setOtpNotice(
+        res.message ||
+          (isBn ? 'আপনার মোবাইলে একটি OTP কোড পাঠানো হয়েছে।' : 'An OTP verification code has been sent to your phone.')
+      );
+    } else {
+      setAuthError(res.error || (isBn ? 'OTP পাঠানো যায়নি।' : 'Could not send OTP code.'));
+    }
+  };
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthBusy(true);
     const res = await loginWithMobileAccount(loginPhone, loginPass);
+    setAuthBusy(false);
     if (res.ok) {
       onReturnToPendingOffer?.();
     } else {
@@ -691,6 +731,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthBusy(true);
     const res = await registerWithMobileAccount({
       name: regName,
       phone: regPhone,
@@ -699,7 +740,9 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
       password: regPass,
       birthday: regBirthday || undefined,
       anniversary: regAnniversary || undefined,
+      otpCode: regOtp.trim() || undefined,
     });
+    setAuthBusy(false);
     if (res.ok) {
       onReturnToPendingOffer?.();
     } else {
@@ -710,10 +753,15 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
   const handleRecoverSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    const res = await resetMobilePassword(recPhone, recPass);
+    setAuthBusy(true);
+    const res = await resetMobilePassword(recPhone, recPass, recOtp);
+    setAuthBusy(false);
     if (res.ok) {
       setAuthMode('login');
       setLoginPhone(recPhone);
+      setRecOtp('');
+      setRecPass('');
+      setOtpNotice(null);
     } else {
       setAuthError(res.error || (isBn ? 'পাসওয়ার্ড আপডেট করা যায়নি।' : 'Reset failed.'));
     }
@@ -839,34 +887,39 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                     {authError && <p className="text-xs text-red-500 font-medium">{authError}</p>}
                     <button
                       type="submit"
-                      className="w-full py-3 rounded-full bg-[#F43F70] text-white text-sm font-semibold hover:opacity-95"
+                      disabled={authBusy}
+                      className="w-full py-3 rounded-full bg-[#F43F70] text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60"
                     >
-                      {isBn ? 'সাইন ইন করুন' : 'Sign In'}
+                      {authBusy ? (isBn ? 'যাচাই হচ্ছে...' : 'Signing in...') : isBn ? 'সাইন ইন করুন' : 'Sign In'}
                     </button>
 
-                    <div className="pt-2 flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await loginDemoMember();
-                          if (ok) onReturnToPendingOffer?.();
-                        }}
-                        className="flex-1 py-2.5 px-3 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:border-[#F43F70]"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-[#F43F70]" />
-                        {isBn ? 'ওয়ান-ট্যাপ মেম্বার লগইন' : 'Quick Member Sign In'}
-                      </button>
-                      {hasBiometricSetup && (
-                        <button
-                          type="button"
-                          onClick={loginWithBiometric}
-                          className="py-2.5 px-3 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] text-xs font-semibold inline-flex items-center gap-1.5"
-                        >
-                          <Fingerprint className="w-4 h-4 text-[#F43F70]" />
-                          {isBn ? 'বায়োমেট্রিক' : 'Biometric'}
-                        </button>
-                      )}
-                    </div>
+                    {(isDemo || hasBiometricSetup) && (
+                      <div className="pt-2 flex flex-wrap items-center gap-2">
+                        {isDemo && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const ok = await loginDemoMember();
+                              if (ok) onReturnToPendingOffer?.();
+                            }}
+                            className="flex-1 py-2.5 px-3 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:border-[#F43F70]"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-[#F43F70]" />
+                            {isBn ? 'ওয়ান-ট্যাপ মেম্বার লগইন' : 'Quick Member Sign In'}
+                          </button>
+                        )}
+                        {hasBiometricSetup && (
+                          <button
+                            type="button"
+                            onClick={loginWithBiometric}
+                            className="py-2.5 px-3 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] text-xs font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <Fingerprint className="w-4 h-4 text-[#F43F70]" />
+                            {isBn ? 'বায়োমেট্রিক' : 'Biometric'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </form>
                 )}
 
@@ -881,15 +934,47 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                         placeholder={isBn ? 'পূর্ণ নাম *' : 'Full Name *'}
                         className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514]"
                       />
-                      <input
-                        type="tel"
-                        required
-                        value={regPhone}
-                        onChange={(e) => setRegPhone(e.target.value)}
-                        placeholder={isBn ? 'মোবাইল নম্বর *' : 'Mobile Number *'}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514]"
-                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="tel"
+                          required
+                          value={regPhone}
+                          onChange={(e) => setRegPhone(e.target.value)}
+                          placeholder={isBn ? 'মোবাইল নম্বর *' : 'Mobile Number *'}
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514]"
+                        />
+                        {!isDemo && (
+                          <button
+                            type="button"
+                            disabled={otpSending || otpCooldown > 0}
+                            onClick={() => void handleSendOtp(regPhone, 'register')}
+                            className="px-3 py-2 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] text-xs font-semibold whitespace-nowrap hover:border-[#F43F70] disabled:opacity-50"
+                          >
+                            {otpSending
+                              ? '...'
+                              : otpCooldown > 0
+                              ? `${otpCooldown}s`
+                              : isBn
+                              ? 'OTP পাঠান'
+                              : 'Send OTP'}
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    {!isDemo && (
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={regOtp}
+                        onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, ''))}
+                        placeholder={isBn ? '৬-সংখ্যার SMS OTP কোড (প্রয়োজনে)' : '6-digit SMS OTP Code (if required)'}
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514] tracking-widest"
+                      />
+                    )}
+                    {otpNotice && authMode === 'register' && (
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">{otpNotice}</p>
+                    )}
                     <input
                       type="text"
                       required
@@ -930,15 +1015,30 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                       required
                       value={regPass}
                       onChange={(e) => setRegPass(e.target.value)}
-                      placeholder={isBn ? 'পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *' : 'Password (min 4 chars) *'}
+                      placeholder={
+                        isDemo
+                          ? isBn
+                            ? 'পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *'
+                            : 'Password (min 4 chars) *'
+                          : isBn
+                          ? 'পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *'
+                          : 'Password (min 8 chars) *'
+                      }
                       className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514]"
                     />
                     {authError && <p className="text-xs text-red-500 font-medium">{authError}</p>}
                     <button
                       type="submit"
-                      className="w-full py-3 rounded-full bg-[#F43F70] text-white text-sm font-semibold hover:opacity-95"
+                      disabled={authBusy}
+                      className="w-full py-3 rounded-full bg-[#F43F70] text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60"
                     >
-                      {isBn ? 'ফ্রি অ্যাকাউন্ট তৈরি করুন' : 'Create Free Account'}
+                      {authBusy
+                        ? isBn
+                          ? 'তৈরি হচ্ছে...'
+                          : 'Creating Account...'
+                        : isBn
+                        ? 'ফ্রি অ্যাকাউন্ট তৈরি করুন'
+                        : 'Create Free Account'}
                     </button>
                   </form>
                 )}
@@ -949,28 +1049,76 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                       <KeyRound className="w-4 h-4 text-[#F43F70]" />
                       {isBn ? 'পাসওয়ার্ড রিসেট করুন' : 'Reset Password'}
                     </div>
-                    <input
-                      type="tel"
-                      required
-                      value={recPhone}
-                      onChange={(e) => setRecPhone(e.target.value)}
-                      placeholder={isBn ? 'নিবন্ধিত মোবাইল নম্বর *' : 'Registered Mobile Number *'}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514]"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="tel"
+                        required
+                        value={recPhone}
+                        onChange={(e) => setRecPhone(e.target.value)}
+                        placeholder={isBn ? 'নিবন্ধিত মোবাইল নম্বর *' : 'Registered Mobile Number *'}
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514]"
+                      />
+                      {!isDemo && (
+                        <button
+                          type="button"
+                          disabled={otpSending || otpCooldown > 0}
+                          onClick={() => void handleSendOtp(recPhone, 'reset')}
+                          className="px-3 py-2 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] text-xs font-semibold whitespace-nowrap hover:border-[#F43F70] disabled:opacity-50"
+                        >
+                          {otpSending
+                            ? '...'
+                            : otpCooldown > 0
+                            ? `${otpCooldown}s`
+                            : isBn
+                            ? 'OTP পাঠান'
+                            : 'Send OTP'}
+                        </button>
+                      )}
+                    </div>
+                    {!isDemo && (
+                      <input
+                        type="text"
+                        required
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={recOtp}
+                        onChange={(e) => setRecOtp(e.target.value.replace(/\D/g, ''))}
+                        placeholder={isBn ? '৬-সংখ্যার SMS OTP কোড *' : '6-digit SMS OTP Code *'}
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514] tracking-widest"
+                      />
+                    )}
+                    {otpNotice && authMode === 'recover' && (
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">{otpNotice}</p>
+                    )}
                     <input
                       type="password"
                       required
                       value={recPass}
                       onChange={(e) => setRecPass(e.target.value)}
-                      placeholder={isBn ? 'নতুন পাসওয়ার্ড *' : 'New Password *'}
+                      placeholder={
+                        isDemo
+                          ? isBn
+                            ? 'নতুন পাসওয়ার্ড *'
+                            : 'New Password *'
+                          : isBn
+                          ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *'
+                          : 'New Password (min 8 chars) *'
+                      }
                       className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#161514]"
                     />
                     {authError && <p className="text-xs text-red-500 font-medium">{authError}</p>}
                     <button
                       type="submit"
-                      className="w-full py-2.5 rounded-full bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-sm font-semibold"
+                      disabled={authBusy}
+                      className="w-full py-2.5 rounded-full bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-sm font-semibold disabled:opacity-60"
                     >
-                      {isBn ? 'পাসওয়ার্ড আপডেট করুন' : 'Update Password'}
+                      {authBusy
+                        ? isBn
+                          ? 'আপডেট হচ্ছে...'
+                          : 'Updating...'
+                        : isBn
+                        ? 'পাসওয়ার্ড আপডেট করুন'
+                        : 'Update Password'}
                     </button>
                   </form>
                 )}

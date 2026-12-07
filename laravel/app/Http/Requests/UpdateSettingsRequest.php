@@ -14,8 +14,12 @@ class UpdateSettingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'section' => ['required', 'string', 'in:general,website,orders,delivery,payments,business,notifications,backup,security,system'],
-            'permissionKey' => ['required', 'string', 'max:80'],
+            'section' => [
+                'required',
+                'string',
+                'in:general,website,orders,delivery,payments,business,notifications,backup,security,system,modules,integrations,marketing',
+            ],
+            'permissionKey' => ['nullable', 'string', 'max:80'],
             'configPatch' => ['required', 'array'],
             'summary' => ['nullable', 'string', 'max:255'],
         ];

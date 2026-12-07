@@ -32,6 +32,7 @@ import {
   ReturnInventoryHistoryRecord,
   SystemConfig,
   SizeGuideEntry,
+  ProductAttributeGroup,
 } from '../../../types';
 import {
   getWebsiteCmsState,
@@ -113,19 +114,13 @@ interface ProductsRouterProps {
   onSaveConfig?: (cfg: SystemConfig) => void;
   sizeGuides?: SizeGuideEntry[];
   onSaveSizeGuides?: (next: SizeGuideEntry[]) => void;
+  productAttributes?: ProductAttributeGroup[];
+  onSaveProductAttributes?: (next: ProductAttributeGroup[]) => void;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   onNavigate: (pageId: string) => void;
   userRole?: string;
   userName?: string;
   lang?: 'en' | 'bn';
-}
-
-interface ProductAttributeGroup {
-  id: string;
-  name: string;
-  code: string;
-  values: string[];
-  usageCount: number;
 }
 
 const DEFAULT_ATTRIBUTE_GROUPS: ProductAttributeGroup[] = [
@@ -201,6 +196,8 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
   onSaveConfig,
   sizeGuides: externalSizeGuides,
   onSaveSizeGuides,
+  productAttributes: externalProductAttributes,
+  onSaveProductAttributes,
   onNotify,
   onNavigate,
   userRole = 'Admin',
@@ -314,7 +311,7 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
   const [restockInputs, setRestockInputs] = useState<Record<number, number>>({});
 
   // Product Attributes manager state
-  const [attrGroups, setAttrGroups] = useState<ProductAttributeGroup[]>(() => {
+  const [localAttrGroups, setLocalAttrGroups] = useState<ProductAttributeGroup[]>(() => {
     try {
       const saved = localStorage.getItem('alvina_product_attributes_v1');
       return saved ? JSON.parse(saved) : DEFAULT_ATTRIBUTE_GROUPS;
@@ -322,6 +319,10 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
       return DEFAULT_ATTRIBUTE_GROUPS;
     }
   });
+  const attrGroups =
+    externalProductAttributes && externalProductAttributes.length > 0
+      ? externalProductAttributes
+      : localAttrGroups;
   const [attrName, setAttrName] = useState('');
   const [attrCode, setAttrCode] = useState('');
   const [attrValuesInput, setAttrValuesInput] = useState('');
@@ -544,10 +545,14 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
   // Variants & Sizes (Includes Variants/Bundles + Sizes & Attributes + Embedded Size Guides)
   if (effectivePageId === 'product_variants' || effectivePageId === 'size_guide_management') {
     const saveAttrs = (next: ProductAttributeGroup[]) => {
-      setAttrGroups(next);
-      try {
-        localStorage.setItem('alvina_product_attributes_v1', JSON.stringify(next));
-      } catch {}
+      setLocalAttrGroups(next);
+      if (onSaveProductAttributes) {
+        onSaveProductAttributes(next);
+      } else {
+        try {
+          localStorage.setItem('alvina_product_attributes_v1', JSON.stringify(next));
+        } catch {}
+      }
     };
 
     const handleAddAttr = (e: React.FormEvent) => {

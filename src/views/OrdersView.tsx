@@ -63,6 +63,11 @@ import {
   saveOperationalTaskOnServer,
 } from '../services/api/backendSyncService';
 import {
+  courierService,
+  inferProviderId,
+} from '../integrations/couriers/courierService';
+import { isDemoModeActive } from '../utils/storage';
+import {
   AnchoredPopupPosition,
   AppliedOmsFilters,
   DEFAULT_OMS_VISIBLE_COLUMNS,
@@ -958,13 +963,50 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     onOpenInvoice(updatedTargets[0], format, updatedTargets);
   };
 
-  const handleDispatchToConnectedCourier = (order: Order, courierName: string) => {
+  const handleDispatchToConnectedCourier = async (order: Order, courierName: string) => {
     if (order.isUploadedToCourier || order.courierConsignmentId || order.courierTrackingCode) {
       toastManager.warning(
         `Order #${order.orderNumber || order.id} is already assigned to ${order.courierService || 'courier'}.`
       );
       return;
     }
+
+    if (!isDemoModeActive()) {
+      const providerId = inferProviderId(courierName);
+      const res = await courierService.createShipmentForOrder(
+        order,
+        providerId,
+        { courierName },
+        userName || 'Admin'
+      );
+      if (!res.success || !res.shipment) {
+        toastManager.error(res.message);
+        return;
+      }
+      sounds.playBeep();
+      const updatedOrder: Order = res.order
+        ? res.order
+        : {
+            ...order,
+            deliveryMethod: 'Courier',
+            courierService: res.shipment.courierName,
+            courierTrackingCode: res.shipment.trackingCode,
+            courierConsignmentId: res.shipment.consignmentId,
+            courierStatus: 'Sent to Courier',
+            isUploadedToCourier: true,
+            courierSentAt: res.shipment.createdAt,
+            status: 'Shipped',
+            previousStatus: order.status,
+          };
+      if (onUpdateOrder) {
+        onUpdateOrder({ ...updatedOrder, _syncedOnServer: true } as Order);
+      } else {
+        onUpdateStatus(order.id, 'Shipped');
+      }
+      toastManager.success(res.message);
+      return;
+    }
+
     const prefix = courierName.toLowerCase().includes('pathao')
       ? 'PTH'
       : courierName.toLowerCase().includes('redx')

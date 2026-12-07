@@ -13,8 +13,11 @@ class OrderItem extends Model
         'product_name',
         'sku',
         'size',
+        'image_url',
+        'stitching',
         'quantity',
         'unit_price',
+        'cost_price',
         'line_total',
     ];
 

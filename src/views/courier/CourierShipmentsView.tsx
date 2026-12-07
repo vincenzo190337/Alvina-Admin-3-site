@@ -35,6 +35,7 @@ import {
 } from '../../integrations/couriers/courierService';
 import { CourierBrandIcon } from '../../components/ProviderBadge';
 import { InvoiceModal, PrintFormat } from '../../components/InvoiceModal';
+import { isDemoModeActive } from '../../utils/storage';
 
 interface CourierShipmentsViewProps {
   shipments: ShipmentRecord[];
@@ -203,9 +204,18 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
     setTimeout(() => setCopiedId(null), 1600);
   };
 
-  const syncOrderAfterBooking = (order: Order, shipment: ShipmentRecord) => {
+  const syncOrderAfterBooking = (
+    order: Order,
+    shipment: ShipmentRecord,
+    serverOrder?: Order,
+    alreadySyncedOnServer = false
+  ) => {
     if (!onSaveOrder) return;
-    onSaveOrder({
+    if (serverOrder) {
+      onSaveOrder({ ...serverOrder, _syncedOnServer: true } as Order);
+      return;
+    }
+    const merged: Order = {
       ...order,
       courierService: shipment.courierName,
       courierConsignmentId: shipment.consignmentId,
@@ -213,7 +223,8 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
       courierStatus: 'Sent to Courier',
       courierSentAt: shipment.createdAt,
       isUploadedToCourier: true,
-    });
+    };
+    onSaveOrder(alreadySyncedOnServer ? ({ ...merged, _syncedOnServer: true } as Order) : merged);
   };
 
   const handleSingleBook = async (e: React.FormEvent) => {
@@ -238,7 +249,7 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
     );
     setSingleBusy(false);
     if (res.success && res.shipment) {
-      syncOrderAfterBooking(order, res.shipment);
+      syncOrderAfterBooking(order, res.shipment, res.order, !isDemoModeActive());
       onRefreshData();
       onNotify?.('success', res.message);
       setSingleOrderId('');
@@ -256,9 +267,10 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
     if (targetOrders.length === 0) return;
     setBulkBusy(true);
     const result = await courierService.bulkBookOrders(targetOrders, bulkProvider, bulkWeight, actorName);
+    const alreadySynced = !isDemoModeActive();
     result.succeeded.forEach((shp) => {
       const ord = activeOrders.find((o) => o.id === shp.orderId);
-      if (ord) syncOrderAfterBooking(ord, shp);
+      if (ord) syncOrderAfterBooking(ord, shp, undefined, alreadySynced);
     });
     setBulkSummary({ succeededCount: result.succeeded.length, failed: result.failed });
     setSelectedOrderIds([]);
@@ -270,8 +282,8 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
     );
   };
 
-  const handleCancelShipment = (s: ShipmentRecord) => {
-    const res = courierService.cancelShipment(s.id, actorName);
+  const handleCancelShipment = async (s: ShipmentRecord) => {
+    const res = await courierService.cancelShipment(s.id, actorName);
     if (res.success) {
       onRefreshData();
       onNotify?.('info', res.message);
@@ -292,7 +304,7 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
     const providerId = inferProviderId(s.courierId || s.courierName);
     const res = await courierService.createShipmentForOrder(order, providerId, undefined, actorName, true);
     if (res.success && res.shipment) {
-      syncOrderAfterBooking(order, res.shipment);
+      syncOrderAfterBooking(order, res.shipment, res.order, !isDemoModeActive());
       onRefreshData();
       onNotify?.('success', `Rebooked #${s.orderNumber} → ${res.shipment.consignmentId}`);
     } else {
@@ -300,13 +312,13 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
     }
   };
 
-  const handleCreatePickup = (e: React.FormEvent) => {
+  const handleCreatePickup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pickupShipmentIds.length === 0) {
       onNotify?.('error', isBn ? 'কমপক্ষে একটি বুকড শিপমেন্ট নির্বাচন করুন' : 'Select at least one shipment for pickup.');
       return;
     }
-    const rec = courierService.createPickupRequest({
+    const res = await courierService.createPickupRequest({
       courierId: pickupCourier,
       pickupLocation,
       pickupAddress,
@@ -316,26 +328,34 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
       pickupDate,
       actor: actorName,
     });
+    if (!res.success || !res.pickup) {
+      onNotify?.('error', res.message || 'Failed to create pickup request.');
+      return;
+    }
     setPickupShipmentIds([]);
     onRefreshData();
-    onNotify?.('success', `${rec.pickupMode} Pickup ${rec.pickupReferenceId} created.`);
+    onNotify?.('success', `${res.pickup.pickupMode} Pickup ${res.pickup.pickupReferenceId} created.`);
   };
 
-  const handleCreateManifest = (e: React.FormEvent) => {
+  const handleCreateManifest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (manifestShipmentIds.length === 0) {
       onNotify?.('error', isBn ? 'ম্যানিফেস্টের জন্য পার্সেল নির্বাচন করুন' : 'Select shipments to include in manifest.');
       return;
     }
-    const rec = courierService.createManifest({
+    const res = await courierService.createManifest({
       courierName: manifestCourier,
       pickupLocation: manifestLocation,
       shipmentIds: manifestShipmentIds,
       actor: actorName,
     });
+    if (!res.success || !res.manifest) {
+      onNotify?.('error', res.message || 'Failed to generate manifest.');
+      return;
+    }
     setManifestShipmentIds([]);
     onRefreshData();
-    onNotify?.('success', `Manifest ${rec.manifestNumber} generated (${rec.shipmentCount} parcels, Ready for handover).`);
+    onNotify?.('success', `Manifest ${res.manifest.manifestNumber} generated (${res.manifest.shipmentCount} parcels, Ready for handover).`);
   };
 
   const tabs: { id: ShipmentsTab; en: string; bn: string; count?: number }[] = [
@@ -978,8 +998,15 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
                         <td className="p-3 text-right">
                           <select
                             value={p.status}
-                            onChange={(e) => {
-                              courierService.updatePickupStatus(p.id, e.target.value as PickupRequestRecord['status']);
+                            onChange={async (e) => {
+                              const res = await courierService.updatePickupStatus(
+                                p.id,
+                                e.target.value as PickupRequestRecord['status']
+                              );
+                              if (!res.success) {
+                                onNotify?.('error', res.message || 'Failed to update pickup status.');
+                                return;
+                              }
                               onRefreshData();
                             }}
                             className="px-2 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[11px]"
@@ -1114,8 +1141,15 @@ export const CourierShipmentsView: React.FC<CourierShipmentsViewProps> = ({
                           {m.status !== 'Handed Over' ? (
                             <button
                               type="button"
-                              onClick={() => {
-                                courierService.markManifestHandedOver(m.id, handoverStaffInput || actorName);
+                              onClick={async () => {
+                                const res = await courierService.markManifestHandedOver(
+                                  m.id,
+                                  handoverStaffInput || actorName
+                                );
+                                if (!res.success) {
+                                  onNotify?.('error', res.message || 'Failed to confirm handover.');
+                                  return;
+                                }
                                 onRefreshData();
                                 onNotify?.('success', `Manifest ${m.manifestNumber} handed over and parcels marked Picked Up.`);
                               }}

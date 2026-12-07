@@ -4,6 +4,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const laravelTarget = process.env.VITE_LARAVEL_URL || 'http://127.0.0.1:8000';
   return {
     base: './',
     plugins: [react(), tailwindcss()],
@@ -13,6 +14,23 @@ export default defineConfig(() => {
       },
     },
     server: {
+      proxy: {
+        '/api': {
+          target: laravelTarget,
+          changeOrigin: false,
+          ws: false,
+        },
+        '/sanctum': {
+          target: laravelTarget,
+          changeOrigin: false,
+          ws: false,
+        },
+        '/storage': {
+          target: laravelTarget,
+          changeOrigin: false,
+          ws: false,
+        },
+      },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

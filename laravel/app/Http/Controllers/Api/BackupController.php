@@ -208,7 +208,7 @@ class BackupController extends Controller
             if ($data['scope'] === 'full' && ! in_array($user->role, ['Founder', 'Super Admin'], true)) {
                 return response()->json(['error' => 'Full system restore is restricted to Founder or Super Admin.'], 403);
             }
-            if (! Hash::check($data['password'], (string) ($user->password_hash ?? ''))) {
+            if (! $user || ! Hash::check($data['password'], (string) ($user->password ?? ''))) {
                 return response()->json(['error' => 'Invalid admin password confirmation.'], 403);
             }
         }
@@ -256,7 +256,7 @@ class BackupController extends Controller
         $data = $request->validated();
         $user = $request->user();
 
-        if (! Hash::check($data['password'], (string) ($user->password_hash ?? ''))) {
+        if (! $user || ! Hash::check($data['password'], (string) ($user->password ?? ''))) {
             return response()->json(['error' => 'Founder password verification failed.'], 403);
         }
 

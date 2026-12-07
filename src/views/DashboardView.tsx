@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Order,
   Merchant,
@@ -10,6 +10,7 @@ import {
   CrmCustomer,
   CourierService,
   ApprovalRequest,
+  CourierFraudReport,
   ORDER_PIPELINE_ROW_1,
   ORDER_PIPELINE_ROW_2,
 } from '../types';
@@ -40,6 +41,8 @@ import {
   Ruler,
 } from 'lucide-react';
 import { checkCustomerFraud, normalizeBdPhone } from '../utils/fraudChecker';
+import { checkCustomerFraudOnServer } from '../services/api/backendSyncService';
+import { isDemoModeActive } from '../utils/storage';
 import { normalizeOrderStatus } from '../services/workflow';
 import { auditService } from '../services/audit/auditService';
 import { WhatsAppChatModal } from '../components/WhatsAppChatModal';
@@ -98,18 +101,50 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Live Inline Fraud Checker state
   const [fraudPhoneInput, setFraudPhoneInput] = useState<string>('');
-  const [fraudReport, setFraudReport] = useState<any>(null);
+  const [fraudReport, setFraudReport] = useState<CourierFraudReport | null>(null);
+  const fraudTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fraudQueryRef = useRef<string>('');
+
+  useEffect(() => {
+    return () => {
+      if (fraudTimerRef.current) clearTimeout(fraudTimerRef.current);
+    };
+  }, []);
 
   // Handlers for Live Fraud Check
   const handleFraudPhoneChange = (val: string) => {
     setFraudPhoneInput(val);
     const clean = normalizeBdPhone(val);
-    if (clean.length >= 6) {
-      const rep = checkCustomerFraud(clean, crmCustomers);
-      setFraudReport(rep);
-    } else {
-      setFraudReport(null);
+    fraudQueryRef.current = clean;
+    if (fraudTimerRef.current) {
+      clearTimeout(fraudTimerRef.current);
+      fraudTimerRef.current = null;
     }
+
+    if (isDemoModeActive()) {
+      if (clean.length >= 6) {
+        setFraudReport(checkCustomerFraud(clean, crmCustomers));
+      } else {
+        setFraudReport(null);
+      }
+      return;
+    }
+
+    if (clean.length < 11) {
+      setFraudReport(null);
+      return;
+    }
+
+    fraudTimerRef.current = setTimeout(() => {
+      void checkCustomerFraudOnServer(clean).then((res) => {
+        if (fraudQueryRef.current !== clean) return;
+        if (res.ok && res.report) {
+          setFraudReport(res.report);
+        } else {
+          setFraudReport(null);
+        }
+      });
+    }, 350);
   };
 
   // Timeframe calculation for dynamic status tracking

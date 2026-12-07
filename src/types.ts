@@ -1068,6 +1068,7 @@ export interface CourierService {
   token?: string;
   baseUrl?: string;
   extraParams?: string;
+  hasCredentials?: boolean;
 }
 
 export type NormalizedShipmentStatus =
@@ -3516,6 +3517,8 @@ export interface RegisteredWebCustomer {
   lastLoginAt?: string;
   lastActivityAt?: string;
   isVerified?: boolean;
+  isAffiliate?: boolean;
+  referralCode?: string;
 }
 
 export type CartStatusType =
@@ -6341,4 +6344,16 @@ export interface PrivacyRequestRecord {
   timestamp: string;
   details: string;
 }
+
+export interface ProductAttributeGroup {
+  id: string;
+  dbId?: number;
+  name: string;
+  code: string;
+  type?: string;
+  division?: string;
+  values: string[];
+  usageCount: number;
+}
+
 

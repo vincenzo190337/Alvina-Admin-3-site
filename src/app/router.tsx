@@ -241,6 +241,8 @@ export interface AppRouterProps {
   attendanceRecords?: AttendanceEntry[];
   leaveRequests?: LeaveRequestRecord[];
   payrollRecords?: PayrollRecord[];
+  operationalTasks?: any[];
+  onSaveOperationalTasks?: (next: any[]) => void;
   cashierSessions?: CashierSessionRecord[];
   bankMfsAccounts?: import('../types').BankMfsAccount[];
   customerNotes?: import('../types').CustomerNoteRecord[];
@@ -254,6 +256,13 @@ export interface AppRouterProps {
   registeredCustomers?: import('../types').RegisteredWebCustomer[];
   guestCartSessions?: import('../types').GuestCartSession[];
   sizeGuides?: import('../types').SizeGuideEntry[];
+  productAttributes?: import('../types').ProductAttributeGroup[];
+  onSaveProductAttributes?: (next: import('../types').ProductAttributeGroup[]) => void;
+  heldPosBills?: import('../views/PosBillingView').HeldPosBill[];
+  onParkHeldBill?: (bill: import('../views/PosBillingView').HeldPosBill) => void;
+  onResumeHeldBill?: (bill: import('../views/PosBillingView').HeldPosBill) => void;
+  onDeleteHeldBill?: (billId: string) => void;
+  onCompletePosSale?: (order: Order, tx?: import('../types').PosTransaction) => void;
   promotionalBanners?: import('../types').PromotionalBannerItem[];
   newsletterSubscribers?: import('../types').NewsletterSubscriber[];
   externalConnections?: import('../types').ExternalConnectionConfig[];
@@ -1386,6 +1395,11 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onApproveCashierDeposit={props.onApproveCashierDeposit}
         onPosExchange={props.onPosExchange}
         onSaveOrder={props.onSaveOrder}
+        onCompletePosSale={props.onCompletePosSale}
+        heldBills={props.heldPosBills}
+        onParkHeldBill={props.onParkHeldBill}
+        onResumeHeldBill={props.onResumeHeldBill}
+        onDeleteHeldBill={props.onDeleteHeldBill}
         onUpdateOrderStatus={props.onUpdateOrderStatus}
         onNotify={props.onNotify}
         onNavigate={props.onNavigate}
@@ -1448,6 +1462,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSaveConfig={props.onSaveConfig}
         sizeGuides={props.sizeGuides}
         onSaveSizeGuides={props.onSaveSizeGuides}
+        productAttributes={props.productAttributes}
+        onSaveProductAttributes={props.onSaveProductAttributes}
         onSaveProductsBatch={props.onSaveProductsBatch}
         onNotify={props.onNotify}
         onNavigate={props.onNavigate}
@@ -1877,6 +1893,8 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onDeleteMerchant={props.onDeleteMerchant}
         onNavigate={props.onNavigate}
         lang={props.lang}
+        externalTasks={props.operationalTasks}
+        onSaveTasks={props.onSaveOperationalTasks}
       />
     );
   }

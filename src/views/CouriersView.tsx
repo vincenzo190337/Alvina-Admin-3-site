@@ -73,6 +73,12 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
   const [baseUrl, setBaseUrl] = useState('');
   const [extraParams, setExtraParams] = useState('');
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [editingHasCreds, setEditingHasCreds] = useState(false);
+
+  const isMaskedSecret = (val?: string): boolean => {
+    if (!val) return false;
+    return val.includes('****') || val.includes('••••');
+  };
 
   const canSuperEdit =
     userRole === 'Admin' ||
@@ -104,6 +110,7 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
     setBaseUrl('');
     setExtraParams('');
     setStatus('Active');
+    setEditingHasCreds(false);
     setIsFormOpen(true);
   };
 
@@ -143,22 +150,23 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
     setPickupPhone(c.pickupPhone || '');
     setServiceAreasText((c.serviceAreas || ['Dhaka', 'Chattogram']).join(', '));
     setWebhookUrl(c.webhookUrl || '');
-    setApiKey(c.apiKey || '');
+    setApiKey(isMaskedSecret(c.apiKey) ? '' : (c.apiKey || ''));
     setStoreId(c.storeId || '');
     setClientId(c.clientId || '');
-    setToken(c.token || '');
+    setToken(isMaskedSecret(c.token) ? '' : (c.token || ''));
     setBaseUrl(c.baseUrl || '');
     setExtraParams(c.extraParams || '');
     setStatus(c.status);
+    setEditingHasCreds(Boolean(c.hasCredentials || c.apiKey || c.token || c.clientId));
     setIsFormOpen(true);
   };
 
   const syncToCourierService = (saved: CourierService) => {
     const pid: CourierProviderId = inferProviderId(saved.providerId || saved.name);
-    const hasCreds = Boolean(saved.apiKey || saved.token || saved.clientId);
+    const hasCreds = Boolean(saved.hasCredentials || saved.apiKey || saved.token || saved.clientId);
     courierService.saveConfig(pid, {
-      apiKey: saved.apiKey || '',
-      apiSecret: saved.token || '',
+      apiKey: saved.apiKey && !isMaskedSecret(saved.apiKey) ? saved.apiKey : undefined,
+      apiSecret: saved.token && !isMaskedSecret(saved.token) ? saved.token : undefined,
       clientId: saved.clientId || '',
       storeId: saved.storeId || '',
       apiUrl: saved.baseUrl || COURIER_ADAPTERS[pid].defaultBaseUrl,
@@ -174,12 +182,13 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
     }
     setFormError('');
 
-    const hasCreds = Boolean(apiKey.trim() || token.trim() || clientId.trim());
+    const hasCreds = Boolean(apiKey.trim() || token.trim() || clientId.trim() || (editingId && editingHasCreds));
+    const existingCourier = editingId ? couriers.find((c) => c.id === editingId) : undefined;
     const courierData: CourierService = {
       id: editingId ? editingId : Date.now(),
       name: name.trim(),
       courierType,
-      providerId: inferProviderId(name.trim()),
+      providerId: existingCourier?.providerId || inferProviderId(name.trim()),
       contact: contact.trim(),
       serviceCoverage: serviceCoverage.trim(),
       codAvailable,
@@ -204,30 +213,22 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
       token: token.trim() || undefined,
       baseUrl: baseUrl.trim() || undefined,
       extraParams: extraParams.trim() || undefined,
+      hasCredentials: hasCreds,
       status,
     };
 
-    if (isDefault) {
-      couriers.forEach((other) => {
-        if (other.id !== courierData.id && other.isDefault) {
-          onSaveCourier({ ...other, isDefault: false });
-        }
-      });
-    }
-
     onSaveCourier(courierData);
     syncToCourierService(courierData);
-    onNotify?.('success', `${courierData.name} saved and synced with courier dispatch.`);
     setIsFormOpen(false);
   };
 
   const handleToggleActive = (c: CourierService) => {
     const nextStatus = c.status === 'Active' ? 'Inactive' : 'Active';
+    const hasCreds = Boolean(c.hasCredentials || c.apiKey || c.token || c.clientId);
     const updated: CourierService = {
       ...c,
       status: nextStatus,
-      connectionStatus:
-        nextStatus === 'Active' && (c.apiKey || c.token || c.clientId) ? 'Connected' : 'Disconnected',
+      connectionStatus: nextStatus === 'Active' && hasCreds ? 'Connected' : 'Disconnected',
     };
     onSaveCourier(updated);
     syncToCourierService(updated);
@@ -236,12 +237,13 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
 
   const handleTestCourierConnection = async (c: CourierService) => {
     setTestingId(c.id);
-    syncToCourierService(c);
     const pid = inferProviderId(c.providerId || c.name);
     const res = await courierService.testConnection(pid);
     setTestingId(null);
     onSaveCourier({
       ...c,
+      apiKey: isMaskedSecret(c.apiKey) ? undefined : c.apiKey,
+      token: isMaskedSecret(c.token) ? undefined : c.token,
       connectionStatus: res.success ? 'Connected' : 'Error',
       lastSyncAt: new Date().toISOString(),
     });
@@ -249,13 +251,12 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
   };
 
   const handleSetDefault = (c: CourierService) => {
-    couriers.forEach((other) => {
-      if (other.id !== c.id && other.isDefault) {
-        onSaveCourier({ ...other, isDefault: false });
-      }
+    onSaveCourier({
+      ...c,
+      apiKey: isMaskedSecret(c.apiKey) ? undefined : c.apiKey,
+      token: isMaskedSecret(c.token) ? undefined : c.token,
+      isDefault: true,
     });
-    onSaveCourier({ ...c, isDefault: true });
-    onNotify?.('success', `${c.name} set as default courier.`);
   };
 
   return (
@@ -308,7 +309,7 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
                 </tr>
               ) : (
                 couriers.map((c) => {
-                  const hasCreds = Boolean(c.apiKey || c.token || c.clientId);
+                  const hasCreds = Boolean(c.hasCredentials || c.apiKey || c.token || c.clientId);
                   const connLabel =
                     c.connectionStatus || (hasCreds && c.status === 'Active' ? 'Connected' : 'Disconnected');
                   return (
@@ -438,7 +439,7 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
       {/* Mobile & Tablet Card Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
         {couriers.map((c) => {
-          const hasCreds = Boolean(c.apiKey || c.token || c.clientId);
+          const hasCreds = Boolean(c.hasCredentials || c.apiKey || c.token || c.clientId);
           return (
             <div
               key={c.id}
@@ -780,7 +781,11 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
                       type="password"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
-                      placeholder="Enter or update API Key"
+                      placeholder={
+                        editingId && editingHasCreds
+                          ? 'Saved securely on server (enter new to replace)'
+                          : 'Enter API Key'
+                      }
                       className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] font-mono outline-none"
                     />
                   </div>
@@ -790,7 +795,11 @@ export const CouriersView: React.FC<CouriersViewProps> = ({
                       type="password"
                       value={token}
                       onChange={(e) => setToken(e.target.value)}
-                      placeholder="Enter or update Secret Key"
+                      placeholder={
+                        editingId && editingHasCreds
+                          ? 'Saved securely on server (enter new to replace)'
+                          : 'Enter Secret Key'
+                      }
                       className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] font-mono outline-none"
                     />
                   </div>
