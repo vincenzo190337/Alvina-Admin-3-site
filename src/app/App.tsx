@@ -312,7 +312,8 @@ import {
   fetchExternalApiLogsFromServer,
   loginAdminSession,
   logoutAdminSession,
-  fetchCurrentSessionUser,
+  fetchSessionStatus,
+  setupInitialAdminAccount,
   syncPosExchangeToServer,
   syncCashierDepositApprovalToServer,
   syncStockTransferToServer,
@@ -415,6 +416,7 @@ export const App: React.FC = () => {
 
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
+  const [authSetupRequired, setAuthSetupRequired] = useState<boolean>(false);
 
   const [showSplash, setShowSplash] = useState<boolean>(true);
 
@@ -2093,12 +2095,16 @@ export const App: React.FC = () => {
     let mounted = true;
     const bootstrapServer = async () => {
       let sessionUser = null;
+      let setupReq = false;
       try {
-        sessionUser = await fetchCurrentSessionUser();
+        const status = await fetchSessionStatus();
+        sessionUser = status.user;
+        setupReq = status.setupRequired;
       } catch {
         sessionUser = null;
       }
       if (!mounted) return;
+      setAuthSetupRequired(setupReq);
       if (!sessionUser) {
         sessionStorage.removeItem('alvina_logged_in');
         sessionStorage.removeItem('alvina_active_user');
@@ -6589,9 +6595,49 @@ export const App: React.FC = () => {
   }
 
   if (!isLoggedIn) {
+    const completeSessionSignIn = async (userObj: {
+      id: string | number;
+      name: string;
+      email: string;
+      role: string;
+      allowedPageIds?: string[];
+      grantedPermissions?: string[];
+    }, fallbackAccount: string) => {
+      const mapped: ActiveSessionUser = {
+        id: String(userObj.id),
+        name: userObj.name,
+        account: userObj.email || fallbackAccount,
+        role: userObj.role,
+        allowedPageIds: userObj.allowedPageIds,
+        grantedPermissions: userObj.grantedPermissions,
+      };
+      sessionStorage.setItem('alvina_logged_in', 'yes');
+      sessionStorage.setItem('alvina_active_user', JSON.stringify(mapped));
+      setActiveUser(mapped);
+      setAuthSetupRequired(false);
+      setIsLoggedIn(true);
+      const serverData = await fetchServerState();
+      if (serverData && !isDemoModeActive()) {
+        applyServerSnapshot(serverData);
+      }
+    };
+
     return (
       <LoginView
         lang={lang}
+        setupRequired={authSetupRequired}
+        onSetupAdmin={async (userInput, pass) => {
+          if (bootstrapPromiseRef.current) {
+            await bootstrapPromiseRef.current.catch(() => undefined);
+          }
+          const clean = userInput.trim();
+          const setupRes = await setupInitialAdminAccount(clean, pass);
+          if (setupRes.ok && setupRes.user) {
+            await completeSessionSignIn(setupRes.user, clean);
+            return { ok: true };
+          }
+          return { ok: false, error: setupRes.error };
+        }}
         onLogin={async (userInput, pass) => {
           if (bootstrapPromiseRef.current) {
             await bootstrapPromiseRef.current.catch(() => undefined);
@@ -6599,25 +6645,13 @@ export const App: React.FC = () => {
           const clean = userInput.trim();
           const serverRes = await loginAdminSession(clean, pass);
           if (serverRes.ok && serverRes.user) {
-            const mapped: ActiveSessionUser = {
-              id: String(serverRes.user.id),
-              name: serverRes.user.name,
-              account: serverRes.user.email || clean,
-              role: serverRes.user.role,
-              allowedPageIds: serverRes.user.allowedPageIds,
-              grantedPermissions: serverRes.user.grantedPermissions,
-            };
-            sessionStorage.setItem('alvina_logged_in', 'yes');
-            sessionStorage.setItem('alvina_active_user', JSON.stringify(mapped));
-            setActiveUser(mapped);
-            setIsLoggedIn(true);
-            const serverData = await fetchServerState();
-            if (serverData && !isDemoModeActive()) {
-              applyServerSnapshot(serverData);
-            }
-            return true;
+            await completeSessionSignIn(serverRes.user, clean);
+            return { ok: true };
           }
-          return false;
+          if (serverRes.setupRequired) {
+            setAuthSetupRequired(true);
+          }
+          return { ok: false, error: serverRes.error, setupRequired: serverRes.setupRequired };
         }}
       />
     );

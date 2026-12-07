@@ -454,7 +454,7 @@ async function postSecure<T = any>(
 export async function loginAdminSession(
   username: string,
   password: string
-): Promise<{ ok: boolean; user?: ServerSessionUser; error?: string }> {
+): Promise<{ ok: boolean; user?: ServerSessionUser; error?: string; setupRequired?: boolean }> {
   try {
     const xsrf = (await ensureSanctumCsrfCookie(true)) || (await getCsrfToken());
     const headers = buildAdminHeaders({
@@ -483,7 +483,54 @@ export async function loginAdminSession(
       return { ok: false, error: 'Authentication service unavailable' };
     }
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) return { ok: false, error: json?.error || json?.message || 'Login failed.' };
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: json?.error || json?.message || 'Login failed.',
+        setupRequired: Boolean(json?.setupRequired),
+      };
+    }
+    return { ok: true, user: json.user };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
+  }
+}
+
+export async function setupInitialAdminAccount(
+  username: string,
+  password: string
+): Promise<{ ok: boolean; user?: ServerSessionUser; error?: string }> {
+  try {
+    const xsrf = (await ensureSanctumCsrfCookie(true)) || (await getCsrfToken());
+    const headers = buildAdminHeaders({
+      'Content-Type': 'application/json',
+      ...(xsrf ? { 'X-XSRF-TOKEN': xsrf, 'X-CSRF-Token': xsrf } : {}),
+    });
+    const body = JSON.stringify({ username, password });
+
+    let res = await fetch('/api/auth/setup-admin', {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body,
+    });
+    let contentType = res.headers.get('content-type') || '';
+    if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+      res = await fetch('/api/v1/auth/setup-admin', {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body,
+      });
+      contentType = res.headers.get('content-type') || '';
+    }
+    if (!contentType.includes('application/json')) {
+      return { ok: false, error: 'Setup endpoint unavailable.' };
+    }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: json?.error || json?.message || 'Admin setup failed.' };
+    }
     return { ok: true, user: json.user };
   } catch {
     return { ok: false, error: 'Network unavailable' };
@@ -514,7 +561,7 @@ export async function logoutAdminSession(): Promise<void> {
   }
 }
 
-export async function fetchCurrentSessionUser(): Promise<ServerSessionUser | null> {
+export async function fetchSessionStatus(): Promise<{ user: ServerSessionUser | null; setupRequired: boolean }> {
   try {
     let res = await fetch('/api/v1/auth/me', {
       credentials: 'include',
@@ -528,12 +575,20 @@ export async function fetchCurrentSessionUser(): Promise<ServerSessionUser | nul
       });
       ct = res.headers.get('content-type') || '';
     }
-    if (!res.ok || !ct.includes('application/json')) return null;
+    if (!res.ok || !ct.includes('application/json')) return { user: null, setupRequired: false };
     const json = await res.json();
-    return json?.user || null;
+    return {
+      user: json?.user || null,
+      setupRequired: Boolean(json?.setupRequired),
+    };
   } catch {
-    return null;
+    return { user: null, setupRequired: false };
   }
+}
+
+export async function fetchCurrentSessionUser(): Promise<ServerSessionUser | null> {
+  const status = await fetchSessionStatus();
+  return status.user;
 }
 
 export async function fetchServerState(): Promise<ServerBootstrapPayload | null> {
