@@ -453,7 +453,7 @@ async function postSecure<T = any>(
 
 export async function loginAdminSession(
   username: string,
-  password: string = ''
+  password: string
 ): Promise<{ ok: boolean; user?: ServerSessionUser; error?: string }> {
   try {
     const xsrf = (await ensureSanctumCsrfCookie(true)) || (await getCsrfToken());

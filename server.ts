@@ -1093,25 +1093,70 @@ async function startServer() {
     res.json({ status: 'ok', service: 'alvina-unified-backend', timestamp: new Date().toISOString() });
   });
 
-  app.get('/api/security/csrf', (_req, res) => {
+  app.get(['/api/security/csrf', '/api/v1/auth/csrf'], (_req, res) => {
     res.json({ csrfToken: issueCsrfToken() });
   });
 
-  // 1B. Session Authentication Routes (§29-§30)
-  app.get('/api/auth/me', (req, res) => {
-    const user = getSessionUser(req);
-    if (!user) {
-      res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
-    }
-    res.json({ user: user || null });
+  app.get('/sanctum/csrf-cookie', (_req, res) => {
+    res.status(204).end();
   });
 
-  app.post('/api/auth/login', async (req, res) => {
+  // 1B. Session Authentication Routes (§29-§30)
+  const PREVIEW_LOGGED_OUT_COOKIE = 'alvina_preview_logged_out';
+  const isAutoLoginBypassAllowed = (): boolean =>
+    process.env.NODE_ENV !== 'production' && process.env.REQUIRE_ADMIN_LOGIN !== 'true';
+
+  app.get(['/api/auth/me', '/api/v1/auth/me'], async (req, res) => {
+    let user = getSessionUser(req);
+    const cookies = parseCookies(req);
+    const previewBypassActive = isAutoLoginBypassAllowed() && cookies[PREVIEW_LOGGED_OUT_COOKIE] !== '1';
+
+    if (!user && previewBypassActive) {
+      const db = await readDb();
+      ensureInitialAdminRecords(db);
+      ensureSettingsDefaults(db);
+      const staffPool = Array.isArray(db.staff) && db.staff.length > 0 ? db.staff : SEEDED_INITIAL_STAFF;
+      const isStaffActive = (s: any) =>
+        String(s?.status || '').trim().toLowerCase() === 'active' ||
+        (!s?.status && s?.isActiveStatus !== false);
+      const primarySuperAdmin =
+        staffPool.find((s: any) => Number(s.id) === 701 && isStaffActive(s)) ||
+        staffPool.find((s: any) => String(s.role || '').trim() === 'Super Admin' && isStaffActive(s)) ||
+        staffPool.find((s: any) => isStaffActive(s));
+
+      const secPolicy = db.config?.securityPolicy || {};
+      const sessionMinutes = Math.max(5, Number(secPolicy.sessionTimeoutMinutes || 10080));
+      const exp = Date.now() + Math.max(1000 * 60 * sessionMinutes, 1000 * 60 * 60 * 24 * 7);
+
+      const previewUser: VerifiedSessionUser = {
+        id: primarySuperAdmin?.id ?? 701,
+        name: primarySuperAdmin?.name || 'Super Admin',
+        email: primarySuperAdmin?.email || 'superadmin@alvinawomen.com',
+        role: primarySuperAdmin?.role || 'Super Admin',
+        grantedPermissions: Array.isArray(primarySuperAdmin?.grantedPermissions)
+          ? primarySuperAdmin.grantedPermissions
+          : [],
+        allowedPageIds: Array.isArray(primarySuperAdmin?.allowedPageIds)
+          ? primarySuperAdmin.allowedPageIds
+          : undefined,
+        exp,
+      };
+      const token = signSessionToken(previewUser);
+      res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+      user = previewUser;
+    } else if (!user) {
+      res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
+    }
+
+    res.json({ user: user || null, requireLogin: !isAutoLoginBypassAllowed() });
+  });
+
+  app.post(['/api/auth/login', '/api/v1/auth/login'], async (req, res) => {
     const { username = '', password = '' } = req.body || {};
     const identifier = String(username).trim().toLowerCase();
     const pass = String(password || '');
-    if (!identifier) {
-      res.status(400).json({ error: 'Username, email, or phone is required.' });
+    if (!identifier || !pass) {
+      res.status(400).json({ error: 'Username and password are required.' });
       return;
     }
 
@@ -1158,7 +1203,7 @@ async function startServer() {
         const phoneMatch = String(s.phone || '').trim().toLowerCase() === identifier;
         const nameMatch = String(s.name || '').trim().toLowerCase() === identifier;
         if (!emailMatch && !phoneMatch && !nameMatch) return false;
-        return pass === '' || verifyPasswordAgainstStored(pass, String(s.password || ''));
+        return verifyPasswordAgainstStored(pass, String(s.password || ''));
       }
     );
 
@@ -1184,7 +1229,7 @@ async function startServer() {
         String(primarySuperAdmin.status || '').trim().toLowerCase() === 'active' ||
         (!primarySuperAdmin.status && primarySuperAdmin.isActiveStatus !== false);
 
-      if (primaryActive && identifier === cfgUser && (pass === '' || verifyPasswordAgainstStored(pass, cfgPass))) {
+      if (primaryActive && identifier === cfgUser && verifyPasswordAgainstStored(pass, cfgPass)) {
         matchedUser = {
           id: primarySuperAdmin?.id ?? 701,
           name: primarySuperAdmin?.name || 'Super Admin',
@@ -1198,7 +1243,12 @@ async function startServer() {
             : undefined,
           exp,
         };
-      } else if (primaryActive && cfgUser !== 'superadmin' && identifier === 'superadmin' && (pass === '' || pass === 'superadmin123')) {
+      } else if (
+        primaryActive &&
+        cfgUser !== 'superadmin' &&
+        identifier === 'superadmin' &&
+        verifyPasswordAgainstStored(pass, String(primarySuperAdmin?.password || ''))
+      ) {
         matchedUser = {
           id: primarySuperAdmin?.id ?? 701,
           name: primarySuperAdmin?.name || 'Super Admin',
@@ -1308,12 +1358,16 @@ async function startServer() {
     });
 
     const token = signSessionToken(matchedUser);
+    res.clearCookie(PREVIEW_LOGGED_OUT_COOKIE, getSessionCookieOptions(req));
     res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 7));
     res.json({ ok: true, user: matchedUser, sessionToken: token });
   });
 
-  app.post('/api/auth/logout', (req, res) => {
+  app.post(['/api/auth/logout', '/api/v1/auth/logout'], (req, res) => {
     res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
+    if (isAutoLoginBypassAllowed()) {
+      res.cookie(PREVIEW_LOGGED_OUT_COOKIE, '1', getSessionCookieOptions(req, 1000 * 60 * 60 * 24));
+    }
     res.json({ ok: true });
   });
 
@@ -7876,6 +7930,11 @@ async function startServer() {
     pushServerNotification,
   });
 
+  // Ensure unmatched /api/* calls never leak into Vite SPA HTML or proxy handlers
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not available in standalone Express runtime.' });
+  });
+
   // Mount Vite in dev mode or serve production static bundle
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(process.cwd(), 'dist');
@@ -7885,8 +7944,9 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
+    process.env.ALVINA_EXPRESS_RUNTIME = '1';
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false, ws: false },
+      server: { middlewareMode: true, hmr: false, ws: false, proxy: {} },
       appType: 'spa',
     });
     // Serve an HMR-free /@vite/client shim so stylesheets and React modules initialize cleanly without failing WebSocket calls

@@ -414,6 +414,7 @@ export const App: React.FC = () => {
   }, []);
 
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
 
   const [showSplash, setShowSplash] = useState<boolean>(true);
 
@@ -2091,13 +2092,19 @@ export const App: React.FC = () => {
   useEffect(() => {
     let mounted = true;
     const bootstrapServer = async () => {
-      const sessionUser = await fetchCurrentSessionUser();
+      let sessionUser = null;
+      try {
+        sessionUser = await fetchCurrentSessionUser();
+      } catch {
+        sessionUser = null;
+      }
       if (!mounted) return;
       if (!sessionUser) {
         sessionStorage.removeItem('alvina_logged_in');
         sessionStorage.removeItem('alvina_active_user');
         sessionStorage.removeItem('alvina_staff_granted_perms');
         setIsLoggedIn(false);
+        setIsCheckingAuth(false);
         return;
       }
 
@@ -2113,6 +2120,7 @@ export const App: React.FC = () => {
       sessionStorage.setItem('alvina_active_user', JSON.stringify(mappedUser));
       setActiveUser(mappedUser);
       setIsLoggedIn(true);
+      setIsCheckingAuth(false);
 
       const serverData = await fetchServerState();
       if (!mounted) return;
@@ -6454,7 +6462,7 @@ export const App: React.FC = () => {
   const scopedExpenses = expenses.filter((e) => matchesStore(e.storeId));
   const scopedCashierSessions = cashierSessions.filter((s) => matchesStore(s.storeId));
 
-  if (showSplash) {
+  if (showSplash || isCheckingAuth) {
     return (
       <div className="alvina-admin-root fixed inset-0 z-50 bg-[var(--admin-bg)] flex flex-col items-center justify-center text-[var(--admin-text)]">
         <div className="w-16 h-16 rounded-2xl bg-[#0F2342] border border-[#173461] flex items-center justify-center text-2xl font-black text-white keep-white">
@@ -6584,7 +6592,7 @@ export const App: React.FC = () => {
     return (
       <LoginView
         lang={lang}
-        onLogin={async (userInput, pass = '') => {
+        onLogin={async (userInput, pass) => {
           if (bootstrapPromiseRef.current) {
             await bootstrapPromiseRef.current.catch(() => undefined);
           }

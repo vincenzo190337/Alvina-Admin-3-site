@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { User, ArrowRight } from 'lucide-react';
+import { User, Lock, ArrowRight } from 'lucide-react';
 import { Language } from '../types';
 
 interface LoginViewProps {
-  onLogin: (user: string, pass?: string) => Promise<boolean> | boolean;
+  onLogin: (user: string, pass: string) => Promise<boolean> | boolean;
   lang?: Language;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin, lang = 'en' }) => {
   const [user, setUser] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -26,12 +27,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, lang = 'en' }) =>
     setError('');
     setSubmitting(true);
     try {
-      const success = await onLogin(user.trim(), '');
+      const success = await onLogin(user.trim(), password);
       if (!success) {
         setError(
           isBn
-            ? 'ইউজার আইডি / ইমেইল / ফোন সঠিক নয় অথবা অ্যাকাউন্ট নিষ্ক্রিয়।'
-            : 'Invalid User ID / Email / Phone, or account is inactive.'
+            ? 'ইউজার আইডি বা পাসওয়ার্ড সঠিক নয় অথবা অ্যাকাউন্ট নিষ্ক্রিয়।'
+            : 'Invalid User ID or password, or account is inactive.'
         );
       }
     } finally {
@@ -92,6 +93,24 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, lang = 'en' }) =>
                   value={user}
                   onChange={(e) => setUser(e.target.value)}
                   placeholder={isBn ? 'admin অথবা স্টাফ ইমেইল...' : 'admin or staff email/phone'}
+                  className="w-full pl-10 pr-3.5 py-3 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-xs sm:text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[#0F2342] outline-none transition-colors"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--admin-text)] mb-1.5">
+                {isBn ? 'পাসওয়ার্ড' : 'Password'}
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[var(--admin-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isBn ? 'পাসওয়ার্ড লিখুন...' : 'Enter password...'}
                   className="w-full pl-10 pr-3.5 py-3 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-xs sm:text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[#0F2342] outline-none transition-colors"
                 />
               </div>

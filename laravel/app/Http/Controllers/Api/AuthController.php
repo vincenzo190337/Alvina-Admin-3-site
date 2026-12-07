@@ -36,7 +36,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'username' => ['nullable', 'string', 'max:180'],
             'email' => ['nullable', 'string', 'max:180'],
-            'password' => ['nullable', 'string'],
+            'password' => ['required', 'string'],
         ]);
 
         $identifier = trim((string) ($data['username'] ?? $data['email'] ?? ''));
@@ -63,10 +63,7 @@ class AuthController extends Controller
             ->orWhereRaw('LOWER(name) = ?', [$lower])
             ->first();
 
-        $providedPassword = (string) ($data['password'] ?? '');
-        $passwordInvalid = $providedPassword !== '' && ! Hash::check($providedPassword, (string) ($user?->password ?? ''));
-
-        if (! $user || ! $user->is_active || $passwordInvalid) {
+        if (! $user || ! $user->is_active || ! Hash::check($data['password'], (string) $user->password)) {
             RateLimiter::hit($throttleKey, 60);
             $this->security->logEvent('Failed Admin API Login', $identifier, 'Invalid credentials or inactive account', (string) $request->ip());
 
