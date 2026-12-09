@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MessageCircle } from 'lucide-react';
+import { ALVINA_BRAND_LOGO } from '../../constants/brand';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
 import { MessengerSvgIcon } from './AlvinaWebsiteHeader';
 import { buildWhatsappLink, InfoSectionKey, STORE_PAYMENT_CONFIG } from './alvinaWebsiteData';
@@ -23,7 +24,14 @@ export const AlvinaFooter: React.FC<{ onOpenInfo: (section: InfoSectionKey) => v
     <footer className="bg-[#EFEAE0] dark:bg-[#161514] border-t border-[#E6E1D8] dark:border-[#2C2926] pt-12 pb-24 md:pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
-          <span className="font-display text-2xl font-bold tracking-[0.08em]">ALVINA</span>
+          <div className="flex items-center gap-2.5">
+            <img
+              src={ALVINA_BRAND_LOGO}
+              alt="ALVINA"
+              className="w-8 h-8 rounded-full object-contain bg-white border border-[#E6E1D8] p-0.5 shrink-0"
+            />
+            <span className="font-display text-2xl font-bold tracking-[0.08em]">ALVINA</span>
+          </div>
           <p className="mt-2.5 text-xs opacity-75 leading-relaxed">
             {isBn
               ? 'বাংলাদেশের নারীদের জন্য আরামদায়ক ফ্যাশন ও বিশুদ্ধ স্কিনকেয়ারের একীভূত অনলাইন স্টোর।'
@@ -149,7 +157,7 @@ export const AlvinaFooter: React.FC<{ onOpenInfo: (section: InfoSectionKey) => v
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-10 pt-5 border-t border-[#E8E6E3] dark:border-[#2E2C29] flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-75">
         <span>{isBn ? '© ২০২৬ ALVINA · সর্বস্বত্ব সংরক্ষিত' : '© 2026 ALVINA · All rights reserved'}</span>
-        <span>{isBn ? 'ড্রেস ও স্কিনকেয়ার · বাংলাদেশ' : 'Dress & Skincare · Bangladesh'}</span>
+        <span>{isBn ? 'ড্রেস · স্কিনকেয়ার · বিউটি পার্লার · বাংলাদেশ' : 'Dress · Skincare · Beauty Parlour · Bangladesh'}</span>
       </div>
     </footer>
   );

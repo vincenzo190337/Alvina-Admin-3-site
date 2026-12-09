@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
+import { ALVINA_BRAND_LOGO } from '../constants/brand';
 import {
   LayoutDashboard,
   LayoutGrid,
@@ -144,6 +145,14 @@ import {
   RefreshCw,
   Database,
   Languages,
+  Scissors,
+  Gift,
+  Settings2,
+  Factory,
+  Shirt,
+  UserRoundCog,
+  ContactRound,
+  Calculator,
 } from 'lucide-react';
 import { MAIN_MENUS, MainMenuDefinition, resolveCanonicalPageId } from '../app/navigation';
 import {
@@ -156,6 +165,8 @@ import {
   getProductsInventoryGroupForPage,
 } from '../app/productsInventoryNavigation';
 import { getCourierParentMenuId } from '../app/courierDeliveryNavigation';
+import { isCustomDressRoute } from '../app/customDressNavigation';
+import { isSheetManagementRoute } from '../app/sheetManagementNavigation';
 import { Language, SidebarMode } from '../types';
 import { AppModule, permissionService, UserRole } from '../services/permissions/permissionsService';
 
@@ -293,6 +304,14 @@ const LUCIDE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }
   Webhook,
   AlertCircle,
   RefreshCw,
+  Scissors,
+  Gift,
+  Settings2,
+  Factory,
+  Shirt,
+  UserRoundCog,
+  ContactRound,
+  Calculator,
 };
 
 interface SidebarProps {
@@ -379,6 +398,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (DELIVERY_SUB_TAB_IDS.has(canonicalPage) || DELIVERY_SUB_TAB_IDS.has(currentPage)) {
       return 'delivery';
     }
+    if (isCustomDressRoute(canonicalPage) || isCustomDressRoute(currentPage)) {
+      return 'orders';
+    }
     const currentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
     return currentHub ? currentHub.id : 'overview';
   });
@@ -439,6 +461,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
     if (DELIVERY_SUB_TAB_IDS.has(canonicalPage) || DELIVERY_SUB_TAB_IDS.has(currentPage)) {
       if (activeHubId !== 'delivery') setActiveHubId('delivery');
+      return;
+    }
+    if (isCustomDressRoute(canonicalPage) || isCustomDressRoute(currentPage)) {
+      if (activeHubId !== 'orders') setActiveHubId('orders');
       return;
     }
     const parentHub = MAIN_MENUS.find((h) => h.pages.some((p) => p.id === canonicalPage || p.id === currentPage));
@@ -547,6 +573,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (hub.id === 'delivery' && (DELIVERY_SUB_TAB_IDS.has(canonicalPage) || DELIVERY_SUB_TAB_IDS.has(currentPage))) {
       return true;
     }
+    if (hub.id === 'orders' && (isCustomDressRoute(canonicalPage) || isCustomDressRoute(currentPage))) {
+      return true;
+    }
     return hub.pages.some((p) => p.id === canonicalPage || p.id === currentPage);
   };
 
@@ -590,10 +619,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 window.dispatchEvent(new CustomEvent('alvina:close-overlays'));
                 onNavigate('dashboard');
               }}
-              className="w-8 h-8 rounded-lg bg-[#0F2342] hover:bg-[#173461] active:bg-[#0A1830] flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0F2342]"
+              className="w-9 h-9 rounded-xl bg-white border border-[var(--admin-border)] overflow-hidden flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0F2342] p-0.5"
               title="ALVINA"
             >
-              <Sparkles className="w-4 h-4 text-white keep-white" />
+              <img
+                src={ALVINA_BRAND_LOGO}
+                alt="ALVINA"
+                className="w-full h-full object-contain rounded-lg"
+              />
             </button>
             {isExpanded && (
               <div className="overflow-hidden">
@@ -667,7 +700,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {
                   sectionLabelEn: 'Operations',
                   sectionLabelBn: 'অপারেশনস',
-                  hubs: ['overview', 'orders', 'website', 'landing-pages', 'sales-pos', 'products', 'purchase', 'delivery']
+                  hubs: ['overview', 'orders', 'website', 'landing-pages', 'sales-pos', 'products', 'beauty-parlour', 'purchase', 'delivery']
                     .map((id) => MAIN_MENUS.find((h) => h.id === id))
                     .filter((h): h is MainMenuDefinition => Boolean(h)),
                 },
@@ -703,11 +736,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }
             const hub = entry;
             const moduleKey = hub.id as AppModule;
-            if (!permissionService.canAccessModule(userRole, moduleKey)) return null;
+            const hasAnalysisFallback =
+              (hub.id as string) === 'products' &&
+              permissionService.hasPermission(userRole, 'all_product_analysis.view', staffGrantedPermissions);
+            if (!permissionService.canAccessModule(userRole, moduleKey) && !hasAnalysisFallback) return null;
 
             const hubIdStr = hub.id as string;
             const accessiblePages = hub.pages.filter((p) => {
               if (!permissionService.canAccessPage(userRole, p.id, staffAllowedPages)) return false;
+              if (p.id === 'all_product_analysis') {
+                return permissionService.hasPermission(userRole, 'all_product_analysis.view', staffGrantedPermissions);
+              }
+              if (hasAnalysisFallback && !permissionService.canAccessModule(userRole, 'products')) {
+                return false;
+              }
               if (hubIdStr === 'customers') {
                 return permissionService.hasCrmPagePermission(userRole, p.id, staffGrantedPermissions);
               }
@@ -1040,7 +1082,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         canonicalPage === page.id ||
                         currentPage === page.id ||
                         currentPage === (page as { stableId?: string }).stableId ||
-                        (hub.id === 'delivery' && deliveryParent === page.id);
+                        (hub.id === 'delivery' && deliveryParent === page.id) ||
+                        (page.id === 'sheet_management' &&
+                          (isSheetManagementRoute(canonicalPage) ||
+                            isSheetManagementRoute(currentPage) ||
+                            isCustomDressRoute(canonicalPage) ||
+                            isCustomDressRoute(currentPage))) ||
+                        (page.id === 'custom_dress_production' &&
+                          (isCustomDressRoute(canonicalPage) || isCustomDressRoute(currentPage)));
                       const isSubAnimating = animatingPage?.id === page.id;
                       const prevGroup = idx > 0 ? listArr[idx - 1].groupEn : undefined;
                       const showGroupHeader = Boolean(
@@ -1093,6 +1142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             );
           })}
+
         </nav>
 
         {/* Sidebar Preferences Footer */}

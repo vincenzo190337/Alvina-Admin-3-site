@@ -10,24 +10,29 @@ import {
   WEBSITE_SIDEBAR_MENU_PAGES,
   WEBSITE_STABLE_ROUTE_ALIASES,
   getWebsiteGroupForPage,
-} from './websiteNavigation';
+} from './websiteNavigation.ts';
 import {
   PRODUCTS_INVENTORY_MENU_PAGES,
   PRODUCTS_INVENTORY_STABLE_ALIASES,
-} from './productsInventoryNavigation';
+} from './productsInventoryNavigation.ts';
 import {
   COURIER_DELIVERY_MENU_PAGES,
   COURIER_DELIVERY_STABLE_ALIASES,
-} from './courierDeliveryNavigation';
+} from './courierDeliveryNavigation.ts';
 import {
   BEAUTY_PARLOUR_MENU_PAGES,
   BEAUTY_PARLOUR_ROUTE_ALIASES,
-} from './beautyParlourNavigation';
+} from './beautyParlourNavigation.ts';
 import {
   DRESS_MENU_PAGES,
   SKINCARE_MENU_PAGES,
   DRESS_SKINCARE_ROUTE_ALIASES,
-} from './divisionNavigation';
+} from './divisionNavigation.ts';
+import { CUSTOM_DRESS_ROUTE_ALIASES } from './customDressNavigation.ts';
+import {
+  SHEET_MANAGEMENT_PAGES,
+  SHEET_MANAGEMENT_ROUTE_ALIASES,
+} from './sheetManagementNavigation.ts';
 
 export type MainMenuId =
   | 'overview'
@@ -43,7 +48,8 @@ export type MainMenuId =
   | 'payments'
   | 'hr-staff'
   | 'integrations'
-  | 'settings';
+  | 'settings'
+  | 'beauty-parlour';
 
 export interface NavPageItem {
   id: string;
@@ -105,7 +111,12 @@ export const ROUTE_ALIASES: Record<string, string> = {
   image_manager: 'media_library',
   imageManager: 'media_library',
   website_pages: 'website_content',
-  // Orders (removed manual_order_list & showroom_orders cleanly aliased to all_orders)
+  // Orders (Sheet Management, AI Order, legacy Custom Dress aliases)
+  ...CUSTOM_DRESS_ROUTE_ALIASES,
+  ...SHEET_MANAGEMENT_ROUTE_ALIASES,
+  'orders.automation': 'ai_order',
+  order_automation: 'ai_order',
+  ai_orders: 'ai_order',
   orders: 'all_orders',
   create_order: 'manual_orders',
   manualOrder: 'manual_orders',
@@ -380,6 +391,8 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     pages: [
       { id: 'all_orders', titleEn: 'All Orders', titleBn: 'সকল অর্ডার', iconName: 'ListOrdered', keywords: ['list', 'filter', 'pipeline'] },
       { id: 'manual_orders', titleEn: 'New Order', titleBn: 'নতুন অর্ডার', iconName: 'PlusCircle', keywords: ['add', 'create', 'manual', 'approve'] },
+      { id: 'ai_order', titleEn: 'AI Order', titleBn: 'এআই অর্ডার', iconName: 'Sparkles', keywords: ['ai order', 'paste', 'extract', 'auto billing', 'automation'] },
+      { id: 'sheet_management', titleEn: 'Sheet Management', titleBn: 'শিট ম্যানেজমেন্ট', iconName: 'FileSpreadsheet', keywords: ['google sheets', 'sheet management', 'order book', 'karigor', 'tailor', 'sync', 'workspace'] },
       { id: 'exchange_requests', titleEn: 'Exchange', titleBn: 'এক্সচেঞ্জ', iconName: 'Repeat2', keywords: ['exchange', 'two-way', 'receiving', 'swap'] },
       { id: 'preorders', titleEn: 'Preorders', titleBn: 'প্রি-অর্ডার', iconName: 'Clock', keywords: ['preorder', 'advance'] },
       { id: 'order_sources', titleEn: 'Order Sources', titleBn: 'অর্ডার সোর্স', iconName: 'Share2', keywords: ['facebook', 'whatsapp', 'instagram'] },
@@ -439,14 +452,23 @@ export const MAIN_MENUS: MainMenuDefinition[] = [
     pages: PRODUCTS_INVENTORY_MENU_PAGES,
   },
   {
-    id: 'purchase',
+    id: 'beauty-parlour',
     order: 6,
+    titleEn: 'Beauty Parlour',
+    titleBn: 'বিউটি পার্লার',
+    iconName: 'Sparkles',
+    colorClass: 'text-pink-600',
+    pages: BEAUTY_PARLOUR_MENU_PAGES,
+  },
+  {
+    id: 'purchase',
+    order: 7,
     titleEn: 'Purchase',
     titleBn: 'পারচেজ',
     iconName: 'ClipboardList',
     colorClass: 'text-amber-600',
     pages: [
-      { id: 'purchase_orders', titleEn: 'Purchase Order', titleBn: 'পারচেজ অর্ডার', iconName: 'ClipboardList', keywords: ['po', 'purchase', 'order', 'create'] },
+      { id: 'purchase_orders', titleEn: 'New Purchase', titleBn: 'নতুন পারচেজ', iconName: 'ClipboardList', keywords: ['po', 'purchase', 'new purchase', 'create'] },
       { id: 'goods_received', titleEn: 'Purchase Receiving', titleBn: 'পারচেজ রিসিভিং', iconName: 'PackageCheck', keywords: ['grn', 'receiving', 'inspection'] },
       { id: 'purchase_list', titleEn: 'Purchase List', titleBn: 'পারচেজ তালিকা', iconName: 'ListOrdered', keywords: ['list', 'history', 'po list', 'purchases'] },
       { id: 'suppliers', titleEn: 'Supplier', titleBn: 'সাপ্লায়ার', iconName: 'Users', keywords: ['suppliers', 'vendors', 'mills', 'due'] },
@@ -675,11 +697,11 @@ export function getBreadcrumbMeta(pageId: string, lang: 'en' | 'bn' = 'en'): {
     };
   }
 
-  // Beauty Parlour deep-links
+  // Beauty Parlour 10 Submenus
   const beautyMatch = BEAUTY_PARLOUR_MENU_PAGES.find((p) => p.id === canonical || p.id === pageId);
   if (beautyMatch) {
     return {
-      hubId: 'overview',
+      hubId: 'beauty-parlour',
       hubTitle: lang === 'bn' ? 'বিউটি পার্লার' : 'Beauty Parlour',
       pageTitle: lang === 'bn' ? beautyMatch.titleBn : beautyMatch.titleEn,
     };
@@ -698,6 +720,16 @@ export function getBreadcrumbMeta(pageId: string, lang: 'en' | 'bn' = 'en'): {
       hubId: 'products',
       hubTitle: lang === 'bn' ? 'পণ্য ও ইনভেন্টরি' : 'Products & Inventory',
       pageTitle: lang === 'bn' ? 'সাইজ গাইড' : 'Size Guides',
+    };
+  }
+  // Sheet Management 11 internal flat pages
+  const sheetMatch = SHEET_MANAGEMENT_PAGES.find((p) => p.id === canonical || p.id === pageId);
+  if (sheetMatch) {
+    return {
+      hubId: 'orders',
+      hubTitle: lang === 'bn' ? 'অর্ডারসমূহ' : 'Orders',
+      groupTitle: lang === 'bn' ? 'শিট ম্যানেজমেন্ট' : 'Sheet Management',
+      pageTitle: lang === 'bn' ? sheetMatch.titleBn : sheetMatch.titleEn,
     };
   }
   if (canonical === 'return_requests' || pageId === 'return_requests') {

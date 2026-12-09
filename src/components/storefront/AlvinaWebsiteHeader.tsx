@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import type { BeautyParlourHeaderConfig } from '../../types';
+import { ALVINA_BRAND_LOGO } from '../../constants/brand';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
 import {
   AlvinaProduct,
@@ -28,6 +29,7 @@ import {
   getLocalizedProduct,
   InfoSectionKey,
   OfferBanner,
+  resolveProductDiscount,
   STORE_PAYMENT_CONFIG,
 } from './alvinaWebsiteData';
 
@@ -73,10 +75,12 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
     toggleDarkMode,
     batterySaver,
     toggleBatterySaver,
+    prefersReducedMotion,
     isOnline,
     catalog,
     activeOffers,
     cartCount,
+    isCartOpen,
     wishlist,
     unreadNotifCount,
     isLoggedIn,
@@ -93,6 +97,8 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [cartPop, setCartPop] = useState(false);
+  const [cartShake, setCartShake] = useState(false);
+  const [isCartHovered, setIsCartHovered] = useState(false);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
@@ -124,12 +130,48 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
   useEffect(() => {
     if (cartCount > prevCartCountRef.current) {
       setCartPop(true);
-      const t = window.setTimeout(() => setCartPop(false), 350);
+      const t = window.setTimeout(() => setCartPop(false), 380);
       prevCartCountRef.current = cartCount;
       return () => window.clearTimeout(t);
     }
     prevCartCountRef.current = cartCount;
   }, [cartCount]);
+
+  useEffect(() => {
+    let popTimer: number | null = null;
+    const handlePop = () => {
+      setCartPop(true);
+      if (popTimer) window.clearTimeout(popTimer);
+      popTimer = window.setTimeout(() => setCartPop(false), 420);
+    };
+    window.addEventListener('alvina-cart-pop', handlePop);
+    return () => {
+      window.removeEventListener('alvina-cart-pop', handlePop);
+      if (popTimer) window.clearTimeout(popTimer);
+    };
+  }, []);
+
+  // Gentle 2-second recurring shopping bag shake while cart has items & drawer is closed
+  useEffect(() => {
+    const canShake =
+      cartCount > 0 && !isCartOpen && !isCartHovered && !prefersReducedMotion && !batterySaver;
+    if (!canShake) {
+      setCartShake(false);
+      return;
+    }
+    let burstTimer: number | null = null;
+    const triggerBurst = () => {
+      setCartShake(true);
+      if (burstTimer) window.clearTimeout(burstTimer);
+      burstTimer = window.setTimeout(() => setCartShake(false), 520);
+    };
+    const intervalId = window.setInterval(triggerBurst, 2000);
+    return () => {
+      window.clearInterval(intervalId);
+      if (burstTimer) window.clearTimeout(burstTimer);
+      setCartShake(false);
+    };
+  }, [cartCount, isCartOpen, isCartHovered, prefersReducedMotion, batterySaver]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -213,7 +255,11 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
           className="flex items-center gap-1.5 sm:gap-2 shrink-0 text-left group"
           aria-label="ALVINA Home"
         >
-          <img src="/assets/aistudio/icon_380ca4f2.svg" alt="" className="w-6 h-6 sm:w-8 sm:h-8 rounded-full shrink-0" />
+          <img
+            src={ALVINA_BRAND_LOGO}
+            alt="ALVINA"
+            className="w-7 h-7 sm:w-9 sm:h-9 rounded-full object-contain bg-white border border-[#E6E1D8] p-0.5 shrink-0"
+          />
           <div>
             <span className="font-display text-base sm:text-2xl font-bold tracking-[0.06em] sm:tracking-[0.08em] text-[#171717] dark:text-[#F5F2EA] block leading-none">
               ALVINA
@@ -271,29 +317,39 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
                   </p>
                 ) : (
                   <div className="divide-y divide-[#E8E6E3] dark:divide-[#2E2C29] max-h-72 overflow-y-auto">
-                    {searchResults.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleChooseSearchProduct(item)}
-                        className="w-full flex items-center gap-3 py-2 px-1 text-left hover:bg-[#F5F2EA]/60 dark:hover:bg-[#262421] rounded-lg transition-colors"
-                      >
-                        <img
-                          src={item.images[0]}
-                          alt={item.name}
-                          className="w-11 h-11 rounded-md object-cover shrink-0 bg-[#F5F2EA]"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-[#171717] dark:text-[#F5F2EA] truncate">{item.name}</p>
-                          <p className="text-xs text-[#171717]/60 dark:text-[#F5F2EA]/60 truncate">
-                            {item.categoryLabel} · {item.sku}
-                          </p>
-                        </div>
-                        <span className="text-sm font-semibold text-[#171717] dark:text-[#F5F2EA] tabular-nums shrink-0">
-                          {formatTaka(item.price, language)}
-                        </span>
-                      </button>
-                    ))}
+                    {searchResults.map((item) => {
+                      const d = resolveProductDiscount(item);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleChooseSearchProduct(item)}
+                          className="w-full flex items-center gap-3 py-2 px-1 text-left hover:bg-[#F5F2EA]/60 dark:hover:bg-[#262421] rounded-lg transition-colors"
+                        >
+                          <img
+                            src={item.images[0]}
+                            alt={item.name}
+                            className="w-11 h-11 rounded-md object-cover shrink-0 bg-[#F5F2EA]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-[#171717] dark:text-[#F5F2EA] truncate">{item.name}</p>
+                            <p className="text-xs text-[#171717]/60 dark:text-[#F5F2EA]/60 truncate">
+                              {item.categoryLabel} · {item.sku}
+                            </p>
+                          </div>
+                          <div className="text-right tabular-nums shrink-0">
+                            <span className="text-sm font-semibold text-[#171717] dark:text-[#F5F2EA] block">
+                              {formatTaka(d.finalPrice, language)}
+                            </span>
+                            {d.hasDiscount && (
+                              <span className="text-[10px] line-through opacity-50 block">
+                                {formatTaka(d.regularPrice, language)}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 )
               ) : (
@@ -432,18 +488,25 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
           {/* Bag */}
           <button
             type="button"
+            data-alvina-cart-target="desktop"
             onClick={onOpenCart}
+            onMouseEnter={() => setIsCartHovered(true)}
+            onMouseLeave={() => setIsCartHovered(false)}
+            onFocus={() => setIsCartHovered(true)}
+            onBlur={() => setIsCartHovered(false)}
             aria-label={isBn ? 'শপিং ব্যাগ' : 'Shopping Bag'}
-            className="relative p-1 sm:p-2 rounded-full hover:bg-[#F5F2EA] dark:hover:bg-[#22201E] text-[#171717] dark:text-[#F5F2EA]"
+            className={`relative p-1 sm:p-2 rounded-full hover:bg-[#F5F2EA] dark:hover:bg-[#22201E] text-[#171717] dark:text-[#F5F2EA] transition-transform duration-300 ${
+              cartPop ? 'scale-110' : 'scale-100'
+            }`}
           >
-            <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+            <ShoppingBag className={`w-4 h-4 sm:w-5 sm:h-5 ${cartShake ? 'alvina-cart-shake' : ''}`} />
             {cartCount > 0 && (
               <span
                 className={`absolute top-0 right-0 sm:top-0.5 sm:right-0.5 min-w-[14px] h-[14px] sm:min-w-[16px] sm:h-[16px] px-0.5 sm:px-1 rounded-full bg-[#C86D7E] dark:bg-[#B87681] text-white text-[9px] font-bold flex items-center justify-center tabular-nums transition-transform ${
                   cartPop ? 'scale-125' : 'scale-100'
                 }`}
               >
-                {cartCount}
+                {cartCount >= 10 ? '10+' : cartCount}
               </span>
             )}
           </button>
@@ -657,23 +720,26 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
                   {isBn ? 'কোনো পণ্য পাওয়া যায়নি।' : 'No products found.'}
                 </p>
               ) : (
-                searchResults.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleChooseSearchProduct(item)}
-                    className="w-full flex items-center gap-3 py-2 text-left"
-                  >
-                    <img src={item.images[0]} alt={item.name} className="w-10 h-10 rounded object-cover" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium truncate">{item.name}</p>
-                      <p className="text-[11px] opacity-60">
-                        {item.categoryLabel} · {item.sku}
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold tabular-nums">{formatTaka(item.price, language)}</span>
-                  </button>
-                ))
+                searchResults.map((item) => {
+                  const d = resolveProductDiscount(item);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleChooseSearchProduct(item)}
+                      className="w-full flex items-center gap-3 py-2 text-left"
+                    >
+                      <img src={item.images[0]} alt={item.name} className="w-10 h-10 rounded object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium truncate">{item.name}</p>
+                        <p className="text-[11px] opacity-60">
+                          {item.categoryLabel} · {item.sku}
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold tabular-nums">{formatTaka(d.finalPrice, language)}</span>
+                    </button>
+                  );
+                })
               )}
             </div>
           )}

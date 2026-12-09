@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { GitCompareArrows, Heart, Lock, ShoppingBag, Star, Zap } from 'lucide-react';
+import { GitCompareArrows, Heart, Images, Lock, ShoppingBag, Star, Zap } from 'lucide-react';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
-import { AlvinaProduct, formatTaka, getLocalizedProduct } from './alvinaWebsiteData';
+import {
+  AlvinaProduct,
+  formatTaka,
+  getLocalizedProduct,
+  resolveProductDiscount,
+  STORE_IMAGES,
+} from './alvinaWebsiteData';
 
 interface AlvinaProductCardProps {
   product: AlvinaProduct;
@@ -17,6 +23,7 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
     compareSkincareIds,
     toggleCompareSkincare,
     addToCart,
+    triggerFlyToCart,
     isLoggedIn,
     reviewsByProduct,
     getEffectiveStock,
@@ -28,10 +35,7 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
 
   const inWishlist = wishlist.includes(product.id);
   const isCompared = product.department === 'skincare' && compareSkincareIds.includes(product.id);
-  const discountPct =
-    product.originalPrice && product.originalPrice > product.price
-      ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-      : 0;
+  const discount = resolveProductDiscount(product);
   const reviews = reviewsByProduct[product.id] || [];
   const avgRating = reviews.length
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
@@ -41,8 +45,27 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
 
   const [buyActive, setBuyActive] = useState(false);
   const [bagActive, setBagActive] = useState(false);
+  const [showAltMobile, setShowAltMobile] = useState(false);
+  const [primaryBroken, setPrimaryBroken] = useState(false);
+  const [hoverBroken, setHoverBroken] = useState(false);
+
   const buyTimer = useRef<number | null>(null);
   const bagTimer = useRef<number | null>(null);
+  const touchStartX = useRef<number | null>(null);
+  const imgContainerRef = useRef<HTMLDivElement>(null);
+
+  const fallbackImg = product.department === 'skincare' ? STORE_IMAGES.serum : STORE_IMAGES.lemonAngrakha;
+  const rawPrimary = product.images[0] || fallbackImg;
+  const primaryImage = primaryBroken ? fallbackImg : rawPrimary;
+  const rawHover = product.images.find((u, i) => i > 0 && Boolean(u) && u !== product.images[0]);
+  const hoverImage = !hoverBroken && rawHover ? rawHover : undefined;
+  const activeDisplayImage = showAltMobile && hoverImage ? hoverImage : primaryImage;
+
+  useEffect(() => {
+    setPrimaryBroken(false);
+    setHoverBroken(false);
+    setShowAltMobile(false);
+  }, [product.id, product.images]);
 
   useEffect(() => {
     return () => {
@@ -56,26 +79,84 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
       onClick={() => onOpenDetails(product)}
       className="group cursor-pointer rounded-2xl border border-[#E6E1D8] dark:border-[#2C2926] bg-[#FFFFFF] dark:bg-[#1A1918] overflow-hidden flex flex-col transition-all duration-300 hover:border-[#B8A99A] dark:hover:border-[#8F8275] hover:-translate-y-1 hover:shadow-lg"
     >
-      <div className="relative aspect-[3/4] w-full bg-[#F5F2EA] dark:bg-[#22201E] overflow-hidden">
+      <div
+        ref={imgContainerRef}
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (!hoverImage || touchStartX.current === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+          if (Math.abs(endX - touchStartX.current) >= 28) {
+            e.stopPropagation();
+            setShowAltMobile((v) => !v);
+          }
+          touchStartX.current = null;
+        }}
+        className="relative aspect-[3/4] w-full bg-[#F5F2EA] dark:bg-[#22201E] overflow-hidden"
+      >
         <img
-          src={product.images[0]}
+          src={primaryImage}
           alt={loc.name}
           loading="lazy"
-          className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.09] group-active:scale-[1.07]"
+          referrerPolicy="no-referrer"
+          onError={() => setPrimaryBroken(true)}
+          className={`w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            hoverImage
+              ? `${showAltMobile ? 'opacity-0' : 'opacity-100'} group-hover:opacity-0 group-hover:scale-[1.04]`
+              : 'group-hover:scale-[1.09] group-active:scale-[1.07]'
+          }`}
         />
+        {hoverImage && (
+          <img
+            src={hoverImage}
+            alt={`${loc.name} — ${isBn ? 'বিকল্প দৃশ্য' : 'Alternate view'}`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setHoverBroken(true)}
+            className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none pointer-events-none ${
+              showAltMobile
+                ? 'opacity-100 scale-[1.02]'
+                : 'opacity-0 scale-100 group-hover:opacity-100 group-hover:scale-[1.06]'
+            }`}
+          />
+        )}
 
-        {((displayConfig.showDiscountBadge && discountPct > 0) || product.isLimitedEdition || product.isMembersOnly) && (
-          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#171717]/85 text-white text-[11px] font-semibold">
+        {((displayConfig.showDiscountBadge && discount.hasDiscount && discount.badgeText) ||
+          product.isLimitedEdition ||
+          product.isMembersOnly) && (
+          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#C86D7E] dark:bg-[#B87681] text-white text-[11px] font-bold tracking-wide shadow-sm tabular-nums">
             {product.isMembersOnly && !isLoggedIn
               ? isBn
                 ? 'মেম্বার'
                 : 'Member'
-              : displayConfig.showDiscountBadge && discountPct > 0
-              ? `-${discountPct}%`
+              : displayConfig.showDiscountBadge && discount.hasDiscount && discount.badgeText
+              ? discount.badgeText
               : isBn
               ? 'সীমিত'
               : 'Limited'}
           </span>
+        )}
+
+        {hoverImage && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowAltMobile((v) => !v);
+            }}
+            aria-label={isBn ? '২য় ছবি দেখুন' : 'Toggle alternate photo'}
+            aria-pressed={showAltMobile}
+            title={isBn ? '২য় ছবি দেখুন' : 'Switch view'}
+            className={`md:hidden absolute bottom-2.5 right-2.5 px-2 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1 shadow-sm backdrop-blur-sm transition-colors ${
+              showAltMobile
+                ? 'bg-[#C86D7E] text-white'
+                : 'bg-[#FAF8F4]/90 dark:bg-[#1C1B1A]/90 text-[#171717] dark:text-[#F5F2EA]'
+            }`}
+          >
+            <Images className="w-3 h-3" />
+            <span>{showAltMobile ? '2/2' : '1/2'}</span>
+          </button>
         )}
 
         {product.department === 'skincare' && (
@@ -166,11 +247,11 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
         <div>
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
             <span className="text-[15px] font-bold text-[#171717] dark:text-[#F5F2EA]">
-              {formatTaka(product.price, language)}
+              {formatTaka(discount.finalPrice, language)}
             </span>
-            {product.originalPrice && (
+            {discount.hasDiscount && (
               <span className="text-xs line-through text-[#171717]/45 dark:text-[#F5F2EA]/45">
-                {formatTaka(product.originalPrice, language)}
+                {formatTaka(discount.regularPrice, language)}
               </span>
             )}
           </div>
@@ -186,7 +267,14 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
                 if (product.sizes.length > 1) {
                   onOpenDetails(product);
                 } else {
-                  onBuyNow(loc, defaultSize);
+                  onBuyNow(
+                    {
+                      ...loc,
+                      price: discount.finalPrice,
+                      originalPrice: discount.hasDiscount ? discount.regularPrice : undefined,
+                    },
+                    defaultSize
+                  );
                 }
               }}
               className={`py-2 px-2 rounded-lg text-white text-xs font-semibold flex items-center justify-center gap-1 transition-all duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C86D7E] focus-visible:ring-offset-1 ${
@@ -209,6 +297,7 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
                 if (product.sizes.length > 1) {
                   onOpenDetails(product);
                 } else {
+                  triggerFlyToCart(activeDisplayImage, imgContainerRef.current || e.currentTarget);
                   addToCart({
                     productId: product.id,
                     erpProductId: product.erpId,
@@ -216,9 +305,9 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
                     name: loc.name,
                     brand: loc.brand,
                     department: product.department,
-                    image: product.images[0],
-                    price: product.price,
-                    originalPrice: product.originalPrice,
+                    image: activeDisplayImage,
+                    price: discount.finalPrice,
+                    originalPrice: discount.hasDiscount ? discount.regularPrice : undefined,
                     size: defaultSize,
                     color: loc.colors?.[0],
                   });

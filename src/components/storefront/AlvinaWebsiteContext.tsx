@@ -313,8 +313,11 @@ interface AlvinaWebsiteContextValue {
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
+  isCartOpen: boolean;
+  setIsCartOpen: (open: boolean) => void;
   addToCart: (item: Omit<CartItem, 'quantity'> & { quantity?: number }, silent?: boolean) => void;
   addMultipleToCart: (items: Array<Omit<CartItem, 'quantity'> & { quantity?: number }>, msg?: string) => void;
+  triggerFlyToCart: (imageUrl: string, sourceEl?: HTMLElement | null) => void;
   updateCartQuantity: (productId: string, size: string, delta: number) => void;
   removeFromCart: (productId: string, size: string) => void;
   clearCart: () => void;
@@ -614,6 +617,8 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     [onNotify]
   );
 
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const lastAddGuardRef = useRef<{ key: string; ts: number }>({ key: '', ts: 0 });
   const [vault, setVault] = useState<EncryptedVaultState>(EMPTY_VAULT);
   const vaultRef = useRef<EncryptedVaultState>(EMPTY_VAULT);
   const [vaultReady, setVaultReady] = useState(false);
@@ -1174,6 +1179,13 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
   const addToCart = useCallback(
     (item: Omit<CartItem, 'quantity'> & { quantity?: number }, silent = false) => {
       const qty = Math.max(1, item.quantity || 1);
+      const now = Date.now();
+      const guardKey = `${item.productId}::${item.size}::${qty}`;
+      if (!silent && lastAddGuardRef.current.key === guardKey && now - lastAddGuardRef.current.ts < 240) {
+        return;
+      }
+      lastAddGuardRef.current = { key: guardKey, ts: now };
+
       const nextVault = mutateVault((prev) => {
         const idx = prev.cart.findIndex((c) => c.productId === item.productId && c.size === item.size);
         const nextCart =
@@ -1182,12 +1194,16 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
             : [...prev.cart, { ...item, quantity: qty }];
         return { ...prev, cart: nextCart };
       });
-      syncCartActivity(nextVault.cart, 'Added to Cart');
-      if (!onCartSessionUpdated) {
-        sounds.playWebsiteCartSound();
-      }
+      try {
+        syncCartActivity(nextVault.cart, 'Added to Cart');
+      } catch {}
+      try {
+        if (!onCartSessionUpdated) {
+          sounds.playWebsiteCartSound();
+        }
+      } catch {}
       if (!silent) {
-        showToast(language === 'bn' ? `“${item.name}” ব্যাগে যোগ করা হয়েছে।` : `Added “${item.name}” to bag.`);
+        showToast(language === 'bn' ? `“${item.name}” ব্যাগে যোগ করা হয়েছে।` : `Added to Cart — ${item.name}`);
       }
     },
     [mutateVault, syncCartActivity, onCartSessionUpdated, showToast, language]
@@ -1208,13 +1224,121 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         }
         return { ...prev, cart: nextCart };
       });
-      syncCartActivity(nextVault.cart, 'Added to Cart');
-      if (!onCartSessionUpdated) {
-        sounds.playWebsiteCartSound();
-      }
-      showToast(msg || (language === 'bn' ? 'আইটেমগুলো ব্যাগে যোগ হয়েছে।' : 'Items added to bag.'));
+      try {
+        syncCartActivity(nextVault.cart, 'Added to Cart');
+      } catch {}
+      try {
+        if (!onCartSessionUpdated) {
+          sounds.playWebsiteCartSound();
+        }
+      } catch {}
+      showToast(msg || (language === 'bn' ? 'আইটেমগুলো ব্যাগে যোগ হয়েছে।' : 'Added to Cart'));
     },
     [mutateVault, syncCartActivity, onCartSessionUpdated, showToast, language]
+  );
+
+  const triggerFlyToCart = useCallback(
+    (imageUrl: string, sourceEl?: HTMLElement | null) => {
+      try {
+        if (typeof window === 'undefined' || typeof document === 'undefined' || !imageUrl) return;
+        if (prefersReducedMotion || batterySaver) {
+          window.dispatchEvent(new CustomEvent('alvina-cart-pop'));
+          return;
+        }
+
+        const candidates = Array.from(document.querySelectorAll<HTMLElement>('[data-alvina-cart-target]'));
+        const targetEl = candidates.find((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        });
+        const targetRect = targetEl
+          ? targetEl.getBoundingClientRect()
+          : new DOMRect(window.innerWidth - 56, 20, 32, 32);
+
+        const srcRect = sourceEl
+          ? sourceEl.getBoundingClientRect()
+          : new DOMRect(window.innerWidth / 2 - 36, window.innerHeight / 2 - 36, 72, 72);
+
+        const size = Math.min(Math.max(Math.min(srcRect.width || 72, srcRect.height || 72) * 0.45, 56), 84);
+        const startX = srcRect.left + srcRect.width / 2 - size / 2;
+        const startY = srcRect.top + srcRect.height / 2 - size / 2;
+        const endX = targetRect.left + targetRect.width / 2 - size / 2;
+        const endY = targetRect.top + targetRect.height / 2 - size / 2;
+        const deltaX = endX - startX;
+        const deltaY = endY - startY;
+        const midX = deltaX * 0.46;
+        const midY = Math.min(deltaY * 0.35, -76);
+
+        const flyer = document.createElement('div');
+        flyer.setAttribute('aria-hidden', 'true');
+        flyer.style.position = 'fixed';
+        flyer.style.left = `${startX}px`;
+        flyer.style.top = `${startY}px`;
+        flyer.style.width = `${size}px`;
+        flyer.style.height = `${size}px`;
+        flyer.style.zIndex = '220';
+        flyer.style.pointerEvents = 'none';
+        flyer.style.borderRadius = '14px';
+        flyer.style.overflow = 'hidden';
+        flyer.style.border = '2px solid #C86D7E';
+        flyer.style.boxShadow = '0 14px 32px rgba(200, 109, 126, 0.42), 0 4px 12px rgba(0, 0, 0, 0.25)';
+        flyer.style.backgroundColor = '#F5F2EA';
+        flyer.style.willChange = 'transform, opacity';
+
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'cover';
+        img.style.objectPosition = 'top center';
+        flyer.appendChild(img);
+
+        document.body.appendChild(flyer);
+
+        if (typeof flyer.animate !== 'function') {
+          flyer.remove();
+          window.dispatchEvent(new CustomEvent('alvina-cart-pop'));
+          return;
+        }
+
+        const anim = flyer.animate(
+          [
+            { transform: 'translate3d(0px, 0px, 0) scale(1) rotate(0deg)', opacity: 0.98 },
+            {
+              transform: `translate3d(${midX}px, ${midY}px, 0) scale(0.84) rotate(-6deg)`,
+              opacity: 0.95,
+              offset: 0.45,
+            },
+            { transform: `translate3d(${deltaX}px, ${deltaY}px, 0) scale(0.24) rotate(8deg)`, opacity: 0.15 },
+          ],
+          {
+            duration: 640,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards',
+          }
+        );
+
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          try {
+            flyer.remove();
+            window.dispatchEvent(new CustomEvent('alvina-cart-pop'));
+          } catch {}
+        };
+        anim.onfinish = cleanup;
+        anim.oncancel = cleanup;
+        window.setTimeout(cleanup, 760);
+      } catch {
+        try {
+          window.dispatchEvent(new CustomEvent('alvina-cart-pop'));
+        } catch {}
+      }
+    },
+    [prefersReducedMotion, batterySaver]
   );
 
   const updateCartQuantity = useCallback(
@@ -2657,8 +2781,11 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     cart: vault.cart,
     cartCount,
     cartSubtotal,
+    isCartOpen,
+    setIsCartOpen,
     addToCart,
     addMultipleToCart,
+    triggerFlyToCart,
     updateCartQuantity,
     removeFromCart,
     clearCart,

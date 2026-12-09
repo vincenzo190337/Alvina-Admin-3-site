@@ -1071,6 +1071,16 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
     const totalHeldAmount = heldBills.reduce((sum, b) => sum + Number(b.total || 0), 0);
 
     const handleCompleteHeldBillNow = (bill: HeldPosBill) => {
+      const heldPhoneDigits = String(bill.customerPhone || '').replace(/\D/g, '');
+      if (heldPhoneDigits.length !== 11) {
+        onNotify?.(
+          'error',
+          isBn
+            ? 'বিল সম্পন্ন করতে কাস্টমারের ১১ সংখ্যার ফোন নম্বর প্রয়োজন।'
+            : 'Phone number must be exactly 11 digits to complete this held bill.'
+        );
+        return;
+      }
       const orderId = Date.now();
       const invoiceNo = `POS-${orderId.toString().slice(-6)}`;
       const newOrder: Order = {
@@ -1079,8 +1089,8 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
         invoiceNo,
         date: new Date().toISOString(),
         customer: bill.customerName || 'Walk-in Customer',
-        phone: bill.customerPhone || '01700000000',
-        address: 'Showroom Counter Billing',
+        phone: heldPhoneDigits,
+        address: bill.customerAddress?.trim() || 'Showroom Counter Billing',
         deliveryMethod: 'Pickup',
         paymentMethod: 'Paid',
         source: 'Showroom POS',
@@ -2891,6 +2901,16 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
       resumedBill={resumedHeldBill}
       onConsumeResumedBill={() => setResumedHeldBill(null)}
       onSaveTransaction={(tx) => {
+        const txPhoneDigits = String(tx.customerPhone || '').replace(/\D/g, '');
+        if (txPhoneDigits.length !== 11) {
+          onNotify?.(
+            'error',
+            isBn
+              ? 'ফোন নম্বর অবশ্যই ১১ ডিজিটের হতে হবে।'
+              : 'Phone number must be exactly 11 digits.'
+          );
+          return;
+        }
         const orderId = Date.now();
         const invoiceNo = tx.id.startsWith('POS-') ? tx.id : `POS-${orderId.toString().slice(-6)}`;
         const newOrder: Order = {
@@ -2899,8 +2919,8 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
           invoiceNo,
           date: tx.date || new Date().toISOString(),
           customer: tx.customerName || 'Walk-in Customer',
-          phone: tx.customerPhone || '01700000000',
-          address: 'Showroom Counter Billing',
+          phone: txPhoneDigits,
+          address: tx.customerAddress?.trim() || 'Showroom Counter Billing',
           deliveryMethod: 'Pickup',
           paymentMethod:
             tx.paymentType === 'Card'
@@ -2917,7 +2937,11 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
               name: it.name,
               qty: it.qty,
               price: it.price,
-              size: it.size || '38',
+              size:
+                it.size ||
+                (matched?.mainDepartment === 'Skincare' || matched?.category === 'Skincare'
+                  ? matched.volume || 'Standard'
+                  : '38'),
               image: matched?.image,
             };
           }),
@@ -2949,7 +2973,7 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
           }
         }
       }}
-      onCompletePosExchange={({ originalOrder, replacementProduct, size, price, paidDiff }) => {
+      onCompletePosExchange={({ originalOrder, replacementItems, totalReplacementValue, paidDiff }) => {
         onSaveOrder({
           ...originalOrder,
           deletedAt: new Date().toISOString(),
@@ -2966,31 +2990,29 @@ export const SalesPosRouter: React.FC<SalesPosRouterProps> = ({
           date: new Date().toISOString(),
           deletedAt: undefined,
           status: 'Delivered',
-          items: [
-            {
-              productId: replacementProduct.id,
-              name: replacementProduct.name,
-              price,
-              qty: 1,
-              size,
-              image: replacementProduct.image,
-            },
-          ],
-          subtotal: price,
+          items: replacementItems.map((it) => ({
+            productId: it.product.id,
+            name: it.product.name,
+            price: it.price,
+            qty: it.qty,
+            size: it.size,
+            image: it.product.image,
+          })),
+          subtotal: totalReplacementValue,
           discount: 0,
           charge: 0,
-          advance: price,
-          total: price,
+          advance: totalReplacementValue,
+          total: totalReplacementValue,
           due: 0,
           enteredBy: activeOperatorName,
-          note: `POS Exchange for #${originalOrder.id} (Paid Diff: ৳${paidDiff})`,
+          note: `POS Exchange for #${originalOrder.id} (${replacementItems.length} item(s), Paid Diff: ৳${paidDiff})`,
         });
 
         onNotify?.(
           'success',
           isBn
-            ? `এক্সচেঞ্জ সম্পন্ন (${exInvoice})! অতিরিক্ত প্রদেয় ৳${paidDiff}`
-            : `POS Exchange completed (${exInvoice})! Upgrade paid: ৳${paidDiff}`
+            ? `এক্সচেঞ্জ সম্পন্ন (${exInvoice})! ${replacementItems.length}টি পণ্য, প্রদেয় পার্থক্য ৳${paidDiff}`
+            : `POS Exchange completed (${exInvoice})! ${replacementItems.length} item(s), upgrade paid: ৳${paidDiff}`
         );
       }}
       onNavigateToExchange={() => {

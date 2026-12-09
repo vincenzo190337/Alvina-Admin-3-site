@@ -744,8 +744,24 @@ body.theme-dark .alvina-admin-root .bg-white:not(.alvina-website-root):not(.alvi
   will-change: transform, opacity;
 }
 
+@keyframes alvinaCartShake {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  18% { transform: translate3d(-2px, -1px, 0) rotate(-9deg); }
+  36% { transform: translate3d(2px, 0, 0) rotate(8deg); }
+  54% { transform: translate3d(-1.5px, -0.5px, 0) rotate(-6deg); }
+  72% { transform: translate3d(1.5px, 0, 0) rotate(5deg); }
+  88% { transform: translate3d(-0.5px, 0, 0) rotate(-2deg); }
+}
+
+.alvina-website-root .alvina-cart-shake {
+  animation: alvinaCartShake 480ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  transform-origin: center top;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .alvina-website-root .alvina-banner-slide-in {
+  .alvina-website-root .alvina-banner-slide-in,
+  .alvina-website-root .alvina-cart-shake {
     animation: none !important;
   }
 }

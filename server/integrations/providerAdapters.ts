@@ -350,6 +350,17 @@ export const sharedProviderAdapter: IntegrationProviderAdapter = {
       );
     }
 
+    if (conn.category === 'Telegram') {
+      return sendTelegramBotMessage(
+        conn,
+        secrets,
+        String(
+          testPayload?.text ||
+            `✅ <b>ALVINA Admin Connected</b>\nTelegram website order notifications are active for <b>${conn.connectionName || 'ALVINA'}</b>.`
+        )
+      );
+    }
+
     const res = await this.sendRequest(conn, secrets, {
       payload: testPayload,
       timeoutMs: Number(conn.timeoutMs || 5000),
@@ -1035,4 +1046,107 @@ export const BUILT_IN_PROVIDER_TEMPLATES: Array<{
     capabilities: ['Order Invoices', 'Password Reset', 'Booking Receipts', 'Test Email'],
     requiredCredentialFields: ['username', 'password', 'apiKey'],
   },
+
+  // J. TELEGRAM BOT ALERTS
+  {
+    id: 'prov-telegram-bot',
+    providerSlug: 'telegram-bot',
+    providerName: 'Telegram Bot',
+    connectionName: 'Telegram Website Order Alerts',
+    category: 'Telegram',
+    description: 'Send instant Website order notifications automatically to your Telegram Group or Chat ID.',
+    logoText: 'TG',
+    logoColor: 'bg-sky-500 text-white',
+    websiteUrl: 'https://core.telegram.org/bots/api',
+    docsUrl: 'https://core.telegram.org/bots/api',
+    httpMethod: 'POST',
+    authMethod: 'Bearer Token',
+    capabilities: ['Website Order Alerts', 'Instant Bot Notifications', 'Test Message'],
+    requiredCredentialFields: ['accessToken'],
+  },
 ];
+
+export async function sendTelegramBotMessage(
+  conn: any,
+  secrets: Record<string, string>,
+  text: string
+): Promise<ProviderTestResult> {
+  const started = Date.now();
+  const botToken = decryptSecret(secrets.accessToken || secrets.apiKey || '').trim();
+  const chatId = String(conn?.telegramChatId || conn?.senderId || conn?.pageId || '').trim();
+  if (!botToken) {
+    return {
+      ok: false,
+      responseCode: 400,
+      responseTimeMs: 0,
+      summary: 'Telegram Bot Token is not configured.',
+      error: 'Missing Bot Token. Save your Telegram Bot Token first.',
+    };
+  }
+  if (!chatId) {
+    return {
+      ok: false,
+      responseCode: 400,
+      responseTimeMs: 0,
+      summary: 'Telegram Chat ID is not configured.',
+      error: 'Missing Telegram Chat ID. Enter target Chat ID or Channel ID.',
+    };
+  }
+
+  const base = String(conn?.apiBaseUrl || 'https://api.telegram.org').replace(/\/+$/, '');
+  const endpointUrl = `${base}/bot${encodeURIComponent(botToken)}/sendMessage`;
+  const validated = await resolveAndValidateExternalUrl(endpointUrl, true);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      responseCode: 400,
+      responseTimeMs: Date.now() - started,
+      summary: 'Blocked Telegram endpoint URL',
+      error: validated.error,
+    };
+  }
+
+  try {
+    const res = await fetch(validated.url.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+      }),
+      signal: AbortSignal.timeout(Math.max(2000, Number(conn?.timeoutMs || 6000))),
+    });
+    const raw = await res.text();
+    let json: any = null;
+    try {
+      json = raw ? JSON.parse(raw) : null;
+    } catch {
+      json = null;
+    }
+    const ms = Date.now() - started;
+    const tgOk = res.ok && (json?.ok !== false);
+    return {
+      ok: tgOk,
+      responseCode: res.status,
+      responseTimeMs: ms,
+      summary: tgOk
+        ? `Telegram alert sent to chat ${chatId} (${ms}ms)`
+        : `Telegram API returned ${res.status}: ${json?.description || 'Delivery failed'}`,
+      rawSummary: redactSensitiveData(json || {}),
+      error: tgOk ? undefined : json?.description || `HTTP ${res.status}`,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      responseCode: 502,
+      responseTimeMs: Date.now() - started,
+      summary: 'Telegram network failure',
+      error: err?.message || 'Unable to reach api.telegram.org',
+    };
+  }
+}

@@ -79,6 +79,7 @@ import {
   InfoSectionKey,
   OCCASION_FILTERS,
   OfferBanner,
+  resolveProductDiscount,
   SKINCARE_SUBCATEGORIES,
   STORE_IMAGES,
 } from './alvinaWebsiteData';
@@ -242,6 +243,8 @@ const AlvinaStorefrontInner: React.FC<{
     compareSkincareIds,
     toggleCompareSkincare,
     clearCompareSkincare,
+    isCartOpen: cartOpen,
+    setIsCartOpen: setCartOpen,
   } = useAlvinaWebsite();
 
   const {
@@ -263,7 +266,6 @@ const AlvinaStorefrontInner: React.FC<{
   const [offersModalMode, setOffersModalMode] = useState<'public' | 'member' | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<AlvinaProduct | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutCoupon, setCheckoutCoupon] = useState<string | undefined>();
   const [checkoutZone, setCheckoutZone] = useState<'dhaka' | 'outside'>('dhaka');
@@ -446,6 +448,7 @@ const AlvinaStorefrontInner: React.FC<{
   };
 
   const handleBuyNow = (product: AlvinaProduct, size: string, qty = 1) => {
+    const discount = resolveProductDiscount(product);
     addToCart(
       {
         productId: product.id,
@@ -455,8 +458,8 @@ const AlvinaStorefrontInner: React.FC<{
         brand: product.brand,
         department: product.department,
         image: product.images[0],
-        price: product.price,
-        originalPrice: product.originalPrice,
+        price: discount.finalPrice,
+        originalPrice: discount.hasDiscount ? discount.regularPrice : undefined,
         size,
         color: product.colors?.[0],
         quantity: qty,
@@ -1626,11 +1629,22 @@ const AlvinaStorefrontInner: React.FC<{
           activeSection={mobileNavActive}
           onHome={() => {
             setMobileNavActive('home');
+            onSetBeautyActive(false);
+            setSelectedProduct(null);
+            setRoute('homepage');
+            setActiveDept('dress');
+            setActiveCategory('all');
+            pushDivisionUrl('dress');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onCategories={() => {
             setMobileNavActive('categories');
-            deptSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+            onSetBeautyActive(false);
+            setSelectedProduct(null);
+            setRoute('homepage');
+            window.setTimeout(() => {
+              deptSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, 60);
           }}
           onOffers={() => {
             setMobileNavActive('offers');
@@ -1683,7 +1697,7 @@ const AlvinaStorefrontInner: React.FC<{
         {/* Offers Modal (Public / Member) */}
         {offersModalMode && (
           <div
-            className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
             onClick={() => setOffersModalMode(null)}
           >
             <div

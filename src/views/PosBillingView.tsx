@@ -38,6 +38,7 @@ export interface HeldPosBill {
   cashier: string;
   customerName: string;
   customerPhone: string;
+  customerAddress?: string;
   items: {
     productId: number;
     name: string;
@@ -69,13 +70,35 @@ interface PosBillingViewProps {
   onConsumeResumedBill?: () => void;
   onCompletePosExchange?: (payload: {
     originalOrder: Order;
-    replacementProduct: Product;
-    size: string;
-    price: number;
+    replacementItems: {
+      product: Product;
+      size: string;
+      qty: number;
+      price: number;
+    }[];
+    totalReplacementValue: number;
     paidDiff: number;
   }) => void;
   onNavigateToExchange?: (orderId: string, customer: string, phone: string, dress: string) => void;
 }
+
+const SKINCARE_CATEGORIES = new Set([
+  'Serum',
+  'Moisturizer',
+  'Cleanser',
+  'Sunscreen',
+  'Toner',
+  'Face Mask',
+  'Skincare',
+]);
+
+const isSkincareProduct = (p: Product): boolean =>
+  p.mainDepartment === 'Skincare' || SKINCARE_CATEGORIES.has(p.category);
+
+const getDefaultVariantForProduct = (p: Product, fallback = '38'): string =>
+  isSkincareProduct(p)
+    ? p.volume || p.sizes?.[0] || 'Standard'
+    : p.sizes?.[0] || fallback;
 
 export const PosBillingView: React.FC<PosBillingViewProps> = ({
   products,
@@ -95,14 +118,18 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
 }) => {
   const isBn = lang === 'bn';
   const [posMode, setPosMode] = useState<'new' | 'exchange'>('new');
+  const [posDivisionFilter, setPosDivisionFilter] = useState<'All' | 'Dress' | 'Skincare'>('All');
+  const [exDivisionFilter, setExDivisionFilter] = useState<'All' | 'Dress' | 'Skincare'>('All');
   const [sizePickerProduct, setSizePickerProduct] = useState<Product | null>(null);
   const [sizePickerSelectedSize, setSizePickerSelectedSize] = useState<string>('38');
 
-  // Exchange mode state (§15.2)
+  // Exchange mode state (§15.2) — multi-item replacement cart
   const [exCustomerSearch, setExCustomerSearch] = useState('');
   const [selectedExOrder, setSelectedExOrder] = useState<Order | null>(null);
   const [exReplacementSearch, setExReplacementSearch] = useState('');
-  const [selectedExProduct, setSelectedExProduct] = useState<Product | null>(null);
+  const [exReplacementCart, setExReplacementCart] = useState<
+    { product: Product; size: string; qty: number }[]
+  >([]);
   const [selectedExSize, setSelectedExSize] = useState('40');
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -113,6 +140,8 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerAddress, setCustomerAddress] = useState('');
+  const [addressExpanded, setAddressExpanded] = useState(false);
   const [paymentType, setPaymentType] = useState<'Cash' | 'bKash / Nagad' | 'Card'>('Cash');
   const [selectedMfs, setSelectedMfs] = useState<string>('bKash');
   const [mfsTrxId, setMfsTrxId] = useState('');
@@ -179,6 +208,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     }
     setCustomerName(resumedBill.customerName || '');
     setCustomerPhone(resumedBill.customerPhone || '');
+    setCustomerAddress(resumedBill.customerAddress || '');
     setSelectedDiscountPercent(resumedBill.discountPercent ?? 0);
     setCustomDiscount(resumedBill.customDiscount ?? 0);
     setPosMode('new');
@@ -227,7 +257,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                   (p) => p.sku.toLowerCase() === code.toLowerCase() || String(p.id) === code
                 );
                 if (matched) {
-                  addToCart(matched, '38');
+                  addToCart(matched, getDefaultVariantForProduct(matched));
                   notifyLocal(`${matched.name} (${matched.sku}) added`, 'info');
                   setIsCameraModalOpen(false);
                   return;
@@ -258,17 +288,23 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     };
   }, [isCameraModalOpen]);
 
-  const filteredProducts = products.filter(
-    (p) =>
-      p.status !== 'Out of stock' &&
-      (p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.category.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filteredProducts = products.filter((p) => {
+    if (p.status === 'Out of stock') return false;
+    if (posDivisionFilter === 'Dress' && isSkincareProduct(p)) return false;
+    if (posDivisionFilter === 'Skincare' && !isSkincareProduct(p)) return false;
+    const q = searchTerm.toLowerCase();
+    return (
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.sku.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q)
+    );
+  });
 
-  const addToCart = (product: Product, selectedSize: string = '38') => {
+  const addToCart = (product: Product, selectedSize?: string) => {
+    const resolvedSize = selectedSize || getDefaultVariantForProduct(product);
     setCart((prev) => {
-      const idx = prev.findIndex((i) => i.product.id === product.id && i.size === selectedSize);
+      const idx = prev.findIndex((i) => i.product.id === product.id && i.size === resolvedSize);
       if (idx >= 0) {
         return prev.map((item, i) => (i === idx ? { ...item, qty: item.qty + 1 } : item));
       }
@@ -277,15 +313,15 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
         {
           product,
           qty: 1,
-          size: selectedSize,
-          fabric: product.fabric || 'Cotton',
-          stitching: product.stitching || 'Stitched',
+          size: resolvedSize,
+          fabric: isSkincareProduct(product) ? undefined : product.fabric || 'Cotton',
+          stitching: isSkincareProduct(product) ? undefined : product.stitching || 'Stitched',
         },
       ];
     });
   };
 
-  // Barcode / Dress Scan Handler
+  // Barcode / Dress / Skincare Scan Handler
   const handleBarcodeScan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!barcodeInput.trim()) return;
@@ -298,13 +334,13 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     );
 
     if (matched) {
-      addToCart(matched, '38');
+      addToCart(matched, getDefaultVariantForProduct(matched));
       setBarcodeInput('');
       notifyLocal(`${matched.name} added to counter bill`, 'info');
     } else {
       notifyLocal(
         isBn
-          ? `বারকোড "${barcodeInput}" দিয়ে কোনো ড্রেস পাওয়া যায়নি।`
+          ? `বারকোড "${barcodeInput}" দিয়ে কোনো ড্রেস বা স্কিনকেয়ার পাওয়া যায়নি।`
           : `No product found matching SKU "${barcodeInput}".`
       );
     }
@@ -345,12 +381,23 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
       return;
     }
 
+    const phoneDigits = customerPhone.replace(/\D/g, '');
+    if (phoneDigits.length !== 11) {
+      notifyLocal(
+        isBn
+          ? 'ফোন নম্বর অবশ্যই ঠিক ১১ সংখ্যার হতে হবে (কম বা বেশি হলে বিল হবে না)।'
+          : 'Phone number must be exactly 11 digits (e.g. 01XXXXXXXXX). Cannot complete bill otherwise.'
+      );
+      return;
+    }
+
     const tx: PosTransaction = {
       id: 'POS-' + Date.now().toString().slice(-6),
       date: new Date().toISOString(),
       cashier: config.user || 'Showroom Executive',
       customerName: customerName.trim() || 'Walking Customer',
-      customerPhone: customerPhone.trim() || undefined,
+      customerPhone: phoneDigits,
+      customerAddress: customerAddress.trim() || undefined,
       items: cart.map((c) => ({
         name: c.product.name,
         price: c.product.offer > 0 ? c.product.offer : c.product.price,
@@ -377,6 +424,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     setCart([]);
     setCustomerName('');
     setCustomerPhone('');
+    setCustomerAddress('');
     setSelectedDiscountPercent(0);
     setCustomDiscount(0);
     setPaidAmount('');
@@ -389,12 +437,22 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
       notifyLocal(isBn ? 'হোল্ড করার জন্য অন্তত একটি পণ্য যোগ করুন।' : 'Add at least one item to hold this bill.');
       return;
     }
+    const phoneDigits = customerPhone.replace(/\D/g, '');
+    if (phoneDigits.length !== 11) {
+      notifyLocal(
+        isBn
+          ? 'হোল্ড বিলের জন্য কাস্টমারের ১১ সংখ্যার ফোন নম্বর দিন।'
+          : 'Phone number must be exactly 11 digits before holding or completing a counter bill.'
+      );
+      return;
+    }
     const held: HeldPosBill = {
       id: `HOLD-${Date.now().toString().slice(-6)}`,
       heldAt: new Date().toISOString(),
       cashier: config.user || 'Showroom Executive',
       customerName: customerName.trim() || 'Walk-in Customer',
-      customerPhone: customerPhone.trim(),
+      customerPhone: phoneDigits,
+      customerAddress: customerAddress.trim() || undefined,
       items: cart.map((c) => ({
         productId: c.product.id,
         name: c.product.name,
@@ -413,6 +471,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     setCart([]);
     setCustomerName('');
     setCustomerPhone('');
+    setCustomerAddress('');
     setSelectedDiscountPercent(0);
     setCustomDiscount(0);
     setPaidAmount('');
@@ -488,23 +547,43 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
               )
             : eligibleOrders.slice(0, 8);
           const originalTotal = selectedExOrder?.total || 0;
-          const replacementPrice = selectedExProduct
-            ? selectedExProduct.offer > 0
-              ? selectedExProduct.offer
-              : selectedExProduct.price
-            : 0;
-          const isValidUpgrade = Boolean(selectedExOrder && selectedExProduct && replacementPrice >= originalTotal);
-          const payDiff = Math.max(0, replacementPrice - originalTotal);
+          const replacementTotal = exReplacementCart.reduce((sum, item) => {
+            const unitPrice = item.product.offer > 0 ? item.product.offer : item.product.price;
+            return sum + unitPrice * item.qty;
+          }, 0);
+          const isValidUpgrade = Boolean(
+            selectedExOrder && exReplacementCart.length > 0 && replacementTotal >= originalTotal
+          );
+          const payDiff = Math.max(0, replacementTotal - originalTotal);
           const replacementList = products
-            .filter(
-              (p) =>
-                p.status !== 'Out of stock' &&
-                (!exReplacementSearch.trim() ||
-                  p.name.toLowerCase().includes(exReplacementSearch.toLowerCase()) ||
-                  p.sku.toLowerCase().includes(exReplacementSearch.toLowerCase()) ||
-                  `alv-${String(p.id).padStart(3, '0')}`.includes(exReplacementSearch.toLowerCase()))
-            )
-            .slice(0, 12);
+            .filter((p) => {
+              if (p.status === 'Out of stock') return false;
+              if (exDivisionFilter === 'Dress' && isSkincareProduct(p)) return false;
+              if (exDivisionFilter === 'Skincare' && !isSkincareProduct(p)) return false;
+              const q = exReplacementSearch.trim().toLowerCase();
+              return (
+                !q ||
+                p.name.toLowerCase().includes(q) ||
+                p.sku.toLowerCase().includes(q) ||
+                `alv-${String(p.id).padStart(3, '0')}`.includes(q)
+              );
+            })
+            .slice(0, 18);
+
+          const addReplacementItem = (p: Product) => {
+            const defaultSize = isSkincareProduct(p)
+              ? p.volume || p.sizes?.[0] || 'Standard'
+              : p.sizes?.includes(selectedExSize)
+              ? selectedExSize
+              : p.sizes?.[0] || selectedExSize || '40';
+            setExReplacementCart((prev) => {
+              const idx = prev.findIndex((x) => x.product.id === p.id && x.size === defaultSize);
+              if (idx >= 0) {
+                return prev.map((it, i) => (i === idx ? { ...it, qty: it.qty + 1 } : it));
+              }
+              return [...prev, { product: p, size: defaultSize, qty: 1 }];
+            });
+          };
 
           return (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
@@ -585,15 +664,33 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
               </div>
 
               <div className="lg:col-span-6 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4">
-                <div>
-                  <h3 className="text-sm font-bold text-[var(--admin-text)]">
-                    {isBn ? '২. নতুন প্রতিস্থাপন পণ্য নির্বাচন করুন' : '2. Select Replacement Product'}
-                  </h3>
-                  <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
-                    {isBn
-                      ? 'এক্সচেঞ্জ নীতিমালা: প্রতিস্থাপন মূল্য অবশ্যই মূল পণ্যের সমান বা বেশি হতে হবে'
-                      : 'Exchange policy: replacement value must be equal to or higher than original purchase (>=)'}
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--admin-text)]">
+                      {isBn ? '২. একাধিক নতুন প্রতিস্থাপন পণ্য নির্বাচন করুন' : '2. Select Replacement Products (Multiple)'}
+                    </h3>
+                    <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+                      {isBn
+                        ? 'একাধিক ড্রেস বা স্কিনকেয়ার যোগ করতে পারেন — মোট মূল্য মূল অর্ডারের সমান বা বেশি হতে হবে'
+                        : 'Add multiple replacement dresses or skincare items — combined total must be >= original purchase'}
+                    </p>
+                  </div>
+                  <div className="flex p-0.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[11px]">
+                    {(['All', 'Dress', 'Skincare'] as const).map((div) => (
+                      <button
+                        key={div}
+                        type="button"
+                        onClick={() => setExDivisionFilter(div)}
+                        className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                          exDivisionFilter === div
+                            ? 'bg-[#0F2342] text-white'
+                            : 'text-[var(--admin-text-muted)]'
+                        }`}
+                      >
+                        {div}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -603,7 +700,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                       type="text"
                       value={exReplacementSearch}
                       onChange={(e) => setExReplacementSearch(e.target.value)}
-                      placeholder={isBn ? 'নতুন ড্রেসের নাম, কোড বা SKU...' : 'Search dress name, code or SKU...'}
+                      placeholder={isBn ? 'নতুন ড্রেস বা স্কিনকেয়ার, কোড বা SKU...' : 'Search dress or skincare name, code or SKU...'}
                       className="w-full pl-9 pr-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
                     />
                   </div>
@@ -614,29 +711,36 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                   >
                     {ALL_SIZES.map((sz) => (
                       <option key={sz} value={sz}>
-                        {isBn ? `সাইজ ${sz}` : `Size ${sz}`}
+                        {isBn ? `ডিফল্ট সাইজ ${sz}` : `Default Size ${sz}`}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
                   {replacementList.map((p) => {
                     const pr = p.offer > 0 ? p.offer : p.price;
-                    const active = selectedExProduct?.id === p.id;
+                    const inExCartQty = exReplacementCart
+                      .filter((x) => x.product.id === p.id)
+                      .reduce((s, x) => s + x.qty, 0);
                     return (
                       <button
                         key={p.id}
                         type="button"
-                        onClick={() => setSelectedExProduct(p)}
-                        className={`p-2 rounded-xl border text-left cursor-pointer transition-all ${
-                          active
+                        onClick={() => addReplacementItem(p)}
+                        className={`p-2 rounded-xl border text-left cursor-pointer transition-all relative ${
+                          inExCartQty > 0
                             ? 'bg-[#173461]/15 border-[#2563EB]'
                             : 'bg-[var(--admin-surface)] border-[var(--admin-border)] hover:border-[#2563EB]'
                         }`}
                       >
-                        <div className="h-16 rounded-lg overflow-hidden bg-black/20 mb-1.5">
+                        <div className="h-14 rounded-lg overflow-hidden bg-black/20 mb-1.5 relative">
                           <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
+                          {inExCartQty > 0 && (
+                            <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-[#0F2342] text-white text-[9px] font-bold">
+                              ×{inExCartQty}
+                            </span>
+                          )}
                         </div>
                         <div className="font-semibold text-[var(--admin-text)] truncate">{p.name}</div>
                         <div className="text-[10px] font-mono text-[var(--admin-text-muted)] truncate">{p.sku}</div>
@@ -646,7 +750,109 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                   })}
                 </div>
 
-                {selectedExOrder && selectedExProduct && (
+                {/* Selected Replacement Cart Items */}
+                <div className="space-y-2 max-h-44 overflow-y-auto pr-1 border-t border-[var(--admin-border)] pt-3">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[var(--admin-text)]">
+                    <span>
+                      {isBn
+                        ? `নির্বাচিত প্রতিস্থাপন পণ্য (${exReplacementCart.length})`
+                        : `Selected Replacement Items (${exReplacementCart.length})`}
+                    </span>
+                    {exReplacementCart.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setExReplacementCart([])}
+                        className="text-rose-500 hover:underline cursor-pointer"
+                      >
+                        {isBn ? 'সব মুছুন' : 'Clear all'}
+                      </button>
+                    )}
+                  </div>
+                  {exReplacementCart.length === 0 ? (
+                    <div className="p-3 rounded-xl bg-[var(--admin-surface)] border border-dashed border-[var(--admin-border)] text-center text-[11px] text-[var(--admin-text-muted)]">
+                      {isBn
+                        ? 'উপরের তালিকা থেকে এক বা একাধিক পণ্য ক্লিক করে যোগ করুন'
+                        : 'Click one or more products above to add replacement items'}
+                    </div>
+                  ) : (
+                    exReplacementCart.map((exIt, idx) => {
+                      const unitPr = exIt.product.offer > 0 ? exIt.product.offer : exIt.product.price;
+                      const isSkin = isSkincareProduct(exIt.product);
+                      const variantChoices = isSkin
+                        ? Array.from(new Set([exIt.size, exIt.product.volume || 'Standard', ...(exIt.product.sizes || [])].filter(Boolean)))
+                        : Array.from(new Set([exIt.size, ...ALL_SIZES, 'Unstitched']));
+                      return (
+                        <div
+                          key={`${exIt.product.id}-${idx}`}
+                          className="p-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold text-[var(--admin-text)] truncate">{exIt.product.name}</div>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="font-mono font-bold text-[#2563EB]">
+                                ৳{(unitPr * exIt.qty).toLocaleString()}
+                              </span>
+                              <select
+                                value={exIt.size}
+                                onChange={(e) => {
+                                  const nextSize = e.target.value;
+                                  setExReplacementCart((prev) =>
+                                    prev.map((row, rIdx) => (rIdx === idx ? { ...row, size: nextSize } : row))
+                                  );
+                                }}
+                                className="bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded px-1.5 py-0.5 text-[10px] outline-none"
+                              >
+                                {variantChoices.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {isSkin ? opt : `${isBn ? 'সাইজ' : 'Size'} ${opt}`}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExReplacementCart((prev) =>
+                                  prev
+                                    .map((row, rIdx) => (rIdx === idx ? { ...row, qty: row.qty - 1 } : row))
+                                    .filter((row) => row.qty > 0)
+                                )
+                              }
+                              className="w-6 h-6 rounded bg-[var(--admin-surface-alt)] flex items-center justify-center cursor-pointer"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="font-mono font-bold px-1">{exIt.qty}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExReplacementCart((prev) =>
+                                  prev.map((row, rIdx) => (rIdx === idx ? { ...row, qty: row.qty + 1 } : row))
+                                )
+                              }
+                              className="w-6 h-6 rounded bg-[var(--admin-surface-alt)] flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExReplacementCart((prev) => prev.filter((_, rIdx) => rIdx !== idx))
+                              }
+                              className="p-1 text-rose-500 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {selectedExOrder && exReplacementCart.length > 0 && (
                   <div
                     className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
                       isValidUpgrade
@@ -658,8 +864,8 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                       {!isValidUpgrade && <AlertTriangle className="w-4 h-4 shrink-0" />}
                       <span>
                         {isBn
-                          ? `মূল: ৳${originalTotal.toLocaleString()} → নতুন: ৳${replacementPrice.toLocaleString()}`
-                          : `Original: ৳${originalTotal.toLocaleString()} → Replacement: ৳${replacementPrice.toLocaleString()}`}
+                          ? `মূল: ৳${originalTotal.toLocaleString()} → নতুন মোট: ৳${replacementTotal.toLocaleString()}`
+                          : `Original: ৳${originalTotal.toLocaleString()} → Replacement Total: ৳${replacementTotal.toLocaleString()}`}
                       </span>
                     </div>
                     <span className="font-mono font-bold">
@@ -668,7 +874,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                           ? `প্রদেয় পার্থক্য: ৳${payDiff.toLocaleString()}`
                           : `Pay Diff: ৳${payDiff.toLocaleString()}`
                         : isBn
-                        ? 'অবৈধ (মূল্য সমান বা বেশি হতে হবে)'
+                        ? 'অবৈধ (মোট মূল্য সমান বা বেশি হতে হবে)'
                         : 'Blocked (Must be >= original)'}
                     </span>
                   </div>
@@ -678,13 +884,18 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                   type="button"
                   disabled={!isValidUpgrade}
                   onClick={() => {
-                    if (!selectedExOrder || !selectedExProduct || !isValidUpgrade) return;
+                    if (!selectedExOrder || exReplacementCart.length === 0 || !isValidUpgrade) return;
+                    const mappedReplacement = exReplacementCart.map((item) => ({
+                      product: item.product,
+                      size: item.size,
+                      qty: item.qty,
+                      price: item.product.offer > 0 ? item.product.offer : item.product.price,
+                    }));
                     if (onCompletePosExchange) {
                       onCompletePosExchange({
                         originalOrder: selectedExOrder,
-                        replacementProduct: selectedExProduct,
-                        size: selectedExSize,
-                        price: replacementPrice,
+                        replacementItems: mappedReplacement,
+                        totalReplacementValue: replacementTotal,
                         paidDiff: payDiff,
                       });
                     } else {
@@ -694,31 +905,30 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                         cashier: config.user || 'Showroom Executive',
                         customerName: selectedExOrder.customer,
                         customerPhone: selectedExOrder.phone,
-                        items: [
-                          {
-                            name: selectedExProduct.name,
-                            price: replacementPrice,
-                            qty: 1,
-                            size: selectedExSize,
-                          },
-                        ],
-                        subtotal: replacementPrice,
+                        customerAddress: selectedExOrder.address,
+                        items: mappedReplacement.map((m) => ({
+                          name: m.product.name,
+                          price: m.price,
+                          qty: m.qty,
+                          size: m.size,
+                        })),
+                        subtotal: replacementTotal,
                         discount: originalTotal,
                         total: payDiff,
                         paidAmount: payDiff,
                         changeAmount: 0,
                         paymentType: 'Cash',
-                        notes: `Showroom Exchange for ${selectedExOrder.orderNumber || `#${selectedExOrder.id}`}`,
+                        notes: `Showroom Multi-Item Exchange for ${selectedExOrder.orderNumber || `#${selectedExOrder.id}`}`,
                       });
                     }
                     notifyLocal(
                       isBn
-                        ? `শোরুম এক্সচেঞ্জ সম্পন্ন হয়েছে (পার্থক্য ৳${payDiff})।`
-                        : `Showroom exchange completed (Pay diff: ৳${payDiff}).`,
+                        ? `শোরুম এক্সচেঞ্জ সম্পন্ন হয়েছে (${mappedReplacement.length}টি পণ্য, পার্থক্য ৳${payDiff})।`
+                        : `Showroom exchange completed (${mappedReplacement.length} item(s), Pay diff: ৳${payDiff}).`,
                       'info'
                     );
                     setSelectedExOrder(null);
-                    setSelectedExProduct(null);
+                    setExReplacementCart([]);
                   }}
                   className="w-full py-2.5 rounded-xl bg-[#0F2342] hover:bg-[#173461] disabled:opacity-40 text-white font-bold cursor-pointer"
                 >
@@ -768,28 +978,57 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
             </div>
           </form>
 
-          {/* Catalog Search & Compact Grid */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-[var(--admin-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={isBn ? 'ক্যাটালগ থেকে ড্রেসের নাম বা কোড খুঁজুন...' : 'Search catalog by dress name or code...'}
-              className="w-full pl-10 pr-4 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-xs sm:text-sm text-[var(--admin-text)] focus:border-[#2563EB] outline-none"
-            />
+          {/* Catalog Division Filter & Search */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="flex p-1 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs shrink-0">
+              {(['All', 'Dress', 'Skincare'] as const).map((div) => (
+                <button
+                  key={div}
+                  type="button"
+                  onClick={() => setPosDivisionFilter(div)}
+                  className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                    posDivisionFilter === div
+                      ? 'bg-[#0F2342] text-white'
+                      : 'text-[var(--admin-text-muted)]'
+                  }`}
+                >
+                  {div === 'All'
+                    ? isBn ? 'সব পণ্য' : 'All'
+                    : div === 'Dress'
+                    ? isBn ? 'ড্রেস' : 'Dress'
+                    : isBn ? 'স্কিনকেয়ার' : 'Skincare'}
+                </button>
+              ))}
+            </div>
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[var(--admin-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={isBn ? 'ড্রেস বা স্কিনকেয়ারের নাম/কোড খুঁজুন...' : 'Search Dress & Skincare by name or code...'}
+                className="w-full pl-10 pr-4 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-xs sm:text-sm text-[var(--admin-text)] focus:border-[#2563EB] outline-none"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
             {filteredProducts.map((p, idx) => {
               const activePrice = p.offer > 0 ? p.offer : p.price;
+              const isSkin = isSkincareProduct(p);
               return (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => {
-                    setSizePickerProduct(p);
-                    setSizePickerSelectedSize(p.sizes?.[0] || '38');
+                    if (isSkin && (!p.sizes || p.sizes.length <= 1)) {
+                      const defVar = getDefaultVariantForProduct(p);
+                      addToCart(p, defVar);
+                      notifyLocal(`${p.name} (${defVar}) added`, 'info');
+                    } else {
+                      setSizePickerProduct(p);
+                      setSizePickerSelectedSize(getDefaultVariantForProduct(p));
+                    }
                   }}
                   className="bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] hover:border-[#2563EB] rounded-xl p-2 flex flex-col justify-between text-left transition-all group cursor-pointer"
                 >
@@ -801,6 +1040,9 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                     )}
                     <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-[#0F2342] text-white">
                       {idx + 1}
+                    </span>
+                    <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[8px] font-bold bg-[var(--admin-surface)]/90 text-[var(--admin-text)] border border-[var(--admin-border)]">
+                      {isSkin ? 'Skincare' : 'Dress'}
                     </span>
                     <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#0B0F17]/80 text-emerald-400 font-mono">
                       {p.stock}
@@ -834,29 +1076,72 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
             </div>
 
             {/* Customer Information */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <label className="block text-[var(--admin-text-muted)] mb-1">
-                  {isBn ? 'কাস্টমার নাম' : 'Customer Name'}
-                </label>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Walking Customer"
-                  className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
-                />
+            <div className="space-y-2 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[var(--admin-text-muted)] mb-1">
+                    {isBn ? 'কাস্টমার নাম' : 'Customer Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Walking Customer"
+                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-[var(--admin-text)] outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[var(--admin-text-muted)]">
+                      {isBn ? 'ফোন নম্বর (১১ ডিজিট) *' : 'Phone Number (11 Digits) *'}
+                    </label>
+                    <span
+                      className={`text-[10px] font-mono font-bold ${
+                        customerPhone.replace(/\D/g, '').length === 11
+                          ? 'text-emerald-600'
+                          : 'text-rose-500'
+                      }`}
+                    >
+                      {customerPhone.replace(/\D/g, '').length}/11
+                    </span>
+                  </div>
+                  <input
+                    type="tel"
+                    required
+                    inputMode="numeric"
+                    maxLength={14}
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="01XXXXXXXXX"
+                    className={`w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border rounded-lg text-[var(--admin-text)] font-mono outline-none ${
+                      customerPhone && customerPhone.replace(/\D/g, '').length !== 11
+                        ? 'border-rose-500 focus:border-rose-500'
+                        : 'border-[var(--admin-border)] focus:border-[#2563EB]'
+                    }`}
+                  />
+                </div>
               </div>
               <div>
-                <label className="block text-[var(--admin-text-muted)] mb-1">
-                  {isBn ? 'ফোন নম্বর' : 'Phone Number'}
-                </label>
-                <input
-                  type="text"
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="01XXXXXXXXX"
-                  className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-[var(--admin-text)] font-mono outline-none focus:border-[#2563EB]"
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[var(--admin-text-muted)]">
+                    {isBn ? 'কাস্টমারের বিলিং ঠিকানা' : 'Customer Billing Address'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setAddressExpanded((prev) => !prev)}
+                    className="text-[10px] font-bold text-[#2563EB] hover:underline cursor-pointer"
+                  >
+                    {addressExpanded
+                      ? isBn ? 'ছোট করুন' : 'Collapse'
+                      : isBn ? 'বক্স বড় করুন' : 'Expand Box'}
+                  </button>
+                </div>
+                <textarea
+                  rows={addressExpanded ? 5 : 2}
+                  value={customerAddress}
+                  onChange={(e) => setCustomerAddress(e.target.value)}
+                  placeholder={isBn ? 'বাসা, রোড, এলাকা, শহর লিখুন...' : 'House, Road, Area, City...'}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-[var(--admin-text)] outline-none focus:border-[#2563EB] resize-y min-h-[54px]"
                 />
               </div>
             </div>
@@ -866,12 +1151,20 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
               {cart.length === 0 ? (
                 <div className="py-8 text-center text-[var(--admin-text-muted)] text-xs">
                   {isBn
-                    ? 'কার্টে কোনো ড্রেস নেই। বাম পাশের প্রোডাক্ট কার্ডে ক্লিক করে সাইজ নির্বাচন করুন।'
-                    : 'Cart is empty. Click a product card on the left to choose size & add.'}
+                    ? 'কার্টে কোনো পণ্য নেই। বাম পাশের ড্রেস বা স্কিনকেয়ার কার্ডে ক্লিক করে যোগ করুন।'
+                    : 'Cart is empty. Click a Dress or Skincare product card on the left to add.'}
                 </div>
               ) : (
                 cart.map((item, idx) => {
                   const price = item.product.offer > 0 ? item.product.offer : item.product.price;
+                  const isSkin = isSkincareProduct(item.product);
+                  const sizeOrVolumeChoices = isSkin
+                    ? Array.from(
+                        new Set(
+                          [item.size, item.product.volume || 'Standard', ...(item.product.sizes || [])].filter(Boolean)
+                        )
+                      )
+                    : [...ALL_SIZES, 'Unstitched'];
                   return (
                     <div
                       key={idx}
@@ -898,15 +1191,14 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                               onChange={(e) => updateSize(idx, e.target.value)}
                               className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded px-1.5 py-0.5 text-[11px] text-[var(--admin-text)] outline-none"
                             >
-                            {ALL_SIZES.map((sz) => (
-                              <option key={sz} value={sz}>
-                                {isBn ? `সাইজ ${sz}` : `Size ${sz}`}
-                              </option>
-                            ))}
-                            <option value="Unstitched">{isBn ? 'আনস্টিচড' : 'Unstitched'}</option>
-                          </select>
+                              {sizeOrVolumeChoices.map((sz) => (
+                                <option key={sz} value={sz}>
+                                  {isSkin ? sz : isBn ? `সাইজ ${sz}` : `Size ${sz}`}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         </div>
-                      </div>
                       </div>
 
                       <div className="flex items-center gap-1.5">
@@ -1228,6 +1520,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                   <td className="py-3 px-3">
                     <div className="font-semibold text-[var(--admin-text)]">{tx.customerName || 'Walking'}</div>
                     {tx.customerPhone && <div className="text-[11px] text-[var(--admin-text-muted)] font-mono">{tx.customerPhone}</div>}
+                    {tx.customerAddress && <div className="text-[10px] text-[var(--admin-text-muted)] truncate max-w-[200px]">{tx.customerAddress}</div>}
                   </td>
                   <td className="py-3 px-3 max-w-xs">
                     {tx.items.map((it, i) => (
@@ -1389,6 +1682,16 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[var(--admin-text)] mb-1">{isBn ? 'বিলিং ঠিকানা' : 'Billing Address'}</label>
+                <input
+                  value={editingTx.customerAddress || ''}
+                  onChange={(e) => setEditingTx({ ...editingTx, customerAddress: e.target.value })}
+                  placeholder={isBn ? 'কাস্টমারের বিলিং ঠিকানা...' : 'Customer billing address...'}
+                  className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] outline-none"
+                />
+              </div>
+
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[var(--admin-text)] mb-1">{isBn ? 'সাবটোটাল (৳)' : 'Subtotal (৳)'}</label>
@@ -1508,11 +1811,15 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
 
             <div>
               <label className="block text-[var(--admin-text-muted)] font-semibold mb-2">
-                {isBn ? 'সাইজ নির্বাচন করুন' : 'Select Size'}
+                {isSkincareProduct(sizePickerProduct)
+                  ? isBn ? 'ভলিউম / অপশন নির্বাচন করুন' : 'Select Volume / Option'
+                  : isBn ? 'সাইজ নির্বাচন করুন' : 'Select Size'}
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {(sizePickerProduct.sizes && sizePickerProduct.sizes.length > 0
                   ? sizePickerProduct.sizes
+                  : isSkincareProduct(sizePickerProduct)
+                  ? [sizePickerProduct.volume || 'Standard']
                   : ['36', '38', '40', '42', '44', '46', 'Unstitched']
                 ).map((sz) => (
                   <button

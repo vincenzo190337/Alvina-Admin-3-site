@@ -250,13 +250,20 @@ Route::middleware(['auth:sanctum', 'admin.guard', 'maintenance.guard:admin'])->g
     Route::post('/payments/gateway-test', [PaymentGatewayController::class, 'testGateway'])->middleware('permission:settings.manage');
     Route::post('/affiliates/payout', [ErpSyncApiController::class, 'processAffiliatePayout'])->middleware('permission:finance.manage');
 
-    // Beauty Parlour Admin
-    Route::get('/beauty/bookings', [BeautyParlourController::class, 'index'])->middleware('permission:beauty.view');
-    Route::post('/beauty/catalog/save', [BeautyParlourController::class, 'saveCatalogCollection'])->middleware('permission:beauty.manage');
-    Route::post('/beauty/bookings/create', [BeautyParlourController::class, 'store'])->middleware('permission:beauty.manage');
-    Route::post('/beauty/bookings/{booking}/action', [BeautyParlourController::class, 'bookingAction'])->middleware('permission:beauty.manage');
-    Route::post('/beauty/branches/slot-block', [BeautyParlourController::class, 'toggleSlotBlock'])->middleware('permission:beauty.manage');
-    Route::post('/beauty/reviews/{review}/action', [BeautyParlourController::class, 'reviewAction'])->middleware('permission:beauty.manage');
+    // Beauty Parlour Admin (10 Main Menus + 17 Granular Permissions)
+    Route::get('/beauty/dashboard', [BeautyParlourController::class, 'dashboard'])->middleware('permission:beauty.dashboard.view|beauty.view');
+    Route::get('/beauty/bookings', [BeautyParlourController::class, 'index'])->middleware('permission:beauty.bookings.manage|beauty.dashboard.view|beauty.view');
+    Route::post('/beauty/catalog/save', [BeautyParlourController::class, 'saveCatalogCollection'])->middleware('permission:beauty.services.manage|beauty.settings.manage|beauty.manage');
+    Route::post('/beauty/bookings/create', [BeautyParlourController::class, 'store'])->middleware('permission:beauty.bookings.manage|beauty.manage');
+    Route::post('/beauty/bookings/{booking}/action', [BeautyParlourController::class, 'bookingAction'])->middleware('permission:beauty.bookings.manage|beauty.bookings.confirm|beauty.bookings.cancel|beauty.manage');
+    Route::post('/beauty/branches/slot-block', [BeautyParlourController::class, 'toggleSlotBlock'])->middleware('permission:beauty.artists.manage|beauty.bookings.manage|beauty.manage');
+    Route::post('/beauty/reviews/{review}/action', [BeautyParlourController::class, 'reviewAction'])->middleware('permission:beauty.customers.view|beauty.reviews.manage|beauty.manage');
+    Route::post('/beauty/invoices', [BeautyParlourController::class, 'createInvoice'])->middleware('permission:beauty.invoices.create');
+    Route::post('/beauty/invoices/{invoice}/pay', [BeautyParlourController::class, 'collectInvoicePayment'])->middleware('permission:beauty.payments.collect');
+    Route::post('/beauty/invoices/{invoice}/refund', [BeautyParlourController::class, 'refundInvoice'])->middleware('permission:beauty.refunds.process');
+    Route::post('/beauty/inventory/adjust', [BeautyParlourController::class, 'adjustStock'])->middleware('permission:beauty.stock.adjust|beauty.inventory.manage');
+    Route::get('/beauty/facility-care', [BeautyParlourController::class, 'facilityCareSummary'])->middleware('permission:beauty.facility_care.manage');
+    Route::post('/beauty/facility-care', [BeautyParlourController::class, 'storeFacilityCare'])->middleware('permission:beauty.facility_care.manage');
 
     // HR & Operations
     Route::get('/hr/staff', [HrStaffController::class, 'index'])->middleware('permission:hr.view');

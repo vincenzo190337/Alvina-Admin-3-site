@@ -94,8 +94,7 @@ export type PageId =
   | 'healthMonitor'
   | 'documents'
   | 'privacy'
-  | 'settings'
-  | 'supabase';
+  | 'settings';
 
 export interface StoreBrandColors {
   primaryAccent: string;
@@ -823,11 +822,17 @@ export interface Product {
   description: string;
   price: number;
   offer: number;
+  discountType?: 'percent' | 'fixed';
+  discountValue?: number;
+  discountEnabled?: boolean;
+  discountStartAt?: string;
+  discountEndAt?: string;
   stock: number;
   damagedStock?: number;
   quarantineStock?: number;
   costPrice?: number; // for Profit per order calculation
   image: string;
+  hoverImage?: string;
   galleryImages?: string[];
   galleryMeta?: ProductGalleryItem[];
   videoUrl?: string;
@@ -867,7 +872,9 @@ export interface Product {
   showOnWebsite?: boolean;
 
   // Badges & Placement
-  productDivision?: 'Dress' | 'Skincare';
+  productDivision?: 'Dress' | 'Skincare' | 'Beauty Parlour';
+  parlourConsumable?: boolean;
+  lowStockThreshold?: number;
   shortDescription?: string;
   isFeatured?: boolean;
   isBestSeller?: boolean;
@@ -887,6 +894,13 @@ export interface Product {
   imageAlt?: string;
 
   storeId?: string;
+  centralProductId?: string;
+  productCode?: string;
+  barcode?: string;
+  qrCode?: string;
+  maxStockThreshold?: number;
+  reorderPoint?: number;
+  supplierLeadTimeDays?: number;
   warehouseStocks?: {
     office: number;
     showroom: number;
@@ -1576,7 +1590,7 @@ export interface SystemConfig {
     adminPanelName?: string;
     storeLogoUrl?: string;
     faviconUrl?: string;
-    defaultTheme?: 'system' | 'white' | 'dark';
+    defaultTheme?: 'white' | 'dark';
     defaultDashboardPage?: string;
     defaultLandingPage?: string;
     sidebarCollapsed?: boolean;
@@ -2201,6 +2215,7 @@ export interface PosTransaction {
   cashier: string;
   customerName?: string;
   customerPhone?: string;
+  customerAddress?: string;
   items: { name: string; price: number; qty: number; size?: string; fabric?: string; stitching?: string }[];
   subtotal: number;
   discount: number;
@@ -3366,12 +3381,11 @@ export interface ExternalApiToken {
   usageCount?: number;
 }
 
-export type AdminThemeMode = 'white' | 'dark' | 'system';
+export type AdminThemeMode = 'white' | 'dark';
 
 export type DashboardThemeId =
   | 'white'
   | 'dark'
-  | 'system'
   | 'alvina-neutral'
   | 'alvina-plum'
   | 'sapphire-night'
@@ -3391,7 +3405,7 @@ export interface ThemeSettings {
   isLight: boolean;
 }
 
-export type AppearanceMode = 'light' | 'dark' | 'system';
+export type AppearanceMode = 'light' | 'dark';
 export type AppearancePresetId =
   | 'default'
   | 'classic'
@@ -5456,6 +5470,7 @@ export type IntegrationCategory =
   | 'TikTok'
   | 'WhatsApp'
   | 'Email'
+  | 'Telegram'
   | 'Custom';
 
 export type IntegrationAuthMethod =
@@ -5557,6 +5572,8 @@ export interface IntegrationProviderConnection {
   phoneNumberId?: string;
   webhookUrl?: string;
   callbackUrl?: string;
+  telegramChatId?: string;
+  notifyOnWebsiteOrder?: boolean;
   permissionsGranted?: string[];
   maskedCredentials: IntegrationMaskedCredentials;
   hasCredentials: boolean;
@@ -5569,6 +5586,23 @@ export interface IntegrationProviderConnection {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminPasswordResetRequest {
+  id: string;
+  staffId?: number;
+  staffName: string;
+  staffEmail?: string;
+  staffPhone?: string;
+  staffRole: string;
+  identifier: string;
+  reason?: string;
+  status: 'Pending' | 'Approved' | 'Rejected' | 'Completed';
+  requestedAt: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  decisionNote?: string;
+  completedAt?: string;
 }
 
 export interface ConnectionRoutingSettings {
@@ -6355,5 +6389,1012 @@ export interface ProductAttributeGroup {
   values: string[];
   usageCount: number;
 }
+
+// ============================================================================
+// CUSTOM DRESS PRODUCTION MANAGEMENT SYSTEM (§1 - §25)
+// ============================================================================
+
+export type CustomDressOrderSource = 'Facebook Page' | 'Website' | 'WhatsApp' | 'Manual';
+
+export type CustomDressWorkflowStatus =
+  | 'Draft'
+  | 'Pending Production'
+  | 'Assigned to Karigor'
+  | 'Karigor In Progress'
+  | 'Karigor Partially Received'
+  | 'Karigor Completed'
+  | 'Assigned to Tailor'
+  | 'Tailoring In Progress'
+  | 'Tailoring Partially Received'
+  | 'Tailoring Completed'
+  | 'Ready for QC'
+  | 'QC Passed'
+  | 'QC Partial Pass'
+  | 'QC Failed'
+  | 'Rework Required'
+  | 'Ready for Billing'
+  | 'Billed'
+  | 'Ready to Ship'
+  | 'Courier Booked'
+  | 'Dispatched'
+  | 'Delivered'
+  | 'Cancelled';
+
+export type CustomDressArtisanSpecialty = 'Handwork' | 'Embroidery' | 'Block' | 'Karchupi' | 'Aari' | 'Other';
+export type CustomDressPaymentType = 'Per Piece';
+
+export interface CustomDressDesign {
+  id: string;
+  designCode: string;
+  designName: string;
+  category: string;
+  fabricType?: string;
+  workType?: string;
+  imageUrl?: string;
+  thumbnailUrl?: string;
+  availableSizes: string[];
+  pantOptions: string[];
+  defaultSellingPrice: number;
+  defaultMaterialCost: number;
+  defaultKarigorRate: number;
+  defaultTailorRate: number;
+  estimatedProductionDays: number;
+  notes?: string;
+  isActive: boolean;
+  isArchived?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressOrderItem {
+  id: string;
+  customDressOrderId: string;
+  designId?: string;
+  designCode: string;
+  designName: string;
+  imageUrl?: string;
+  quantity: number;
+  dressSize: string;
+  pantSize?: string;
+  pantLength?: string;
+  customMeasurements?: string;
+  unitPrice: number;
+  lineTotal: number;
+  materialCostPerPiece: number;
+  karigorRateSnapshot: number;
+  tailorRateSnapshot: number;
+  accessoriesCostPerPiece: number;
+  otherCostPerPiece: number;
+  karigorAssignedQty: number;
+  karigorSentQty: number;
+  karigorReceivedQty: number;
+  karigorRejectedQty: number;
+  karigorDamagedQty: number;
+  tailorAssignedQty: number;
+  tailorSentQty: number;
+  tailorReceivedQty: number;
+  tailorRejectedQty: number;
+  tailorDamagedQty: number;
+  qcApprovedQty: number;
+  qcFailedQty: number;
+  qcReworkQty: number;
+  invoicedQty: number;
+  status: CustomDressWorkflowStatus;
+  karigorId?: string;
+  karigorName?: string;
+  tailorId?: string;
+  tailorName?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressOrder {
+  id: string;
+  orderCode: string;
+  serialNo: number;
+  orderDate: string;
+  orderSource: CustomDressOrderSource;
+  customerId?: string;
+  customerName: string;
+  customerPhone: string;
+  normalizedPhone: string;
+  customerAltPhone?: string;
+  deliveryAddressId?: string;
+  deliveryAddress?: string;
+  deliveryCity?: string;
+  deliveryArea?: string;
+  deliveryZone?: 'dhaka' | 'sub_dhaka' | 'outside';
+  addressConfirmed: boolean;
+  totalQuantity: number;
+  subtotalAmount: number;
+  discountAmount: number;
+  advanceAmount: number;
+  deliveryCharge: number;
+  taxAmount: number;
+  grandTotal: number;
+  dueAmount: number;
+  status: CustomDressWorkflowStatus;
+  billingStatus: 'Pending Production' | 'Ready for Billing' | 'Partially Billed' | 'Billed';
+  courierStatus: 'Not Booked' | 'Courier Booked' | 'Dispatched' | 'Delivered';
+  latestInvoiceId?: string;
+  latestInvoiceNumber?: string;
+  linkedMainOrderId?: number;
+  linkedMainOrderNumber?: string;
+  courierName?: string;
+  courierTrackingNumber?: string;
+  courierConsignmentId?: string;
+  expectedDeliveryDate?: string;
+  specialNote?: string;
+  importedFromSheet?: boolean;
+  importBatchId?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  cancelledAt?: string;
+  cancelledReason?: string;
+  items: CustomDressOrderItem[];
+}
+
+export interface CustomDressKarigor {
+  id: string;
+  karigorCode: string;
+  name: string;
+  phone: string;
+  address?: string;
+  specialty: CustomDressArtisanSpecialty;
+  paymentType: CustomDressPaymentType;
+  defaultRatePerPiece: number;
+  bkashNumber?: string;
+  nagadNumber?: string;
+  bankDetails?: string;
+  status: 'Active' | 'Inactive';
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressProductionReceiving {
+  id: string;
+  assignmentId: string;
+  orderId: string;
+  orderCode: string;
+  orderItemId: string;
+  karigorId: string;
+  karigorName: string;
+  designCode: string;
+  receivedDate: string;
+  receivedQuantity: number;
+  acceptedQuantity: number;
+  rejectedQuantity: number;
+  damagedQuantity: number;
+  reworkRequested: boolean;
+  ratePerPiece: number;
+  payableAmount: number;
+  notes?: string;
+  receivedBy: string;
+  createdAt: string;
+}
+
+export interface CustomDressProductionAssignment {
+  id: string;
+  assignmentCode: string;
+  orderId: string;
+  orderCode: string;
+  orderItemId: string;
+  designCode: string;
+  designName: string;
+  customerName: string;
+  karigorId: string;
+  karigorName: string;
+  assignedQuantity: number;
+  sentQuantity: number;
+  receivedQuantity: number;
+  acceptedQuantity: number;
+  rejectedQuantity: number;
+  damagedQuantity: number;
+  pendingQuantity: number;
+  agreedRatePerPiece: number;
+  payableEarned: number;
+  assignedDate: string;
+  sentDate?: string;
+  expectedCompletionDate?: string;
+  status: 'Assigned' | 'Work Sent' | 'Partially Received' | 'Completed' | 'Rework' | 'Cancelled';
+  notes?: string;
+  assignedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressKarigorPayment {
+  id: string;
+  paymentCode: string;
+  karigorId: string;
+  karigorName: string;
+  paymentDate: string;
+  periodLabel?: string;
+  piecesCovered: number;
+  amount: number;
+  paymentMethod: 'Cash' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank' | 'Card';
+  accountId?: string;
+  referenceNo?: string;
+  notes?: string;
+  financeExpenseId?: number;
+  financeTransactionId?: string;
+  idempotencyKey?: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export interface CustomDressTailor {
+  id: string;
+  tailorCode: string;
+  name: string;
+  phone: string;
+  shopOrLocation?: string;
+  specialty: string;
+  paymentType: CustomDressPaymentType;
+  defaultSewingRatePerPiece: number;
+  bkashNumber?: string;
+  nagadNumber?: string;
+  bankDetails?: string;
+  status: 'Active' | 'Inactive';
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressTailorReceiving {
+  id: string;
+  assignmentId: string;
+  orderId: string;
+  orderCode: string;
+  orderItemId: string;
+  tailorId: string;
+  tailorName: string;
+  designCode: string;
+  receivedDate: string;
+  receivedQuantity: number;
+  acceptedQuantity: number;
+  rejectedQuantity: number;
+  damagedQuantity: number;
+  reworkRequested: boolean;
+  ratePerPiece: number;
+  payableAmount: number;
+  notes?: string;
+  receivedBy: string;
+  createdAt: string;
+}
+
+export interface CustomDressTailorAssignment {
+  id: string;
+  assignmentCode: string;
+  orderId: string;
+  orderCode: string;
+  orderItemId: string;
+  designCode: string;
+  designName: string;
+  customerName: string;
+  tailorId: string;
+  tailorName: string;
+  assignedQuantity: number;
+  sentQuantity: number;
+  receivedQuantity: number;
+  acceptedQuantity: number;
+  rejectedQuantity: number;
+  damagedQuantity: number;
+  pendingQuantity: number;
+  agreedRatePerPiece: number;
+  payableEarned: number;
+  assignedDate: string;
+  sentDate?: string;
+  expectedCompletionDate?: string;
+  status: 'Assigned' | 'Sent for Sewing' | 'Partially Received' | 'Completed' | 'Rework' | 'Cancelled';
+  notes?: string;
+  assignedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressTailorPayment {
+  id: string;
+  paymentCode: string;
+  tailorId: string;
+  tailorName: string;
+  paymentDate: string;
+  periodLabel?: string;
+  piecesCovered: number;
+  amount: number;
+  paymentMethod: 'Cash' | 'bKash' | 'Nagad' | 'Rocket' | 'Bank' | 'Card';
+  accountId?: string;
+  referenceNo?: string;
+  notes?: string;
+  financeExpenseId?: number;
+  financeTransactionId?: string;
+  idempotencyKey?: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export interface CustomDressQualityChecklistState {
+  correctDesign: boolean;
+  correctDressSize: boolean;
+  correctPant: boolean;
+  correctQuantity: boolean;
+  sewingQuality: boolean;
+  stitchingQuality: boolean;
+  finishing: boolean;
+  fabricCondition: boolean;
+  colorDesignMatch: boolean;
+  accessories: boolean;
+  overallCondition: boolean;
+}
+
+export interface CustomDressQualityCheck {
+  id: string;
+  qcCode: string;
+  orderId: string;
+  orderCode: string;
+  orderItemId: string;
+  designCode: string;
+  designName: string;
+  inspectedQuantity: number;
+  approvedQuantity: number;
+  failedQuantity: number;
+  reworkQuantity: number;
+  result: 'Pass' | 'Fail' | 'Partial Pass' | 'Send for Rework';
+  reworkTarget?: 'None' | 'Karigor' | 'Tailor';
+  checklist: CustomDressQualityChecklistState;
+  evidenceImageUrl?: string;
+  notes?: string;
+  checkedBy: string;
+  checkedAt: string;
+  approvedBy?: string;
+  approvedAt?: string;
+}
+
+export interface CustomDressCustomerAddress {
+  id: string;
+  customerId?: string;
+  customerPhone: string;
+  normalizedPhone: string;
+  label: string;
+  recipientName: string;
+  recipientPhone: string;
+  fullAddress: string;
+  city?: string;
+  area?: string;
+  deliveryZone: 'dhaka' | 'sub_dhaka' | 'outside';
+  postalCode?: string;
+  isDefault: boolean;
+  source: 'Manual Staff Entry' | 'Phone Lookup Reuse' | 'Order Confirmation';
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressInvoiceItemSnapshot {
+  orderItemId: string;
+  designCode: string;
+  designName: string;
+  dressSize: string;
+  pantSize?: string;
+  billedQuantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface CustomDressInvoice {
+  id: string;
+  invoiceNumber: string;
+  customDressOrderId: string;
+  orderCode: string;
+  linkedMainOrderId?: number;
+  linkedMainOrderNumber?: string;
+  customerId?: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  deliveryCity?: string;
+  deliveryArea?: string;
+  deliveryZone: 'dhaka' | 'sub_dhaka' | 'outside';
+  items: CustomDressInvoiceItemSnapshot[];
+  totalBilledQuantity: number;
+  subtotal: number;
+  discountAmount: number;
+  deliveryCharge: number;
+  deliveryChargeOverridden: boolean;
+  deliveryOverrideReason?: string;
+  taxAmount: number;
+  advancePaid: number;
+  grandTotal: number;
+  dueAmount: number;
+  status: 'Draft' | 'Confirmed' | 'Courier Booked' | 'Dispatched' | 'Delivered' | 'Cancelled';
+  courierName?: string;
+  trackingNumber?: string;
+  consignmentId?: string;
+  notes?: string;
+  idempotencyKey?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomDressCostRecord {
+  id: string;
+  orderId: string;
+  orderCode: string;
+  orderItemId?: string;
+  designCode: string;
+  materialCost: number;
+  karigorCost: number;
+  tailorCost: number;
+  accessoriesCost: number;
+  otherDirectCost: number;
+  totalDirectCost: number;
+  sellingRevenue: number;
+  grossMargin: number;
+  notes?: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface CustomDressImportLog {
+  id: string;
+  batchCode: string;
+  fileName: string;
+  totalRows: number;
+  importedCount: number;
+  skippedCount: number;
+  duplicateWarningsCount: number;
+  errors: string[];
+  importedBy: string;
+  createdAt: string;
+}
+
+export interface CustomDressSettings {
+  orderPrefix: string;
+  nextOrderNumber: number;
+  invoicePrefix: string;
+  nextInvoiceNumber: number;
+  defaultKarigorRate: number;
+  defaultTailorRate: number;
+  defaultProductionDays: number;
+  allowPartialProductionReceiving: boolean;
+  allowPartialTailorReceiving: boolean;
+  allowPartialPayment: boolean;
+  allowDuplicatePhoneWarningOnly: boolean;
+  requireQcPassBeforeBilling: boolean;
+  requireManualAddressBeforeBilling: boolean;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface CustomDressStateBundle {
+  designs: CustomDressDesign[];
+  orders: CustomDressOrder[];
+  karigors: CustomDressKarigor[];
+  productionAssignments: CustomDressProductionAssignment[];
+  productionReceivings: CustomDressProductionReceiving[];
+  karigorPayments: CustomDressKarigorPayment[];
+  tailors: CustomDressTailor[];
+  tailorAssignments: CustomDressTailorAssignment[];
+  tailorReceivings: CustomDressTailorReceiving[];
+  tailorPayments: CustomDressTailorPayment[];
+  qualityChecks: CustomDressQualityCheck[];
+  customerAddresses: CustomDressCustomerAddress[];
+  invoices: CustomDressInvoice[];
+  costRecords: CustomDressCostRecord[];
+  importLogs: CustomDressImportLog[];
+  settings: CustomDressSettings;
+}
+
+// =========================================================================
+// PART A: ALVINA SHEET MANAGEMENT TYPES
+// =========================================================================
+
+export type SheetSyncStatus =
+  | 'Connected'
+  | 'Syncing'
+  | 'Successful'
+  | 'Failed'
+  | 'Conflict'
+  | 'Authorization Expired'
+  | 'Disabled';
+
+export type SheetPermissionAction =
+  | 'view'
+  | 'add'
+  | 'edit'
+  | 'delete'
+  | 'import'
+  | 'export'
+  | 'manage_sync'
+  | 'manage_settings'
+  | 'manage_access';
+
+export interface GoogleAccountRecord {
+  id: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  scopes: string[];
+  status: 'Connected' | 'Token Expired' | 'Disconnected';
+  connectedBy: string;
+  connectedAt: string;
+  lastUsedAt?: string;
+  lastError?: string;
+}
+
+export interface SpreadsheetColumnSchema {
+  key: string;
+  letter: string;
+  label: string;
+  type: 'image' | 'date' | 'text' | 'phone' | 'number' | 'select' | 'formula';
+  widthPx: number;
+  visible: boolean;
+  required?: boolean;
+  options?: string[];
+}
+
+export interface SheetRowRecord {
+  id: string;
+  rowNumber: number;
+  externalRowIndex?: number;
+  cells: Record<string, string | number>;
+  linkedOrderId?: string;
+  linkedOrderCode?: string;
+  source: 'Dashboard' | 'Google Sheets' | 'Excel Import' | 'AI Order';
+  syncStatus: 'Synced' | 'Pending Push' | 'Conflict' | 'Local Only';
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface SpreadsheetWorksheet {
+  id: string;
+  spreadsheetId: string;
+  sheetTabId?: number;
+  title: string;
+  dressCode?: string;
+  isDressCodeTab: boolean;
+  sortOrder: number;
+  columns: SpreadsheetColumnSchema[];
+  rows: SheetRowRecord[];
+  lastSyncedAt?: string;
+}
+
+export interface ConnectedSpreadsheet {
+  id: string;
+  googleAccountId: string;
+  googleAccountEmail: string;
+  googleSpreadsheetId: string;
+  spreadsheetUrl: string;
+  title: string;
+  isDefaultWorkspace: boolean;
+  syncEnabled: boolean;
+  syncMode: 'two_way' | 'sheet_to_dashboard' | 'dashboard_to_sheet';
+  syncStatus: SheetSyncStatus;
+  lastSyncedAt?: string;
+  lastError?: string;
+  ownerName?: string;
+  worksheetCount: number;
+  rowCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SheetPermissionRecord {
+  id: string;
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  staffId: string;
+  staffName: string;
+  staffRole: string;
+  actions: SheetPermissionAction[];
+  active: boolean;
+  grantedBy: string;
+  grantedAt: string;
+  revokedBy?: string;
+  revokedAt?: string;
+}
+
+export interface SheetRowMappingRecord {
+  id: string;
+  spreadsheetId: string;
+  worksheetId: string;
+  worksheetTitle: string;
+  externalRowIndex: number;
+  dashboardRowId: string;
+  rowHash: string;
+  lastSyncedAt: string;
+}
+
+export interface SheetConflictRecord {
+  id: string;
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  worksheetId: string;
+  worksheetTitle: string;
+  rowId: string;
+  rowNumber: number;
+  sheetVersion: Record<string, string | number>;
+  dashboardVersion: Record<string, string | number>;
+  conflictingFields: string[];
+  status: 'Open' | 'Resolved' | 'Ignored';
+  resolution?: 'keep_sheet' | 'keep_dashboard' | 'merge';
+  resolvedBy?: string;
+  resolvedAt?: string;
+  detectedAt: string;
+}
+
+export interface SheetSyncHistoryRecord {
+  id: string;
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  googleAccountEmail: string;
+  direction: 'Two-Way' | 'Sheet → Dashboard' | 'Dashboard → Sheet';
+  trigger: 'Manual' | 'Scheduled' | 'AI Order' | 'Import';
+  startedAt: string;
+  completedAt: string;
+  createdCount: number;
+  updatedCount: number;
+  deletedCount: number;
+  conflictCount: number;
+  errorCount: number;
+  status: SheetSyncStatus;
+  errorMessage?: string;
+  actor: string;
+}
+
+export interface SheetManagementSettings {
+  defaultGoogleAccountId?: string;
+  defaultSyncMode: 'two_way' | 'sheet_to_dashboard' | 'dashboard_to_sheet';
+  syncIntervalMinutes: 5 | 15 | 30 | 60;
+  autoSyncEnabled: boolean;
+  conflictPolicy: 'flag_for_review' | 'sheet_wins' | 'dashboard_wins';
+  duplicatePhoneDetection: boolean;
+  backupBeforeOverwrite: boolean;
+  notifyOnSyncFailure: boolean;
+  importImageHandling: 'preserve_url' | 'upload_data_url' | 'skip_invalid';
+  dateFormat: 'YYYY-MM-DD' | 'DD/MM/YYYY';
+  currencySymbol: string;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface SheetManagementStateBundle {
+  googleAccounts: GoogleAccountRecord[];
+  spreadsheets: ConnectedSpreadsheet[];
+  worksheets: SpreadsheetWorksheet[];
+  permissions: SheetPermissionRecord[];
+  syncHistories: SheetSyncHistoryRecord[];
+  rowMappings: SheetRowMappingRecord[];
+  conflicts: SheetConflictRecord[];
+  settings: SheetManagementSettings;
+}
+
+// =========================================================================
+// PART B: ALVINA AI ORDER TYPES
+// =========================================================================
+
+export interface AiOrderCustomerCandidate {
+  customerId?: string;
+  name: string;
+  phone: string;
+  normalizedPhone: string;
+  address: string;
+  area?: string;
+  deliveryZone: 'dhaka' | 'sub_dhaka' | 'outside';
+  totalPreviousOrders: number;
+  nameMismatchWarning: boolean;
+  source: 'CRM' | 'Saved Address' | 'Custom Dress Book';
+}
+
+export interface AiOrderDesignCandidate {
+  id: string;
+  source: 'Design Catalog' | 'Product Catalog' | 'Sheet Tab';
+  code: string;
+  name: string;
+  imageUrl?: string;
+  sellingPrice: number;
+  karigorCost: number;
+  tailorCost: number;
+  sheetTabTitle?: string;
+  matchScore: number;
+}
+
+export interface AiOrderParsedItem {
+  dressNameOrCode: string;
+  matchedDesignId?: string;
+  matchedProductId?: number;
+  matchedSheetTab?: string;
+  quantity: number;
+  size: string;
+  pantSize?: string;
+  unitPrice: number;
+  notes?: string;
+}
+
+export interface AiOrderExtractionResult {
+  customerName: string | null;
+  customerPhone: string | null;
+  normalizedPhone: string | null;
+  deliveryAddress: string | null;
+  area: string | null;
+  deliveryZone: 'dhaka' | 'sub_dhaka' | 'outside';
+  orderSource: 'Facebook Page' | 'Website' | 'WhatsApp' | 'Manual';
+  items: AiOrderParsedItem[];
+  discountAmount: number;
+  advancePaid: number;
+  deliveryChargeOverride: number | null;
+  deliveryNote: string | null;
+  uncertainFields: string[];
+  missingFields: string[];
+  confidenceScore: number;
+  providerUsed: 'Gemini' | 'OpenAI' | 'Anthropic';
+  modelUsed: string;
+}
+
+export interface AiOrderBillingBreakdown {
+  subtotal: number;
+  discountAmount: number;
+  deliveryZone: 'dhaka' | 'sub_dhaka' | 'outside';
+  deliveryCharge: number;
+  taxAmount: number;
+  grandTotal: number;
+  advancePaid: number;
+  dueAmount: number;
+}
+
+export interface AiOrderAuditLog {
+  id: string;
+  sessionId: string;
+  action: 'ANALYZE' | 'CONFIRM_ORDER' | 'GENERATE_INVOICE' | 'DUPLICATE_BLOCKED' | 'SETTINGS_UPDATED';
+  actor: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface AiOrderSession {
+  id: string;
+  idempotencyKey: string;
+  rawInputText: string;
+  extraction: AiOrderExtractionResult;
+  customerCandidates: AiOrderCustomerCandidate[];
+  designCandidates: AiOrderDesignCandidate[];
+  billing: AiOrderBillingBreakdown;
+  status: 'Analyzed' | 'Order Confirmed' | 'Billed' | 'Failed';
+  createdOrderId?: number;
+  createdOrderNumber?: string;
+  createdCustomDressOrderId?: string;
+  createdCustomDressOrderCode?: string;
+  createdSheetRowId?: string;
+  createdSheetTab?: string;
+  createdInvoiceId?: string;
+  createdInvoiceNumber?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiOrderSettings {
+  preferredProvider: 'gemini' | 'openai' | 'anthropic';
+  autoCreateCustomerIfNotFound: boolean;
+  autoGenerateBillOnConfirm: boolean;
+  defaultDeliveryZone: 'dhaka' | 'sub_dhaka' | 'outside';
+  defaultSize: string;
+  syncToSheetWorkspaceOnConfirm: boolean;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface AiOrderStateBundle {
+  sessions: AiOrderSession[];
+  auditLogs: AiOrderAuditLog[];
+  settings: AiOrderSettings;
+  availableProviders: Array<{ id: 'gemini' | 'openai' | 'anthropic'; label: string; active: boolean }>;
+}
+
+// =============================================================================
+// ALVINA ALL PRODUCT ANALYSIS & CENTRAL PRODUCT ("BOTH SYSTEM") TYPES
+// =============================================================================
+
+export type ProductLocationType = 'Dress' | 'Skincare' | 'Showroom' | 'Warehouse' | 'Branch' | 'Other';
+
+export interface ProductLocationStockRecord {
+  id: string;
+  centralProductId: string;
+  productId: number;
+  locationId: string;
+  locationName: string;
+  locationType: ProductLocationType;
+  variantKey?: string;
+  color?: string;
+  size?: string;
+  locationSku?: string;
+  openingStock: number;
+  receivedStock: number;
+  soldStock: number;
+  reservedStock: number;
+  damagedStock: number;
+  returnedStock: number;
+  quarantinedStock: number;
+  inTransitStock: number;
+  adjustedStock: number;
+  currentStock: number;
+  availableStock: number;
+  minStock: number;
+  maxStock: number;
+  reorderPoint: number;
+  lastReceivedDate?: string;
+  batchNumber?: string;
+  expiryDate?: string;
+  lastUpdated: string;
+}
+
+export interface ProductLocationEntry {
+  id: string;
+  centralProductId: string;
+  productId: number;
+  locationId: string;
+  locationName: string;
+  locationType: ProductLocationType;
+  locationSku?: string;
+  variantKey?: string;
+  notes?: string;
+  status: 'Linked' | 'Unlinked';
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DuplicateProductReview {
+  id: string;
+  matchType: 'Exact' | 'Possible' | 'Unlinked';
+  confidenceScore: number;
+  matchReasons: string[];
+  primaryProductId: number;
+  candidateProductId: number;
+  candidateLocationId?: string;
+  status: 'Pending' | 'Merged' | 'Linked' | 'Ignored';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface StockReconciliationRecord {
+  id: string;
+  locationId: string;
+  locationName: string;
+  productId: number;
+  centralProductId: string;
+  productName: string;
+  sku: string;
+  variantKey?: string;
+  systemStock: number;
+  physicalCount: number;
+  difference: number;
+  varianceType: 'Shortage' | 'Excess' | 'Balanced';
+  reason: string;
+  countedBy: string;
+  verifiedBy?: string;
+  status: 'Pending Approval' | 'Approved' | 'Rejected';
+  adjustmentRef?: string;
+  notes?: string;
+  createdAt: string;
+  approvedAt?: string;
+  approvedBy?: string;
+  auditHistory: Array<{
+    timestamp: string;
+    action: string;
+    actor: string;
+    note?: string;
+  }>;
+}
+
+export interface StockCountItem {
+  id: string;
+  productId: number;
+  centralProductId: string;
+  productName: string;
+  sku: string;
+  barcode?: string;
+  variantKey?: string;
+  systemStock: number;
+  countedQty: number | null;
+  difference: number;
+  scanSource: 'Barcode' | 'Manual';
+  countedBy?: string;
+  countedAt?: string;
+  notes?: string;
+}
+
+export interface StockCountSession {
+  id: string;
+  sessionCode: string;
+  title: string;
+  locationId: string;
+  locationName: string;
+  categoryFilter?: string;
+  productRangeLabel?: string;
+  assignedStaff: string;
+  status: 'Draft' | 'In Progress' | 'Verification Pending' | 'Approved' | 'Rejected';
+  items: StockCountItem[];
+  adjustmentRef?: string;
+  createdBy: string;
+  createdAt: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  notes?: string;
+}
+
+export interface ProductAuditEntry {
+  id: string;
+  action:
+    | 'CREATE'
+    | 'EDIT'
+    | 'LINK_CENTRAL'
+    | 'ADD_LOCATION_ENTRY'
+    | 'RECEIVE'
+    | 'TRANSFER_DISPATCH'
+    | 'TRANSFER_RECEIVE'
+    | 'ADJUST'
+    | 'MERGE'
+    | 'IGNORE_DUPLICATE'
+    | 'SKU_BARCODE_CHANGE'
+    | 'PRICE_CHANGE'
+    | 'VARIANT_CHANGE'
+    | 'STATUS_CHANGE'
+    | 'RECONCILIATION_APPROVED'
+    | 'STOCK_COUNT_APPROVED'
+    | 'THRESHOLD_UPDATE';
+  productId: number | string;
+  centralProductId?: string;
+  productName: string;
+  locationId?: string;
+  locationName?: string;
+  oldValue?: string;
+  newValue?: string;
+  reason?: string;
+  approvalRef?: string;
+  performedBy: string;
+  userRole: string;
+  timestamp: string;
+}
+
+export interface ProductThresholdOverride {
+  key: string; // `${productId}::${locationId}`
+  productId: number;
+  locationId: string;
+  minStock: number;
+  maxStock: number;
+  reorderPoint: number;
+  leadTimeDays: number;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface ProductAnalysisSettings {
+  abcMetric: 'salesValue' | 'costValue' | 'profit' | 'units';
+  abcCutoffs: { a: number; b: number };
+  defaultMinStock: number;
+  defaultMaxStock: number;
+  defaultReorderPoint: number;
+  defaultLeadTimeDays: number;
+  fastMovingUnitsPer30d: number;
+  slowMovingDays: number;
+  nonMovingDays: number;
+  expiryWarningDays: number;
+  alertRecipients: string[];
+  perProductThresholds: Record<string, ProductThresholdOverride>;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+
 
 

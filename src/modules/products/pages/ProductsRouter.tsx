@@ -13,6 +13,7 @@ import { VariantsBundlesView } from '../../../views/VariantsBundlesView';
 import { StockAuditView } from '../../../views/StockAuditView';
 import { SuppliersWarehousesView } from '../../../views/SuppliersWarehousesView';
 import { MediaLibraryView } from '../../../views/MediaLibraryView';
+import { AllProductAnalysisView } from '../components/AllProductAnalysisView';
 import {
   Product,
   DynamicCategory,
@@ -120,6 +121,7 @@ interface ProductsRouterProps {
   onNavigate: (pageId: string) => void;
   userRole?: string;
   userName?: string;
+  staffGrantedPermissions?: string[];
   lang?: 'en' | 'bn';
 }
 
@@ -202,6 +204,7 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
   onNavigate,
   userRole = 'Admin',
   userName,
+  staffGrantedPermissions: _staffGrantedPermissions = [],
   lang = 'en',
 }) => {
   const isBn = lang === 'bn';
@@ -1121,6 +1124,22 @@ export const ProductsRouter: React.FC<ProductsRouterProps> = ({
           </div>
         </div>
       </div>
+    );
+  }
+
+  // All Product Analysis (BOTH SYSTEM + Unified 20-Section Analytics & Operations Hub)
+  if (
+    effectivePageId === 'all_product_analysis' ||
+    pageId === 'all_product_analysis' ||
+    pageId === 'products.all_analysis'
+  ) {
+    return (
+      <AllProductAnalysisView
+        userRole={userRole}
+        onNotify={onNotify}
+        onNavigate={onNavigate}
+        lang={lang}
+      />
     );
   }
 

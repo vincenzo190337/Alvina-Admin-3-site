@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, ExternalLink, Eye, Lock, Plus, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
 import { formatTaka, getLocalizedLook, LookBundle, LookItem } from './alvinaWebsiteData';
@@ -15,7 +16,8 @@ interface AlvinaShopTheLookProps {
 }
 
 export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProduct }) => {
-  const { language, addMultipleToCart, prefersReducedMotion, catalog, lookbookSettings } = useAlvinaWebsite();
+  const { language, addMultipleToCart, triggerFlyToCart, prefersReducedMotion, catalog, lookbookSettings } =
+    useAlvinaWebsite();
   const isBn = language === 'bn';
 
   const looks = useMemo<LookBundle[]>(
@@ -142,10 +144,10 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
     setPopupLook(look);
   };
 
-  const openSizePicker = (items: LookItem[], bundleMode: boolean) => {
+  const openSizePicker = (items: LookItem[], bundleMode: boolean, sourceEl?: HTMLElement | null) => {
     const needsSize = items.some((i) => i.sizes.length > 1);
     if (!needsSize) {
-      addLookItemsDirect(items, {}, bundleMode, activeLook);
+      addLookItemsDirect(items, {}, bundleMode, activeLook, sourceEl);
       return;
     }
     const defaults: Record<string, string> = {};
@@ -161,7 +163,8 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
     items: LookItem[],
     chosenSizes: Record<string, string>,
     bundleMode: boolean,
-    lookRef: LookBundle = activeLook
+    lookRef: LookBundle = activeLook,
+    sourceEl?: HTMLElement | null
   ) => {
     const discountRate = bundleMode ? lookRef.bundleDiscountPercent / 100 : 0;
     const cartPayload = items.map((it) => {
@@ -182,6 +185,10 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
         size: chosenSizes[it.id] || it.sizes[0] || 'Free Size',
       };
     });
+    const flyImage = items[0]?.image || lookRef.image;
+    if (flyImage) {
+      triggerFlyToCart(flyImage, sourceEl);
+    }
     addMultipleToCart(
       cartPayload,
       isBn
@@ -417,7 +424,7 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      openSizePicker([item], false);
+                      openSizePicker([item], false, e.currentTarget);
                     }}
                     aria-label={`${item.title} ${isBn ? 'ব্যাগে যোগ করুন' : 'Add to Cart'}`}
                     className="w-9 h-9 rounded-full border border-[#171717] dark:border-[#F5F2EA] flex items-center justify-center text-[#171717] dark:text-[#F5F2EA] hover:bg-black hover:text-white hover:border-black transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F70] cursor-pointer"
@@ -448,7 +455,7 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
             </div>
             <button
               type="button"
-              onClick={() => openSizePicker(activeLook.items, true)}
+              onClick={(e) => openSizePicker(activeLook.items, true, e.currentTarget)}
               className="mt-2 w-full py-3 rounded-full bg-[#C86D7E] hover:bg-[#B35869] dark:bg-[#B87681] dark:hover:bg-[#A6636F] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
@@ -460,15 +467,18 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
         </div>
       </div>
 
-      {/* Look Interactive Popup Modal (Shop the Look Click Popup) */}
-      {popupLook && (() => {
-        const popIndividualTotal = popupLook.items.reduce((s, i) => s + i.price, 0);
-        const popBundlePrice = Math.round(popIndividualTotal * (1 - popupLook.bundleDiscountPercent / 100));
-        return (
-          <div
-            className="fixed inset-0 z-[80] bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
-            onClick={() => setPopupLook(null)}
-          >
+      {/* Look Interactive Popup Modal (Shop the Look Click Popup — portaled to document.body above all banners) */}
+      {popupLook &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          (() => {
+            const popIndividualTotal = popupLook.items.reduce((s, i) => s + i.price, 0);
+            const popBundlePrice = Math.round(popIndividualTotal * (1 - popupLook.bundleDiscountPercent / 100));
+            return (
+              <div
+                className="fixed inset-0 z-[120] bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
+                onClick={() => setPopupLook(null)}
+              >
             <div
               role="dialog"
               aria-modal="true"
@@ -562,8 +572,8 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
                             {popupLook.allowIndividualPurchase && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  addLookItemsDirect([it], popupSizes, false, popupLook);
+                                onClick={(e) => {
+                                  addLookItemsDirect([it], popupSizes, false, popupLook, e.currentTarget);
                                 }}
                                 className="px-3 py-1.5 rounded-lg bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                               >
@@ -599,8 +609,8 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        addLookItemsDirect(popupLook.items, popupSizes, true, popupLook);
+                      onClick={(e) => {
+                        addLookItemsDirect(popupLook.items, popupSizes, true, popupLook, e.currentTarget);
                         setPopupLook(null);
                       }}
                       className="w-full py-2.5 rounded-full bg-[#C86D7E] hover:bg-[#B35869] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
@@ -615,15 +625,19 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
               </div>
             </div>
           </div>
-        );
-      })()}
+            );
+          })(),
+          document.body
+        )}
 
-      {/* Size Picker Dialog */}
-      {sizeModalItems && (
-        <div
-          className="fixed inset-0 z-[80] bg-black/55 flex items-center justify-center p-4"
-          onClick={() => setSizeModalItems(null)}
-        >
+      {/* Size Picker Dialog (portaled to document.body above all banners) */}
+      {sizeModalItems &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] bg-black/55 flex items-center justify-center p-4"
+            onClick={() => setSizeModalItems(null)}
+          >
           <div
             role="dialog"
             aria-modal="true"
@@ -664,14 +678,15 @@ export const AlvinaShopTheLook: React.FC<AlvinaShopTheLookProps> = ({ onOpenProd
             </div>
             <button
               type="button"
-              onClick={() => addLookItemsDirect(sizeModalItems, sizeSelection, isBundleSelection)}
+              onClick={(e) => addLookItemsDirect(sizeModalItems, sizeSelection, isBundleSelection, activeLook, e.currentTarget)}
               className="w-full py-2.5 rounded-full bg-[#F43F70] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
             >
               {isBn ? 'নিশ্চিত করে ব্যাগে যোগ করুন' : 'Confirm & Add to Bag'}
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </section>
   );
 };

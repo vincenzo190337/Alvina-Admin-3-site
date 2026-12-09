@@ -240,7 +240,9 @@ export const settingsApiService = {
     newUsername: string;
     newPassword?: string;
     applyPolicyToStaff?: boolean;
-  }): Promise<{ ok: boolean; username: string }> {
+    enablePasswordLock?: boolean;
+    passwordProtectionEnabled?: boolean;
+  }): Promise<{ ok: boolean; username: string; passwordProtectionEnabled?: boolean }> {
     return postJson('/api/settings/credentials/update', payload);
   },
 

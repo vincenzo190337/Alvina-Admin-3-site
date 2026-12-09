@@ -853,7 +853,9 @@ export function registerIntegrationRoutes(app: express.Express, deps: Integratio
         healthStatus: existing?.healthStatus || 'Unknown',
         priority: Number(provider.priority ?? existing?.priority ?? 10),
         priorityRole: provider.priorityRole || existing?.priorityRole || 'Standard',
-        apiBaseUrl: String(provider.apiBaseUrl ?? existing?.apiBaseUrl ?? '').trim(),
+        apiBaseUrl:
+          String(provider.apiBaseUrl ?? existing?.apiBaseUrl ?? '').trim() ||
+          (provider.category === 'Telegram' ? 'https://api.telegram.org' : ''),
         apiEndpoint: String(provider.apiEndpoint ?? existing?.apiEndpoint ?? '').trim(),
         httpMethod: provider.httpMethod || existing?.httpMethod || 'POST',
         authMethod: provider.authMethod || existing?.authMethod || 'API Key',
@@ -896,6 +898,11 @@ export function registerIntegrationRoutes(app: express.Express, deps: Integratio
         phoneNumberId: provider.phoneNumberId ?? existing?.phoneNumberId,
         webhookUrl: provider.webhookUrl ?? existing?.webhookUrl,
         callbackUrl: provider.callbackUrl ?? existing?.callbackUrl,
+        telegramChatId: provider.telegramChatId ?? existing?.telegramChatId ?? '',
+        notifyOnWebsiteOrder:
+          provider.notifyOnWebsiteOrder !== undefined
+            ? Boolean(provider.notifyOnWebsiteOrder)
+            : existing?.notifyOnWebsiteOrder ?? true,
         permissionsGranted: provider.permissionsGranted ?? existing?.permissionsGranted,
         usageCount: existing?.usageCount || 0,
         createdBy: existing?.createdBy || user.name,

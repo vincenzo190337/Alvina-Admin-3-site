@@ -4,12 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ParlourService extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'frontend_id',
         'slug',
+        'service_code',
         'category_name',
         'category_id',
         'category_slug',
@@ -44,8 +48,11 @@ class ParlourService extends Model
         'price_tiers',
         'addon_ids',
         'eligible_staff_ids',
+        'required_equipment',
+        'required_consumables',
         'branch_ids',
         'booking_mode',
+        'online_booking_enabled',
         'advance_required',
         'advance_amount_type',
         'advance_amount',
@@ -57,6 +64,7 @@ class ParlourService extends Model
         'offer_badge_bn',
         'is_bridal',
         'status',
+        'publication_status',
         'sort_order',
         'is_active',
         'rating',
@@ -77,8 +85,11 @@ class ParlourService extends Model
         'price_tiers' => 'array',
         'addon_ids' => 'array',
         'eligible_staff_ids' => 'array',
+        'required_equipment' => 'array',
+        'required_consumables' => 'array',
         'branch_ids' => 'array',
         'related_service_ids' => 'array',
+        'online_booking_enabled' => 'boolean',
         'advance_required' => 'boolean',
         'is_popular' => 'boolean',
         'is_featured' => 'boolean',
@@ -100,5 +111,10 @@ class ParlourService extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(CustomerReview::class, 'parlour_service_id');
+    }
+
+    public function consumables(): HasMany
+    {
+        return $this->hasMany(ParlourServiceConsumable::class, 'parlour_service_id');
     }
 }

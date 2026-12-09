@@ -501,28 +501,7 @@ export const ReportsRouter: React.FC<ReportsRouterProps> = ({
         </div>
       </div>
 
-      {/* 7-Page Direct Strip (mirrors the 7 Sidebar Submenus cleanly) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 print:hidden">
-        {reportMenus.map((tab) => {
-          const Icon = tab.icon;
-          const active = tab.id === activeMain;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onNavigate(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[#831843] border-[#831843] text-white keep-white font-bold'
-                  : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] font-semibold'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{isBn ? tab.bn : tab.en}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Active Report View (isolated per sidebar submenu) */}
 
       {/* 1. Business Overview */}
       {activeMain === 'reports_overview' && (

@@ -13,6 +13,7 @@ import {
   OFFICIAL_CATEGORIES,
 } from '../types';
 import { ProductGalleryEditor } from '../components/media/ProductGalleryEditor';
+import { processAndValidateMediaFile } from '../services/media/mediaService';
 import { auditService } from '../services/audit/auditService';
 import {
   Package,
@@ -38,7 +39,10 @@ import {
   Check,
   Wand2,
   Printer,
+  Link2,
+  MapPin,
 } from 'lucide-react';
+import { linkCentralLocationEntry } from '../services/api/productAnalysisService';
 
 interface ProductsViewProps {
   products: Product[];
@@ -120,10 +124,22 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ProductCategory>("Women's Clothing");
   const [sku, setSku] = useState('');
+  const [barcode, setBarcode] = useState('');
+  const [centralSearchQuery, setCentralSearchQuery] = useState('');
+  const [selectedCentralProduct, setSelectedCentralProduct] = useState<Product | null>(null);
+  const [linkLocationId, setLinkLocationId] = useState<'office' | 'showroom'>('showroom');
+  const [linkStockQty, setLinkStockQty] = useState<number>(10);
+  const [linkNotes, setLinkNotes] = useState('');
+  const [isLinkingLocation, setIsLinkingLocation] = useState(false);
   const [variationGroup, setVariationGroup] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState<number | ''>('');
   const [offer, setOffer] = useState<number | ''>('');
+  const [discountEnabled, setDiscountEnabled] = useState<boolean>(true);
+  const [discountType, setDiscountType] = useState<'fixed' | 'percent'>('fixed');
+  const [discountValue, setDiscountValue] = useState<number | ''>('');
+  const [discountStartAt, setDiscountStartAt] = useState<string>('');
+  const [discountEndAt, setDiscountEndAt] = useState<string>('');
   const [buyingPrice, setBuyingPrice] = useState<number | ''>('');
   const [supplier, setSupplier] = useState('');
   const [showOnWebsite, setShowOnWebsite] = useState(true);
@@ -133,7 +149,9 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
   const [printType, setPrintType] = useState('Block-Print');
   const [selectedSizes, setSelectedSizes] = useState<string[]>(['38', '40', '42']);
   const [image, setImage] = useState('');
+  const [hoverImage, setHoverImage] = useState('');
   const [galleryItems, setGalleryItems] = useState<ProductGalleryItem[]>([]);
+  const [dualPreviewHovered, setDualPreviewHovered] = useState(false);
   const [status, setStatus] = useState<'Active' | 'Draft' | 'Out of stock' | 'Inactive'>('Active');
 
   const [designs, setDesigns] = useState<{ designName: string; quantity: number }[]>([
@@ -233,10 +251,21 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     setName('');
     setCategory(categories[0] || "Women's Clothing");
     setSku('');
+    setBarcode('');
+    setCentralSearchQuery('');
+    setSelectedCentralProduct(null);
+    setLinkLocationId('showroom');
+    setLinkStockQty(10);
+    setLinkNotes('');
     setVariationGroup('');
     setDescription('');
     setPrice('');
     setOffer('');
+    setDiscountEnabled(true);
+    setDiscountType('fixed');
+    setDiscountValue('');
+    setDiscountStartAt('');
+    setDiscountEndAt('');
     setBuyingPrice('');
     setSupplier(suppliers[0]?.companyName || '');
     setShowOnWebsite(true);
@@ -247,6 +276,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     setSelectedSizes(['38', '40', '42']);
     setDesigns([]);
     setImage('');
+    setHoverImage('');
     setGalleryItems([]);
     setStatus('Active');
     setIsFormOpen(true);
@@ -332,6 +362,19 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     setDescription(p.description);
     setPrice(p.price);
     setOffer(p.offer);
+    setDiscountEnabled(p.discountEnabled !== false);
+    if (p.discountType && typeof p.discountValue === 'number' && p.discountValue > 0) {
+      setDiscountType(p.discountType);
+      setDiscountValue(p.discountValue);
+    } else if (p.offer > 0 && p.price > p.offer) {
+      setDiscountType('fixed');
+      setDiscountValue(Math.round(p.price - p.offer));
+    } else {
+      setDiscountType('fixed');
+      setDiscountValue('');
+    }
+    setDiscountStartAt(p.discountStartAt ? p.discountStartAt.slice(0, 10) : '');
+    setDiscountEndAt(p.discountEndAt ? p.discountEndAt.slice(0, 10) : '');
     setBuyingPrice(p.buyingPrice ?? p.costPrice ?? '');
     setSupplier(p.supplier || '');
     setShowOnWebsite(p.showOnWebsite !== false);
@@ -340,10 +383,17 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     setFabric(p.fabric || 'Cotton');
     setPrintType(p.printType || 'Block-Print');
     setImage(p.image);
+    const derivedHover =
+      p.hoverImage === ''
+        ? ''
+        : p.hoverImage ||
+          (p.galleryImages || []).find((u) => u && u !== p.image) ||
+          '';
+    setHoverImage(derivedHover);
     if (p.galleryMeta && p.galleryMeta.length > 0) {
       setGalleryItems(p.galleryMeta);
     } else {
-      const urls = Array.from(new Set([p.image, ...(p.galleryImages || [])].filter(Boolean)));
+      const urls = Array.from(new Set([p.image, derivedHover, ...(p.galleryImages || [])].filter(Boolean)));
       setGalleryItems(
         urls.map((u, idx) => ({
           id: `pgi-${p.id}-${idx}`,
@@ -672,10 +722,27 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
 
     const mainGalleryItem = galleryItems.find((g) => g.isMain) || galleryItems[0];
     const primaryImageUrl =
+      image.trim() ||
       mainGalleryItem?.url ||
-      image ||
       '/src/assets/images/fashion_organza_dress_1791729125639.jpg';
     const galleryUrls = galleryItems.map((g) => g.url).filter(Boolean);
+    const resolvedHoverUrl = hoverImage.trim();
+    const mergedGalleryUrls = Array.from(
+      new Set([primaryImageUrl, resolvedHoverUrl, ...galleryUrls].filter(Boolean))
+    );
+
+    const regPrice = Number(price);
+    let finalOfferPrice = offer === '' ? 0 : Number(offer);
+    if (discountEnabled && discountValue !== '' && Number(discountValue) > 0 && regPrice > 0) {
+      if (discountType === 'percent') {
+        const pct = Math.min(95, Math.max(0, Number(discountValue)));
+        finalOfferPrice = Math.max(1, Math.round(regPrice - (regPrice * pct) / 100));
+      } else {
+        finalOfferPrice = Math.max(0, Math.round(regPrice - Number(discountValue)));
+      }
+    } else if (!discountEnabled) {
+      finalOfferPrice = 0;
+    }
 
     const parsedBuying = buyingPrice === '' ? undefined : Number(buyingPrice);
 
@@ -685,19 +752,26 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
       slug: name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       category,
       sku: sku.trim() || 'ALV-' + (editingId || Date.now()).toString().slice(-4),
+      barcode: barcode.trim() || undefined,
       variationGroup: variationGroup.trim() || undefined,
       description:
         description.trim() ||
         `${fabric}, ${printType}. Sizes: ${selectedSizes.join(', ')}`,
-      price: Number(price),
-      offer: offer === '' ? 0 : Number(offer),
+      price: regPrice,
+      offer: finalOfferPrice > 0 && finalOfferPrice < regPrice ? finalOfferPrice : 0,
+      discountType: discountValue !== '' && Number(discountValue) > 0 ? discountType : undefined,
+      discountValue: discountValue !== '' && Number(discountValue) > 0 ? Number(discountValue) : undefined,
+      discountEnabled,
+      discountStartAt: discountStartAt || undefined,
+      discountEndAt: discountEndAt || undefined,
       buyingPrice: parsedBuying,
       costPrice: parsedBuying,
       supplier: supplier.trim() || undefined,
       showOnWebsite,
       stock: finalStock,
       image: primaryImageUrl,
-      galleryImages: galleryUrls.length > 0 ? galleryUrls : [primaryImageUrl],
+      hoverImage: resolvedHoverUrl,
+      galleryImages: mergedGalleryUrls.length > 0 ? mergedGalleryUrls : [primaryImageUrl],
       galleryMeta: galleryItems,
       status,
       stitching,
@@ -805,6 +879,188 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           </div>
         )}
 
+        {/* Step 1: Smart Duplicate-Preventing Central Product Search (BOTH SYSTEM) */}
+        {!editingId && (
+          <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold text-[var(--admin-text)] flex items-center gap-1.5">
+                  <Link2 className="w-3.5 h-3.5 text-[#DB2777]" />
+                  <span>
+                    {isBn
+                      ? 'ধাপ ১: ডুপ্লিকেট এড়াতে সেন্ট্রাল প্রোডাক্ট যাচাই করুন (BOTH SYSTEM)'
+                      : 'Step 1: Search Central Products First (Avoid Duplicates)'}
+                  </span>
+                </h3>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">
+                  {isBn
+                    ? 'একই পণ্য অন্য লোকেশনে যুক্ত করতে চাইলে নতুন প্রোডাক্ট না বানিয়ে সরাসরি লোকেশন ও স্টক লিংক করুন।'
+                    : 'If this product already exists in Dress, Skincare, or Showroom, link a new location stock entry instead of creating a duplicate.'}
+                </p>
+              </div>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('all_product_analysis')}
+                  className="text-[11px] font-bold text-[#DB2777] dark:text-[#F9A8D4] hover:underline cursor-pointer"
+                >
+                  {isBn ? 'অল প্রোডাক্ট অ্যানালাইসিস দেখুন →' : 'Open All Product Analysis →'}
+                </button>
+              )}
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[var(--admin-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={centralSearchQuery}
+                onChange={(e) => {
+                  setCentralSearchQuery(e.target.value);
+                  setSelectedCentralProduct(null);
+                }}
+                placeholder={
+                  isBn
+                    ? 'বিদ্যমান নাম, SKU, বারকোড বা সেন্ট্রাল আইডি দিয়ে খুঁজুন...'
+                    : 'Search existing Central Product by Name, SKU, Central ID, or Barcode...'
+                }
+                className="w-full pl-8 pr-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] outline-none focus:border-[#F472B6]"
+              />
+            </div>
+
+            {centralSearchQuery.trim().length >= 2 && (() => {
+              const q = centralSearchQuery.trim().toLowerCase();
+              const matches = products
+                .filter(
+                  (p) =>
+                    p.name.toLowerCase().includes(q) ||
+                    (p.sku || '').toLowerCase().includes(q) ||
+                    (p.centralProductId || '').toLowerCase().includes(q) ||
+                    (p.barcode || '').toLowerCase().includes(q)
+                )
+                .slice(0, 4);
+              if (matches.length === 0) {
+                return (
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {isBn
+                      ? '✓ কোনো ডুপ্লিকেট মেলেনি — নিচে নতুন সেন্ট্রাল প্রোডাক্ট তৈরি করতে পারেন।'
+                      : '✓ No existing Central Product match found — safe to create a new Central Product below.'}
+                  </p>
+                );
+              }
+              return (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {matches.map((m) => (
+                      <div
+                        key={m.id}
+                        className="p-2.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-[var(--admin-text)] truncate">{m.name}</div>
+                          <div className="text-[10.5px] text-[var(--admin-text-muted)] font-mono tabular-nums">
+                            {m.centralProductId || `ALV-CP-${m.id}`} · {m.sku} · Stock: {m.stock}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCentralProduct(m)}
+                          className="shrink-0 px-2.5 py-1 rounded-lg bg-[#0F2342] text-white keep-white text-[10.5px] font-bold hover:opacity-90 cursor-pointer"
+                        >
+                          {isBn ? 'এটি ব্যবহার করুন' : 'Use Existing'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {selectedCentralProduct && (
+              <div className="p-3 rounded-lg bg-[var(--admin-surface-alt)] border border-[#F472B6]/50 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-[var(--admin-text)] flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#DB2777]" />
+                    <span>
+                      Link Location Stock to: {selectedCentralProduct.name} ({selectedCentralProduct.sku})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCentralProduct(null)}
+                    className="text-[11px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                  <div>
+                    <label className="block text-[10.5px] font-semibold text-[var(--admin-text)] mb-1">
+                      Destination Location
+                    </label>
+                    <select
+                      value={linkLocationId}
+                      onChange={(e) => setLinkLocationId(e.target.value === 'office' ? 'office' : 'showroom')}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs text-[var(--admin-text)]"
+                    >
+                      <option value="showroom">Flagship Showroom</option>
+                      <option value="office">Central Office Warehouse</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10.5px] font-semibold text-[var(--admin-text)] mb-1">
+                      Opening / Add Qty
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={linkStockQty}
+                      onChange={(e) => setLinkStockQty(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs font-mono tabular-nums text-[var(--admin-text)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10.5px] font-semibold text-[var(--admin-text)] mb-1">
+                      Notes (Optional)
+                    </label>
+                    <input
+                      value={linkNotes}
+                      onChange={(e) => setLinkNotes(e.target.value)}
+                      placeholder="Location entry note..."
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs text-[var(--admin-text)]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isLinkingLocation}
+                    onClick={async () => {
+                      setIsLinkingLocation(true);
+                      const res = await linkCentralLocationEntry({
+                        productId: selectedCentralProduct.id,
+                        locationId: linkLocationId,
+                        addStockQty: linkStockQty,
+                        notes: linkNotes,
+                      });
+                      setIsLinkingLocation(false);
+                      if (res.ok) {
+                        onNotify?.(
+                          'success',
+                          `Linked ${selectedCentralProduct.name} to ${linkLocationId === 'showroom' ? 'Flagship Showroom' : 'Central Office'} (+${linkStockQty} units).`
+                        );
+                        setSelectedCentralProduct(null);
+                        onRefresh?.();
+                      } else {
+                        onNotify?.('error', res.error || 'Failed to link location stock.');
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#0F2342] text-white keep-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {isLinkingLocation ? 'Linking...' : 'Link Location & Stock'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* 2-Column Add Product Form matching Screenshot 3 */}
         <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
           {/* LEFT COLUMN (8 Cols): Product Basics, Pricing, Inventory & Sizes, Gallery */}
@@ -833,27 +1089,40 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] text-[var(--admin-text)] font-semibold">
-                    {isBn ? 'প্রোডাক্ট কোড' : 'Product Code'}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleAutoGenerateCode}
-                    className="text-[11px] font-bold text-[#DB2777] dark:text-[#F9A8D4] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                    title="Auto Generate Product Code"
-                  >
-                    <Wand2 className="w-3 h-3" />
-                    <span>{isBn ? 'অটো জেনারেট' : 'Generate SKU'}</span>
-                  </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] text-[var(--admin-text)] font-semibold">
+                      {isBn ? 'প্রোডাক্ট কোড / SKU' : 'Product Code / SKU'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAutoGenerateCode}
+                      className="text-[11px] font-bold text-[#DB2777] dark:text-[#F9A8D4] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      title="Auto Generate Product Code"
+                    >
+                      <Wand2 className="w-3 h-3" />
+                      <span>{isBn ? 'অটো জেনারেট' : 'Generate SKU'}</span>
+                    </button>
+                  </div>
+                  <input
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    placeholder="e.g. ALV-1001"
+                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] font-mono outline-none focus:border-[#F472B6]"
+                  />
                 </div>
-                <input
-                  value={sku}
-                  onChange={(e) => setSku(e.target.value)}
-                  placeholder="e.g. ALV-1001"
-                  className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] font-mono outline-none focus:border-[#F472B6]"
-                />
+                <div>
+                  <label className="block text-[11px] text-[var(--admin-text)] mb-1 font-semibold">
+                    {isBn ? 'বারকোড / QR আইডি' : 'Barcode / QR ID (Optional)'}
+                  </label>
+                  <input
+                    value={barcode}
+                    onChange={(e) => setBarcode(e.target.value)}
+                    placeholder="e.g. 8901234567890"
+                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] font-mono outline-none focus:border-[#F472B6]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -910,15 +1179,26 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               </div>
             </div>
 
-            {/* Card 2: Pricing */}
+            {/* Card 2: Pricing & Automatic Discount */}
             <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-3">
-              <div className="pb-2 border-b border-[var(--admin-border)]">
-                <h3 className="text-xs font-bold text-[var(--admin-text)]">
-                  {isBn ? 'মূল্য নির্ধারণ' : 'Pricing'}
-                </h3>
-                <p className="text-[11px] text-[var(--admin-text-muted)]">
-                  {isBn ? 'ক্রয় মূল্য ও বিক্রয় মূল্য পরিচালনা করুন' : 'Manage catalog rates and inventory cost margins.'}
-                </p>
+              <div className="pb-2 border-b border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-[var(--admin-text)]">
+                    {isBn ? 'মূল্য ও অটো ডিসকাউন্ট ব্যাজ' : 'Pricing & Discount'}
+                  </h3>
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">
+                    {isBn ? 'ক্রয় মূল্য, বিক্রয় মূল্য এবং শতাংশ বা ফিক্সড ডিসকাউন্ট নির্ধারণ করুন' : 'Manage pricing, active discounts, and automatic website discount badges.'}
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--admin-text)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={discountEnabled}
+                    onChange={(e) => setDiscountEnabled(e.target.checked)}
+                    className="accent-[#EC4899] rounded"
+                  />
+                  <span>{isBn ? 'ডিসকাউন্ট সক্রিয়' : 'Discount Active'}</span>
+                </label>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -943,7 +1223,17 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                     required
                     min={0}
                     value={price}
-                    onChange={(e) => setPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextReg = e.target.value === '' ? '' : Number(e.target.value);
+                      setPrice(nextReg);
+                      if (typeof nextReg === 'number' && discountEnabled && discountValue !== '' && Number(discountValue) > 0) {
+                        const computed =
+                          discountType === 'percent'
+                            ? Math.max(1, Math.round(nextReg - (nextReg * Math.min(95, Number(discountValue))) / 100))
+                            : Math.max(0, Math.round(nextReg - Number(discountValue)));
+                        setOffer(computed < nextReg ? computed : '');
+                      }
+                    }}
                     placeholder="0.00"
                     className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] font-mono outline-none focus:border-[#F472B6]"
                   />
@@ -955,13 +1245,119 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                   <input
                     type="number"
                     min={0}
+                    disabled={!discountEnabled}
                     value={offer}
-                    onChange={(e) => setOffer(e.target.value === '' ? '' : Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextOffer = e.target.value === '' ? '' : Number(e.target.value);
+                      setOffer(nextOffer);
+                      if (typeof price === 'number' && price > 0 && typeof nextOffer === 'number' && nextOffer > 0 && nextOffer < price) {
+                        setDiscountType('fixed');
+                        setDiscountValue(Math.round(price - nextOffer));
+                      } else if (nextOffer === '' || nextOffer === 0) {
+                        setDiscountValue('');
+                      }
+                    }}
                     placeholder="0.00"
-                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] font-mono outline-none focus:border-[#F472B6]"
+                    className="w-full px-3 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] font-mono outline-none focus:border-[#F472B6] disabled:opacity-50"
                   />
                 </div>
               </div>
+
+              {discountEnabled && (
+                <div className="p-3 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+                    <div>
+                      <label className="block text-[10.5px] text-[var(--admin-text)] mb-1 font-semibold">
+                        {isBn ? 'ডিসকাউন্ট ধরন' : 'Discount Type'}
+                      </label>
+                      <select
+                        value={discountType}
+                        onChange={(e) => {
+                          const nextType = e.target.value === 'percent' ? 'percent' : 'fixed';
+                          setDiscountType(nextType);
+                          if (typeof price === 'number' && price > 0 && discountValue !== '' && Number(discountValue) > 0) {
+                            const computed =
+                              nextType === 'percent'
+                                ? Math.max(1, Math.round(price - (price * Math.min(95, Number(discountValue))) / 100))
+                                : Math.max(0, Math.round(price - Number(discountValue)));
+                            setOffer(computed < price ? computed : '');
+                          }
+                        }}
+                        className="w-full px-2.5 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg text-[11px] text-[var(--admin-text)] outline-none focus:border-[#F472B6]"
+                      >
+                        <option value="percent">{isBn ? 'শতাংশ (%)' : 'Percentage (%)'}</option>
+                        <option value="fixed">{isBn ? 'ফিক্সড টাকা (৳)' : 'Fixed Amount (৳)'}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] text-[var(--admin-text)] mb-1 font-semibold">
+                        {discountType === 'percent'
+                          ? isBn ? 'ছাড়ের হার (%)' : 'Discount (%)'
+                          : isBn ? 'ছাড়ের পরিমাণ (৳)' : 'Discount (৳)'}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={discountType === 'percent' ? 95 : undefined}
+                        value={discountValue}
+                        onChange={(e) => {
+                          const nextVal = e.target.value === '' ? '' : Math.max(0, Number(e.target.value));
+                          setDiscountValue(nextVal);
+                          if (typeof price === 'number' && price > 0 && typeof nextVal === 'number' && nextVal > 0) {
+                            const computed =
+                              discountType === 'percent'
+                                ? Math.max(1, Math.round(price - (price * Math.min(95, nextVal)) / 100))
+                                : Math.max(0, Math.round(price - nextVal));
+                            setOffer(computed < price ? computed : '');
+                          } else {
+                            setOffer('');
+                          }
+                        }}
+                        placeholder={discountType === 'percent' ? 'e.g. 20' : 'e.g. 300'}
+                        className="w-full px-2.5 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg text-[11px] text-[var(--admin-text)] font-mono outline-none focus:border-[#F472B6]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] text-[var(--admin-text)] mb-1 font-semibold">
+                        {isBn ? 'শুরুর তারিখ (ঐচ্ছিক)' : 'Start Date (Optional)'}
+                      </label>
+                      <input
+                        type="date"
+                        value={discountStartAt}
+                        onChange={(e) => setDiscountStartAt(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg text-[11px] text-[var(--admin-text)] outline-none focus:border-[#F472B6]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] text-[var(--admin-text)] mb-1 font-semibold">
+                        {isBn ? 'শেষের তারিখ (ঐচ্ছিক)' : 'End Date (Optional)'}
+                      </label>
+                      <input
+                        type="date"
+                        value={discountEndAt}
+                        onChange={(e) => setDiscountEndAt(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg text-[11px] text-[var(--admin-text)] outline-none focus:border-[#F472B6]"
+                      />
+                    </div>
+                  </div>
+                  {typeof price === 'number' && price > 0 && typeof offer === 'number' && offer > 0 && offer < price && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1">
+                      <span className="text-[var(--admin-text-muted)]">
+                        {isBn ? 'ওয়েবসাইট কার্ড প্রিভিউ:' : 'Website Badge Preview:'}
+                      </span>
+                      <div className="flex items-center gap-2 font-mono tabular-nums">
+                        <span className="px-2 py-0.5 rounded bg-[#C86D7E] text-white font-bold text-[10px]">
+                          {discountType === 'fixed'
+                            ? `৳${Math.round(price - offer).toLocaleString('en-US')} OFF`
+                            : `${Math.round(((price - offer) / price) * 100)}% OFF`}
+                        </span>
+                        <span className="font-bold text-[var(--admin-text)]">৳{offer.toLocaleString('en-US')}</span>
+                        <span className="line-through text-[var(--admin-text-muted)]">৳{price.toLocaleString('en-US')}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Card 3: Inventory & Sizes */}
@@ -1081,17 +1477,191 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               </div>
             </div>
 
-            {/* Card 4: Product Multi-Image Picker & Gallery Editor */}
-            <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)]">
-              <ProductGalleryEditor
-                items={galleryItems}
-                lang={lang}
-                onChange={(nextItems) => {
-                  setGalleryItems(nextItems);
-                  const main = nextItems.find((it) => it.isMain) || nextItems[0];
-                  setImage(main ? main.url : '');
-                }}
-              />
+            {/* Card 4: Primary, Secondary Hover & Additional Gallery Images */}
+            <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-4">
+              <div className="p-3.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-[var(--admin-text)]">
+                      {isBn
+                        ? 'প্রোডাক্ট ইমেজ (প্রাইমারি + সেকেন্ডারি / হোভার ২য় ছবি)'
+                        : 'Product Images (Primary + Secondary / Hover Image)'}
+                    </h4>
+                    <p className="text-[11px] text-[var(--admin-text-muted)]">
+                      {isBn
+                        ? 'ওয়েবসাইটে কার্ডের উপর মাউস রাখলে বা মোবাইলে ট্যাপ/স্লাইড করলে ২য় ছবিটি প্রদর্শিত হবে।'
+                        : 'Primary image displays by default. Secondary image reveals on desktop hover and mobile tap/swipe.'}
+                    </p>
+                  </div>
+                  {(image || hoverImage) && (
+                    <div
+                      onMouseEnter={() => setDualPreviewHovered(true)}
+                      onMouseLeave={() => setDualPreviewHovered(false)}
+                      className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[10px] font-semibold text-[var(--admin-text)] cursor-pointer select-none"
+                    >
+                      <img
+                        src={(dualPreviewHovered && hoverImage ? hoverImage : image || hoverImage) || '/src/assets/images/fashion_organza_dress_1791729125639.jpg'}
+                        alt="Hover Preview"
+                        className="w-7 h-7 rounded object-cover border border-[var(--admin-border)]"
+                      />
+                      <span>
+                        {dualPreviewHovered && hoverImage
+                          ? isBn ? 'হোভার ২য় ছবি' : 'Hover 2nd Active'
+                          : isBn ? 'হোভার প্রিভিউ' : 'Hover to Test Swap'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Photo 1: Primary */}
+                  <div className="p-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[var(--admin-text)]">
+                        {isBn ? '১. প্রাইমারি প্রোডাক্ট ছবি' : '1. Primary Product Image'}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {image && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const removedUrl = image;
+                              setImage('');
+                              setGalleryItems((prev) => prev.filter((it) => it.url !== removedUrl));
+                            }}
+                            className="text-[10px] font-bold text-red-500 hover:underline cursor-pointer"
+                          >
+                            {isBn ? 'মুছুন' : 'Remove'}
+                          </button>
+                        )}
+                        <label className="text-[10px] font-bold text-[#DB2777] dark:text-[#F9A8D4] hover:underline cursor-pointer">
+                          {image ? (isBn ? 'পরিবর্তন' : 'Replace') : (isBn ? 'আপলোড' : 'Upload File')}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/*"
+                            className="hidden"
+                            onChange={async (ev) => {
+                              const f = ev.target.files?.[0];
+                              if (!f) return;
+                              const res = await processAndValidateMediaFile(f, 'Products', 'Alvina Admin', lang);
+                              if (res.record) {
+                                const url = res.record.storagePath;
+                                setImage(url);
+                                setGalleryItems((prev) => [
+                                  { id: `pgi-${Date.now()}-1`, mediaId: res.record!.id, url, altText: name || 'Main Photo', isMain: true },
+                                  ...prev.filter((it) => it.url !== url).map((it) => ({ ...it, isMain: false })),
+                                ]);
+                              } else if (res.error) {
+                                onNotify?.('error', res.error);
+                              }
+                              ev.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {image ? (
+                        <img src={image} alt="Primary" className="w-12 h-14 rounded-lg object-cover border border-[var(--admin-border)] shrink-0" />
+                      ) : (
+                        <div className="w-12 h-14 rounded-lg border border-dashed border-[var(--admin-border)] flex items-center justify-center text-[10px] text-[var(--admin-text-muted)] shrink-0">
+                          1st
+                        </div>
+                      )}
+                      <input
+                        type="text"
+                        value={image}
+                        onChange={(e) => setImage(e.target.value)}
+                        placeholder={isBn ? '১ম ছবির URL বা আপলোড করুন' : 'Primary image URL or upload file'}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[11px] text-[var(--admin-text)] outline-none focus:border-[#F472B6]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Photo 2: Secondary / Hover Reveal (Optional) */}
+                  <div className="p-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[var(--admin-text)]">
+                        {isBn ? '২. সেকেন্ডারি / হোভার ছবি (ঐচ্ছিক)' : '2. Secondary / Hover Image (Optional)'}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {hoverImage && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const removedUrl = hoverImage;
+                              setHoverImage('');
+                              setGalleryItems((prev) => prev.filter((it) => it.url !== removedUrl));
+                            }}
+                            className="text-[10px] font-bold text-red-500 hover:underline cursor-pointer"
+                          >
+                            {isBn ? 'মুছুন' : 'Remove'}
+                          </button>
+                        )}
+                        <label className="text-[10px] font-bold text-[#DB2777] dark:text-[#F9A8D4] hover:underline cursor-pointer">
+                          {hoverImage ? (isBn ? 'পরিবর্তন' : 'Replace') : (isBn ? 'আপলোড' : 'Upload File')}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/*"
+                            className="hidden"
+                            onChange={async (ev) => {
+                              const f = ev.target.files?.[0];
+                              if (!f) return;
+                              const res = await processAndValidateMediaFile(f, 'Products', 'Alvina Admin', lang);
+                              if (res.record) {
+                                const url = res.record.storagePath;
+                                setHoverImage(url);
+                                setGalleryItems((prev) => {
+                                  const exists = prev.some((it) => it.url === url);
+                                  if (exists) return prev;
+                                  return [
+                                    ...prev,
+                                    { id: `pgi-${Date.now()}-2`, mediaId: res.record!.id, url, altText: `${name || 'Product'} Hover`, isMain: prev.length === 0 && !image },
+                                  ];
+                                });
+                              } else if (res.error) {
+                                onNotify?.('error', res.error);
+                              }
+                              ev.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {hoverImage ? (
+                        <img src={hoverImage} alt="Hover 2nd" className="w-12 h-14 rounded-lg object-cover border border-[var(--admin-border)] shrink-0" />
+                      ) : (
+                        <div className="w-12 h-14 rounded-lg border border-dashed border-[var(--admin-border)] flex items-center justify-center text-[10px] text-[var(--admin-text-muted)] shrink-0">
+                          2nd
+                        </div>
+                      )}
+                      <input
+                        type="text"
+                        value={hoverImage}
+                        onChange={(e) => setHoverImage(e.target.value)}
+                        placeholder={isBn ? '২য় ছবির URL বা আপলোড করুন' : 'Secondary hover image URL or upload file'}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[11px] text-[var(--admin-text)] outline-none focus:border-[#F472B6]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-bold text-[var(--admin-text)] mb-1.5">
+                  {isBn ? '৩. অতিরিক্ত প্রোডাক্ট গ্যালারি ছবি' : '3. Additional Product Gallery Images'}
+                </p>
+                <ProductGalleryEditor
+                  items={galleryItems}
+                  lang={lang}
+                  onChange={(nextItems) => {
+                    setGalleryItems(nextItems);
+                    const main = nextItems.find((it) => it.isMain) || nextItems[0];
+                    setImage(main ? main.url : '');
+                  }}
+                />
+              </div>
             </div>
           </div>
 

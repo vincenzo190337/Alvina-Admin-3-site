@@ -8,6 +8,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ALVINA Admin Dashboard')</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('alvina_laravel_theme');
+                if (saved === 'dark') {
+                    document.documentElement.classList.add('theme-dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -25,7 +35,16 @@
                 </div>
                 <h1 class="text-base font-semibold text-slate-900 truncate">@yield('page_title', 'Dashboard')</h1>
             </div>
-            <div class="flex items-center gap-3 text-sm shrink-0">
+            <div class="flex items-center gap-2.5 text-sm shrink-0">
+                {{-- White / Dark Theme Switcher ONLY (No System or Cream themes) --}}
+                <div class="inline-flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50" role="group" aria-label="Theme Switcher">
+                    <button type="button" onclick="window.alvinaSetTheme('white')" id="theme-btn-white" class="px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer">
+                        White
+                    </button>
+                    <button type="button" onclick="window.alvinaSetTheme('dark')" id="theme-btn-dark" class="px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer">
+                        Dark
+                    </button>
+                </div>
                 <a href="{{ route('admin.notifications.index') }}" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:border-[#A085AB] hover:text-[#A085AB]">
                     Notifications
                 </a>
@@ -59,6 +78,30 @@
     <livewire:media-gallery-modal />
     @livewireScripts
     <script>
+        window.alvinaSyncThemeButtons = function (mode) {
+            var w = document.getElementById('theme-btn-white');
+            var d = document.getElementById('theme-btn-dark');
+            if (!w || !d) return;
+            w.className = 'px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ' +
+                (mode === 'white' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
+            d.className = 'px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ' +
+                (mode === 'dark' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
+        };
+        window.alvinaSetTheme = function (mode) {
+            var safe = mode === 'dark' ? 'dark' : 'white';
+            if (safe === 'dark') {
+                document.documentElement.classList.add('theme-dark');
+            } else {
+                document.documentElement.classList.remove('theme-dark');
+            }
+            try { localStorage.setItem('alvina_laravel_theme', safe); } catch (e) {}
+            window.alvinaSyncThemeButtons(safe);
+        };
+        (function () {
+            var initMode = document.documentElement.classList.contains('theme-dark') ? 'dark' : 'white';
+            window.alvinaSyncThemeButtons(initMode);
+        })();
+
         window.alvinaOpenGallery = function (targetField) {
             if (window.Livewire) {
                 window.Livewire.dispatch('open-media-gallery', { targetField: targetField });

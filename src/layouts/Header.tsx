@@ -41,6 +41,7 @@ import {
   sounds,
   SoundPreferencesSnapshot,
 } from '../utils/soundEffects';
+import { ALVINA_BRAND_LOGO } from '../constants/brand';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -272,6 +273,22 @@ export const Header: React.FC<HeaderProps> = ({
             <Menu className="w-5 h-5" />
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => handleNavigateClean('dashboard')}
+          className={`${isSidebarExpanded ? 'lg:hidden' : ''} flex items-center gap-2 pr-1 cursor-pointer`}
+          title="ALVINA"
+          aria-label="ALVINA Dashboard"
+        >
+          <img
+            src={ALVINA_BRAND_LOGO}
+            alt="ALVINA"
+            className="w-7 h-7 rounded-lg bg-white border border-[var(--admin-border)] object-contain p-0.5 shrink-0"
+          />
+          <span className="hidden sm:inline text-xs font-extrabold tracking-widest uppercase text-[var(--admin-text)]">
+            ALVINA
+          </span>
+        </button>
       </div>
 
       {/* Center: Compact Search Trigger + 5 Header Quick Options */}
@@ -302,7 +319,7 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigateClean(item.id)}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--admin-surface-alt)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] hover:border-[#0F2342] text-[11px] font-semibold text-[var(--admin-text)] transition-colors whitespace-nowrap cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--admin-surface-alt)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] hover:border-[var(--admin-accent)] text-[11px] font-semibold text-[var(--admin-text)] transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Icon className="w-3.5 h-3.5 text-[var(--admin-accent)]" />
                 <span>{item.label}</span>
@@ -375,19 +392,8 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="py-1 space-y-0.5">
                 {[
                   {
-                    id: 'system' as AdminThemeMode,
-                    labelEn: 'System Color',
-                    labelBn: 'সিস্টেম কালার',
-                    descEn: 'Matches Device / OS Color',
-                    descBn: 'ডিভাইসের সিস্টেম কালার অনুযায়ী',
-                    swatch: '#F1F5F9',
-                    swatchBorder: '#F472B6',
-                    icon: Monitor,
-                    iconClass: 'text-[#9D174D]',
-                  },
-                  {
                     id: 'white' as AdminThemeMode,
-                    labelEn: 'Light White',
+                    labelEn: 'White Theme',
                     labelBn: 'হোয়াইট থিম',
                     descEn: 'Clean White + Slate Text',
                     descBn: 'সাদা ব্যাকগ্রাউন্ড ও পরিষ্কার লেখা',
@@ -465,10 +471,10 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={isBn ? 'নোটিফিকেশন সাউন্ড কন্ট্রোল' : 'Notification Sound Controls'}
             className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
               isSoundMenuOpen
-                ? 'bg-[var(--admin-soft-bg)] border-[#0F2342] text-[var(--admin-accent)]'
+                ? 'bg-[var(--admin-soft-bg)] border-[var(--admin-accent)] text-[var(--admin-accent)]'
                 : soundState.muted
-                  ? 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:border-[#0F2342] hover:text-[var(--admin-text)]'
-                  : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-accent)] hover:border-[#0F2342] hover:bg-[var(--admin-soft-bg)]'
+                  ? 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:border-[var(--admin-accent)] hover:text-[var(--admin-text)]'
+                  : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-accent)] hover:border-[var(--admin-accent)] hover:bg-[var(--admin-soft-bg)]'
             }`}
             title={
               soundState.muted
@@ -528,7 +534,7 @@ export const Header: React.FC<HeaderProps> = ({
                   value={soundState.volume}
                   onChange={(e) => sounds.setVolume(Number(e.target.value))}
                   aria-label={isBn ? 'নোটিফিকেশন ভলিউম' : 'Notification Volume'}
-                  className="w-full h-1.5 rounded-lg accent-[#0F2342] cursor-pointer"
+                  className="w-full h-1.5 rounded-lg accent-[var(--admin-accent)] cursor-pointer"
                 />
               </div>
 
@@ -547,7 +553,7 @@ export const Header: React.FC<HeaderProps> = ({
                         onClick={() => sounds.previewNotificationSound(preset.id)}
                         className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs border transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-[#0F2342] border-[#0F2342] text-white keep-white font-bold'
+                            ? 'bg-[var(--admin-accent)] border-[var(--admin-accent)] text-white keep-white font-bold'
                             : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text)] hover:border-[var(--admin-accent)]'
                         }`}
                       >
@@ -578,7 +584,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => sounds.toggleMute()}
                 className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                   soundState.muted
-                    ? 'bg-[#0F2342] border-[#0F2342] text-white keep-white hover:bg-[#173461]'
+                    ? 'bg-[var(--admin-accent)] border-[var(--admin-accent)] text-white keep-white hover:bg-[var(--admin-accent-hover)]'
                     : 'bg-[var(--admin-surface-alt)] border-[var(--admin-border)] text-[var(--admin-text)] hover:bg-[var(--admin-surface)]'
                 }`}
               >
@@ -608,7 +614,7 @@ export const Header: React.FC<HeaderProps> = ({
               handleNavigateClean('website_overview');
             }
           }}
-          className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--admin-soft-bg)] hover:border-[#0F2342] border border-[var(--admin-border)] text-[11px] font-semibold text-[var(--admin-soft-text)] transition-colors cursor-pointer"
+          className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--admin-soft-bg)] hover:border-[var(--admin-accent)] border border-[var(--admin-border)] text-[11px] font-semibold text-[var(--admin-soft-text)] transition-colors cursor-pointer"
           title={isBn ? 'লাইভ ওয়েবসাইট দেখুন' : 'Open Live Website'}
         >
           <ExternalLink className="w-3.5 h-3.5 text-[var(--admin-accent)]" />
@@ -635,7 +641,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#0F2342] text-white keep-white text-[9px] font-bold flex items-center justify-center">
+              <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--admin-accent)] text-white keep-white text-[9px] font-bold flex items-center justify-center">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -726,7 +732,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setIsBellPopoverOpen(false);
                     onOpenNotifications();
                   }}
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#0F2342] hover:bg-[#173461] text-white keep-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-xl bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-white keep-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{isBn ? 'সব নোটিফিকেশন দেখুন' : 'See All Notifications'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -758,12 +764,12 @@ export const Header: React.FC<HeaderProps> = ({
             }}
             className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-[var(--admin-surface-alt)] transition-colors cursor-pointer"
           >
-            <div className="w-7 h-7 rounded-lg bg-[#0F2342] flex items-center justify-center text-xs font-bold text-white keep-white">
+            <div className="w-7 h-7 rounded-lg bg-[var(--admin-accent)] flex items-center justify-center text-xs font-bold text-white keep-white">
               {userName.slice(0, 1).toUpperCase()}
             </div>
-            <div className="hidden xl:block text-left text-xs">
-              <div className="font-semibold text-[var(--admin-text)] leading-tight">{userName}</div>
-              <div className="text-[10px] text-[var(--admin-accent)] font-semibold">{userRole}</div>
+            <div className="text-left text-xs min-w-0">
+              <div className="font-semibold text-[var(--admin-text)] leading-tight max-w-[100px] sm:max-w-[150px] truncate">{userName}</div>
+              <div className="text-[10px] text-[var(--admin-accent)] font-semibold max-w-[100px] sm:max-w-[150px] truncate">{userRole}</div>
             </div>
           </button>
 

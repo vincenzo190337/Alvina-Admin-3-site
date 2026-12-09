@@ -561,7 +561,11 @@ export async function logoutAdminSession(): Promise<void> {
   }
 }
 
-export async function fetchSessionStatus(): Promise<{ user: ServerSessionUser | null; setupRequired: boolean }> {
+export async function fetchSessionStatus(): Promise<{
+  user: ServerSessionUser | null;
+  setupRequired: boolean;
+  passwordProtectionEnabled?: boolean;
+}> {
   try {
     let res = await fetch('/api/v1/auth/me', {
       credentials: 'include',
@@ -580,9 +584,151 @@ export async function fetchSessionStatus(): Promise<{ user: ServerSessionUser | 
     return {
       user: json?.user || null,
       setupRequired: Boolean(json?.setupRequired),
+      passwordProtectionEnabled: Boolean(json?.passwordProtectionEnabled),
     };
   } catch {
     return { user: null, setupRequired: false };
+  }
+}
+
+export async function enterUnlockedDashboard(): Promise<{ ok: boolean; user?: ServerSessionUser; error?: string }> {
+  try {
+    const res = await fetch('/api/auth/enter-unlocked', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildAdminHeaders({ 'Content-Type': 'application/json' }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error || 'Password login is required.' };
+    return { ok: true, user: json.user };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
+  }
+}
+
+export async function requestPasswordReset(
+  identifier: string,
+  reason?: string
+): Promise<{ ok: boolean; request?: any; error?: string }> {
+  try {
+    const res = await fetch('/api/auth/password-reset/request', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildAdminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ identifier, reason }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error || 'Could not submit password reset request.' };
+    return { ok: true, request: json.request };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
+  }
+}
+
+export async function checkPasswordResetStatus(payload: {
+  requestId?: string;
+  identifier?: string;
+}): Promise<{ ok: boolean; request?: any; error?: string }> {
+  try {
+    const res = await fetch('/api/auth/password-reset/status', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildAdminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error || 'Reset request not found.' };
+    return { ok: true, request: json.request };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
+  }
+}
+
+export async function completePasswordReset(
+  requestId: string,
+  newPassword: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/auth/password-reset/complete', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildAdminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ requestId, newPassword }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error || 'Failed to complete password reset.' };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
+  }
+}
+
+export async function fetchPasswordResetRequests(): Promise<{ ok: boolean; requests?: any[]; error?: string }> {
+  const res = await getSecureJson<{ requests?: any[] }>('/api/admin/password-reset-requests');
+  return { ok: res.ok, requests: res.data?.requests, error: res.error };
+}
+
+export async function decidePasswordResetRequest(
+  requestId: string,
+  decision: 'Approved' | 'Rejected',
+  note?: string
+): Promise<{ ok: boolean; requests?: any[]; error?: string }> {
+  const res = await postSecure<{ requests?: any[] }>(
+    `/api/admin/password-reset-requests/${encodeURIComponent(requestId)}/decision`,
+    { decision, note }
+  );
+  return { ok: res.ok, requests: res.data?.requests, error: res.error };
+}
+
+export async function revealStaffPassword(
+  staffId: number
+): Promise<{ ok: boolean; password?: string | null; revealable?: boolean; hasPassword?: boolean; message?: string; error?: string }> {
+  try {
+    const csrf = (await ensureSanctumCsrfCookie(true)) || (await getCsrfToken());
+    const res = await fetch('/api/admin/staff/reveal-password', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildAdminHeaders({
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'X-XSRF-TOKEN': csrf, 'X-CSRF-Token': csrf } : {}),
+      }),
+      body: JSON.stringify({ staffId }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error || 'Could not reveal password.' };
+    return {
+      ok: true,
+      password: json.password ?? null,
+      revealable: Boolean(json.revealable),
+      hasPassword: Boolean(json.hasPassword),
+      message: json.message,
+    };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
+  }
+}
+
+export async function updateDashboardPasswordProtection(payload: {
+  enabled: boolean;
+  username?: string;
+  newPassword?: string;
+}): Promise<{ ok: boolean; config?: any; passwordProtectionEnabled?: boolean; error?: string }> {
+  try {
+    const csrf = (await ensureSanctumCsrfCookie(true)) || (await getCsrfToken());
+    const res = await fetch('/api/auth/password-protection', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildAdminHeaders({
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'X-XSRF-TOKEN': csrf, 'X-CSRF-Token': csrf } : {}),
+      }),
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error || 'Failed to update dashboard password protection.' };
+    return { ok: true, config: json.config, passwordProtectionEnabled: Boolean(json.passwordProtectionEnabled) };
+  } catch {
+    return { ok: false, error: 'Network unavailable' };
   }
 }
 
@@ -1084,6 +1230,7 @@ export async function syncPosSaleToServer(payload: {
   store_id?: number | null;
   customer_name?: string;
   customer_phone?: string;
+  customer_address?: string;
   payment_method: string;
   discount?: number;
   tax_amount?: number;

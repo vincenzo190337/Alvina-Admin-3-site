@@ -277,9 +277,9 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
                 : pageMode === 'purchase_list'
                 ? isBn ? 'পারচেজ তালিকা' : 'Purchase List'
                 : pageMode === 'purchases'
-                ? isBn ? 'পারচেজ অর্ডার' : 'Purchase Orders'
+                ? isBn ? 'নতুন পারচেজ' : 'New Purchase'
                 : tab === 'purchases'
-                ? isBn ? 'পারচেজ অর্ডার ও GRN রিসিভিং' : 'Purchase Orders & Goods Received (GRN)'
+                ? isBn ? 'নতুন পারচেজ ও GRN রিসিভিং' : 'New Purchase & Goods Received (GRN)'
                 : tab === 'warehouses'
                 ? isBn ? 'লোকেশন (ওয়্যারহাউজ ও শোরুম)' : 'Locations (Warehouses & Showrooms)'
                 : isBn ? 'সাপ্লায়ার ডিরেক্টরি' : 'Suppliers Directory'}
@@ -327,7 +327,7 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
                     : 'text-[var(--admin-text)] hover:text-[var(--admin-text)]'
                 }`}
               >
-                {isBn ? 'পারচেজ ও GRN' : 'Purchase Orders'} ({purchases.length})
+                {isBn ? 'নতুন পারচেজ ও GRN' : 'New Purchase'} ({purchases.length})
               </button>
               <button
                 type="button"
@@ -371,7 +371,7 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0F2342] text-white hover:bg-[#173461] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>{isBn ? 'নতুন PO তৈরি' : 'Create PO'}</span>
+              <span>{isBn ? 'নতুন পারচেজ তৈরি' : 'New Purchase'}</span>
             </button>
           )}
           {tab === 'warehouses' && (
@@ -391,7 +391,7 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
       {isPoModal && (
         <div className="p-5 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] shadow-xl space-y-3 text-xs">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--admin-border)]">
-            <h3 className="font-bold text-[var(--admin-text)] text-sm">{isBn ? 'নতুন পারচেজ অর্ডার তৈরি' : 'Create Purchase Order'}</h3>
+            <h3 className="font-bold text-[var(--admin-text)] text-sm">{isBn ? 'নতুন পারচেজ তৈরি করুন' : 'New Purchase'}</h3>
             <button type="button" onClick={() => setIsPoModal(false)} className="text-[var(--admin-text-muted)] cursor-pointer">
               <X className="w-4 h-4" />
             </button>
@@ -454,7 +454,7 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
                 type="submit"
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-[#2563EB] text-white hover:bg-[#1D4ED8] cursor-pointer"
               >
-                {isBn ? 'PO সংরক্ষণ করুন' : 'Create Purchase Order'}
+                {isBn ? 'পারচেজ সংরক্ষণ করুন' : 'Save New Purchase'}
               </button>
             </div>
           </form>
@@ -708,7 +708,7 @@ export const SuppliersWarehousesView: React.FC<SuppliersWarehousesViewProps> = (
                   ? isBn ? 'স্টক রিসিভিং কিউ ও ইতিহাস (GRN)' : 'Purchase Stock Receiving Queue & History (GRN)'
                   : pageMode === 'purchase_list'
                   ? isBn ? 'সম্পূর্ণ পারচেজ তালিকা' : 'Complete Purchase List'
-                  : isBn ? 'পারচেজ অর্ডার তালিকা' : 'Purchase Orders'}
+                  : isBn ? 'নতুন পারচেজ তালিকা' : 'New Purchase'}
               </h3>
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="relative">

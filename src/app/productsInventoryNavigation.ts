@@ -6,7 +6,7 @@
  * Maps stable dot IDs and legacy route IDs to existing canonical pages with zero function loss.
  */
 
-import { NavPageItem } from './navigation';
+import type { NavPageItem } from './navigation.ts';
 
 export type ProductInventoryGroupId = 'products.group' | 'inventory.group';
 
@@ -47,6 +47,37 @@ export const PRODUCTS_INVENTORY_MENU_PAGES: ProductInventoryNavItem[] = [
     breadcrumbEn: ['Products & Inventory', 'Overview'],
     breadcrumbBn: ['পণ্য ও ইনভেন্টরি', 'ওভারভিউ'],
     keywords: ['stock', 'summary', 'valuation', 'overview', 'audit'],
+  },
+  {
+    stableId: 'products.all_analysis',
+    id: 'all_product_analysis',
+    groupId: 'products.group',
+    groupEn: 'Products & Inventory',
+    groupBn: 'পণ্য ও ইনভেন্টরি',
+    titleEn: 'All Product Analysis',
+    titleBn: 'অল প্রোডাক্ট অ্যানালাইসিস',
+    iconName: 'BarChart3',
+    routeName: 'products.all_analysis',
+    url: '/products/all-analysis',
+    componentName: 'ProductsRouter -> AllProductAnalysisView',
+    permission: 'all_product_analysis.view',
+    breadcrumbEn: ['Products & Inventory', 'All Product Analysis'],
+    breadcrumbBn: ['পণ্য ও ইনভেন্টরি', 'অল প্রোডাক্ট অ্যানালাইসিস'],
+    keywords: [
+      'all product analysis',
+      'central product',
+      'both system',
+      'duplicate',
+      'location',
+      'valuation',
+      'abc',
+      'forecast',
+      'stock count',
+      'reconciliation',
+      'profit margin',
+      'aging',
+      'barcode',
+    ],
   },
   {
     stableId: 'products.dress',
@@ -240,6 +271,8 @@ export const PRODUCTS_INVENTORY_GROUPS: ProductInventoryGroupDefinition[] = [
 ];
 
 export const PRODUCTS_INVENTORY_STABLE_ALIASES: Record<string, string> = {
+  'products.all_analysis': 'all_product_analysis',
+  all_analysis: 'all_product_analysis',
   'products.catalog': 'product_catalogue',
   'products.dress': 'dress_products',
   'products.skincare': 'skincare_products',
@@ -260,6 +293,7 @@ export const PRODUCTS_INVENTORY_STABLE_ALIASES: Record<string, string> = {
 };
 
 const LEGACY_PRODUCTS_INVENTORY_GROUP_MAP: Record<string, ProductInventoryGroupId> = {
+  all_product_analysis: 'products.group',
   products: 'products.group',
   product_catalogue: 'products.group',
   dress_products: 'products.group',

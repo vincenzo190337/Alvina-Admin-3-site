@@ -13,7 +13,7 @@ import {
 export const APPEARANCE_STORAGE_KEY = 'alvina_appearance_settings';
 
 export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
-  mode: 'system',
+  mode: 'light',
   preset: 'default',
   accent: 'rose',
   customAccentHex: '#E11D48',
@@ -344,22 +344,24 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function loadStoredAppearanceSettings(fallbackMode?: 'light' | 'dark' | 'system'): AppearanceSettings {
+export function loadStoredAppearanceSettings(fallbackMode?: 'light' | 'dark'): AppearanceSettings {
   try {
     const raw = localStorage.getItem(APPEARANCE_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
+        const normalizedMode = parsed.mode === 'dark' ? 'dark' : 'light';
         return {
           ...DEFAULT_APPEARANCE_SETTINGS,
           ...parsed,
+          mode: normalizedMode,
         };
       }
     }
   } catch {}
   return {
     ...DEFAULT_APPEARANCE_SETTINGS,
-    mode: fallbackMode || DEFAULT_APPEARANCE_SETTINGS.mode,
+    mode: fallbackMode === 'dark' ? 'dark' : 'light',
   };
 }
 
@@ -369,11 +371,10 @@ export function saveStoredAppearanceSettings(settings: AppearanceSettings): void
   } catch {}
 }
 
-export function applyAppearanceToDocument(settings: AppearanceSettings, osPrefersDark: boolean): boolean {
+export function applyAppearanceToDocument(settings: AppearanceSettings, _osPrefersDark?: boolean): boolean {
   const root = document.documentElement;
   const body = document.body;
-  const isDark =
-    settings.mode === 'dark' ? true : settings.mode === 'light' ? false : osPrefersDark;
+  const isDark = settings.mode === 'dark';
 
   const swatch = ACCENT_SWATCHES.find((s) => s.id === settings.accent) || ACCENT_SWATCHES[5];
   const rawHex =
@@ -417,7 +418,7 @@ export function applyAppearanceToDocument(settings: AppearanceSettings, osPrefer
   root.classList.remove(...themeClasses);
   body.classList.remove(...themeClasses);
 
-  const modeClass = settings.mode === 'system' ? 'theme-system' : isDark ? 'theme-dark' : 'theme-white';
+  const modeClass = isDark ? 'theme-dark' : 'theme-white';
   const polarityClass = isDark ? 'theme-dark' : 'theme-light';
   root.classList.add(modeClass, polarityClass);
   body.classList.add(modeClass, polarityClass);

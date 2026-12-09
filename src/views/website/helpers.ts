@@ -1,6 +1,6 @@
 import { Product } from '../../types';
 
-export const getProductDivision = (p: Product): 'Dress' | 'Skincare' =>
+export const getProductDivision = (p: Product): 'Dress' | 'Skincare' | 'Beauty Parlour' =>
   p.productDivision ||
   (/skin|serum|cleanser|sunscreen|cream|moistur|toner|beauty/i.test(
     `${p.mainDepartment || ''} ${p.category || ''}`

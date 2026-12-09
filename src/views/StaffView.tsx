@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AdminPasswordResetRequest,
   AttendanceEntry,
   BusinessCategoryScope,
   HrActivityLog,
@@ -15,6 +16,11 @@ import {
   StaffActivityNotification,
   StaffMember,
 } from '../types';
+import {
+  decidePasswordResetRequest,
+  fetchPasswordResetRequests,
+  revealStaffPassword,
+} from '../services/api/backendSyncService';
 import { MAIN_MENUS } from '../app/navigation';
 import {
   ERP_GRANULAR_PERMISSION_KEYS,
@@ -167,6 +173,92 @@ export const StaffView: React.FC<StaffViewProps> = ({
 
   const canManageProtectedExec =
     userRole === 'Founder' || userRole === 'Super Admin';
+  const isAdminViewer = ['Founder', 'Super Admin', 'Admin'].includes(userRole);
+
+  // Admin Password Reset Approval Queue & Password Reveal state
+  const [resetRequests, setResetRequests] = useState<AdminPasswordResetRequest[]>([]);
+  const [resetBusyId, setResetBusyId] = useState<string | null>(null);
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<number, string>>({});
+  const [revealingStaffId, setRevealingStaffId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isAdminViewer) return;
+    let active = true;
+    fetchPasswordResetRequests()
+      .then((res) => {
+        if (active && res.ok && Array.isArray(res.requests)) {
+          setResetRequests(res.requests);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isAdminViewer]);
+
+  const handleToggleRevealPassword = async (staffId: number) => {
+    if (!isAdminViewer) return;
+    if (revealedPasswords[staffId] !== undefined) {
+      setRevealedPasswords((prev) => {
+        const next = { ...prev };
+        delete next[staffId];
+        return next;
+      });
+      return;
+    }
+    setRevealingStaffId(staffId);
+    try {
+      const res = await revealStaffPassword(staffId);
+      if (res.ok && res.revealable && res.password) {
+        setRevealedPasswords((prev) => ({ ...prev, [staffId]: res.password! }));
+      } else if (res.ok && !res.revealable) {
+        onNotify?.(
+          'info',
+          res.message ||
+            (isBn
+              ? 'এই পাসওয়ার্ডটি পুরনো ফরম্যাটে সংরক্ষিত — একবার Reset Password করলে এখান থেকে দেখা যাবে।'
+              : 'Password uses legacy one-way hash. Use Reset Password once to make it viewable.')
+        );
+      } else {
+        onNotify?.('error', res.error || (isBn ? 'পাসওয়ার্ড দেখা যায়নি।' : 'Could not reveal staff password.'));
+      }
+    } finally {
+      setRevealingStaffId(null);
+    }
+  };
+
+  const handleDecideResetRequest = async (
+    req: AdminPasswordResetRequest,
+    decision: 'Approved' | 'Rejected'
+  ) => {
+    setResetBusyId(req.id);
+    try {
+      const res = await decidePasswordResetRequest(req.id, decision);
+      if (!res.ok) {
+        onNotify?.('error', res.error || 'Failed to update password reset request');
+        return;
+      }
+      if (Array.isArray(res.requests)) {
+        setResetRequests(res.requests);
+      } else {
+        setResetRequests((prev) =>
+          prev.map((item) => (item.id === req.id ? { ...item, status: decision } : item))
+        );
+      }
+      onNotify?.(
+        decision === 'Approved' ? 'success' : 'info',
+        decision === 'Approved'
+          ? isBn
+            ? `${req.staffName}-এর পাসওয়ার্ড রিসেট অনুমতি দেওয়া হয়েছে।`
+            : `Approved password reset for ${req.staffName}.`
+          : isBn
+          ? `${req.staffName}-এর রিসেট রিকোয়েস্ট বাতিল করা হয়েছে।`
+          : `Rejected password reset request for ${req.staffName}.`
+      );
+    } finally {
+      setResetBusyId(null);
+    }
+  };
 
   const resolvedInitialTab: 'list' | 'add' | 'profile' = initialViewTab
     ? initialViewTab
@@ -1231,6 +1323,76 @@ export const StaffView: React.FC<StaffViewProps> = ({
       {/* TAB 1: STAFF LIST */}
       {mainTab === 'list' && (
         <>
+          {isAdminViewer && resetRequests.length > 0 && (
+            <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-amber-500/40 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-[var(--admin-text)]">
+                  <KeyRound className="w-4 h-4 text-amber-500" />
+                  <span>
+                    {isBn
+                      ? 'পাসওয়ার্ড রিসেট অনুমোদন তালিকা (অ্যাডমিন অনুমোদন প্রয়োজন)'
+                      : 'Password Reset Requests (Admin Approval Required)'}
+                  </span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-bold text-[10px]">
+                  {resetRequests.filter((r) => r.status === 'Pending').length} {isBn ? 'টি অপেক্ষমাণ' : 'Pending'}
+                </span>
+              </div>
+              <div className="divide-y divide-[var(--admin-border)]">
+                {resetRequests.slice(0, 6).map((req) => (
+                  <div key={req.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[var(--admin-text)]">
+                        {req.staffName}{' '}
+                        <span className="text-[10px] text-[var(--admin-text-muted)] font-normal">
+                          ({req.staffRole} · {req.identifier})
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--admin-text-muted)]">
+                        {req.reason ? `${req.reason} · ` : ''}
+                        {new Date(req.requestedAt).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {req.status === 'Pending' ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={resetBusyId === req.id}
+                            onClick={() => handleDecideResetRequest(req, 'Approved')}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white keep-white font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                          >
+                            {isBn ? 'অনুমতি দিন (Approve)' : 'Approve'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={resetBusyId === req.id}
+                            onClick={() => handleDecideResetRequest(req, 'Rejected')}
+                            className="px-2.5 py-1 rounded-lg bg-rose-600 text-white keep-white font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                          >
+                            {isBn ? 'বাতিল' : 'Reject'}
+                          </button>
+                        </>
+                      ) : (
+                        <span
+                          className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                            req.status === 'Approved'
+                              ? 'bg-emerald-500/15 text-emerald-600'
+                              : req.status === 'Rejected'
+                              ? 'bg-rose-500/15 text-rose-500'
+                              : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)]'
+                          }`}
+                        >
+                          {req.status}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Filters & View Mode Toolbar */}
           <div className="p-4 rounded-2xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
@@ -1581,7 +1743,15 @@ export const StaffView: React.FC<StaffViewProps> = ({
                               </div>
                             </td>
                             <td className="py-3 px-3 text-right">
-                              <div className="inline-flex items-center gap-1">
+                              <div className="inline-flex items-center gap-1 flex-wrap justify-end">
+                                {isAdminViewer && revealedPasswords[s.id] && (
+                                  <span
+                                    className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 font-mono text-[11px] font-bold"
+                                    title={isBn ? 'বর্তমান পাসওয়ার্ড' : 'Current Password'}
+                                  >
+                                    {revealedPasswords[s.id]}
+                                  </span>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1610,6 +1780,33 @@ export const StaffView: React.FC<StaffViewProps> = ({
                                 >
                                   <Send className="w-3.5 h-3.5" />
                                 </button>
+                                {isAdminViewer && (
+                                  <button
+                                    type="button"
+                                    disabled={revealingStaffId === s.id}
+                                    onClick={() => handleToggleRevealPassword(s.id)}
+                                    className={`p-1.5 rounded-lg border border-[var(--admin-border)] cursor-pointer ${
+                                      revealedPasswords[s.id]
+                                        ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/40'
+                                        : 'hover:text-emerald-600'
+                                    }`}
+                                    title={
+                                      revealedPasswords[s.id]
+                                        ? isBn
+                                          ? 'পাসওয়ার্ড লুকান'
+                                          : 'Hide Staff Password'
+                                        : isBn
+                                        ? 'স্টাফের পাসওয়ার্ড দেখুন'
+                                        : 'View Staff Password (Admin Only)'
+                                    }
+                                  >
+                                    {revealedPasswords[s.id] ? (
+                                      <EyeOff className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <Lock className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                )}
                                 {(!protectedExec || canManageProtectedExec) && (
                                   <button
                                     type="button"
@@ -2208,27 +2405,61 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex items-center justify-between">
-                <span className="text-[11px] text-[var(--admin-text-muted)] flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#831843]" />
-                  Existing password is hidden for security.
-                </span>
-                {(!isProtectedExecutive(role) || canManageProtectedExec) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = staff.find((x) => x.id === editingId);
-                      if (target) {
-                        setResetPwdMember(target);
-                        setNewPwd('');
-                        setConfirmNewPwd('');
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-500 font-bold cursor-pointer"
-                  >
-                    Reset Password
-                  </button>
-                )}
+              <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--admin-text-muted)]">
+                  <Lock className="w-3.5 h-3.5 text-[var(--admin-accent)]" />
+                  <span>
+                    {isAdminViewer && editingId && revealedPasswords[editingId] ? (
+                      <>
+                        {isBn ? 'স্টাফ পাসওয়ার্ড: ' : 'Staff Password: '}
+                        <code className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 font-mono font-bold">
+                          {revealedPasswords[editingId]}
+                        </code>
+                      </>
+                    ) : isBn ? (
+                      'নিরাপত্তার জন্য পাসওয়ার্ড লুকানো আছে।'
+                    ) : (
+                      'Existing password is hidden for security.'
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {isAdminViewer && editingId !== null && (
+                    <button
+                      type="button"
+                      disabled={revealingStaffId === editingId}
+                      onClick={() => handleToggleRevealPassword(editingId)}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {revealedPasswords[editingId] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      <span>
+                        {revealedPasswords[editingId]
+                          ? isBn
+                            ? 'পাসওয়ার্ড লুকান'
+                            : 'Hide Password'
+                          : isBn
+                          ? 'পাসওয়ার্ড দেখুন'
+                          : 'Show Password'}
+                      </span>
+                    </button>
+                  )}
+                  {(!isProtectedExecutive(role) || canManageProtectedExec) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = staff.find((x) => x.id === editingId);
+                        if (target) {
+                          setResetPwdMember(target);
+                          setNewPwd('');
+                          setConfirmNewPwd('');
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-500 font-bold cursor-pointer"
+                    >
+                      Reset Password
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -2692,7 +2923,25 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>Status: <b>{profileMember.status}</b></div>
                     <div>Role: <b>{profileMember.customRoleName || profileMember.role}</b></div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isAdminViewer && (
+                        <>
+                          {revealedPasswords[profileMember.id] && (
+                            <code className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 font-mono text-[11px] font-bold">
+                              {revealedPasswords[profileMember.id]}
+                            </code>
+                          )}
+                          <button
+                            type="button"
+                            disabled={revealingStaffId === profileMember.id}
+                            onClick={() => handleToggleRevealPassword(profileMember.id)}
+                            className="px-3 py-1 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            {revealedPasswords[profileMember.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            <span>{revealedPasswords[profileMember.id] ? 'Hide Password' : 'View Password'}</span>
+                          </button>
+                        </>
+                      )}
                       {(!isProtectedExecutive(profileMember.role) || canManageProtectedExec) && (
                         <button
                           type="button"

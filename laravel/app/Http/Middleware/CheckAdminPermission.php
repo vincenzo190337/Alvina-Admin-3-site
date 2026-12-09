@@ -40,16 +40,24 @@ class CheckAdminPermission
         }
 
         $granted = is_array($user->granted_permissions ?? null) ? $user->granted_permissions : [];
-        foreach ($requiredPermissions as $perm) {
-            if (! in_array($perm, $granted, true)) {
+        foreach ($requiredPermissions as $permGroup) {
+            $alternatives = array_values(array_filter(array_map('trim', explode('|', $permGroup))));
+            $matched = false;
+            foreach ($alternatives as $perm) {
+                if (in_array($perm, $granted, true)) {
+                    $matched = true;
+                    break;
+                }
+            }
+            if (! $matched) {
                 if ($request->expectsJson() || $request->is('api/*')) {
                     return response()->json([
-                        'error' => "Permission denied. Missing required capability: {$perm}",
+                        'error' => "Permission denied. Missing required capability: {$permGroup}",
                     ], 403);
                 }
 
                 return redirect()->route('admin.dashboard')
-                    ->withErrors(['permission' => "Permission denied. Missing capability: {$perm}"]);
+                    ->withErrors(['permission' => "Permission denied. Missing required capability: {$permGroup}"]);
             }
         }
 

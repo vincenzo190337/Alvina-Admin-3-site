@@ -201,6 +201,11 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
       ? 'preorder'
       : 'manual'
   );
+  const [preorderBookingDate, setPreorderBookingDate] = useState<string>(
+    initialOrderToEdit?.preorderBookingDate ||
+      initialOrderToEdit?.expectedDeliveryDate ||
+      new Date().toISOString().slice(0, 10)
+  );
   const [orderNote, setOrderNote] = useState(initialOrderToEdit?.note || '');
   const [orderTagInput, setOrderTagInput] = useState((initialOrderToEdit?.tags || []).join(', '));
   const [referenceLink, setReferenceLink] = useState(initialOrderToEdit?.referenceLink || '');
@@ -264,9 +269,14 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
   const [invoiceToPrint, setInvoiceToPrint] = useState<Order | null>(null);
   const [printFormat, setPrintFormat] = useState<PrintFormat>('sticker80mm');
 
-  // Pending Orders for Approve Order Queue (§13.2)
+  // Website Orders awaiting approval (exclude general Pending orders)
   const websiteOrders = existingOrders.filter(
-    (o) => !o.deletedAt && (o.source === 'Website' || normalizeOrderStatus(o.status) === 'Pending')
+    (o) =>
+      !o.deletedAt &&
+      o.source === 'Website' &&
+      normalizeOrderStatus(o.status) !== 'Pending' &&
+      !['Shipped', 'Delivered', 'Cancelled', 'Returned'].includes(normalizeOrderStatus(o.status)) &&
+      o.paymentApprovalStatus !== 'Approved'
   );
   const [selectedWebsiteOrderId, setSelectedWebsiteOrderId] = useState<number | null>(null);
 
@@ -298,6 +308,7 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
     if (isPreorder) {
       setOrderCreationOption('preorder');
       setOrderStatus('Preorder');
+      setPreorderBookingDate((prev) => prev || new Date().toISOString().slice(0, 10));
     } else {
       setOrderCreationOption('manual');
       if (orderStatus === 'Preorder') setOrderStatus(activeMode === 'pos' ? 'Delivered' : 'Pending');
@@ -391,7 +402,13 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
     setPaymentMethod(wo.paymentMethod && wo.paymentMethod !== 'Cash on Delivery' ? wo.paymentMethod : 'Paid');
     setDeliveryArea(wo.area || 'dhaka');
     setDressSize(wo.dressSize || '');
-    setOrderStatus(wo.status || 'Pending');
+    setOrderStatus(wo.status || 'Processing');
+    if (wo.orderType === 'preorder' || wo.status === 'Preorder') {
+      setOrderCreationOption('preorder');
+      setPreorderBookingDate(
+        wo.preorderBookingDate || wo.expectedDeliveryDate || new Date().toISOString().slice(0, 10)
+      );
+    }
     setCart(wo.items ? [...wo.items] : []);
     setDeliveryCharge(wo.charge !== undefined ? wo.charge : config.dhakaFee);
     setManualDiscount(wo.discount || 0);
@@ -757,6 +774,7 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
     setShowNoteBox(false);
     setShowAttachmentBox(false);
     setTrxId('');
+    setPreorderBookingDate(new Date().toISOString().slice(0, 10));
     setSelectedWebsiteOrderId(null);
   };
 
@@ -888,6 +906,14 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
       deliveryManName:
         deliveryMen.find((d) => d.id === selectedDeliveryManId)?.name || undefined,
       orderType: orderCreationOption,
+      preorderBookingDate:
+        orderCreationOption === 'preorder'
+          ? preorderBookingDate || new Date().toISOString().slice(0, 10)
+          : undefined,
+      expectedDeliveryDate:
+        orderCreationOption === 'preorder'
+          ? preorderBookingDate || new Date().toISOString().slice(0, 10)
+          : undefined,
       enteredBy: assignedStaff,
     };
 
@@ -937,7 +963,7 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
           </div>
           <h1 className="text-lg sm:text-xl font-black text-[var(--admin-text)] tracking-tight">
             {activeMode === 'website'
-              ? isBn ? 'পেন্ডিং অর্ডার অনুমোদন' : 'Approve Pending Orders'
+              ? isBn ? 'ওয়েবসাইট অর্ডার অনুমোদন' : 'Approve Website Orders'
               : isBn ? 'নতুন ম্যানুয়াল অর্ডার তৈরি' : 'Create New Order'}
           </h1>
         </div>
@@ -1013,20 +1039,20 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
                 <Globe className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
                 <span>
                   {isBn
-                    ? 'পেন্ডিং ওয়েবসাইট অর্ডার অনুমোদন কিউ'
-                    : 'Pending Orders Approval Queue'}
+                    ? 'ওয়েবসাইট অর্ডার অনুমোদন কিউ'
+                    : 'Website Orders Approval Queue'}
                 </span>
               </span>
             </div>
             <span className="text-xs text-[var(--admin-info-text)] bg-[var(--admin-info-bg)] px-3 py-1 rounded-xl border border-[var(--admin-border)] font-semibold">
-              {isBn ? `পেন্ডিং অর্ডার: ${websiteOrders.length} টি` : `Pending Orders: ${websiteOrders.length}`}
+              {isBn ? `অনুমোদনের অপেক্ষায়: ${websiteOrders.length} টি` : `Awaiting Approval: ${websiteOrders.length}`}
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-72 overflow-y-auto pr-1">
             {websiteOrders.length === 0 ? (
               <div className="col-span-full py-8 text-center text-xs text-[var(--admin-text-muted)]">
-                No pending website orders awaiting approval.
+                No website orders awaiting approval.
               </div>
             ) : (
               websiteOrders.map((wo) => (
@@ -1049,9 +1075,14 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
                     <div className="truncate font-medium">
                       {wo.items.map((it) => `${it.name} (${it.size || 'Std'} ×${it.qty})`).join(', ')}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-[var(--admin-text-muted)]">
+                    <div className="flex items-center justify-between text-[10px] text-[var(--admin-text-muted)] flex-wrap gap-1">
                       <span>Source: <strong className="text-[var(--admin-text)]">{wo.source}</strong></span>
                       <span>Payment: <strong className="text-[var(--admin-text)]">{wo.paymentMethod}</strong></span>
+                      {(wo.preorderBookingDate || wo.expectedDeliveryDate) && (
+                        <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
+                          Pre-order: {wo.preorderBookingDate || wo.expectedDeliveryDate}
+                        </span>
+                      )}
                       <span className="font-semibold text-[var(--admin-info-text)]">{wo.status}</span>
                     </div>
                   </div>
@@ -1141,6 +1172,19 @@ export const ManualOrderView: React.FC<ManualOrderViewProps> = ({
                     {isBn ? 'প্রি-অর্ডার' : 'Preorder'}
                   </button>
                 </div>
+                {orderCreationOption === 'preorder' && (
+                  <div className="mt-2.5 pt-2.5 border-t border-[var(--admin-border)]">
+                    <label className="text-[11px] font-semibold text-[var(--admin-text)] block mb-1">
+                      {isBn ? 'প্রি-অর্ডার ডেলিভারি / বুকিং তারিখ' : 'Pre-Order Date'}
+                    </label>
+                    <input
+                      type="date"
+                      value={preorderBookingDate}
+                      onChange={(e) => setPreorderBookingDate(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] text-xs font-mono text-[var(--admin-text)] outline-none"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>

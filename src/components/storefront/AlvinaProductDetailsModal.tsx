@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Bell,
@@ -23,6 +24,7 @@ import {
   formatDate,
   formatTaka,
   getLocalizedProduct,
+  resolveProductDiscount,
   STORE_PAYMENT_CONFIG,
 } from './alvinaWebsiteData';
 
@@ -44,6 +46,7 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
     catalog,
     addToCart,
     addMultipleToCart,
+    triggerFlyToCart,
     wishlist,
     toggleWishlist,
     markProductViewed,
@@ -75,6 +78,7 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
   const [revComment, setRevComment] = useState('');
   const [revError, setRevError] = useState<string | null>(null);
   const [revLoading, setRevLoading] = useState(false);
+  const mainImgRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!product) return;
@@ -133,12 +137,14 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
   const alertKey = `${product.id}_${selectedSize}`;
   const isAlertSubscribed = subscribedStockAlerts.includes(alertKey);
   const effectiveStock = getEffectiveStock(product);
+  const discount = resolveProductDiscount(product);
   const avgRating = reviews.length
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
     : null;
 
   const fbtItems = relatedProducts.slice(0, 2);
-  const fbtTotal = product.price + fbtItems.reduce((sum, r) => sum + r.price, 0);
+  const fbtTotal =
+    discount.finalPrice + fbtItems.reduce((sum, r) => sum + resolveProductDiscount(r).finalPrice, 0);
   const fbtBundlePrice = Math.round(fbtTotal * 0.9);
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
@@ -211,6 +217,7 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
             {/* Gallery */}
             <div className="md:col-span-6 space-y-3">
               <div
+                ref={mainImgRef}
                 onClick={() => setLightboxOpen(true)}
                 className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F5F2EA] dark:bg-[#22201E] cursor-zoom-in group"
               >
@@ -219,6 +226,11 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                   alt={loc.name}
                   className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
+                {discount.hasDiscount && discount.badgeText && (
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#C86D7E] text-white text-xs font-bold tracking-wide shadow-sm tabular-nums">
+                    {discount.badgeText}
+                  </span>
+                )}
                 <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] flex items-center gap-1">
                   <ZoomIn className="w-3.5 h-3.5" />
                   {isBn ? 'জুম' : 'Zoom'}
@@ -273,10 +285,17 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
               </div>
 
               {/* Price */}
-              <div className="flex items-baseline gap-3 tabular-nums">
-                <span className="text-2xl font-bold text-[#F43F70]">{formatTaka(product.price, language)}</span>
-                {product.originalPrice && (
-                  <span className="text-sm line-through opacity-50">{formatTaka(product.originalPrice, language)}</span>
+              <div className="flex flex-wrap items-baseline gap-3 tabular-nums">
+                <span className="text-2xl font-bold text-[#F43F70]">{formatTaka(discount.finalPrice, language)}</span>
+                {discount.hasDiscount && (
+                  <>
+                    <span className="text-sm line-through opacity-50">{formatTaka(discount.regularPrice, language)}</span>
+                    {discount.badgeText && (
+                      <span className="px-2 py-0.5 rounded bg-[#C86D7E]/15 text-[#C86D7E] text-xs font-bold">
+                        {discount.badgeText}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -395,7 +414,9 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={(e) => {
+                        const activeImg = product.images[imgIdx] || product.images[0];
+                        triggerFlyToCart(activeImg, mainImgRef.current || e.currentTarget);
                         addToCart({
                           productId: product.id,
                           erpProductId: product.erpId,
@@ -403,14 +424,14 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                           name: loc.name,
                           brand: loc.brand,
                           department: product.department,
-                          image: product.images[imgIdx] || product.images[0],
-                          price: product.price,
-                          originalPrice: product.originalPrice,
+                          image: activeImg,
+                          price: discount.finalPrice,
+                          originalPrice: discount.hasDiscount ? discount.regularPrice : undefined,
                           size: selectedSize,
                           color: selectedColor,
                           quantity,
-                        })
-                      }
+                        });
+                      }}
                       className="flex-1 py-3 px-4 rounded-xl border border-[#171717] dark:border-[#F5F2EA] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-black hover:text-white transition-colors"
                     >
                       <ShoppingBag className="w-4 h-4" />
@@ -421,7 +442,15 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                   <button
                     type="button"
                     onClick={() => {
-                      onBuyNow(loc, selectedSize, quantity);
+                      onBuyNow(
+                        {
+                          ...loc,
+                          price: discount.finalPrice,
+                          originalPrice: discount.hasDiscount ? discount.regularPrice : undefined,
+                        },
+                        selectedSize,
+                        quantity
+                      );
                     }}
                     className="w-full py-3 rounded-xl bg-[#F43F70] hover:bg-[#d92657] text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer"
                   >
@@ -580,7 +609,9 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                         <img src={p.images[0]} alt="" className="w-10 h-12 rounded object-cover object-top" />
                         <div className="max-w-[130px]">
                           <p className="text-[11px] font-semibold truncate">{getLocalizedProduct(p, language).name}</p>
-                          <p className="text-[11px] font-bold text-[#F43F70]">{formatTaka(p.price, language)}</p>
+                          <p className="text-[11px] font-bold text-[#F43F70]">
+                            {formatTaka(resolveProductDiscount(p).finalPrice, language)}
+                          </p>
                         </div>
                       </button>
                     </React.Fragment>
@@ -588,19 +619,23 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    const bundle = [product, ...fbtItems].map((p) => ({
-                      productId: p.id,
-                      erpProductId: p.erpId,
-                      sku: p.sku,
-                      name: getLocalizedProduct(p, language).name,
-                      brand: p.brand,
-                      department: p.department,
-                      image: p.images[0],
-                      price: Math.round(p.price * 0.9),
-                      originalPrice: p.price,
-                      size: p.sizes[0] || 'Free Size',
-                    }));
+                  onClick={(e) => {
+                    triggerFlyToCart(product.images[imgIdx] || product.images[0], e.currentTarget);
+                    const bundle = [product, ...fbtItems].map((p) => {
+                      const effPrice = resolveProductDiscount(p).finalPrice;
+                      return {
+                        productId: p.id,
+                        erpProductId: p.erpId,
+                        sku: p.sku,
+                        name: getLocalizedProduct(p, language).name,
+                        brand: p.brand,
+                        department: p.department,
+                        image: p.images[0],
+                        price: Math.round(effPrice * 0.9),
+                        originalPrice: effPrice,
+                        size: p.sizes[0] || 'Free Size',
+                      };
+                    });
                     addMultipleToCart(bundle, isBn ? 'বান্ডেল ১০% ছাড়ে ব্যাগে যোগ হয়েছে!' : 'Bundle added at 10% off!');
                   }}
                   className="px-4 py-2 rounded-full bg-[#F43F70] text-white text-xs font-semibold whitespace-nowrap"
@@ -769,9 +804,9 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
         </div>
 
         {/* Fullscreen Lightbox */}
-        {lightboxOpen && (
+        {lightboxOpen && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4"
+            className="fixed inset-0 z-[130] bg-black/90 flex items-center justify-center p-4"
             onClick={() => setLightboxOpen(false)}
           >
             <button
@@ -787,7 +822,8 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
               className="max-h-[90vh] max-w-full rounded-xl object-contain"
               onClick={(e) => e.stopPropagation()}
             />
-          </div>
+          </div>,
+          document.body
         )}
     </article>
   );

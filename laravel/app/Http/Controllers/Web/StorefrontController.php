@@ -206,10 +206,29 @@ class StorefrontController extends Controller
 
     public function beautyParlour()
     {
+        $categories = \App\Models\ParlourCategory::where('is_active', true)->orderBy('sort_order')->get();
+        $services = ParlourService::where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('publication_status')->orWhere('publication_status', 'Published'))
+            ->where('online_booking_enabled', true)
+            ->orderBy('sort_order')->get();
+        $artists = ParlourArtist::where('is_active', true)->where('is_booking_enabled', true)->orderBy('id')->get();
+        $branches = \App\Models\ParlourBranch::where('is_active', true)->orderBy('id')->get();
+        $promos = \App\Models\Coupon::whereIn('division', ['All', 'Beauty Parlour'])->where('status', 'Active')->get();
+        $reviews = CustomerReview::with('parlourService')
+            ->where('status', 'Approved')
+            ->where(fn ($q) => $q->where('review_source', 'beauty_service')->orWhere('division', 'Beauty Parlour'))
+            ->latest()->take(20)->get();
+
         return view('storefront.parlour', array_merge($this->storefrontMeta(), [
-            'services' => ParlourService::where('is_active', true)->get(),
+            'categories' => $categories,
+            'services' => $services,
             'packages' => ParlourPackage::where('is_active', true)->get(),
-            'gallery' => ParlourBeforeAfterGallery::where('is_published', true)->latest()->get(),
+            'artists' => $artists,
+            'branches' => $branches,
+            'promos' => $promos,
+            'reviews' => $reviews,
+            'gallery' => ParlourBeforeAfterGallery::where('is_published', true)->where('customer_consent_signed', true)->latest()->get(),
+            'parlourConfig' => SystemSetting::where('key', 'beauty_parlour_config')->value('value') ?? [],
         ]));
     }
 

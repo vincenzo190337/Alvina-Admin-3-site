@@ -8,7 +8,7 @@
  * Preserves all legacy route IDs & deep links via COURIER_DELIVERY_STABLE_ALIASES.
  */
 
-import { NavPageItem } from './navigation';
+import type { NavPageItem } from './navigation.ts';
 
 export interface CourierDeliveryNavItem extends NavPageItem {
   stableId:

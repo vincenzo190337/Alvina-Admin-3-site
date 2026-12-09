@@ -17,6 +17,7 @@ class ParlourBeforeAfterGallery extends Model
         'image',
         'parlour_service_id',
         'service_ref_id',
+        'artist_name',
         'parlour_artist_id',
         'before_image_url',
         'after_image_url',
@@ -24,11 +25,15 @@ class ParlourBeforeAfterGallery extends Model
         'caption_en',
         'caption_bn',
         'is_published',
+        'customer_consent_signed',
+        'consent_reference',
+        'visibility',
         'sort_order',
     ];
 
     protected $casts = [
         'is_published' => 'boolean',
+        'customer_consent_signed' => 'boolean',
         'sort_order' => 'integer',
     ];
 

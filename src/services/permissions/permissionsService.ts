@@ -4,7 +4,7 @@
  * Orders, Delivered locks, Preorders, Products, Stock, Customers, Payments, HR, and Settings.
  */
 
-import { resolveCanonicalPageId } from '../../app/navigation';
+import { resolveCanonicalPageId } from '../../app/navigation.ts';
 
 export type UserRole =
   | 'Founder'
@@ -110,14 +110,17 @@ export type GranularPermission =
   | 'marketing.calendar.manage'
   | 'marketing.reports.export'
   | 'beauty.overview.view'
+  | 'beauty.dashboard.view'
   | 'beauty.services.view'
   | 'beauty.services.create'
   | 'beauty.services.edit'
   | 'beauty.services.delete'
+  | 'beauty.services.manage'
   | 'beauty.categories.manage'
   | 'beauty.packages.manage'
   | 'beauty.bookings.view'
   | 'beauty.bookings.create'
+  | 'beauty.bookings.manage'
   | 'beauty.bookings.confirm'
   | 'beauty.bookings.reject'
   | 'beauty.bookings.reschedule'
@@ -132,6 +135,13 @@ export type GranularPermission =
   | 'beauty.calendar.manage_slots'
   | 'beauty.staff.view'
   | 'beauty.staff.manage'
+  | 'beauty.artists.manage'
+  | 'beauty.customers.view'
+  | 'beauty.invoices.create'
+  | 'beauty.payments.collect'
+  | 'beauty.refunds.process'
+  | 'beauty.inventory.manage'
+  | 'beauty.stock.adjust'
   | 'beauty.branches.view'
   | 'beauty.branches.manage'
   | 'beauty.reviews.manage'
@@ -139,6 +149,7 @@ export type GranularPermission =
   | 'beauty.offers.manage'
   | 'beauty.settings.manage'
   | 'beauty.reports.view'
+  | 'beauty.facility_care.manage'
   | 'integrations.view'
   | 'integrations.connections.manage'
   | 'integrations.website.manage'
@@ -168,7 +179,58 @@ export type GranularPermission =
   | 'settings.backup.restore'
   | 'settings.backup.danger_zone'
   | 'settings.security.manage'
-  | 'settings.system.manage';
+  | 'settings.system.manage'
+  | 'cdp.orders.view'
+  | 'cdp.orders.create'
+  | 'cdp.orders.edit'
+  | 'cdp.orders.cancel'
+  | 'cdp.designs.manage'
+  | 'cdp.production.assign_karigor'
+  | 'cdp.production.send_work'
+  | 'cdp.production.receive_work'
+  | 'cdp.karigor.payments.view'
+  | 'cdp.karigor.payments.record'
+  | 'cdp.tailoring.assign'
+  | 'cdp.tailoring.send'
+  | 'cdp.tailoring.receive'
+  | 'cdp.tailor.payments.view'
+  | 'cdp.tailor.payments.record'
+  | 'cdp.qc.perform'
+  | 'cdp.qc.approve'
+  | 'cdp.customer.address.manage'
+  | 'cdp.billing.generate'
+  | 'cdp.billing.edit_draft'
+  | 'cdp.courier.book'
+  | 'cdp.costs.view'
+  | 'cdp.reports.view'
+  | 'cdp.import.run'
+  | 'cdp.settings.manage'
+  | 'sm.sheets.view'
+  | 'sm.sheets.add'
+  | 'sm.sheets.edit'
+  | 'sm.sheets.delete'
+  | 'sm.sheets.import'
+  | 'sm.sheets.export'
+  | 'sm.sync.manage'
+  | 'sm.settings.manage'
+  | 'sm.permissions.manage'
+  | 'sm.google_accounts.manage'
+  | 'ai_order.view'
+  | 'ai_order.analyze'
+  | 'ai_order.confirm'
+  | 'ai_order.billing'
+  | 'all_product_analysis.view'
+  | 'all_product_analysis.export'
+  | 'all_product_analysis.view_cost'
+  | 'all_product_analysis.view_profit'
+  | 'all_product_analysis.view_location'
+  | 'all_product_analysis.view_stock'
+  | 'all_product_analysis.manage_product_links'
+  | 'all_product_analysis.review_duplicates'
+  | 'all_product_analysis.approve_merge'
+  | 'all_product_analysis.manage_reconciliation'
+  | 'all_product_analysis.manage_stock_count'
+  | 'all_product_analysis.view_audit';
 
 export const EXCHANGE_PERMISSION_KEYS = [
   'exchange.view',
@@ -235,19 +297,33 @@ export const MARKETING_PERMISSION_KEYS = [
 ] as const;
 
 export const BEAUTY_PERMISSION_KEYS = [
+  'beauty.dashboard.view',
+  'beauty.bookings.manage',
+  'beauty.bookings.confirm',
+  'beauty.bookings.cancel',
+  'beauty.services.manage',
+  'beauty.artists.manage',
+  'beauty.customers.view',
+  'beauty.packages.manage',
+  'beauty.invoices.create',
+  'beauty.payments.collect',
+  'beauty.refunds.process',
+  'beauty.inventory.manage',
+  'beauty.stock.adjust',
+  'beauty.reports.view',
+  'beauty.gallery.manage',
+  'beauty.settings.manage',
+  'beauty.facility_care.manage',
   'beauty.overview.view',
   'beauty.services.view',
   'beauty.services.create',
   'beauty.services.edit',
   'beauty.services.delete',
   'beauty.categories.manage',
-  'beauty.packages.manage',
   'beauty.bookings.view',
   'beauty.bookings.create',
-  'beauty.bookings.confirm',
   'beauty.bookings.reject',
   'beauty.bookings.reschedule',
-  'beauty.bookings.cancel',
   'beauty.bookings.checkin',
   'beauty.bookings.complete',
   'beauty.bookings.no_show',
@@ -261,10 +337,7 @@ export const BEAUTY_PERMISSION_KEYS = [
   'beauty.branches.view',
   'beauty.branches.manage',
   'beauty.reviews.manage',
-  'beauty.gallery.manage',
   'beauty.offers.manage',
-  'beauty.settings.manage',
-  'beauty.reports.view',
 ] as const;
 
 export const INTEGRATION_PERMISSION_KEYS = [
@@ -303,6 +376,49 @@ export const SETTINGS_PERMISSION_KEYS = [
   'settings.system.manage',
 ] as const;
 
+export const CUSTOM_DRESS_PERMISSION_KEYS = [
+  'cdp.orders.view',
+  'cdp.orders.create',
+  'cdp.orders.edit',
+  'cdp.orders.cancel',
+  'cdp.designs.manage',
+  'cdp.production.assign_karigor',
+  'cdp.production.send_work',
+  'cdp.production.receive_work',
+  'cdp.karigor.payments.view',
+  'cdp.karigor.payments.record',
+  'cdp.tailoring.assign',
+  'cdp.tailoring.send',
+  'cdp.tailoring.receive',
+  'cdp.tailor.payments.view',
+  'cdp.tailor.payments.record',
+  'cdp.qc.perform',
+  'cdp.qc.approve',
+  'cdp.customer.address.manage',
+  'cdp.billing.generate',
+  'cdp.billing.edit_draft',
+  'cdp.courier.book',
+  'cdp.costs.view',
+  'cdp.reports.view',
+  'cdp.import.run',
+  'cdp.settings.manage',
+] as const;
+
+export const PRODUCT_ANALYSIS_PERMISSION_KEYS = [
+  'all_product_analysis.view',
+  'all_product_analysis.export',
+  'all_product_analysis.view_cost',
+  'all_product_analysis.view_profit',
+  'all_product_analysis.view_location',
+  'all_product_analysis.view_stock',
+  'all_product_analysis.manage_product_links',
+  'all_product_analysis.review_duplicates',
+  'all_product_analysis.approve_merge',
+  'all_product_analysis.manage_reconciliation',
+  'all_product_analysis.manage_stock_count',
+  'all_product_analysis.view_audit',
+] as const;
+
 export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   'orders.update_status',
   'orders.override_status',
@@ -321,6 +437,22 @@ export const ERP_GRANULAR_PERMISSION_KEYS: GranularPermission[] = [
   ...BEAUTY_PERMISSION_KEYS,
   ...INTEGRATION_PERMISSION_KEYS,
   ...SETTINGS_PERMISSION_KEYS,
+  ...CUSTOM_DRESS_PERMISSION_KEYS,
+  'sm.sheets.view',
+  'sm.sheets.add',
+  'sm.sheets.edit',
+  'sm.sheets.delete',
+  'sm.sheets.import',
+  'sm.sheets.export',
+  'sm.sync.manage',
+  'sm.settings.manage',
+  'sm.permissions.manage',
+  'sm.google_accounts.manage',
+  'ai_order.view',
+  'ai_order.analyze',
+  'ai_order.confirm',
+  'ai_order.billing',
+  ...PRODUCT_ANALYSIS_PERMISSION_KEYS,
   'payments.manage',
   'cashier.approve_deposit',
   'staff.manage',
@@ -411,13 +543,24 @@ export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string
   'marketing.analytics.view': { en: 'Marketing: View Marketing Analytics', bn: 'মার্কেটিং: অ্যানালিটিক্স দেখা' },
   'marketing.calendar.manage': { en: 'Marketing: Manage Marketing Calendar', bn: 'মার্কেটিং: মার্কেটিং ক্যালেন্ডার' },
   'marketing.reports.export': { en: 'Marketing: View & Export Marketing Reports', bn: 'মার্কেটিং: রিপোর্ট ও এক্সপোর্ট' },
+  'beauty.dashboard.view': { en: 'Beauty: View Parlour Dashboard', bn: 'বিউটি: পার্লার ড্যাশবোর্ড দেখা' },
+  'beauty.bookings.manage': { en: 'Beauty: Manage Bookings, Queue & Calendar', bn: 'বিউটি: বুকিং, কিউ ও ক্যালেন্ডার ম্যানেজ' },
+  'beauty.services.manage': { en: 'Beauty: Manage Services, Categories & Combos', bn: 'বিউটি: সেবা, ক্যাটাগরি ও কম্বো ম্যানেজ' },
+  'beauty.artists.manage': { en: 'Beauty: Manage Artists, Schedules & Rooms', bn: 'বিউটি: আর্টিস্ট ও শিডিউল ম্যানেজ' },
+  'beauty.customers.view': { en: 'Beauty: View Beauty Customers & Consultations', bn: 'বিউটি: কাস্টমার ও কনসালটেশন দেখা' },
+  'beauty.invoices.create': { en: 'Beauty: Create Beauty Invoices & POS Bills', bn: 'বিউটি: ইনভয়েস ও বিল তৈরি' },
+  'beauty.payments.collect': { en: 'Beauty: Collect Beauty Payments & Due', bn: 'বিউটি: পেমেন্ট ও বকেয়া সংগ্রহ' },
+  'beauty.refunds.process': { en: 'Beauty: Process Beauty Refunds', bn: 'বিউটি: রিফান্ড প্রক্রিয়া' },
+  'beauty.inventory.manage': { en: 'Beauty: Manage Beauty Products & Consumables', bn: 'বিউটি: ইনভেন্টরি ও কনজিউমেবল ম্যানেজ' },
+  'beauty.stock.adjust': { en: 'Beauty: Adjust & Transfer Beauty Stock', bn: 'বিউটি: স্টক অ্যাডজাস্টমেন্ট ও ট্রান্সফার' },
+  'beauty.facility_care.manage': { en: 'Beauty: Manage Facility Hygiene, Sterilization & Safety', bn: 'বিউটি: ফ্যাসিলিটি কেয়ার ও নিরাপত্তা ম্যানেজ' },
   'beauty.overview.view': { en: 'Beauty: View Dashboard Overview', bn: 'বিউটি: ওভারভিউ দেখা' },
   'beauty.services.view': { en: 'Beauty: View Services', bn: 'বিউটি: সেবাসমূহ দেখা' },
   'beauty.services.create': { en: 'Beauty: Create Services', bn: 'বিউটি: নতুন সেবা তৈরি' },
   'beauty.services.edit': { en: 'Beauty: Edit Services', bn: 'বিউটি: সেবা এডিট' },
   'beauty.services.delete': { en: 'Beauty: Delete Services', bn: 'বিউটি: সেবা ডিলিট' },
   'beauty.categories.manage': { en: 'Beauty: Manage Categories & Subcategories', bn: 'বিউটি: ক্যাটাগরি ম্যানেজমেন্ট' },
-  'beauty.packages.manage': { en: 'Beauty: Manage Packages', bn: 'বিউটি: প্যাকেজ ম্যানেজমেন্ট' },
+  'beauty.packages.manage': { en: 'Beauty: Manage Packages & Memberships', bn: 'বিউটি: প্যাকেজ ও মেম্বারশিপ ম্যানেজমেন্ট' },
   'beauty.bookings.view': { en: 'Beauty: View Bookings', bn: 'বিউটি: বুকিং দেখা' },
   'beauty.bookings.create': { en: 'Beauty: Create In-Parlour Bookings', bn: 'বিউটি: ইন-পার্লার বুকিং তৈরি' },
   'beauty.bookings.confirm': { en: 'Beauty: Confirm Bookings', bn: 'বিউটি: বুকিং কনফার্ম' },
@@ -471,6 +614,57 @@ export const GRANULAR_PERMISSION_LABELS: Record<GranularPermission, { en: string
   'settings.backup.danger_zone': { en: 'Settings: Danger Zone (Founder Only)', bn: 'সেটিংস: ডেঞ্জার জোন (শুধুমাত্র ফাউন্ডার)' },
   'settings.security.manage': { en: 'Settings: Manage Security, 2FA & Sessions', bn: 'সেটিংস: সিকিউরিটি ও ২এফএ ম্যানেজ' },
   'settings.system.manage': { en: 'Settings: Manage System, Cache, Locale & Maintenance', bn: 'সেটিংস: সিস্টেম ও মেইনটেন্যান্স ম্যানেজ' },
+  'cdp.orders.view': { en: 'Custom Dress: View Order Book', bn: 'কাস্টম ড্রেস: অর্ডার বুক দেখা' },
+  'cdp.orders.create': { en: 'Custom Dress: Create Orders', bn: 'কাস্টম ড্রেস: অর্ডার তৈরি' },
+  'cdp.orders.edit': { en: 'Custom Dress: Edit Orders', bn: 'কাস্টম ড্রেস: অর্ডার এডিট' },
+  'cdp.orders.cancel': { en: 'Custom Dress: Cancel Orders', bn: 'কাস্টম ড্রেস: অর্ডার বাতিল' },
+  'cdp.designs.manage': { en: 'Custom Dress: Manage Design Catalog', bn: 'কাস্টম ড্রেস: ডিজাইন ক্যাটালগ ম্যানেজ' },
+  'cdp.production.assign_karigor': { en: 'Custom Dress: Assign Karigor', bn: 'কাস্টম ড্রেস: কারিগর অ্যাসাইন' },
+  'cdp.production.send_work': { en: 'Custom Dress: Send Work to Karigor', bn: 'কাস্টম ড্রেস: কারিগরকে কাজ পাঠানো' },
+  'cdp.production.receive_work': { en: 'Custom Dress: Receive Karigor Work', bn: 'কাস্টম ড্রেস: কারিগরের কাজ রিসিভ' },
+  'cdp.karigor.payments.view': { en: 'Custom Dress: View Karigor Payments', bn: 'কাস্টম ড্রেস: কারিগর পেমেন্ট দেখা' },
+  'cdp.karigor.payments.record': { en: 'Custom Dress: Record Karigor Payments', bn: 'কাস্টম ড্রেস: কারিগর পেমেন্ট এন্ট্রি' },
+  'cdp.tailoring.assign': { en: 'Custom Dress: Assign Tailor', bn: 'কাস্টম ড্রেস: টেইলার অ্যাসাইন' },
+  'cdp.tailoring.send': { en: 'Custom Dress: Send to Tailor', bn: 'কাস্টম ড্রেস: টেইলারে পাঠানো' },
+  'cdp.tailoring.receive': { en: 'Custom Dress: Receive Tailor Work', bn: 'কাস্টম ড্রেস: টেইলারের কাজ রিসিভ' },
+  'cdp.tailor.payments.view': { en: 'Custom Dress: View Tailor Payments', bn: 'কাস্টম ড্রেস: টেইলার পেমেন্ট দেখা' },
+  'cdp.tailor.payments.record': { en: 'Custom Dress: Record Tailor Payments', bn: 'কাস্টম ড্রেস: টেইলার পেমেন্ট এন্ট্রি' },
+  'cdp.qc.perform': { en: 'Custom Dress: Perform Quality Check', bn: 'কাস্টম ড্রেস: কোয়ালিটি চেক করা' },
+  'cdp.qc.approve': { en: 'Custom Dress: Approve Quality Check', bn: 'কাস্টম ড্রেস: কোয়ালিটি অনুমোদন' },
+  'cdp.customer.address.manage': { en: 'Custom Dress: Manage Customer Lookup & Address', bn: 'কাস্টম ড্রেস: কাস্টমার ও ঠিকানা ম্যানেজ' },
+  'cdp.billing.generate': { en: 'Custom Dress: Generate Final Invoice', bn: 'কাস্টম ড্রেস: চূড়ান্ত ইনভয়েস তৈরি' },
+  'cdp.billing.edit_draft': { en: 'Custom Dress: Edit Billing Draft & Charges', bn: 'কাস্টম ড্রেস: বিলিং ড্রাফট এডিট' },
+  'cdp.courier.book': { en: 'Custom Dress: Book Courier & Dispatch', bn: 'কাস্টম ড্রেস: কুরিয়ার বুকিং ও ডিসপ্যাচ' },
+  'cdp.costs.view': { en: 'Custom Dress: View Production Costs & Margins', bn: 'কাস্টম ড্রেস: প্রোডাকশন খরচ ও মার্জিন দেখা' },
+  'cdp.reports.view': { en: 'Custom Dress: View & Export Reports', bn: 'কাস্টম ড্রেস: রিপোর্ট দেখা ও এক্সপোর্ট' },
+  'cdp.import.run': { en: 'Custom Dress: Import Google Sheet CSV/TSV', bn: 'কাস্টম ড্রেস: গুগল শিট ইমপোর্ট' },
+  'cdp.settings.manage': { en: 'Custom Dress: Manage Production Settings', bn: 'কাস্টম ড্রেস: প্রোডাকশন সেটিংস ম্যানেজ' },
+  'sm.sheets.view': { en: 'Sheet Management: View Sheets & Dashboard', bn: 'শিট: ড্যাশবোর্ড ও শিট দেখা' },
+  'sm.sheets.add': { en: 'Sheet Management: Add Rows / Tabs / Sheets', bn: 'শিট: রো, ট্যাব ও শিট যোগ' },
+  'sm.sheets.edit': { en: 'Sheet Management: Edit Worksheet Cells', bn: 'শিট: ওয়ার্কশিট সেল এডিট' },
+  'sm.sheets.delete': { en: 'Sheet Management: Delete Rows / Disconnect Sheets', bn: 'শিট: রো ও শিট ডিলিট' },
+  'sm.sheets.import': { en: 'Sheet Management: Import Excel / CSV / Google Sheets', bn: 'শিট: এক্সেল/গুগল শিট ইমপোর্ট' },
+  'sm.sheets.export': { en: 'Sheet Management: Export Excel / CSV', bn: 'শিট: এক্সেল/সিএসভি এক্সপোর্ট' },
+  'sm.sync.manage': { en: 'Sheet Management: Run Sync & Resolve Conflicts', bn: 'শিট: লাইভ সিঙ্ক ও কনফ্লিক্ট সমাধান' },
+  'sm.settings.manage': { en: 'Sheet Management: Manage Sheet Settings', bn: 'শিট: সেটিংস ম্যানেজমেন্ট' },
+  'sm.permissions.manage': { en: 'Sheet Management: Manage Sheet Permissions', bn: 'শিট: পারমিশন ম্যানেজমেন্ট' },
+  'sm.google_accounts.manage': { en: 'Sheet Management: Manage Google Accounts', bn: 'শিট: গুগল অ্যাকাউন্ট ম্যানেজমেন্ট' },
+  'ai_order.view': { en: 'AI Order: View AI Order Workspace', bn: 'এআই অর্ডার: ওয়ার্কস্পেস দেখা' },
+  'ai_order.analyze': { en: 'AI Order: Analyze & Extract Text', bn: 'এআই অর্ডার: টেক্সট অ্যানালাইজ' },
+  'ai_order.confirm': { en: 'AI Order: Confirm Order into ERP & Sheet', bn: 'এআই অর্ডার: অর্ডার কনফার্ম' },
+  'ai_order.billing': { en: 'AI Order: Generate AI Order Invoice', bn: 'এআই অর্ডার: অটো ইনভয়েস তৈরি' },
+  'all_product_analysis.view': { en: 'Product Analysis: View Unified Dashboard', bn: 'প্রোডাক্ট অ্যানালাইসিস: ড্যাশবোর্ড দেখা' },
+  'all_product_analysis.export': { en: 'Product Analysis: Export CSV / Excel / Print', bn: 'প্রোডাক্ট অ্যানালাইসিস: এক্সপোর্ট ও প্রিন্ট' },
+  'all_product_analysis.view_cost': { en: 'Product Analysis: View Buying Cost & Valuation', bn: 'প্রোডাক্ট অ্যানালাইসিস: ক্রয়মূল্য ও ভ্যালুয়েশন দেখা' },
+  'all_product_analysis.view_profit': { en: 'Product Analysis: View Gross Profit & Margin', bn: 'প্রোডাক্ট অ্যানালাইসিস: প্রফিট ও মার্জিন দেখা' },
+  'all_product_analysis.view_location': { en: 'Product Analysis: View All Location Breakdown', bn: 'প্রোডাক্ট অ্যানালাইসিস: সকল লোকেশন দেখা' },
+  'all_product_analysis.view_stock': { en: 'Product Analysis: View Stock & Reservations', bn: 'প্রোডাক্ট অ্যানালাইসিস: স্টক ও রিজার্ভ দেখা' },
+  'all_product_analysis.manage_product_links': { en: 'Product Analysis: Link Central Products & Locations', bn: 'প্রোডাক্ট অ্যানালাইসিস: সেন্ট্রাল লিংক ও লোকেশন এন্ট্রি' },
+  'all_product_analysis.review_duplicates': { en: 'Product Analysis: Review & Ignore Duplicates', bn: 'প্রোডাক্ট অ্যানালাইসিস: ডুপ্লিকেট রিভিউ' },
+  'all_product_analysis.approve_merge': { en: 'Product Analysis: Authorize Product Merge', bn: 'প্রোডাক্ট অ্যানালাইসিস: মার্জ অনুমোদন' },
+  'all_product_analysis.manage_reconciliation': { en: 'Product Analysis: Submit & Approve Reconciliation', bn: 'প্রোডাক্ট অ্যানালাইসিস: স্টক রিকনসিলিয়েশন' },
+  'all_product_analysis.manage_stock_count': { en: 'Product Analysis: Run & Approve Stock Count', bn: 'প্রোডাক্ট অ্যানালাইসিস: স্টক কাউন্ট সেশন' },
+  'all_product_analysis.view_audit': { en: 'Product Analysis: View Immutable Audit Trail', bn: 'প্রোডাক্ট অ্যানালাইসিস: অডিট ট্রেইল দেখা' },
 };
 
 export type AppModule =
@@ -565,6 +759,22 @@ const STANDARD_ADMIN_PERMISSIONS: GranularPermission[] = [
   ...MARKETING_PERMISSION_KEYS,
   ...BEAUTY_PERMISSION_KEYS,
   ...INTEGRATION_PERMISSION_KEYS,
+  ...CUSTOM_DRESS_PERMISSION_KEYS,
+  'sm.sheets.view',
+  'sm.sheets.add',
+  'sm.sheets.edit',
+  'sm.sheets.delete',
+  'sm.sheets.import',
+  'sm.sheets.export',
+  'sm.sync.manage',
+  'sm.settings.manage',
+  'sm.permissions.manage',
+  'sm.google_accounts.manage',
+  'ai_order.view',
+  'ai_order.analyze',
+  'ai_order.confirm',
+  'ai_order.billing',
+  ...PRODUCT_ANALYSIS_PERMISSION_KEYS,
   'settings.general.manage',
   'settings.website.manage',
   'settings.orders.manage',
@@ -684,7 +894,9 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'payments.manage',
       'cashier.approve_deposit',
       'staff.manage',
+      ...CUSTOM_DRESS_PERMISSION_KEYS.filter((p) => p !== 'cdp.settings.manage'),
       ...INTEGRATION_PERMISSION_KEYS,
+      ...PRODUCT_ANALYSIS_PERMISSION_KEYS.filter((p) => p !== 'all_product_analysis.approve_merge'),
     ],
   },
   'HR Manager': {
@@ -699,7 +911,23 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
     description: 'Financial ledger, bank/MFS accounts, settlements, reconciliation, tax, budget, and P&L reports.',
     allowedModules: ['overview', 'beauty-parlour', 'orders', 'purchase', 'payments', 'reports', 'notifications'],
     allowedActions: ['view', 'create', 'edit', 'approve', 'export'],
-    granularPermissions: ['view_website', 'exchange.view', 'payments.manage', 'cashier.approve_deposit', 'beauty.overview.view', 'beauty.bookings.view', 'beauty.bookings.payment', 'beauty.reports.view'],
+    granularPermissions: [
+      'view_website',
+      'exchange.view',
+      'payments.manage',
+      'cashier.approve_deposit',
+      'beauty.overview.view',
+      'beauty.bookings.view',
+      'beauty.bookings.payment',
+      'beauty.reports.view',
+      'all_product_analysis.view',
+      'all_product_analysis.export',
+      'all_product_analysis.view_cost',
+      'all_product_analysis.view_profit',
+      'all_product_analysis.view_stock',
+      'all_product_analysis.view_location',
+      'all_product_analysis.view_audit',
+    ],
   },
   'Sales Manager': {
     name: 'Sales Manager',
@@ -719,6 +947,9 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'beauty.bookings.view',
       'beauty.bookings.create',
       'beauty.reports.view',
+      'all_product_analysis.view',
+      'all_product_analysis.view_location',
+      'all_product_analysis.view_stock',
     ],
   },
   'Inventory Manager': {
@@ -735,6 +966,15 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'exchange.receive_original_product',
       'exchange.inspect_returned_product',
       'exchange.approve_stock_reentry',
+      'all_product_analysis.view',
+      'all_product_analysis.export',
+      'all_product_analysis.view_location',
+      'all_product_analysis.view_stock',
+      'all_product_analysis.manage_product_links',
+      'all_product_analysis.review_duplicates',
+      'all_product_analysis.manage_reconciliation',
+      'all_product_analysis.manage_stock_count',
+      'all_product_analysis.view_audit',
     ],
   },
   'Order Manager': {
@@ -747,6 +987,21 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
       'orders.update_status',
       'orders.approve',
       'preorders.create',
+      'cdp.orders.view',
+      'cdp.orders.create',
+      'cdp.orders.edit',
+      'cdp.production.assign_karigor',
+      'cdp.production.send_work',
+      'cdp.production.receive_work',
+      'cdp.tailoring.assign',
+      'cdp.tailoring.send',
+      'cdp.tailoring.receive',
+      'cdp.qc.perform',
+      'cdp.qc.approve',
+      'cdp.customer.address.manage',
+      'cdp.billing.generate',
+      'cdp.courier.book',
+      'cdp.reports.view',
       'customers.manage',
       'customers.view',
       'customers.create',
@@ -774,7 +1029,7 @@ export const SYSTEM_ROLES: Record<UserRole, RoleDefinition> = {
     description: 'Shipment booking, return pickup logging, parcel tracking and courier status progression.',
     allowedModules: ['overview', 'delivery', 'orders', 'notifications'],
     allowedActions: ['view', 'create', 'edit'],
-    granularPermissions: ['view_website', 'orders.update_status', 'exchange.view', 'exchange.receive_original_product'],
+    granularPermissions: ['view_website', 'orders.update_status', 'exchange.view', 'exchange.receive_original_product', 'cdp.orders.view', 'cdp.courier.book', 'cdp.customer.address.manage'],
   },
   'Marketing Manager': {
     name: 'Marketing Manager',
@@ -916,7 +1171,7 @@ const ROLE_ALIASES: Record<string, UserRole> = {
 };
 
 export class PermissionService {
-  private normalizeRole(userRole: UserRole | string): UserRole {
+  public normalizeRole(userRole: UserRole | string): UserRole {
     if (userRole in SYSTEM_ROLES) return userRole as UserRole;
     if (userRole in ROLE_ALIASES) return ROLE_ALIASES[userRole];
     return 'Support Staff';
@@ -1132,20 +1387,27 @@ export class PermissionService {
     if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
     const canonical = resolveCanonicalPageId(pageId);
     const map: Record<string, GranularPermission[]> = {
-      beauty_overview: ['beauty.overview.view', 'beauty.reports.view', 'beauty.bookings.view'],
-      beauty_services: ['beauty.services.view', 'beauty.services.create', 'beauty.services.edit'],
-      beauty_categories: ['beauty.categories.manage', 'beauty.services.view'],
-      beauty_packages: ['beauty.packages.manage', 'beauty.services.view'],
-      beauty_bookings: ['beauty.bookings.view', 'beauty.bookings.create'],
-      beauty_calendar: ['beauty.calendar.view', 'beauty.calendar.manage_slots', 'beauty.bookings.view'],
-      beauty_staff: ['beauty.staff.view', 'beauty.staff.manage'],
-      beauty_branches: ['beauty.branches.view', 'beauty.branches.manage'],
-      beauty_reviews: ['beauty.reviews.manage'],
+      beauty_dashboard: ['beauty.dashboard.view', 'beauty.overview.view', 'beauty.reports.view', 'beauty.bookings.manage'],
+      beauty_overview: ['beauty.dashboard.view', 'beauty.overview.view', 'beauty.reports.view', 'beauty.bookings.view'],
+      beauty_bookings: ['beauty.bookings.manage', 'beauty.bookings.confirm', 'beauty.bookings.cancel', 'beauty.bookings.view', 'beauty.bookings.create'],
+      beauty_calendar: ['beauty.bookings.manage', 'beauty.calendar.view', 'beauty.calendar.manage_slots', 'beauty.bookings.view'],
+      beauty_services: ['beauty.services.manage', 'beauty.services.view', 'beauty.services.create', 'beauty.services.edit', 'beauty.categories.manage'],
+      beauty_categories: ['beauty.services.manage', 'beauty.categories.manage', 'beauty.services.view'],
+      beauty_artists: ['beauty.artists.manage', 'beauty.staff.view', 'beauty.staff.manage'],
+      beauty_staff: ['beauty.artists.manage', 'beauty.staff.view', 'beauty.staff.manage'],
+      beauty_customers: ['beauty.customers.view', 'customers.view', 'customers.manage'],
+      beauty_packages: ['beauty.packages.manage', 'beauty.services.manage', 'beauty.services.view'],
+      beauty_billing: ['beauty.invoices.create', 'beauty.payments.collect', 'beauty.refunds.process', 'beauty.bookings.payment'],
+      beauty_inventory: ['beauty.inventory.manage', 'beauty.stock.adjust', 'products.manage'],
+      beauty_management: ['beauty.gallery.manage', 'beauty.reports.view', 'beauty.settings.manage', 'beauty.offers.manage'],
+      beauty_facility_care: ['beauty.facility_care.manage'],
+      beauty_branches: ['beauty.settings.manage', 'beauty.branches.view', 'beauty.branches.manage'],
+      beauty_reviews: ['beauty.customers.view', 'beauty.reviews.manage'],
       beauty_gallery_offers: ['beauty.gallery.manage', 'beauty.offers.manage'],
       beauty_settings: ['beauty.settings.manage'],
     };
-    const required = map[canonical];
-    if (!required) return this.hasPermission(userRole, 'beauty.overview.view', staffGrantedPermissions);
+    const required = map[canonical] || map[pageId];
+    if (!required) return this.hasPermission(userRole, 'beauty.dashboard.view', staffGrantedPermissions);
     return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
   }
 
@@ -1215,6 +1477,54 @@ export class PermissionService {
     };
     const required = map[canonical];
     if (!required) return this.hasPermission(userRole, 'settings.access', staffGrantedPermissions);
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
+  hasCustomDressPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const map: Record<string, GranularPermission[]> = {
+      cdp_order_book: ['cdp.orders.view', 'cdp.orders.create', 'cdp.orders.edit'],
+      cdp_design_catalog: ['cdp.designs.manage', 'cdp.orders.view'],
+      cdp_production: ['cdp.production.assign_karigor', 'cdp.production.send_work', 'cdp.production.receive_work'],
+      cdp_karigors: ['cdp.karigor.payments.view', 'cdp.karigor.payments.record', 'cdp.production.assign_karigor'],
+      cdp_tailoring: ['cdp.tailoring.assign', 'cdp.tailoring.send', 'cdp.tailoring.receive'],
+      cdp_tailors: ['cdp.tailor.payments.view', 'cdp.tailor.payments.record', 'cdp.tailoring.assign'],
+      cdp_quality_check: ['cdp.qc.perform', 'cdp.qc.approve'],
+      cdp_ready_to_ship: ['cdp.courier.book', 'cdp.billing.generate', 'cdp.orders.view'],
+      cdp_customer_lookup: ['cdp.customer.address.manage', 'customers.view', 'cdp.orders.view'],
+      cdp_automatic_billing: ['cdp.billing.generate', 'cdp.billing.edit_draft'],
+      cdp_production_costs: ['cdp.costs.view'],
+      cdp_reports: ['cdp.reports.view'],
+      cdp_settings: ['cdp.settings.manage'],
+    };
+    const required = map[pageId] || ['cdp.orders.view'];
+    return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
+  }
+
+  hasSheetManagementPagePermission(
+    userRole: UserRole | string,
+    pageId: string,
+    staffGrantedPermissions?: string[]
+  ): boolean {
+    if (userRole === 'Founder' || userRole === 'Super Admin' || userRole === 'Admin') return true;
+    const map: Record<string, GranularPermission[]> = {
+      sm_dashboard: ['sm.sheets.view', 'cdp.orders.view'],
+      sm_all_sheets: ['sm.sheets.view', 'cdp.orders.view'],
+      sm_workspace: ['sm.sheets.view', 'sm.sheets.edit', 'sm.sheets.add', 'cdp.orders.view'],
+      sm_karigors: ['cdp.karigor.payments.view', 'cdp.karigor.payments.record', 'cdp.production.assign_karigor'],
+      sm_tailors: ['cdp.tailor.payments.view', 'cdp.tailor.payments.record', 'cdp.tailoring.assign'],
+      sm_google_accounts: ['sm.google_accounts.manage'],
+      sm_permissions: ['sm.permissions.manage'],
+      sm_live_sync: ['sm.sync.manage', 'sm.sheets.view'],
+      sm_sync_monitor: ['sm.sync.manage', 'sm.sheets.view'],
+      sm_import_export: ['sm.sheets.import', 'sm.sheets.export', 'cdp.import.run'],
+      sm_settings: ['sm.settings.manage', 'cdp.settings.manage'],
+    };
+    const required = map[pageId] || ['sm.sheets.view'];
     return required.some((perm) => this.hasPermission(userRole, perm, staffGrantedPermissions));
   }
 

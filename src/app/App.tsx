@@ -9,6 +9,7 @@ import { AdminLayout } from '../layouts/AdminLayout';
 import { AppRouter } from './router';
 import { LoginView } from '../views/LoginView';
 import { ToastContainer } from '../components/Toast';
+import { ALVINA_BRAND_LOGO } from '../constants/brand';
 import { WhatsAppTemplatesModal } from '../components/WhatsAppTemplatesModal';
 import { KeyboardShortcutsModal } from '../components/KeyboardShortcutsModal';
 import {
@@ -314,6 +315,7 @@ import {
   logoutAdminSession,
   fetchSessionStatus,
   setupInitialAdminAccount,
+  enterUnlockedDashboard,
   syncPosExchangeToServer,
   syncCashierDepositApprovalToServer,
   syncStockTransferToServer,
@@ -417,6 +419,7 @@ export const App: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
   const [authSetupRequired, setAuthSetupRequired] = useState<boolean>(false);
+  const [passwordProtectionEnabled, setPasswordProtectionEnabled] = useState<boolean>(false);
 
   const [showSplash, setShowSplash] = useState<boolean>(true);
 
@@ -915,40 +918,37 @@ export const App: React.FC = () => {
   const [adminThemeMode, setAdminThemeMode] = useState<AdminThemeMode>(() => {
     try {
       const saved = localStorage.getItem('alvina_admin_theme_mode');
-      if (saved === 'system' || saved === 'white' || saved === 'dark') {
+      if (saved === 'white' || saved === 'dark') {
         return saved;
       }
-      localStorage.setItem('alvina_admin_theme_mode', 'system');
-      return 'system';
+      localStorage.setItem('alvina_admin_theme_mode', 'white');
+      return 'white';
     } catch {
-      return 'system';
+      return 'white';
     }
   });
 
   const [appearanceSettings, setAppearanceSettings] = useState<AppearanceSettings>(() =>
-    loadStoredAppearanceSettings(
-      adminThemeMode === 'white' ? 'light' : adminThemeMode === 'dark' ? 'dark' : 'system'
-    )
+    loadStoredAppearanceSettings(adminThemeMode === 'dark' ? 'dark' : 'light')
   );
 
   const [themeSettings, setThemeSettings] = useState<ThemeSettings>(() => {
     const stored = getStoredData<ThemeSettings>('themeSettings', INITIAL_THEME_SETTINGS);
     try {
-      const migrated = localStorage.getItem('alvina_theme_v7_system_pink_migrated');
-      if (!migrated || stored.themeId === 'dark' || stored.adminThemeMode === 'dark') {
-        localStorage.setItem('alvina_theme_v7_system_pink_migrated', '1');
-        const resolvedId: AdminThemeMode =
-          stored.themeId === 'white' || stored.adminThemeMode === 'white' ? 'white' : 'system';
+      const resolvedId: AdminThemeMode =
+        stored.themeId === 'dark' || stored.adminThemeMode === 'dark' ? 'dark' : 'white';
+      if (stored.themeId !== resolvedId || stored.adminThemeMode !== resolvedId) {
+        const isDark = resolvedId === 'dark';
         const updated: ThemeSettings = {
           ...INITIAL_THEME_SETTINGS,
           ...stored,
           themeId: resolvedId,
           adminThemeMode: resolvedId,
-          primaryAccent: '#EC4899',
-          isLight: true,
-          surfaceBg: '#FFFFFF',
-          sidebarBg: '#FFFFFF',
-          headerBg: '#FFFFFF',
+          primaryAccent: isDark ? '#F472B6' : '#EC4899',
+          isLight: !isDark,
+          surfaceBg: isDark ? '#1E293B' : '#FFFFFF',
+          sidebarBg: isDark ? '#162032' : '#FFFFFF',
+          headerBg: isDark ? '#162032' : '#FFFFFF',
         };
         setStoredData('themeSettings', updated);
         return updated;
@@ -2096,15 +2096,18 @@ export const App: React.FC = () => {
     const bootstrapServer = async () => {
       let sessionUser = null;
       let setupReq = false;
+      let passwordProt = false;
       try {
         const status = await fetchSessionStatus();
         sessionUser = status.user;
         setupReq = status.setupRequired;
+        passwordProt = Boolean(status.passwordProtectionEnabled);
       } catch {
         sessionUser = null;
       }
       if (!mounted) return;
       setAuthSetupRequired(setupReq);
+      setPasswordProtectionEnabled(passwordProt);
       if (!sessionUser) {
         sessionStorage.removeItem('alvina_logged_in');
         sessionStorage.removeItem('alvina_active_user');
@@ -3856,10 +3859,11 @@ export const App: React.FC = () => {
     syncErpCollectionsToServer({ apiTokens: next }, activeUser.name, activeRole);
   };
   const handleUpdateAppearance = (next: AppearanceSettings) => {
-    setAppearanceSettings(next);
-    saveStoredAppearanceSettings(next);
-    const mappedMode: AdminThemeMode =
-      next.mode === 'light' ? 'white' : next.mode === 'dark' ? 'dark' : 'system';
+    const normalizedMode = next.mode === 'dark' ? 'dark' : 'light';
+    const cleanNext: AppearanceSettings = { ...next, mode: normalizedMode };
+    setAppearanceSettings(cleanNext);
+    saveStoredAppearanceSettings(cleanNext);
+    const mappedMode: AdminThemeMode = normalizedMode === 'dark' ? 'dark' : 'white';
     setAdminThemeMode(mappedMode);
     try {
       localStorage.setItem('alvina_admin_theme_mode', mappedMode);
@@ -3868,26 +3872,25 @@ export const App: React.FC = () => {
   const handleResetAppearance = () => {
     setAppearanceSettings(DEFAULT_APPEARANCE_SETTINGS);
     saveStoredAppearanceSettings(DEFAULT_APPEARANCE_SETTINGS);
-    setAdminThemeMode('system');
+    setAdminThemeMode('white');
     try {
-      localStorage.setItem('alvina_admin_theme_mode', 'system');
+      localStorage.setItem('alvina_admin_theme_mode', 'white');
     } catch {}
     addToast('info', lang === 'bn' ? 'ডিফল্ট অ্যাপিয়ারেন্স রিসেট হয়েছে।' : 'Appearance reset to defaults');
   };
   const handleChangeAdminThemeMode = (mode: AdminThemeMode) => {
-    const resolvedMode: AdminThemeMode =
-      mode === 'white' ? 'white' : mode === 'dark' ? 'dark' : 'system';
+    const resolvedMode: AdminThemeMode = mode === 'dark' ? 'dark' : 'white';
     setAdminThemeMode(resolvedMode);
     try {
       localStorage.setItem('alvina_admin_theme_mode', resolvedMode);
     } catch {}
     const nextAppearance: AppearanceSettings = {
       ...appearanceSettings,
-      mode: resolvedMode === 'white' ? 'light' : resolvedMode === 'dark' ? 'dark' : 'system',
+      mode: resolvedMode === 'dark' ? 'dark' : 'light',
     };
     setAppearanceSettings(nextAppearance);
     saveStoredAppearanceSettings(nextAppearance);
-    const resolvedDark = resolvedMode === 'dark' ? true : resolvedMode === 'system' ? osPrefersDark : false;
+    const resolvedDark = resolvedMode === 'dark';
     const nextTheme: ThemeSettings = {
       ...themeSettings,
       themeId: resolvedMode,
@@ -3904,19 +3907,15 @@ export const App: React.FC = () => {
   };
   const handleSaveThemeSettings = (next: ThemeSettings) => {
     const resolvedMode: AdminThemeMode =
-      next.adminThemeMode === 'white' || next.themeId === 'white'
-        ? 'white'
-        : next.adminThemeMode === 'dark' || next.themeId === 'dark'
-          ? 'dark'
-          : 'system';
-    const resolvedDark = resolvedMode === 'dark' ? true : resolvedMode === 'system' ? osPrefersDark : false;
+      next.adminThemeMode === 'dark' || next.themeId === 'dark' ? 'dark' : 'white';
+    const resolvedDark = resolvedMode === 'dark';
     setAdminThemeMode(resolvedMode);
     try {
       localStorage.setItem('alvina_admin_theme_mode', resolvedMode);
     } catch {}
     const nextAppearance: AppearanceSettings = {
       ...appearanceSettings,
-      mode: resolvedMode === 'white' ? 'light' : resolvedMode === 'dark' ? 'dark' : 'system',
+      mode: resolvedDark ? 'dark' : 'light',
     };
     setAppearanceSettings(nextAppearance);
     saveStoredAppearanceSettings(nextAppearance);
@@ -6471,9 +6470,11 @@ export const App: React.FC = () => {
   if (showSplash || isCheckingAuth) {
     return (
       <div className="alvina-admin-root fixed inset-0 z-50 bg-[var(--admin-bg)] flex flex-col items-center justify-center text-[var(--admin-text)]">
-        <div className="w-16 h-16 rounded-2xl bg-[#0F2342] border border-[#173461] flex items-center justify-center text-2xl font-black text-white keep-white">
-          A
-        </div>
+        <img
+          src={ALVINA_BRAND_LOGO}
+          alt="ALVINA"
+          className="w-16 h-16 rounded-2xl object-cover border border-[var(--admin-border)] shadow-sm bg-white"
+        />
         <h2 className="text-xl font-extrabold tracking-widest mt-4 text-[var(--admin-text)] uppercase">
           ALVINA
         </h2>
@@ -6626,6 +6627,18 @@ export const App: React.FC = () => {
       <LoginView
         lang={lang}
         setupRequired={authSetupRequired}
+        passwordProtectionEnabled={passwordProtectionEnabled}
+        onEnterWithoutPassword={async () => {
+          if (bootstrapPromiseRef.current) {
+            await bootstrapPromiseRef.current.catch(() => undefined);
+          }
+          const unlockedRes = await enterUnlockedDashboard();
+          if (unlockedRes.ok && unlockedRes.user) {
+            await completeSessionSignIn(unlockedRes.user, unlockedRes.user.email || 'admin');
+            return { ok: true };
+          }
+          return { ok: false, error: unlockedRes.error };
+        }}
         onSetupAdmin={async (userInput, pass) => {
           if (bootstrapPromiseRef.current) {
             await bootstrapPromiseRef.current.catch(() => undefined);
@@ -6675,7 +6688,7 @@ export const App: React.FC = () => {
       }}
       isDarkMode={isDarkMode}
       onToggleDarkMode={() => {
-        handleChangeAdminThemeMode(adminThemeMode === 'system' ? 'white' : 'system');
+        handleChangeAdminThemeMode(adminThemeMode === 'dark' ? 'white' : 'dark');
       }}
       adminThemeMode={adminThemeMode}
       onChangeAdminThemeMode={handleChangeAdminThemeMode}
@@ -6965,6 +6978,11 @@ export const App: React.FC = () => {
         onSaveExternalConnections={handleSaveExternalConnections}
         onSaveProductsBatch={handleSaveProductsBatch}
         onRefreshApiLogs={handleRefreshApiLogs}
+        onRefreshServerState={async () => {
+          if (isDemoModeActive()) return;
+          const serverData = await fetchServerState();
+          if (serverData) applyServerSnapshot(serverData);
+        }}
         onSaveCategory={handleSaveCategory}
         onDeleteCategory={handleDeleteCategory}
         onSaveReferralConfig={handleSaveReferralConfig}

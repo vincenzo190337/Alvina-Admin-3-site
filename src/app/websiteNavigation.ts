@@ -4,7 +4,7 @@
  * canonical routes, components, and RBAC rules with zero function loss.
  */
 
-import { NavPageItem } from './navigation';
+import type { NavPageItem } from './navigation.ts';
 
 export type WebsiteGroupId =
   | 'overview'

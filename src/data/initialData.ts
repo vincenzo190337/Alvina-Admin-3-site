@@ -124,7 +124,9 @@ export const INITIAL_CONFIG: SystemConfig = {
   exchangePolicyAudits: [],
   generalSettings: {
     adminPanelName: 'ALVINA',
-    defaultTheme: 'system',
+    storeLogoUrl: '/assets/aistudio/308762842_456845899809267_6147521585451342781_n_fe2b4713.png',
+    faviconUrl: '/assets/aistudio/308762842_456845899809267_6147521585451342781_n_fe2b4713.png',
+    defaultTheme: 'white',
     defaultDashboardPage: 'dashboard',
     defaultLandingPage: 'dashboard',
     sidebarCollapsed: false,
@@ -172,6 +174,9 @@ export const INITIAL_CONFIG: SystemConfig = {
     headerEnabled: true,
     footerEnabled: true,
     stickyNavigation: true,
+    logoUrl: '/assets/aistudio/308762842_456845899809267_6147521585451342781_n_fe2b4713.png',
+    mobileLogoUrl: '/assets/aistudio/308762842_456845899809267_6147521585451342781_n_fe2b4713.png',
+    faviconUrl: '/assets/aistudio/308762842_456845899809267_6147521585451342781_n_fe2b4713.png',
     primaryColor: '#831843',
     secondaryColor: '#0F2342',
     accentColor: '#EC4899',
@@ -2162,8 +2167,8 @@ export const INITIAL_CUSTOM_ORDER_SOURCES = [
 ];
 
 export const INITIAL_THEME_SETTINGS = {
-  themeId: 'system' as const,
-  adminThemeMode: 'system' as const,
+  themeId: 'white' as const,
+  adminThemeMode: 'white' as const,
   brandName: 'ALVINA',
   primaryAccent: '#EC4899',
   surfaceBg: '#FFFFFF',

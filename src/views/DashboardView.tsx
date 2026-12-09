@@ -272,7 +272,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }
               className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
                 activeSummaryTab === 'sales_analytics'
-                  ? 'bg-[#0F2342] text-white keep-white border-[#0F2342] shadow-sm'
+                  ? 'bg-[var(--admin-accent)] text-white keep-white border-[var(--admin-accent)] shadow-sm'
                   : 'bg-[var(--admin-surface)] text-[var(--admin-text)] border-[var(--admin-border)] hover:bg-[var(--admin-soft-bg)]'
               }`}
             >
@@ -286,7 +286,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }
               className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
                 activeSummaryTab === 'live_activity'
-                  ? 'bg-[#0F2342] text-white keep-white border-[#0F2342] shadow-sm'
+                  ? 'bg-[var(--admin-accent)] text-white keep-white border-[var(--admin-accent)] shadow-sm'
                   : 'bg-[var(--admin-surface)] text-[var(--admin-text)] border-[var(--admin-border)] hover:bg-[var(--admin-soft-bg)]'
               }`}
             >
@@ -305,7 +305,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="p-4 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--admin-border)]">
               <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#2563EB]" />
+                <BarChart3 className="w-4 h-4 text-[var(--admin-accent)]" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text)]">
                   {isBn ? 'সেলস অ্যানালিটিক্স সামারি' : 'Sales Analytics Summary'}
                 </h3>
@@ -313,7 +313,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('business_analytics' as PageId)}
-                className="text-xs font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[var(--admin-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <span>{isBn ? 'পূর্ণাঙ্গ অ্যানালিটিক্স খুলুন' : 'Open Full Sales Analytics'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -341,7 +341,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
               <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
                 <div className="text-[11px] text-[var(--admin-text-muted)]">{isBn ? 'ডেলিভারি সাকসেস রেট' : 'Delivery Rate'}</div>
-                <div className="text-lg font-bold font-mono tabular-nums text-[#2563EB] mt-1">
+                <div className="text-lg font-bold font-mono tabular-nums text-[var(--admin-accent)] mt-1">
                   {deliveryRatePct}% ({deliveredCount}/{totalOrders})
                 </div>
               </div>
@@ -377,7 +377,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('live_activity_summary' as PageId)}
-                className="text-xs font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[var(--admin-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <span>{isBn ? 'পূর্ণাঙ্গ লাইভ ফিড দেখুন' : 'Open Full Live Activity'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -388,7 +388,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="p-3 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-2">
                 <div className="flex items-center justify-between font-bold text-[var(--admin-text)]">
                   <span className="flex items-center gap-1.5">
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <ShoppingBag className="w-3.5 h-3.5 text-[var(--admin-accent)]" />
                     <span>{isBn ? 'সাম্প্রতিক অর্ডার' : 'Latest Orders'}</span>
                   </span>
                   <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">{activeOrders.length}</span>
@@ -458,7 +458,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="p-4 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
         <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--admin-border)]">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#0F2342]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--admin-accent)]" />
             <h2 className="text-sm font-bold text-[var(--admin-text)] tracking-wide">
               {isBn ? 'দ্রুত কাজের শর্টকাট' : 'Quick Operational Actions'}
             </h2>
@@ -475,7 +475,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('add_product' as any)}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <Package className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -494,7 +494,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('crm')}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <ShieldAlert className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -513,7 +513,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('couriers')}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <Truck className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -532,7 +532,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('codSettlement')}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <CircleDollarSign className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -551,7 +551,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('accounting')}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -570,7 +570,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('exchange')}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <ArrowLeftRight className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -589,7 +589,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('variants')}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -608,7 +608,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('stockAudit')}
             className="p-2.5 rounded-xl bg-[var(--admin-surface)] hover:bg-[var(--admin-soft-bg)] border border-[var(--admin-border)] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -628,7 +628,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--admin-border)]">
           <div>
             <h2 className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#0F2342]" />
+              <TrendingUp className="w-4 h-4 text-[var(--admin-accent)]" />
               <span>{isBn ? 'অর্ডার স্ট্যাটাস ও পার্সেন্টেজ বিশ্লেষণ' : 'Order Status & Percentage Analytics'}</span>
             </h2>
             <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
@@ -652,7 +652,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onClick={() => setTimeframe(tf.id as any)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   timeframe === tf.id
-                    ? 'bg-[#0F2342] text-white keep-white font-bold'
+                    ? 'bg-[var(--admin-accent)] text-white keep-white font-bold'
                     : 'text-[var(--admin-text)] hover:bg-[var(--admin-soft-bg)]'
                 }`}
               >
@@ -671,9 +671,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               st === 'Delivered'
                 ? 'text-[var(--admin-success-text)] bg-[var(--admin-success-bg)] border-[var(--admin-success-border)]'
                 : st === 'Shipped'
-                ? 'text-[#2563EB] bg-[var(--admin-info-bg)] border-[var(--admin-info-border)]'
+                ? 'text-[var(--admin-accent)] bg-[var(--admin-info-bg)] border-[var(--admin-info-border)]'
                 : st === 'Processing'
-                ? 'text-[#0F2342] bg-[var(--admin-surface)] border-[var(--admin-info-border)]'
+                ? 'text-[var(--admin-accent)] bg-[var(--admin-surface)] border-[var(--admin-info-border)]'
                 : st === 'Pending'
                 ? 'text-[var(--admin-info-text)] bg-[var(--admin-info-bg)] border-[var(--admin-border)]'
                 : st === 'Hold' || st === 'Failed Delivery'
@@ -713,7 +713,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-xs font-semibold text-[var(--admin-text-muted)]">
               {isBn ? 'মোট অর্ডার' : 'Total Orders'}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#0F2342] flex items-center justify-center text-white keep-white">
+            <div className="w-9 h-9 rounded-xl bg-[var(--admin-accent)] flex items-center justify-center text-white keep-white">
               <ShoppingBag className="w-5 h-5" />
             </div>
           </div>
@@ -730,7 +730,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-xs font-semibold text-[var(--admin-text-muted)]">
               {isBn ? 'ডেলিভার্ড বিক্রয়' : 'Delivered Revenue'}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#0F2342] flex items-center justify-center text-white keep-white">
+            <div className="w-9 h-9 rounded-xl bg-[var(--admin-accent)] flex items-center justify-center text-white keep-white">
               <CircleDollarSign className="w-5 h-5" />
             </div>
           </div>
@@ -751,7 +751,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-xs font-semibold text-[var(--admin-text-muted)]">
               {isBn ? 'চলমান অর্ডার' : 'Active / Pending Orders'}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#0F2342] flex items-center justify-center text-white keep-white">
+            <div className="w-9 h-9 rounded-xl bg-[var(--admin-accent)] flex items-center justify-center text-white keep-white">
               <Clock className="w-5 h-5" />
             </div>
           </div>
@@ -768,7 +768,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-xs font-semibold text-[var(--admin-text-muted)]">
               {isBn ? 'অ্যাক্টিভ শোরুম ও আউটলেট' : 'Active Showrooms'}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#0F2342] flex items-center justify-center text-white keep-white">
+            <div className="w-9 h-9 rounded-xl bg-[var(--admin-accent)] flex items-center justify-center text-white keep-white">
               <Store className="w-5 h-5" />
             </div>
           </div>
@@ -803,7 +803,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--admin-border)]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
                   <ShoppingCart className="w-4 h-4" />
                 </div>
                 <div>
@@ -858,7 +858,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 : isBn ? 'অ্যাক্টিভ ড্রাফট' : 'Draft'}
                             </span>
                           </div>
-                          <div className="font-mono text-[11px] font-bold text-[#2563EB] mt-0.5 tabular-nums">
+                          <div className="font-mono text-[11px] font-bold text-[var(--admin-accent)] mt-0.5 tabular-nums">
                             {sess.customerPhone || (isBn ? 'ফোন এখনো দেওয়া হয়নি' : 'Phone not entered yet')}
                           </div>
                         </div>
@@ -917,7 +917,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               setWhatsAppCustomerName(sess.customerName || '');
                               setIsWhatsAppModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2342] hover:bg-[#173461] text-white keep-white text-[11px] font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-white keep-white text-[11px] font-bold cursor-pointer"
                           >
                             <MessageSquare className="w-3 h-3" />
                             <span>{isBn ? 'হোয়াটসঅ্যাপ ফলো-আপ' : 'WhatsApp Follow-Up'}</span>
@@ -956,7 +956,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="w-2 h-2 rounded-full bg-[var(--admin-accent)]" />
                 <h3 className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
                   <span>{isBn ? 'জরুরি প্রি-অর্ডার অ্যালার্ট (৪৮ ঘণ্টার মধ্যে)' : 'Urgent Pre-Order Alert (Due in 48 Hours)'}</span>
-                  <span className="text-[10px] bg-[#0F2342] text-white keep-white px-2 py-0.5 rounded-md font-bold">
+                  <span className="text-[10px] bg-[var(--admin-accent)] text-white keep-white px-2 py-0.5 rounded-md font-bold">
                     {isBn ? `${urgentPreorders.length}টি দ্রুত ডেলিভারি` : `${urgentPreorders.length} due soon`}
                   </span>
                 </h3>
@@ -1071,7 +1071,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--admin-border)]">
                   <div>
                     <div className="flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-[#0F2342]" />
+                      <TrendingUp className="w-4 h-4 text-[var(--admin-accent)]" />
                       <h3 className="text-sm font-bold text-[var(--admin-text)]">
                         {isBn ? 'সাপ্তাহিক বিক্রয় ও রাজস্ব গ্রাফ' : 'Weekly Sales & Revenue Trend'}
                       </h3>
@@ -1163,7 +1163,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="pt-3 border-t border-[var(--admin-border)] flex items-center justify-between text-xs text-[var(--admin-text-muted)]">
                 <span>
                   {isBn ? 'সপ্তাহের মোট রাজস্ব:' : '7-Day Revenue:'}{' '}
-                  <strong className="text-[#2563EB] font-mono">
+                  <strong className="text-[var(--admin-accent)] font-mono">
                     ৳{last7Days.reduce((s, d) => s + d.revenue, 0).toLocaleString()}
                   </strong>
                 </span>
@@ -1181,7 +1181,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--admin-border)]">
                   <div className="flex items-center gap-2">
-                    <Award className="w-4 h-4 text-[#0F2342]" />
+                    <Award className="w-4 h-4 text-[var(--admin-accent)]" />
                     <h3 className="text-sm font-bold text-[var(--admin-text)]">
                       {isBn ? 'শীর্ষ ৫ বিক্রিত পণ্য' : 'Top 5 Best Sellers'}
                     </h3>
@@ -1198,9 +1198,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <div
                           className={`w-6 h-6 rounded-md flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
                             idx === 0
-                              ? 'bg-[#0F2342] text-white keep-white'
+                              ? 'bg-[var(--admin-accent)] text-white keep-white'
                               : idx === 1
-                              ? 'bg-[#0B0F17] text-white keep-white'
+                              ? 'bg-[var(--admin-soft-bg)] text-[var(--admin-soft-text)] border border-[var(--admin-border)]'
                               : idx === 2
                               ? 'bg-[var(--admin-soft-bg)] text-[var(--admin-soft-text)]'
                               : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]'
@@ -1216,7 +1216,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                       <div className="text-right shrink-0">
                         <div className="font-bold text-[var(--admin-text)] font-mono">{item.qty} pcs</div>
-                        <div className="text-[10px] text-[#2563EB] font-mono">৳{item.revenue.toLocaleString()}</div>
+                        <div className="text-[10px] text-[var(--admin-accent)] font-mono">৳{item.revenue.toLocaleString()}</div>
                       </div>
                     </div>
                   ))}
@@ -1256,7 +1256,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('couriers')}
-            className="text-xs text-[#2563EB] hover:underline font-bold hidden sm:inline cursor-pointer"
+            className="text-xs text-[var(--admin-accent)] hover:underline font-bold hidden sm:inline cursor-pointer"
           >
             {isBn ? 'কুরিয়ার সেটিংস' : 'Courier Settings'}
           </button>
@@ -1368,7 +1368,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               value={fraudPhoneInput}
               onChange={(e) => handleFraudPhoneChange(e.target.value)}
               placeholder={isBn ? 'কাস্টমারের ফোন নম্বর লিখুন (যেমন: 017XXXXXXXX)' : 'Enter customer phone number (e.g. 017XXXXXXXX)'}
-              className="w-full pl-9 pr-3 py-2.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[#0F2342] outline-none"
+              className="w-full pl-9 pr-3 py-2.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-accent)] outline-none"
             />
           </div>
           {fraudPhoneInput && (
@@ -1483,7 +1483,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div>
             <h2 className="text-base font-bold text-[var(--admin-text)] flex items-center gap-2">
               <span>{isBn ? 'সাম্প্রতিক কাস্টমার অর্ডার' : 'Recent Customer Orders'}</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--admin-surface)] text-[#0F2342] font-semibold">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--admin-surface)] text-[var(--admin-accent)] font-semibold">
                 {filteredDashboardOrders.length}
               </span>
             </h2>
@@ -1502,7 +1502,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 value={dashboardSearch}
                 onChange={(e) => setDashboardSearch(e.target.value)}
                 placeholder={isBn ? 'অর্ডার ID বা ফোন নম্বর...' : 'Order ID or phone...'}
-                className="w-full pl-8 pr-2.5 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[#0F2342] outline-none"
+                className="w-full pl-8 pr-2.5 py-1.5 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-accent)] outline-none"
               />
             </div>
             <button
@@ -1526,7 +1526,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => setSelectedStatusFilter('All')}
               className={`px-2.5 py-1 rounded-md whitespace-nowrap font-medium transition-colors cursor-pointer ${
                 selectedStatusFilter === 'All'
-                  ? 'bg-[#0F2342] text-white keep-white font-bold'
+                  ? 'bg-[var(--admin-accent)] text-white keep-white font-bold'
                   : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text)] hover:text-[var(--admin-text)] border border-[var(--admin-border)]'
               }`}
             >
@@ -1540,7 +1540,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => setSelectedStatusFilter(st)}
                   className={`px-2.5 py-1 rounded-md whitespace-nowrap font-medium transition-colors cursor-pointer ${
                     selectedStatusFilter === st
-                      ? 'bg-[#0F2342] text-white keep-white font-bold'
+                      ? 'bg-[var(--admin-accent)] text-white keep-white font-bold'
                       : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text)] hover:text-[var(--admin-text)] border border-[var(--admin-border)]'
                   }`}
                 >
@@ -1562,7 +1562,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => setSelectedCourierFilter(c)}
                   className={`px-2.5 py-1 rounded-md whitespace-nowrap text-[11px] font-medium transition-colors cursor-pointer ${
                     selectedCourierFilter === c
-                      ? 'bg-[#0F2342] text-white keep-white font-bold'
+                      ? 'bg-[var(--admin-accent)] text-white keep-white font-bold'
                       : 'bg-[var(--admin-surface-alt)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] border border-[var(--admin-border)]'
                   }`}
                 >
@@ -1600,7 +1600,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <tr key={o.id} className="hover:bg-[var(--admin-soft-bg)] transition-colors">
                       <td className="py-3 px-3">
                         <div className="font-mono font-bold text-[var(--admin-text)]">#{o.orderNumber || o.id}</div>
-                        <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-[var(--admin-surface)] text-[#0F2342]">
+                        <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-[var(--admin-surface)] text-[var(--admin-accent)]">
                           {o.source}
                         </span>
                       </td>
@@ -1617,13 +1617,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           ))}
                         </div>
                         {o.dressSize && !o.items.some((i) => i.size) && (
-                          <div className="text-[10px] text-[#0F2342] font-semibold mt-0.5">
+                          <div className="text-[10px] text-[var(--admin-accent)] font-semibold mt-0.5">
                             {isBn ? `সাইজ: ${o.dressSize}` : `Size: ${o.dressSize}`}
                           </div>
                         )}
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-mono font-bold text-sm text-[#0F2342] tabular-nums">
+                        <div className="font-mono font-bold text-sm text-[var(--admin-accent)] tabular-nums">
                           ৳{o.total}
                         </div>
                         <div className="text-[10px] text-[var(--admin-error-text)] font-semibold tabular-nums">
@@ -1672,7 +1672,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                           <button
                             onClick={() => onSelectOrderForInvoice(o)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[var(--admin-soft-bg)] hover:bg-[#0F2342] text-[var(--admin-soft-text)] hover:text-white border border-[var(--admin-border)] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[var(--admin-soft-bg)] hover:bg-[var(--admin-accent)] text-[var(--admin-soft-text)] hover:text-white border border-[var(--admin-border)] transition-colors cursor-pointer"
                             title={isBn ? 'প্রিন্ট ইনভয়েস' : 'Print Invoice'}
                           >
                             <Printer className="w-3.5 h-3.5" />
@@ -1715,7 +1715,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-2xl p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--admin-border)]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#0F2342] text-white keep-white flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[var(--admin-accent)] text-white keep-white flex items-center justify-center shrink-0">
                   <Ruler className="w-4 h-4" />
                 </div>
                 <div>
@@ -1742,7 +1742,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       onClick={() => setInvDivisionFilter(divOpt)}
                       className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
                         invDivisionFilter === divOpt
-                          ? 'bg-[#0F2342] text-white keep-white font-bold'
+                          ? 'bg-[var(--admin-accent)] text-white keep-white font-bold'
                           : 'text-[var(--admin-text)] hover:bg-[var(--admin-soft-bg)]'
                       }`}
                     >
@@ -1761,7 +1761,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     value={invSearch}
                     onChange={(e) => setInvSearch(e.target.value)}
                     placeholder={isBn ? 'প্রোডাক্ট বা SKU খুঁজুন...' : 'Search product or SKU...'}
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[#0F2342] outline-none"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-lg text-xs text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-accent)] outline-none"
                   />
                 </div>
               </div>
@@ -1884,7 +1884,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('products')}
-                  className="text-xs font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-bold text-[var(--admin-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <span>
                     {isBn

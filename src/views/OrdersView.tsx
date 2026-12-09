@@ -1855,6 +1855,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                           </span>
                           {!websiteMode && o.source && <span>· {o.source}</span>}
                           {o.warehouseName && <span>· {o.warehouseName}</span>}
+                          {(o.preorderBookingDate || o.expectedDeliveryDate) && (
+                            <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
+                              · Pre-order: {o.preorderBookingDate || o.expectedDeliveryDate}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -2053,6 +2058,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                             <div className="text-[10.5px] text-[var(--admin-text-muted)] mt-0.5 tabular-nums">
                               {dateStr}
                             </div>
+                            {(o.preorderBookingDate || o.expectedDeliveryDate) && (
+                              <div className="text-[10px] font-mono font-semibold text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
+                                Pre: {o.preorderBookingDate || o.expectedDeliveryDate}
+                              </div>
+                            )}
                           </td>
                         )}
 

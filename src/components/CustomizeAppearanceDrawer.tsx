@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
-  Monitor,
   Moon,
   RotateCcw,
   Sun,
@@ -130,13 +129,12 @@ export const CustomizeAppearanceDrawer: React.FC<CustomizeAppearanceDrawerProps>
           </button>
         </div>
 
-        {/* Light / Dark / System Segmented Switch */}
-        <div className="mt-3 p-1 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-3 gap-1">
+        {/* White / Dark Segmented Switch */}
+        <div className="mt-3 p-1 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] grid grid-cols-2 gap-1">
           {(
             [
-              { id: 'light' as AppearanceMode, label: isBn ? 'লাইট' : 'Light', icon: Sun },
+              { id: 'light' as AppearanceMode, label: isBn ? 'হোয়াইট' : 'White', icon: Sun },
               { id: 'dark' as AppearanceMode, label: isBn ? 'ডার্ক' : 'Dark', icon: Moon },
-              { id: 'system' as AppearanceMode, label: isBn ? 'সিস্টেম' : 'System', icon: Monitor },
             ] as const
           ).map((item) => {
             const Icon = item.icon;

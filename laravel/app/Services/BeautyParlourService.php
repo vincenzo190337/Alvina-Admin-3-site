@@ -4,6 +4,15 @@ namespace App\Services;
 
 use App\Models\BankMfsAccount;
 use App\Models\BeautyBooking;
+use App\Models\BeautyComplaint;
+use App\Models\BeautyConsultation;
+use App\Models\BeautyCustomerPackage;
+use App\Models\BeautyFollowup;
+use App\Models\BeautyInvoice;
+use App\Models\BeautyMembership;
+use App\Models\BeautyPackageUsage;
+use App\Models\BeautyWaitingList;
+use App\Models\BeautyWalkinQueue;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\CustomerReview;
@@ -14,7 +23,10 @@ use App\Models\ParlourBeforeAfterGallery;
 use App\Models\ParlourBranch;
 use App\Models\ParlourCategory;
 use App\Models\ParlourPackage;
+use App\Models\ParlourRoomChair;
 use App\Models\ParlourService;
+use App\Models\ParlourServiceCombo;
+use App\Models\Product;
 use App\Models\StaffMember;
 use App\Models\SystemSetting;
 use Illuminate\Support\Carbon;
@@ -26,7 +38,8 @@ class BeautyParlourService
 {
     public function __construct(
         private readonly OtpService $otp,
-        private readonly AuditLogService $audit
+        private readonly AuditLogService $audit,
+        private readonly BeautyInventoryService $inventory
     ) {
     }
 
@@ -685,12 +698,18 @@ class BeautyParlourService
 
     public function createBooking(array $payload, bool $isAdmin = false, string $actor = 'Customer'): BeautyBooking
     {
-        if (strtolower((string) ($payload['serviceLocation'] ?? 'in_parlour')) !== 'in_parlour') {
+        $serviceLocation = strtolower((string) ($payload['serviceLocation'] ?? $payload['service_location'] ?? 'in_parlour'));
+        if ($serviceLocation !== 'in_parlour') {
             throw new RuntimeException('Only In-Parlour appointments are supported. Home service is not permitted.');
         }
 
         return DB::transaction(function () use ($payload, $isAdmin, $actor): BeautyBooking {
-            $branchId = trim((string) ($payload['branchId'] ?? ''));
+            $dateForLock = trim((string) ($payload['date'] ?? $payload['booking_date'] ?? ''));
+            if ($dateForLock !== '') {
+                // Row-level pessimistic lock prevents race-condition double booking on same artist/time
+                BeautyBooking::where('booking_date', $dateForLock)->lockForUpdate()->get(['id']);
+            }
+            $branchId = trim((string) ($payload['branchId'] ?? $payload['branch_id_ref'] ?? ''));
             $branch = ParlourBranch::where('frontend_id', $branchId)
                 ->when(is_numeric($branchId), fn ($q) => $q->orWhere('id', (int) $branchId))
                 ->first()
@@ -1130,17 +1149,44 @@ class BeautyParlourService
                 'reject' => 'Rejected',
                 'cancel' => 'Cancelled',
                 'checkin' => 'Checked In',
-                'start_service' => 'In Progress',
+                'start_service' => 'In Service',
                 'complete' => 'Completed',
-                'no_show' => 'No Show',
+                'no_show' => 'No-Show',
             ];
 
             if (isset($statusMap[$action])) {
                 $target = $statusMap[$action];
+                if (in_array($booking->status, ['Completed', 'Cancelled'], true) && $target !== $booking->status) {
+                    throw new RuntimeException("Cannot transition a booking that is already {$booking->status}.");
+                }
+                if ($target === 'In Service' && ! in_array($booking->status, ['Confirmed', 'Checked In', 'Rescheduled'], true)) {
+                    throw new RuntimeException('Appointment must be Confirmed or Checked In before starting service.');
+                }
+                if ($target === 'Completed' && ! in_array($booking->status, ['Checked In', 'In Service', 'In Progress', 'Confirmed'], true)) {
+                    throw new RuntimeException('Appointment must be Confirmed, Checked In, or In Service before completing.');
+                }
+
                 $updates = ['status' => $target];
+                if ($target === 'Checked In' && ! $booking->checked_in_at) {
+                    $updates['checked_in_at'] = now();
+                }
+                if ($target === 'In Service' && ! $booking->started_at) {
+                    $updates['started_at'] = now();
+                }
+                if ($target === 'Completed') {
+                    $updates['completed_at'] = now();
+                    if (! $booking->started_at) {
+                        $updates['started_at'] = now();
+                    }
+                    $this->inventory->deductConsumablesForBooking($booking, $actor);
+                    if ($booking->customer_package_id) {
+                        $this->redeemCustomerPackageSession((int) $booking->customer_package_id, $booking->id, $actor, "Auto-redeemed on completion of {$booking->booking_code}");
+                    }
+                }
                 if (in_array($action, ['cancel', 'reject'], true)) {
-                    $updates['cancellation_reason'] = (string) ($payload['reason'] ?? "{$action} by admin");
+                    $updates['cancellation_reason'] = trim((string) ($payload['reason'] ?? "{$action} by {$actor}"));
                     $updates['cancelled_at'] = now();
+                    $updates['cancelled_by'] = $actor;
                 }
                 $history[] = [
                     'id' => 'bhist-' . Str::random(8),
@@ -1453,5 +1499,254 @@ class BeautyParlourService
                 $account->decrement('current_balance', $amount);
             }
         }
+    }
+
+    public function dashboardSummary(): array
+    {
+        $today = now()->toDateString();
+        $monthStart = now()->startOfMonth()->toDateString();
+
+        $lowStockCount = Product::where(function ($q): void {
+            $q->where('division', 'Beauty Parlour')->orWhere('parlour_consumable', true);
+        })->whereColumn('stock_qty', '<=', 'low_stock_threshold')->count();
+
+        $expiringCount = Product::where(function ($q): void {
+            $q->where('division', 'Beauty Parlour')->orWhere('parlour_consumable', true);
+        })->whereNotNull('expiry_date')->where('expiry_date', '<=', now()->addDays(30)->toDateString())->count();
+
+        $todayRevenue = (float) FinancialTransaction::where('division', 'Beauty Parlour')
+            ->where('type', 'Income')
+            ->whereDate('transacted_at', $today)
+            ->sum('amount');
+
+        $monthlyRevenue = (float) FinancialTransaction::where('division', 'Beauty Parlour')
+            ->where('type', 'Income')
+            ->whereDate('transacted_at', '>=', $monthStart)
+            ->sum('amount');
+
+        $pendingPayments = (float) BeautyInvoice::where('payment_status', '!=', 'Paid')
+            ->where('status', 'Issued')
+            ->sum('due_amount');
+
+        return [
+            'todays_appointments' => BeautyBooking::whereDate('booking_date', $today)->count(),
+            'upcoming_appointments' => BeautyBooking::whereDate('booking_date', '>', $today)->whereIn('status', ['Pending', 'Requested', 'Confirmed', 'Rescheduled'])->count(),
+            'completed_appointments' => BeautyBooking::where('status', 'Completed')->count(),
+            'cancelled_appointments' => BeautyBooking::where('status', 'Cancelled')->count(),
+            'no_show_appointments' => BeautyBooking::whereIn('status', ['No-Show', 'No Show'])->count(),
+            'todays_revenue' => round($todayRevenue, 2),
+            'monthly_revenue' => round($monthlyRevenue, 2),
+            'pending_payments' => round($pendingPayments, 2),
+            'active_artists' => ParlourArtist::where('is_active', true)->count(),
+            'active_services' => ParlourService::where('is_active', true)->count(),
+            'low_stock_items' => $lowStockCount,
+            'expiring_products' => $expiringCount,
+        ];
+    }
+
+    public function addWalkin(array $data): BeautyWalkinQueue
+    {
+        $seq = (int) (BeautyWalkinQueue::whereDate('created_at', today())->count()) + 1;
+        $queueNo = 'WK-' . now()->format('md') . '-' . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+        $service = ! empty($data['parlour_service_id']) ? ParlourService::find((int) $data['parlour_service_id']) : null;
+        $artist = ! empty($data['parlour_artist_id']) ? ParlourArtist::find((int) $data['parlour_artist_id']) : null;
+
+        return BeautyWalkinQueue::create([
+            'queue_number' => $queueNo,
+            'branch_id' => $data['branch_id'] ?? null,
+            'customer_id' => $data['customer_id'] ?? null,
+            'customer_name' => trim((string) $data['customer_name']),
+            'customer_phone' => trim((string) $data['customer_phone']),
+            'parlour_service_id' => $service?->id,
+            'service_name' => $service?->name_en ?? ($data['service_name'] ?? 'Walk-in Service'),
+            'parlour_artist_id' => $artist?->id,
+            'artist_name' => $artist?->name_en ?? ($data['artist_name'] ?? null),
+            'room_chair_id' => $data['room_chair_id'] ?? null,
+            'status' => 'Waiting',
+            'waiting_started_at' => now(),
+            'notes' => $data['notes'] ?? null,
+        ]);
+    }
+
+    public function advanceWalkin(int $queueId, string $nextStatus): BeautyWalkinQueue
+    {
+        $walkin = BeautyWalkinQueue::findOrFail($queueId);
+        $updates = ['status' => $nextStatus];
+        if ($nextStatus === 'In Service') {
+            $updates['started_at'] = now();
+        } elseif ($nextStatus === 'Completed') {
+            $updates['completed_at'] = now();
+        }
+        $walkin->update($updates);
+
+        return $walkin->fresh();
+    }
+
+    public function addWaitingList(array $data): BeautyWaitingList
+    {
+        $service = ! empty($data['parlour_service_id']) ? ParlourService::find((int) $data['parlour_service_id']) : null;
+        $artist = ! empty($data['preferred_artist_id']) ? ParlourArtist::find((int) $data['preferred_artist_id']) : null;
+
+        return BeautyWaitingList::create([
+            'customer_id' => $data['customer_id'] ?? null,
+            'customer_name' => trim((string) $data['customer_name']),
+            'contact_number' => trim((string) $data['contact_number']),
+            'parlour_service_id' => $service?->id,
+            'requested_service' => $service?->name_en ?? trim((string) ($data['requested_service'] ?? 'Beauty Service')),
+            'preferred_artist_id' => $artist?->id,
+            'preferred_artist_name' => $artist?->name_en,
+            'preferred_date' => $data['preferred_date'] ?? now()->toDateString(),
+            'preferred_time' => $data['preferred_time'] ?? null,
+            'waiting_status' => 'Waiting',
+            'notes' => $data['notes'] ?? null,
+        ]);
+    }
+
+    public function sellCustomerPackage(array $data, string $actor = 'Admin'): BeautyCustomerPackage
+    {
+        $package = ParlourPackage::findOrFail((int) $data['parlour_package_id']);
+        $sessions = max(1, (int) ($package->total_sessions ?: 1));
+        $validityDays = max(1, (int) ($package->validity_days ?: 90));
+        $customer = ! empty($data['customer_id']) ? Customer::find((int) $data['customer_id']) : null;
+
+        $record = BeautyCustomerPackage::create([
+            'record_code' => 'CPKG-' . strtoupper(Str::random(7)),
+            'customer_id' => $customer?->id,
+            'customer_name' => $customer?->name ?? trim((string) ($data['customer_name'] ?? 'Guest')),
+            'customer_phone' => $customer?->phone ?? trim((string) ($data['customer_phone'] ?? '')),
+            'parlour_package_id' => $package->id,
+            'package_name' => $package->name_en,
+            'total_sessions' => $sessions,
+            'used_sessions' => 0,
+            'remaining_sessions' => $sessions,
+            'purchase_price' => (float) ($package->discount_price ?? $package->price),
+            'purchased_at' => now()->toDateString(),
+            'expires_at' => now()->addDays($validityDays)->toDateString(),
+            'deduct_policy' => $data['deduct_policy'] ?? 'on_complete',
+            'status' => 'Active',
+        ]);
+
+        $package->increment('sold_count');
+
+        return $record;
+    }
+
+    public function redeemCustomerPackageSession(int $customerPackageId, ?int $bookingId = null, string $actor = 'Admin', ?string $notes = null): BeautyCustomerPackage
+    {
+        return DB::transaction(function () use ($customerPackageId, $bookingId, $actor, $notes): BeautyCustomerPackage {
+            $pkg = BeautyCustomerPackage::where('id', $customerPackageId)->lockForUpdate()->firstOrFail();
+
+            if ($pkg->status !== 'Active') {
+                throw new RuntimeException("Customer package {$pkg->record_code} is {$pkg->status}.");
+            }
+            if ($pkg->expires_at && $pkg->expires_at->lt(today())) {
+                $pkg->update(['status' => 'Expired']);
+                throw new RuntimeException("Customer package {$pkg->record_code} expired on {$pkg->expires_at->toDateString()}.");
+            }
+            if ((int) $pkg->remaining_sessions < 1) {
+                throw new RuntimeException("Customer package {$pkg->record_code} has zero remaining sessions.");
+            }
+
+            $nextUsed = ((int) $pkg->used_sessions) + 1;
+            $nextRem = max(0, ((int) $pkg->remaining_sessions) - 1);
+            $pkg->update([
+                'used_sessions' => $nextUsed,
+                'remaining_sessions' => $nextRem,
+                'status' => $nextRem === 0 ? 'Completed' : 'Active',
+            ]);
+
+            BeautyPackageUsage::create([
+                'customer_package_id' => $pkg->id,
+                'beauty_booking_id' => $bookingId,
+                'sessions_deducted' => 1,
+                'actor_name' => $actor,
+                'notes' => $notes ?? 'Session redeemed',
+                'used_at' => now(),
+            ]);
+
+            return $pkg->fresh('usages');
+        });
+    }
+
+    public function createMembership(array $data): BeautyMembership
+    {
+        $customer = ! empty($data['customer_id']) ? Customer::find((int) $data['customer_id']) : null;
+
+        return BeautyMembership::create([
+            'membership_code' => 'MEM-' . strtoupper(Str::random(7)),
+            'customer_id' => $customer?->id,
+            'customer_name' => $customer?->name ?? trim((string) $data['customer_name']),
+            'customer_phone' => $customer?->phone ?? trim((string) $data['customer_phone']),
+            'tier_name' => trim((string) ($data['tier_name'] ?? 'Gold')),
+            'fee' => max(0, (float) ($data['fee'] ?? 0)),
+            'discount_percent' => min(100, max(0, (float) ($data['discount_percent'] ?? 10))),
+            'benefits' => is_array($data['benefits'] ?? null) ? $data['benefits'] : ['Priority booking', 'Complimentary blow-dry finish'],
+            'start_date' => $data['start_date'] ?? now()->toDateString(),
+            'end_date' => $data['end_date'] ?? now()->addYear()->toDateString(),
+            'status' => 'Active',
+        ]);
+    }
+
+    public function storeCombo(array $data): ParlourServiceCombo
+    {
+        $serviceIds = array_values(array_filter(array_map('intval', is_array($data['included_service_ids'] ?? null) ? $data['included_service_ids'] : [])));
+        $services = count($serviceIds) > 0 ? ParlourService::whereIn('id', $serviceIds)->get() : collect();
+        $indTotal = (float) $services->sum('price');
+        $dur = max(15, (int) $services->sum('duration_minutes'));
+        $comboPrice = max(0, (float) ($data['combo_price'] ?? $indTotal));
+
+        return ParlourServiceCombo::create([
+            'frontend_id' => 'cmb-' . strtolower(Str::random(8)),
+            'combo_name' => trim((string) $data['combo_name']),
+            'combo_name_bn' => $data['combo_name_bn'] ?? null,
+            'included_service_ids' => $serviceIds,
+            'total_duration_minutes' => (int) ($data['total_duration_minutes'] ?? $dur),
+            'individual_total_price' => round($indTotal, 2),
+            'combo_price' => round($comboPrice, 2),
+            'discount_amount' => max(0, round($indTotal - $comboPrice, 2)),
+            'valid_from' => $data['valid_from'] ?? now()->toDateString(),
+            'valid_until' => $data['valid_until'] ?? null,
+            'status' => 'Active',
+            'is_active' => true,
+        ]);
+    }
+
+    public function storeConsultation(array $data, string $actor): BeautyConsultation
+    {
+        return BeautyConsultation::create(array_merge($data, [
+            'consultation_date' => $data['consultation_date'] ?? now()->toDateString(),
+            'consent_signed' => (bool) ($data['consent_signed'] ?? false),
+            'created_by' => $actor,
+        ]));
+    }
+
+    public function storeComplaint(array $data): BeautyComplaint
+    {
+        return BeautyComplaint::create(array_merge($data, [
+            'ticket_no' => 'CMP-' . strtoupper(Str::random(6)),
+            'status' => 'Open',
+        ]));
+    }
+
+    public function storeFollowup(array $data): BeautyFollowup
+    {
+        return BeautyFollowup::create(array_merge($data, [
+            'status' => 'Pending',
+        ]));
+    }
+
+    public function storeRoomChair(array $data): ParlourRoomChair
+    {
+        return ParlourRoomChair::create([
+            'branch_id' => $data['branch_id'] ?? null,
+            'code' => strtoupper(trim((string) ($data['code'] ?? 'ST-' . Str::random(4)))),
+            'name' => trim((string) $data['name']),
+            'kind' => $data['kind'] ?? 'Chair',
+            'floor_zone' => $data['floor_zone'] ?? 'Main Studio',
+            'status' => $data['status'] ?? 'Available',
+            'assigned_artist_id' => $data['assigned_artist_id'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'is_active' => true,
+        ]);
     }
 }

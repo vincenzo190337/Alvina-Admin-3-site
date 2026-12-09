@@ -7,6 +7,9 @@ use App\Models\BeautyBooking;
 use App\Models\CustomerReview;
 use App\Models\ParlourService;
 use App\Services\AuditLogService;
+use App\Services\BeautyBillingService;
+use App\Services\BeautyFacilityCareService;
+use App\Services\BeautyInventoryService;
 use App\Services\BeautyParlourSerializer;
 use App\Services\BeautyParlourService;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +21,10 @@ class BeautyParlourController extends Controller
 {
     public function __construct(
         private readonly BeautyParlourService $beauty,
-        private readonly AuditLogService $audit
+        private readonly AuditLogService $audit,
+        private readonly BeautyBillingService $billing,
+        private readonly BeautyInventoryService $inventory,
+        private readonly BeautyFacilityCareService $facility
     ) {
     }
 
@@ -246,5 +252,96 @@ class BeautyParlourController extends Controller
             'ok' => true,
             ...BeautyParlourSerializer::fullBootstrapPayload(),
         ]);
+    }
+
+    public function dashboard(): JsonResponse
+    {
+        return response()->json([
+            'ok' => true,
+            'kpis' => $this->beauty->dashboardSummary(),
+            'inventory' => $this->inventory->summary(),
+            'facility' => $this->facility->overview(),
+        ]);
+    }
+
+    public function createInvoice(Request $request): JsonResponse
+    {
+        try {
+            $actor = $request->user()?->name ?? 'Admin';
+            $invoice = $this->billing->createInvoice($request->all(), $actor);
+            $this->audit->record('beauty', 'Create Beauty Invoice', null, $invoice->id, ['invoice_no' => $invoice->invoice_no], $request);
+
+            return response()->json(['ok' => true, 'invoice' => $invoice], 201);
+        } catch (RuntimeException $e) {
+            return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function collectInvoicePayment(Request $request, int $invoice): JsonResponse
+    {
+        try {
+            $actor = $request->user()?->name ?? 'Admin';
+            $payment = $this->billing->collectPayment($invoice, $request->all(), $actor);
+
+            return response()->json(['ok' => true, 'payment' => $payment]);
+        } catch (RuntimeException $e) {
+            return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function refundInvoice(Request $request, int $invoice): JsonResponse
+    {
+        try {
+            $actor = $request->user()?->name ?? 'Admin';
+            $refund = $this->billing->processRefund(
+                $invoice,
+                (float) $request->input('amount', 0),
+                (string) $request->input('method', 'Cash'),
+                (string) $request->input('reason', 'Customer refund'),
+                $actor
+            );
+
+            return response()->json(['ok' => true, 'refund' => $refund]);
+        } catch (RuntimeException $e) {
+            return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function adjustStock(Request $request): JsonResponse
+    {
+        try {
+            $actor = $request->user()?->name ?? 'Admin';
+            $product = $this->inventory->adjustStock(
+                (int) $request->input('product_id'),
+                (int) $request->input('quantity_delta'),
+                (string) $request->input('type', 'Beauty Stock Adjustment'),
+                $actor,
+                $request->input('notes')
+            );
+
+            return response()->json(['ok' => true, 'product' => $product]);
+        } catch (RuntimeException $e) {
+            return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function facilityCareSummary(): JsonResponse
+    {
+        return response()->json([
+            'ok' => true,
+            'overview' => $this->facility->overview(),
+        ]);
+    }
+
+    public function storeFacilityCare(Request $request): JsonResponse
+    {
+        try {
+            $actor = $request->user()?->name ?? 'Admin';
+            $record = $this->facility->createRecord((string) $request->input('record_kind', 'cleaning_task'), $request->all(), $actor);
+
+            return response()->json(['ok' => true, 'record' => $record], 201);
+        } catch (RuntimeException $e) {
+            return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
     }
 }

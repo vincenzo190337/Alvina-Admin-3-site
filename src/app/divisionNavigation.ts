@@ -3,7 +3,7 @@
  * Dedicated extra main menus in Admin Dashboard for Dress and Skincare management.
  */
 
-import type { NavPageItem } from './navigation';
+import type { NavPageItem } from './navigation.ts';
 
 export const DRESS_MENU_PAGES: NavPageItem[] = [
   {

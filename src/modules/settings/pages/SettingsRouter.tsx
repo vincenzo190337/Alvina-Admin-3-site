@@ -155,7 +155,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({
   deliveryConfig,
   websiteNotificationSettings,
   themeSettings,
-  adminThemeMode = 'system',
+  adminThemeMode = 'white',
   userRole = 'Admin',
   userName,
   staffGrantedPermissions,

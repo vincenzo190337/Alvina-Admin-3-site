@@ -44,6 +44,7 @@ interface ConnectionsViewProps {
 
 const CATEGORIES: (IntegrationCategory | 'All')[] = [
   'All',
+  'Telegram',
   'Fraud Checker',
   'SMS',
   'Courier',
@@ -156,7 +157,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
   }, [providers, categoryFilter, statusFilter, search]);
 
   const groupedCategories = useMemo(() => {
-    const order: IntegrationCategory[] = ['Fraud Checker', 'SMS', 'Courier', 'Payment', 'Meta', 'Google', 'TikTok', 'WhatsApp', 'Email', 'Custom'];
+    const order: IntegrationCategory[] = ['Telegram', 'Fraud Checker', 'SMS', 'Courier', 'Payment', 'Meta', 'Google', 'TikTok', 'WhatsApp', 'Email', 'Custom'];
     return order
       .filter((cat) => categoryFilter === 'All' || categoryFilter === cat)
       .map((cat) => ({
@@ -1141,8 +1142,37 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
               </div>
             )}
 
-            {(editing.category === 'Payment' || editing.category === 'Courier' || editing.category === 'Meta' || editing.category === 'Google' || editing.category === 'TikTok' || editing.category === 'WhatsApp') && (
+            {(editing.category === 'Payment' || editing.category === 'Courier' || editing.category === 'Meta' || editing.category === 'Google' || editing.category === 'TikTok' || editing.category === 'WhatsApp' || editing.category === 'Telegram') && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[var(--admin-surface-alt)] p-3 rounded-xl border border-[var(--admin-border)]">
+                {editing.category === 'Telegram' && (
+                  <>
+                    <div>
+                      <label className="text-[11px] font-semibold block mb-1">Telegram Chat ID / Channel ID *</label>
+                      <input
+                        type="text"
+                        placeholder="-1001234567890 or 123456789"
+                        value={editing.telegramChatId || ''}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            telegramChatId: e.target.value,
+                            apiBaseUrl: editing.apiBaseUrl || 'https://api.telegram.org',
+                          })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs font-mono"
+                      />
+                    </div>
+                    <label className="flex items-center gap-2 text-xs font-semibold pt-5 cursor-pointer sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={editing.notifyOnWebsiteOrder ?? true}
+                        onChange={(e) => setEditing({ ...editing, notifyOnWebsiteOrder: e.target.checked })}
+                        className="accent-[#831843]"
+                      />
+                      Auto-send Telegram alert whenever a new Website order is placed
+                    </label>
+                  </>
+                )}
                 {editing.category === 'Payment' && (
                   <>
                     <div>
@@ -1244,7 +1274,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                   .map((field) => (
                     <div key={field}>
                       <label className="text-[11px] font-semibold block mb-1 capitalize">
-                        {field}{' '}
+                        {editing.category === 'Telegram' && field === 'accessToken' ? 'Telegram Bot Token' : field}{' '}
                         {editing.maskedCredentials?.[field] && (
                           <span className="font-mono text-emerald-600 ml-1">({editing.maskedCredentials[field]})</span>
                         )}
@@ -1252,7 +1282,13 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                       <input
                         type="password"
                         autoComplete="new-password"
-                        placeholder={editing.maskedCredentials?.[field] ? 'Enter new value to rotate...' : `Enter ${field}`}
+                        placeholder={
+                          editing.maskedCredentials?.[field]
+                            ? 'Enter new value to rotate...'
+                            : editing.category === 'Telegram' && field === 'accessToken'
+                            ? '123456789:ABCdefGHIjklmNOP...'
+                            : `Enter ${field}`
+                        }
                         value={credInputs[field] || ''}
                         onChange={(e) => setCredInputs({ ...credInputs, [field]: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] text-xs"

@@ -22,6 +22,11 @@ import { IntegrationsRouter } from '../modules/integrations/IntegrationsRouter';
 import { BeautyParlourRouter } from '../modules/beauty-parlour/pages/BeautyParlourRouter';
 import { AppModule, permissionService, UserRole } from '../services/permissions/permissionsService';
 import { resolveCanonicalPageId } from './navigation';
+import { CUSTOM_DRESS_PAGE_IDS } from './customDressNavigation';
+import {
+  SHEET_MANAGEMENT_PAGE_IDS,
+  isSheetManagementRoute,
+} from './sheetManagementNavigation';
 import {
   BEAUTY_PARLOUR_CANONICAL_PAGE_IDS,
   BEAUTY_PARLOUR_ROUTE_ALIASES,
@@ -485,6 +490,7 @@ export interface AppRouterProps {
   onSaveExternalConnections?: (next: import('../types').ExternalConnectionConfig[]) => void;
   onSaveProductsBatch?: (next: Product[]) => void;
   onRefreshApiLogs?: () => Promise<void>;
+  onRefreshServerState?: () => Promise<void> | void;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
 
   // Dynamic Categories, Referrals & Storefront CMS
@@ -764,6 +770,11 @@ const ORDER_PAGES = [
   'cancelled_orders',
   'returned_orders',
   'failed_deliveries',
+  'sheet_management',
+  ...SHEET_MANAGEMENT_PAGE_IDS,
+  'ai_order',
+  'custom_dress_production',
+  ...CUSTOM_DRESS_PAGE_IDS,
 ];
 
 const POS_PAGES = [
@@ -797,6 +808,8 @@ const POS_PAGES = [
 ];
 
 const PRODUCT_PAGES = [
+  'all_product_analysis',
+  'products.all_analysis',
   'product_catalogue',
   'products',
   'products.catalog',
@@ -1084,7 +1097,9 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
 
   const resolvedModule = getModuleForPage(currentPage);
   const canAccessMod =
-    canonicalPage === 'hr_self_service'
+    canonicalPage === 'hr_self_service' ||
+    (canonicalPage === 'all_product_analysis' &&
+      permissionService.hasPermission(userRole, 'all_product_analysis.view', props.staffGrantedPermissions))
       ? true
       : permissionService.canAccessModule(userRole, resolvedModule);
   const websiteGroupForRoute = isWebsiteGroupRoute(canonicalPage)
@@ -1107,7 +1122,13 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
       (resolvedModule !== 'marketing' ||
         permissionService.hasMarketingPagePermission(userRole, canonicalPage, props.staffGrantedPermissions)) &&
       (resolvedModule !== 'settings' ||
-        permissionService.hasSettingsPagePermission(userRole, canonicalPage, props.staffGrantedPermissions));
+        permissionService.hasSettingsPagePermission(userRole, canonicalPage, props.staffGrantedPermissions)) &&
+      (!isSheetManagementRoute(canonicalPage) ||
+        permissionService.hasSheetManagementPagePermission(userRole, canonicalPage, props.staffGrantedPermissions)) &&
+      (canonicalPage !== 'ai_order' ||
+        permissionService.hasPermission(userRole, 'ai_order.view', props.staffGrantedPermissions)) &&
+      (canonicalPage !== 'all_product_analysis' ||
+        permissionService.hasPermission(userRole, 'all_product_analysis.view', props.staffGrantedPermissions));
 
   if (!canAccessMod || !canAccessPg) {
     const isBn = props.lang === 'bn';
@@ -1288,7 +1309,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
     const noopAsync = async () => ({ ok: false, error: 'Handler not bound' });
     return (
       <BeautyParlourRouter
-        pageId={canonicalPage}
+        pageId={currentPage}
         onNavigate={props.onNavigate}
         lang={props.lang}
         userRole={String(userRole)}
@@ -1302,6 +1323,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         beautySpecialists={props.beautySpecialists || []}
         beautyBookings={props.beautyBookings || []}
         beautyGallery={props.beautyGallery || []}
+        products={props.products}
         hrStaff={props.staff}
         customers={props.customers}
         customerReviews={props.customerReviews || []}
@@ -1323,6 +1345,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSaveOfferCampaigns={props.onSaveOfferCampaigns}
         onSaveCoupon={props.onSaveCoupon}
         onSaveCouponsBatch={props.onSaveCouponsBatch}
+        onSaveProduct={props.onSaveProduct}
         onNotify={props.onNotify}
       />
     );
@@ -1340,6 +1363,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         staff={props.staff}
         stores={props.stores}
         warehouses={props.warehouses}
+        bankMfsAccounts={props.bankMfsAccounts}
         config={props.config}
         exchanges={props.exchanges}
         inspections={props.inspections}
@@ -1368,6 +1392,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onSaveDeliveryMen={props.onSaveDeliveryMen}
         onAddOrderSource={props.onAddOrderSource}
         onRemoveOrderSource={props.onRemoveOrderSource}
+        onRefreshServerState={props.onRefreshServerState}
         onNotify={props.onNotify}
         orderToEdit={props.orderToEdit}
         onCancelEdit={props.onCancelOrderEdit}
@@ -1469,6 +1494,7 @@ export const AppRouter: React.FC<AppRouterProps> = (props) => {
         onNavigate={props.onNavigate}
         userRole={userRole}
         userName={props.userName || props.config.user}
+        staffGrantedPermissions={props.staffGrantedPermissions}
         lang={props.lang}
       />
     );

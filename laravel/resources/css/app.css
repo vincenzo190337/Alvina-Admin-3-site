@@ -2,34 +2,107 @@
 
 :root {
   --alvina-primary: #A085AB;
-  --alvina-primary-hover: #C192D6;
+  --alvina-primary-hover: #8C6E98;
   --alvina-navy: #0F2342;
-  --alvina-pink: #EC4899;
+  --alvina-pink: #E11D48;
+  --alvina-bg: #F8FAFC;
   --alvina-surface: #FFFFFF;
-  --alvina-surface-muted: #F8FAFC;
+  --alvina-surface-muted: #F1F5F9;
   --alvina-border: #E2E8F0;
   --alvina-text: #0F172A;
   --alvina-text-muted: #64748B;
 }
 
+html.theme-dark,
+html.theme-dark body {
+  --alvina-bg: #0B1120;
+  --alvina-surface: #111827;
+  --alvina-surface-muted: #1E293B;
+  --alvina-border: #334155;
+  --alvina-text: #F8FAFC;
+  --alvina-text-muted: #94A3B8;
+  background-color: var(--alvina-bg) !important;
+  color: var(--alvina-text) !important;
+}
+
+html.theme-dark .bg-white,
+html.theme-dark .alvina-card {
+  background-color: var(--alvina-surface) !important;
+  border-color: var(--alvina-border) !important;
+  color: var(--alvina-text) !important;
+}
+
+html.theme-dark .bg-slate-50,
+html.theme-dark .bg-slate-100 {
+  background-color: var(--alvina-surface-muted) !important;
+  color: var(--alvina-text) !important;
+}
+
+html.theme-dark .text-slate-900,
+html.theme-dark .text-slate-800 {
+  color: #F8FAFC !important;
+}
+
+html.theme-dark .text-slate-700,
+html.theme-dark .text-slate-600,
+html.theme-dark .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+html.theme-dark .border-slate-200,
+html.theme-dark .border-slate-100 {
+  border-color: #334155 !important;
+}
+
+html.theme-dark input,
+html.theme-dark select,
+html.theme-dark textarea {
+  background-color: #0F172A !important;
+  border-color: #334155 !important;
+  color: #F8FAFC !important;
+}
+
+@keyframes alvinaNavSlideRight {
+  0% {
+    opacity: 0.55;
+    transform: translateX(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.alvina-nav-item {
+  transition: background-color 150ms ease, color 150ms ease, transform 160ms ease;
+}
+
+.alvina-nav-item:hover {
+  transform: translateX(2px);
+}
+
+.alvina-nav-active {
+  animation: alvinaNavSlideRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .btn-alvina {
-  background-color: var(--alvina-primary);
+  background-color: var(--alvina-navy);
   color: #FFFFFF;
   transition: background-color 150ms ease, transform 100ms ease;
 }
 
 .btn-alvina:hover {
-  background-color: var(--alvina-primary-hover);
-}
-
-.btn-alvina:active {
-  transform: translateY(0.5px);
+  background-color: #1E3A5F;
 }
 
 .alvina-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background-color: var(--alvina-surface);
+  border: 1px solid var(--alvina-border);
   border-radius: 0.75rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -48,5 +121,6 @@
   }
   body {
     background: #FFFFFF !important;
+    color: #0F172A !important;
   }
 }

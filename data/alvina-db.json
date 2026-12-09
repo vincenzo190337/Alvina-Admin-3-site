@@ -320,7 +320,8 @@
       "salaryAmount": 45000,
       "isVerified": true,
       "lastLoginAt": "2026-12-03T09:24:09.439Z",
-      "lastActiveAt": "2026-12-03T09:24:09.439Z"
+      "lastActiveAt": "2026-12-03T09:24:09.439Z",
+      "passwordEnc": "enc:v1:be7b386ce8e0cf5f916f8d2b:b2ae938af83bb59cf4df355e84b1877a:d92debdb2e366013cbd1883ab5c828"
     },
     {
       "id": 702,
@@ -342,7 +343,8 @@
       "status": "Active",
       "isActiveStatus": true,
       "salaryAmount": 35000,
-      "isVerified": true
+      "isVerified": true,
+      "passwordEnc": "enc:v1:4cf6af204f766252f400afc9:b531b20411664d997335e0ec231d3959:6f2fa8b048bf46e55fa3"
     },
     {
       "id": 703,
@@ -364,7 +366,8 @@
       "status": "Active",
       "isActiveStatus": true,
       "salaryAmount": 28000,
-      "isVerified": true
+      "isVerified": true,
+      "passwordEnc": "enc:v1:bbe60082240f941300119a79:1197af3bd8a6a6b4381020647fb43025:021821ab65fc7da49c3baf83"
     },
     {
       "id": 704,
@@ -386,7 +389,8 @@
       "status": "Active",
       "isActiveStatus": true,
       "salaryAmount": 18000,
-      "isVerified": true
+      "isVerified": true,
+      "passwordEnc": "enc:v1:2142b476d8849b0e8e2ad16e:56f73c9f3d5b2f72d0a874494eb8e5d2:c8fb93e7a235cee67c20"
     },
     {
       "id": 705,
@@ -408,7 +412,8 @@
       "status": "Active",
       "isActiveStatus": true,
       "salaryAmount": 16000,
-      "isVerified": true
+      "isVerified": true,
+      "passwordEnc": "enc:v1:6538f793dd1d7cce704d88fc:859bc78c4a79064721df4c38c717fba8:3325b4f5b461e5ed62304f9c34"
     }
   ],
   "rolePermissionsOverrides": {},
@@ -1710,7 +1715,8 @@
           "details": "Flushed Application, Configuration, Route, View, Website & Image caches (2 stale CSRF tokens cleared)."
         }
       ]
-    }
+    },
+    "passwordProtectionEnabled": false
   },
   "stores": [],
   "dynamicCategories": [],
@@ -6431,6 +6437,25 @@
       "sortOrder": 8
     }
   ],
+  "beautyInvoices": [],
+  "beautyPayments": [],
+  "beautyWalkinQueues": [],
+  "beautyWaitingLists": [],
+  "beautyConsultations": [],
+  "beautyComplaints": [],
+  "beautyFollowups": [],
+  "beautyCustomerPackages": [],
+  "beautyMemberships": [],
+  "beautyServiceCombos": [],
+  "beautyServiceConsumables": [],
+  "beautyRoomsChairs": [],
+  "beautyEquipment": [],
+  "beautyCleaningSchedules": [],
+  "beautyCleaningTasks": [],
+  "beautySterilizationRecords": [],
+  "beautyMaintenanceRecords": [],
+  "beautySafetyIncidents": [],
+  "beautyInspections": [],
   "paymentMethods": [],
   "gatewaySecrets": {},
   "financialTransactions": [],
@@ -7960,6 +7985,53 @@
       "createdBy": "System",
       "createdAt": "2026-12-03T06:39:35.473Z",
       "updatedAt": "2026-12-03T06:39:35.473Z"
+    },
+    {
+      "id": "prov-telegram-bot",
+      "providerSlug": "telegram-bot",
+      "providerName": "Telegram Bot",
+      "connectionName": "Telegram Website Order Alerts",
+      "category": "Telegram",
+      "description": "Send instant Website order notifications automatically to your Telegram Group or Chat ID.",
+      "websiteUrl": "https://core.telegram.org/bots/api",
+      "docsUrl": "https://core.telegram.org/bots/api",
+      "logoText": "TG",
+      "logoColor": "bg-sky-500 text-white",
+      "isCustom": false,
+      "isBuiltIn": true,
+      "enabled": false,
+      "connectionStatus": "Not Configured",
+      "healthStatus": "Disconnected",
+      "priority": 10,
+      "priorityRole": "Standard",
+      "apiBaseUrl": "",
+      "apiEndpoint": "",
+      "httpMethod": "POST",
+      "authMethod": "Bearer Token",
+      "phoneField": "phone",
+      "phoneFormat": "local_01",
+      "countryCode": "+880",
+      "messageField": "message",
+      "timeoutMs": 5000,
+      "retryAttempts": 1,
+      "retryDelayMs": 400,
+      "rateLimitPerMin": 60,
+      "capabilities": [
+        "Website Order Alerts",
+        "Instant Bot Notifications",
+        "Test Message"
+      ],
+      "supportsBalanceApi": false,
+      "supportsDeliveryReport": false,
+      "requiredCredentialFields": [
+        "accessToken"
+      ],
+      "maskedCredentials": {},
+      "hasCredentials": false,
+      "usageCount": 0,
+      "createdBy": "System",
+      "createdAt": "2026-12-09T10:24:28.736Z",
+      "updatedAt": "2026-12-09T10:24:28.736Z"
     }
   ],
   "integrationProviderSecrets": {},
@@ -8701,7 +8773,17 @@
     }
   ],
   "loginAttemptTracker": {},
+  "passwordResetRequests": [],
   "privacyRequests": [],
-  "updatedAt": "2026-12-04T09:41:34.863Z",
+  "sheetGoogleAccounts": [],
+  "sheetSpreadsheets": [],
+  "sheetWorksheets": [],
+  "sheetPermissions": [],
+  "sheetSyncHistories": [],
+  "sheetRowMappings": [],
+  "sheetConflicts": [],
+  "aiOrderSessions": [],
+  "aiOrderAuditLogs": [],
+  "updatedAt": "2026-12-09T10:24:28.736Z",
   "crmCustomers": []
 }

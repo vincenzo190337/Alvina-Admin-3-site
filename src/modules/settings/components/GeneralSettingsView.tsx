@@ -68,7 +68,7 @@ const DEFAULT_GEN: NonNullable<SystemConfig['generalSettings']> = {
 export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
   config,
   themeSettings,
-  adminThemeMode = 'system',
+  adminThemeMode = 'white',
   onSaveThemeSettings,
   onChangeAdminThemeMode,
   onSaveConfig,
@@ -250,7 +250,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                 <option value="dashboard">Overview Dashboard</option>
                 <option value="all_orders">Orders Pipeline</option>
                 <option value="new_sale">Showroom POS</option>
-                <option value="beauty_overview">Beauty Parlour Overview</option>
+                <option value="beauty_dashboard">Beauty Parlour Dashboard</option>
               </select>
             </label>
             <label className="space-y-1">
@@ -501,9 +501,8 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                   }}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-semibold"
                 >
-                  <option value="system">System Sync</option>
-                  <option value="white">Light Paper</option>
-                  <option value="dark">Dark Slate</option>
+                  <option value="white">White Theme</option>
+                  <option value="dark">Dark Theme</option>
                 </select>
               </label>
               <label className="space-y-1">

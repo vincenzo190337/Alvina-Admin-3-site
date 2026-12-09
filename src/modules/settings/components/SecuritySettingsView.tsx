@@ -9,9 +9,15 @@ import {
 import { SettingsPanelShell } from './SettingsPanelShell';
 import { settingsApiService } from '../../../services/api/settingsService';
 import {
+  fetchSessionStatus,
+  updateDashboardPasswordProtection,
+} from '../../../services/api/backendSyncService';
+import {
   CheckCircle2,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   KeyRound,
   Lock,
   Monitor,
@@ -19,6 +25,7 @@ import {
   ShieldCheck,
   Smartphone,
   Trash2,
+  Unlock,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -77,6 +84,10 @@ export const SecuritySettingsView: React.FC<SecuritySettingsViewProps> = ({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newUsername, setNewUsername] = useState(config.user || 'admin');
   const [newPassword, setNewPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordLockEnabled, setPasswordLockEnabled] = useState(false);
+  const [lockToggling, setLockToggling] = useState(false);
   const [credSaving, setCredSaving] = useState(false);
 
   // 2FA setup state
@@ -91,12 +102,16 @@ export const SecuritySettingsView: React.FC<SecuritySettingsViewProps> = ({
 
   const loadState = async () => {
     try {
-      const st = await settingsApiService.fetchState();
+      const [st, sessStatus] = await Promise.all([
+        settingsApiService.fetchState(),
+        fetchSessionStatus().catch(() => ({ user: null, setupRequired: false, passwordProtectionEnabled: false })),
+      ]);
       setSessions(st.securitySessions || []);
       setEventLogs(st.securityEventLogs || []);
       setPrivacyRequests(st.privacyRequests || []);
       setTwoFA(st.twoFactorStatus);
       setSmsConnected(Boolean(st.connectedProviders?.smsConnected));
+      setPasswordLockEnabled(Boolean(sessStatus.passwordProtectionEnabled));
     } catch {}
   };
 
@@ -134,21 +149,72 @@ export const SecuritySettingsView: React.FC<SecuritySettingsViewProps> = ({
     }
   };
 
+  const handleTogglePasswordLock = async (enable: boolean) => {
+    if (enable && (!newPassword || newPassword.length < 6)) {
+      onNotify?.(
+        'info',
+        isBn
+          ? 'পাসওয়ার্ড লক চালু করতে নিচে কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন এবং সাবমিট করুন।'
+          : 'Enter at least a 6-character New Password below and submit to enable Dashboard Password Lock.'
+      );
+      return;
+    }
+    setLockToggling(true);
+    try {
+      const res = await updateDashboardPasswordProtection({
+        enabled: enable,
+        username: newUsername.trim() || undefined,
+        newPassword: enable ? newPassword : undefined,
+      });
+      if (!res.ok) {
+        onNotify?.('error', res.error || 'Failed to update password lock setting');
+        return;
+      }
+      setPasswordLockEnabled(Boolean(res.passwordProtectionEnabled));
+      if (res.config) {
+        onSaveConfig(res.config, enable ? 'Enabled dashboard login password' : 'Disabled dashboard login password lock');
+      }
+      onNotify?.(
+        'success',
+        enable
+          ? isBn
+            ? 'ড্যাশবোর্ড লগইন পাসওয়ার্ড চালু হয়েছে।'
+            : 'Dashboard login password lock enabled.'
+          : isBn
+          ? 'ড্যাশবোর্ড পাসওয়ার্ড ছাড়া খোলা মোডে রাখা হয়েছে।'
+          : 'Dashboard password lock disabled (open entry mode).'
+      );
+      await loadState();
+    } finally {
+      setLockToggling(false);
+    }
+  };
+
   const handleUpdateCreds = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!passwordLockEnabled && (!newPassword || newPassword.length < 6)) {
+      onNotify?.(
+        'error',
+        isBn ? 'কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড লিখুন।' : 'Please enter a new password (at least 6 characters).'
+      );
+      return;
+    }
     setCredSaving(true);
     try {
       const res = await settingsApiService.updateCredentials({
-        currentPassword,
+        currentPassword: passwordLockEnabled ? currentPassword : '',
         newUsername: newUsername.trim(),
         newPassword: newPassword || undefined,
+        enablePasswordLock: true,
+        passwordProtectionEnabled: true,
       });
       if (onUpdateCredentials && newPassword) {
         onUpdateCredentials(res.username, newPassword);
       }
       setCurrentPassword('');
       setNewPassword('');
-      onNotify?.('success', `Admin credentials updated cleanly for "${res.username}"`);
+      setPasswordLockEnabled(true);
+      onNotify?.('success', `Admin credentials updated & password lock enabled for "${res.username}"`);
       await loadState();
     } catch (err: any) {
       onNotify?.('error', err?.message || 'Credential update failed');
@@ -251,22 +317,107 @@ export const SecuritySettingsView: React.FC<SecuritySettingsViewProps> = ({
           </div>
 
           <form onSubmit={handleUpdateCreds} className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-3">
-            <h3 className="text-sm font-bold flex items-center gap-2"><UserCheck className="w-4 h-4 text-[#831843]" /> Update Admin Login Credentials</h3>
-            <p className="text-[11px] text-[var(--admin-text-muted)]">Migrated cleanly from Backup. Verifies current password and enforces the password strength rules.</p>
-            <div>
-              <label className="block text-[var(--admin-text-muted)] mb-1">Current Password *</label>
-              <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold flex items-center gap-2"><UserCheck className="w-4 h-4 text-[var(--admin-accent)]" /> {isBn ? 'ড্যাশবোর্ড পাসওয়ার্ড ও অ্যাডমিন অ্যাকাউন্ট' : 'Dashboard Password Lock & Admin Credentials'}</h3>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
+                  passwordLockEnabled
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600'
+                    : 'bg-amber-500/15 border-amber-500/30 text-amber-600'
+                }`}
+              >
+                {passwordLockEnabled ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                <span>
+                  {passwordLockEnabled
+                    ? isBn
+                      ? 'পাসওয়ার্ড লক চালু'
+                      : 'Password Lock: ON'
+                    : isBn
+                    ? 'পাসওয়ার্ড ছাড়া খোলা (Unlocked)'
+                    : 'Password Lock: OFF (Open Entry)'}
+                </span>
+              </span>
             </div>
+
+            <div className="p-3 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] text-[var(--admin-text-muted)]">
+                {passwordLockEnabled
+                  ? isBn
+                    ? 'বর্তমানে ড্যাশবোর্ডে ঢুকতে পাসওয়ার্ড লাগবে। চাইলে পাসওয়ার্ড লক বন্ধ করতে পারেন।'
+                    : 'Login password is currently required to open the dashboard.'
+                  : isBn
+                  ? 'বর্তমানে কোনো পাসওয়ার্ড লাগছে না। নিচে নতুন পাসওয়ার্ড সেট করলে লক চালু হবে।'
+                  : 'Currently unlocked (no password required). Set a New Password below whenever you want to lock it.'}
+              </div>
+              {passwordLockEnabled && (
+                <button
+                  type="button"
+                  disabled={lockToggling}
+                  onClick={() => handleTogglePasswordLock(false)}
+                  className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-600 font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                >
+                  {isBn ? 'পাসওয়ার্ড লক বন্ধ করুন' : 'Disable Password Lock'}
+                </button>
+              )}
+            </div>
+
+            {passwordLockEnabled && (
+              <div>
+                <label className="block text-[var(--admin-text-muted)] mb-1">Current Password *</label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPassword ? 'text' : 'password'}
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full px-3 py-2 pr-9 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((p) => !p)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-text-muted)] cursor-pointer"
+                    aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showCurrentPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div>
-              <label className="block text-[var(--admin-text-muted)] mb-1">New Admin Username</label>
+              <label className="block text-[var(--admin-text-muted)] mb-1">
+                {passwordLockEnabled ? 'New Admin Username' : 'Admin User ID / Username'}
+              </label>
               <input required value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none" />
             </div>
             <div>
-              <label className="block text-[var(--admin-text-muted)] mb-1">New Password (leave blank to keep current)</label>
-              <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none" />
+              <label className="block text-[var(--admin-text-muted)] mb-1">
+                {passwordLockEnabled ? 'New Password (leave blank to keep current)' : 'Set New Password (minimum 6 chars) *'}
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  required={!passwordLockEnabled}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full px-3 py-2 pr-9 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((p) => !p)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-text-muted)] cursor-pointer"
+                  aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
             </div>
-            <button type="submit" disabled={credSaving} className="px-4 py-2 rounded-xl bg-[#831843] text-white keep-white font-bold cursor-pointer disabled:opacity-50">
-              {credSaving ? 'Updating...' : 'Update Credentials Securely'}
+            <button type="submit" disabled={credSaving} className="px-4 py-2 rounded-xl bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-white keep-white font-bold cursor-pointer disabled:opacity-50">
+              {credSaving
+                ? 'Updating...'
+                : passwordLockEnabled
+                ? 'Update Credentials Securely'
+                : 'Set Password & Enable Lock'}
             </button>
           </form>
         </div>

@@ -208,27 +208,31 @@
             </details>
         </div>
 
-        {{-- 7. Beauty Parlour --}}
-        <div data-sidebar-hub data-sidebar-label="7. Beauty Parlour বিউটি পার্লার services categories packages bookings calendar artists staff branches reviews gallery settings"
-            class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <details {{ request()->routeIs('admin.parlour*') ? 'open' : '' }}>
-                <summary class="flex items-center justify-between px-3 py-2 cursor-pointer font-bold text-slate-800 hover:bg-slate-50 {{ request()->routeIs('admin.parlour*') ? 'bg-[#A085AB]/10 text-[#A085AB]' : '' }}">
-                    <span>7. Beauty Parlour · পার্লার</span>
-                </summary>
-                <div class="p-1.5 space-y-0.5 border-t border-slate-100">
-                    <a data-sidebar-link href="{{ route('admin.parlour.overview') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.overview', 'admin.parlour.index') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Overview</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.services') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.services') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Services</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.categories') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.categories') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Categories</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.packages') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.packages') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Packages</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.bookings') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.bookings') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Bookings</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.calendar') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.calendar') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Booking Calendar</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.artists') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.artists') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Artists &amp; Staff</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.branches') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.branches') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Branches</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.reviews') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.reviews') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Service Reviews</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.gallery') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.gallery') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Gallery &amp; Offers</a>
-                    <a data-sidebar-link href="{{ route('admin.parlour.settings') }}" class="block px-2.5 py-1.5 rounded-lg {{ request()->routeIs('admin.parlour.settings') ? 'bg-[#A085AB] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">Parlour Settings</a>
-                </div>
-            </details>
+        {{-- 7. Beauty Parlour — EXACTLY 10 Flat Main Menus (No nested submenus, No menu groups, No decorative badges) --}}
+        <div data-sidebar-hub data-sidebar-label="Beauty Parlour Dashboard Bookings Services Artists Customers Packages Billing Inventory Management Facility Care" class="space-y-0.5 pt-2 pb-1">
+            <div class="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Beauty Parlour</div>
+            @php
+                $beautyMenus = [
+                    ['route' => 'admin.parlour.dashboard', 'match' => ['admin.parlour.index', 'admin.parlour.dashboard', 'admin.parlour.overview'], 'label' => 'Dashboard', 'svg' => '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'],
+                    ['route' => 'admin.parlour.bookings', 'match' => ['admin.parlour.bookings', 'admin.parlour.calendar'], 'label' => 'Bookings', 'svg' => '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>'],
+                    ['route' => 'admin.parlour.services', 'match' => ['admin.parlour.services', 'admin.parlour.categories'], 'label' => 'Services', 'svg' => '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>'],
+                    ['route' => 'admin.parlour.artists', 'match' => ['admin.parlour.artists'], 'label' => 'Artists', 'svg' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
+                    ['route' => 'admin.parlour.customers', 'match' => ['admin.parlour.customers', 'admin.parlour.reviews'], 'label' => 'Customers', 'svg' => '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>'],
+                    ['route' => 'admin.parlour.packages', 'match' => ['admin.parlour.packages'], 'label' => 'Packages', 'svg' => '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>'],
+                    ['route' => 'admin.parlour.billing', 'match' => ['admin.parlour.billing'], 'label' => 'Billing', 'svg' => '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>'],
+                    ['route' => 'admin.parlour.inventory', 'match' => ['admin.parlour.inventory'], 'label' => 'Inventory', 'svg' => '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'],
+                    ['route' => 'admin.parlour.management', 'match' => ['admin.parlour.management', 'admin.parlour.branches', 'admin.parlour.gallery', 'admin.parlour.settings'], 'label' => 'Management', 'svg' => '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>'],
+                    ['route' => 'admin.parlour.facility_care', 'match' => ['admin.parlour.facility_care'], 'label' => 'Facility Care', 'svg' => '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'],
+                ];
+            @endphp
+            @foreach($beautyMenus as $bm)
+                @php $isActive = request()->routeIs(...$bm['match']); @endphp
+                <a data-sidebar-link href="{{ route($bm['route']) }}"
+                   class="alvina-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] font-semibold {{ $isActive ? 'alvina-nav-active bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100' }}">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $bm['svg'] !!}</svg>
+                    <span>{{ $bm['label'] }}</span>
+                </a>
+            @endforeach
         </div>
 
         {{-- 8. Showroom Sales / POS (Optional Module Flag: showroom_pos) --}}

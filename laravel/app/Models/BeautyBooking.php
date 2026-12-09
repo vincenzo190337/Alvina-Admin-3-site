@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BeautyBooking extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'frontend_id',
         'booking_code',
@@ -26,6 +30,7 @@ class BeautyBooking extends Model
         'service_snapshots',
         'parlour_service_id',
         'parlour_package_id',
+        'customer_package_id',
         'package_id_ref',
         'package_name_en',
         'package_name_bn',
@@ -40,6 +45,9 @@ class BeautyBooking extends Model
         'booking_date',
         'time_slot',
         'end_time',
+        'checked_in_at',
+        'started_at',
+        'completed_at',
         'total_duration_minutes',
         'buffer_minutes',
         'service_fee',
@@ -57,8 +65,12 @@ class BeautyBooking extends Model
         'refund_amount',
         'cancellation_reason',
         'cancelled_at',
+        'cancelled_by',
         'refund_status',
+        'invoice_id',
         'rescheduled_count',
+        'rescheduled_from_id',
+        'reschedule_history',
         'status',
         'source',
         'booking_mode',
@@ -78,6 +90,10 @@ class BeautyBooking extends Model
         'addon_snapshots' => 'array',
         'payment_records' => 'array',
         'status_history' => 'array',
+        'reschedule_history' => 'array',
+        'checked_in_at' => 'datetime',
+        'started_at' => 'datetime',
+        'completed_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'service_fee' => 'float',
         'subtotal' => 'float',
@@ -118,5 +134,15 @@ class BeautyBooking extends Model
     public function slot(): BelongsTo
     {
         return $this->belongsTo(ParlourSlot::class, 'parlour_slot_id');
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(BeautyInvoice::class, 'invoice_id');
+    }
+
+    public function consultations(): HasMany
+    {
+        return $this->hasMany(BeautyConsultation::class, 'beauty_booking_id');
     }
 }

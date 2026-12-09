@@ -35,6 +35,11 @@ export interface AlvinaProduct {
   categoryLabel: string;
   price: number;
   originalPrice?: number;
+  discountType?: 'percent' | 'fixed';
+  discountValue?: number;
+  discountEnabled?: boolean;
+  discountStartAt?: string;
+  discountEndAt?: string;
   images: string[];
   sizes: string[];
   sizeStock?: Record<string, number>;
@@ -1163,6 +1168,127 @@ export function isNotExpired(expiresAt: string): boolean {
   return Number.isNaN(ts) || ts > Date.now();
 }
 
+export interface ResolvedProductDiscount {
+  hasDiscount: boolean;
+  regularPrice: number;
+  finalPrice: number;
+  discountAmount: number;
+  discountPercent: number;
+  badgeText: string | null;
+}
+
+function parseScheduleTimestamp(raw: string | undefined, endOfDayIfDateOnly: boolean): number | null {
+  if (!raw || !raw.trim()) return null;
+  const trimmed = raw.trim();
+  const normalized =
+    endOfDayIfDateOnly && /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? `${trimmed}T23:59:59.999`
+      : /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? `${trimmed}T00:00:00.000`
+      : trimmed;
+  const ts = new Date(normalized).getTime();
+  return Number.isNaN(ts) ? null : ts;
+}
+
+/**
+ * Resolves active product discount status strictly from real pricing & schedule metadata.
+ * Returns null badgeText and regularPrice when discount is absent, disabled, upcoming, or expired.
+ */
+export function resolveProductDiscount(
+  product: Pick<
+    AlvinaProduct,
+    | 'price'
+    | 'originalPrice'
+    | 'discountType'
+    | 'discountValue'
+    | 'discountEnabled'
+    | 'discountStartAt'
+    | 'discountEndAt'
+  >,
+  nowMs: number = Date.now()
+): ResolvedProductDiscount {
+  const baseOriginal =
+    typeof product.originalPrice === 'number' && product.originalPrice > product.price
+      ? product.originalPrice
+      : product.price;
+  const candidatePrice = Math.max(0, Number(product.price) || 0);
+
+  if (product.discountEnabled === false) {
+    return {
+      hasDiscount: false,
+      regularPrice: baseOriginal,
+      finalPrice: baseOriginal,
+      discountAmount: 0,
+      discountPercent: 0,
+      badgeText: null,
+    };
+  }
+
+  const startMs = parseScheduleTimestamp(product.discountStartAt, false);
+  const endMs = parseScheduleTimestamp(product.discountEndAt, true);
+  if (startMs !== null && nowMs < startMs) {
+    return {
+      hasDiscount: false,
+      regularPrice: baseOriginal,
+      finalPrice: baseOriginal,
+      discountAmount: 0,
+      discountPercent: 0,
+      badgeText: null,
+    };
+  }
+  if (endMs !== null && nowMs > endMs) {
+    return {
+      hasDiscount: false,
+      regularPrice: baseOriginal,
+      finalPrice: baseOriginal,
+      discountAmount: 0,
+      discountPercent: 0,
+      badgeText: null,
+    };
+  }
+
+  const hasValidReduction =
+    typeof product.originalPrice === 'number' &&
+    product.originalPrice > candidatePrice &&
+    candidatePrice > 0;
+
+  if (!hasValidReduction) {
+    return {
+      hasDiscount: false,
+      regularPrice: candidatePrice,
+      finalPrice: candidatePrice,
+      discountAmount: 0,
+      discountPercent: 0,
+      badgeText: null,
+    };
+  }
+
+  const regularPrice = Number(product.originalPrice);
+  const finalPrice = candidatePrice;
+  const discountAmount = Math.round(regularPrice - finalPrice);
+  const discountPercent = Math.round(((regularPrice - finalPrice) / regularPrice) * 100);
+
+  let badgeText: string;
+  if (product.discountType === 'fixed') {
+    badgeText = `৳${discountAmount.toLocaleString('en-US')} OFF`;
+  } else if (discountPercent >= 1) {
+    badgeText = `${discountPercent}% OFF`;
+  } else if (discountAmount > 0) {
+    badgeText = `৳${discountAmount.toLocaleString('en-US')} OFF`;
+  } else {
+    badgeText = 'SALE';
+  }
+
+  return {
+    hasDiscount: true,
+    regularPrice,
+    finalPrice,
+    discountAmount,
+    discountPercent,
+    badgeText,
+  };
+}
+
 export function getLocalizedProduct(product: AlvinaProduct, lang: StoreLanguage): AlvinaProduct {
   if (lang === 'bn') return product;
   const over = PRODUCT_EN_OVERRIDES[product.id];
@@ -1256,19 +1382,69 @@ function guessCategorySlug(p: Product, dept: 'dress' | 'skincare'): string {
   return 'kurti';
 }
 
-function normalizeImageForErpProduct(p: Product, dept: 'dress' | 'skincare'): string[] {
-  const raw = [p.image, ...(p.galleryImages || [])].filter((img): img is string => Boolean(img && img.trim()));
-  const validLocal = raw.filter(
-    (img) =>
-      img.startsWith('data:') ||
-      img.startsWith('/assets/aistudio/') ||
-      img.startsWith('http://') ||
-      img.startsWith('https://')
+function isValidStoreImageUrl(img?: string): img is string {
+  if (!img || !img.trim()) return false;
+  const trimmed = img.trim();
+  return (
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('/assets/') ||
+    trimmed.startsWith('/src/assets/') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://')
   );
-  if (validLocal.length > 0) return validLocal;
-  return dept === 'skincare'
-    ? [STORE_IMAGES.serum, STORE_IMAGES.cleanserCream]
-    : [STORE_IMAGES.lemonAngrakha, STORE_IMAGES.roseAnarkali];
+}
+
+function normalizeImageForErpProduct(p: Product, dept: 'dress' | 'skincare'): string[] {
+  const raw = [p.image, p.hoverImage, ...(p.galleryImages || [])].filter(isValidStoreImageUrl);
+  const validLocal = Array.from(new Set(raw));
+  if (validLocal.length >= 1) return validLocal;
+  return [dept === 'skincare' ? STORE_IMAGES.serum : STORE_IMAGES.lemonAngrakha];
+}
+
+function resolveErpProductPricing(
+  p: Pick<Product, 'price' | 'offer' | 'discountType' | 'discountValue' | 'discountEnabled' | 'discountStartAt' | 'discountEndAt'>,
+  fallbackOrigPrice?: number
+): {
+  price: number;
+  originalPrice?: number;
+  discountType?: 'percent' | 'fixed';
+  discountValue?: number;
+  discountEnabled?: boolean;
+  discountStartAt?: string;
+  discountEndAt?: string;
+} {
+  const regPrice = Math.max(0, Number(p.price) || 0);
+  const hasExplicitOffer = p.offer > 0 && p.offer < regPrice;
+  const baseCandidate: AlvinaProduct = {
+    id: '',
+    sku: '',
+    name: '',
+    brand: '',
+    department: 'dress',
+    category: '',
+    categoryLabel: '',
+    price: hasExplicitOffer ? Number(p.offer) : regPrice,
+    originalPrice: hasExplicitOffer ? regPrice : fallbackOrigPrice,
+    discountType: p.discountType,
+    discountValue: p.discountValue,
+    discountEnabled: p.discountEnabled,
+    discountStartAt: p.discountStartAt,
+    discountEndAt: p.discountEndAt,
+    images: [],
+    sizes: [],
+    stock: 0,
+    description: '',
+  };
+  const resolved = resolveProductDiscount(baseCandidate);
+  return {
+    price: resolved.finalPrice > 0 ? resolved.finalPrice : regPrice,
+    originalPrice: resolved.hasDiscount ? resolved.regularPrice : undefined,
+    discountType: p.discountType,
+    discountValue: p.discountValue,
+    discountEnabled: p.discountEnabled,
+    discountStartAt: p.discountStartAt,
+    discountEndAt: p.discountEndAt,
+  };
 }
 
 /**
@@ -1294,15 +1470,36 @@ export function buildMergedStorefrontCatalog(erpProducts: Product[] = []): Alvin
     const match = bySku.get(item.sku.toUpperCase());
     if (!match) return item;
     bySku.delete(item.sku.toUpperCase());
-    const hasOffer = match.offer > 0 && match.offer < match.price;
-    const effectivePrice = hasOffer ? match.offer : match.price;
-    const origPrice = hasOffer ? match.price : item.originalPrice;
+    const pricing = resolveErpProductPricing(match, item.originalPrice);
+    const adminGallery = Array.from(
+      new Set([match.image, match.hoverImage, ...(match.galleryImages || [])].filter(isValidStoreImageUrl))
+    );
+    const explicitlyClearedHover =
+      match.hoverImage === '' && (!match.galleryImages || match.galleryImages.length <= 1);
+    const mergedImages =
+      adminGallery.length >= 2
+        ? adminGallery
+        : adminGallery.length === 1
+        ? explicitlyClearedHover
+          ? [adminGallery[0]]
+          : [adminGallery[0], ...item.images.filter((img) => img !== adminGallery[0])].slice(
+              0,
+              Math.max(2, item.images.length)
+            )
+        : item.images;
+
     return {
       ...item,
       erpId: match.id,
       name: match.name || item.name,
-      price: effectivePrice > 0 ? effectivePrice : item.price,
-      originalPrice: origPrice,
+      images: mergedImages,
+      price: pricing.price > 0 ? pricing.price : item.price,
+      originalPrice: pricing.originalPrice,
+      discountType: pricing.discountType,
+      discountValue: pricing.discountValue,
+      discountEnabled: pricing.discountEnabled,
+      discountStartAt: pricing.discountStartAt,
+      discountEndAt: pricing.discountEndAt,
       stock: typeof match.stock === 'number' ? match.stock : item.stock,
       sizes: match.sizes && match.sizes.length > 0 ? match.sizes : item.sizes,
       sizeStock: match.sizeStock || item.sizeStock,
@@ -1319,9 +1516,7 @@ export function buildMergedStorefrontCatalog(erpProducts: Product[] = []): Alvin
     if (p.sku && !bySku.has(p.sku.toUpperCase())) continue;
     const dept = guessProductDepartment(p);
     const cat = guessCategorySlug(p, dept);
-    const hasOffer = p.offer > 0 && p.offer < p.price;
-    const effectivePrice = hasOffer ? p.offer : p.price;
-    const origPrice = hasOffer ? p.price : undefined;
+    const pricing = resolveErpProductPricing(p);
     mergedBase.push({
       id: `erp-${p.id}`,
       erpId: p.id,
@@ -1331,8 +1526,13 @@ export function buildMergedStorefrontCatalog(erpProducts: Product[] = []): Alvin
       department: dept,
       category: cat,
       categoryLabel: p.category || (dept === 'skincare' ? 'Skincare' : 'Dress'),
-      price: effectivePrice,
-      originalPrice: origPrice,
+      price: pricing.price,
+      originalPrice: pricing.originalPrice,
+      discountType: pricing.discountType,
+      discountValue: pricing.discountValue,
+      discountEnabled: pricing.discountEnabled,
+      discountStartAt: pricing.discountStartAt,
+      discountEndAt: pricing.discountEndAt,
       images: normalizeImageForErpProduct(p, dept),
       sizes: p.sizes && p.sizes.length > 0 ? p.sizes : dept === 'skincare' ? ['Standard'] : ['S', 'M', 'L', 'XL'],
       sizeStock: p.sizeStock,

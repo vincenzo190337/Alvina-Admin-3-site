@@ -4,7 +4,7 @@ import type {
   BeautyBranch,
   BeautySpecialist,
   BeautyWeeklyShift,
-} from '../../types';
+} from '../../types.ts';
 
 export const ACTIVE_BOOKING_STATUSES: BeautyBookingStatus[] = [
   'Requested',

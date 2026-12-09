@@ -2,7 +2,6 @@ import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
 import {
   INITIAL_AFFILIATE_CONFIG,
   INITIAL_BANK_MFS_ACCOUNTS,
@@ -40,9 +39,14 @@ import {
   timeToMinutes,
 } from './src/services/beauty/slotEngine.ts';
 import {
+  decryptSecret,
+  encryptSecret,
   hashApiToken,
   redactSensitiveData,
 } from './server/integrations/cryptoAndSecurity.ts';
+import {
+  sendTelegramBotMessage,
+} from './server/integrations/providerAdapters.ts';
 import {
   ensureIntegrationDefaults,
   registerIntegrationRoutes,
@@ -56,6 +60,16 @@ import {
   enforceLandingScheduleAndExpiry,
   registerLandingRoutes,
 } from './server/landing/registerLandingRoutes.ts';
+import { registerCustomDressRoutes } from './server/custom-dress/registerCustomDressRoutes.ts';
+import { registerSheetManagementRoutes } from './server/sheet-management/registerSheetManagementRoutes.ts';
+import { registerAiOrderRoutes } from './server/ai-order/registerAiOrderRoutes.ts';
+import {
+  appendProductAudit,
+  ensureCentralProductIntegrity,
+  resolveLocationMatch,
+  syncProductLocationStockFromProduct,
+} from './server/inventory/productAnalysisEngine.ts';
+import { registerProductAnalysisRoutes } from './server/inventory/registerProductAnalysisRoutes.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -184,6 +198,25 @@ interface DbSchema {
   beautySpecialists: any[];
   beautyBookings: any[];
   beautyGallery: any[];
+  beautyInvoices: any[];
+  beautyPayments: any[];
+  beautyWalkinQueues: any[];
+  beautyWaitingLists: any[];
+  beautyConsultations: any[];
+  beautyComplaints: any[];
+  beautyFollowups: any[];
+  beautyCustomerPackages: any[];
+  beautyMemberships: any[];
+  beautyServiceCombos: any[];
+  beautyServiceConsumables: any[];
+  beautyRoomsChairs: any[];
+  beautyEquipment: any[];
+  beautyCleaningSchedules: any[];
+  beautyCleaningTasks: any[];
+  beautySterilizationRecords: any[];
+  beautyMaintenanceRecords: any[];
+  beautySafetyIncidents: any[];
+  beautyInspections: any[];
   paymentMethods: any[];
   gatewaySecrets: Record<string, { storeId?: string; apiKey?: string; secretKey?: string }>;
   financialTransactions: any[];
@@ -231,10 +264,46 @@ interface DbSchema {
   storageTargetSecrets?: Record<string, any>;
   securitySessions?: any[];
   loginAttemptTracker?: Record<string, any>;
+  passwordResetRequests?: any[];
   privacyRequests?: any[];
   twoFactorSecretEnc?: string;
   twoFactorRecoveryHashes?: string[];
   twoFactorEnabledAt?: string;
+  customDressDesigns?: any[];
+  customDressOrders?: any[];
+  customDressKarigors?: any[];
+  customDressProductionAssignments?: any[];
+  customDressProductionReceivings?: any[];
+  customDressKarigorPayments?: any[];
+  customDressTailors?: any[];
+  customDressTailorAssignments?: any[];
+  customDressTailorReceivings?: any[];
+  customDressTailorPayments?: any[];
+  customDressQualityChecks?: any[];
+  customDressCustomerAddresses?: any[];
+  customDressInvoices?: any[];
+  customDressCostRecords?: any[];
+  customDressImportLogs?: any[];
+  customDressSettings?: any;
+  customDressSeedInitialized?: boolean;
+  sheetGoogleAccounts?: any[];
+  sheetSpreadsheets?: any[];
+  sheetWorksheets?: any[];
+  sheetPermissions?: any[];
+  sheetSyncHistories?: any[];
+  sheetRowMappings?: any[];
+  sheetConflicts?: any[];
+  sheetSettings?: any;
+  aiOrderSessions?: any[];
+  aiOrderAuditLogs?: any[];
+  aiOrderSettings?: any;
+  productLocationStocks?: any[];
+  productLocationEntries?: any[];
+  duplicateProductReviews?: any[];
+  stockReconciliationRecords?: any[];
+  stockCountSessions?: any[];
+  productAuditTrail?: any[];
+  productAnalysisSettings?: any;
   updatedAt: string;
 }
 
@@ -477,6 +546,25 @@ const DEFAULT_DB: DbSchema = {
   beautySpecialists: INITIAL_BEAUTY_SPECIALISTS,
   beautyBookings: INITIAL_BEAUTY_BOOKINGS,
   beautyGallery: INITIAL_BEAUTY_GALLERY,
+  beautyInvoices: [],
+  beautyPayments: [],
+  beautyWalkinQueues: [],
+  beautyWaitingLists: [],
+  beautyConsultations: [],
+  beautyComplaints: [],
+  beautyFollowups: [],
+  beautyCustomerPackages: [],
+  beautyMemberships: [],
+  beautyServiceCombos: [],
+  beautyServiceConsumables: [],
+  beautyRoomsChairs: [],
+  beautyEquipment: [],
+  beautyCleaningSchedules: [],
+  beautyCleaningTasks: [],
+  beautySterilizationRecords: [],
+  beautyMaintenanceRecords: [],
+  beautySafetyIncidents: [],
+  beautyInspections: [],
   paymentMethods: [],
   gatewaySecrets: {},
   financialTransactions: [],
@@ -524,7 +612,24 @@ const DEFAULT_DB: DbSchema = {
   storageTargetSecrets: {},
   securitySessions: [],
   loginAttemptTracker: {},
+  passwordResetRequests: [],
   privacyRequests: [],
+  sheetGoogleAccounts: [],
+  sheetSpreadsheets: [],
+  sheetWorksheets: [],
+  sheetPermissions: [],
+  sheetSyncHistories: [],
+  sheetRowMappings: [],
+  sheetConflicts: [],
+  aiOrderSessions: [],
+  aiOrderAuditLogs: [],
+  productLocationStocks: [],
+  productLocationEntries: [],
+  duplicateProductReviews: [],
+  stockReconciliationRecords: [],
+  stockCountSessions: [],
+  productAuditTrail: [],
+  productAnalysisSettings: null,
   updatedAt: new Date().toISOString(),
 };
 
@@ -610,6 +715,7 @@ async function readDb(): Promise<DbSchema> {
     if (!hasBeautyReviews) {
       merged.customerReviews = [...INITIAL_BEAUTY_REVIEWS, ...(merged.customerReviews || [])];
     }
+    if (!Array.isArray(merged.passwordResetRequests)) merged.passwordResetRequests = [];
     ensureInitialAdminRecords(merged);
     ensureIntegrationDefaults(merged);
     ensureSettingsDefaults(merged);
@@ -722,11 +828,12 @@ const SEEDED_INITIAL_CONFIG = {
 const SEEDED_INITIAL_STAFF = INITIAL_STAFF.map((s) => ({
   ...s,
   password: s.password ? hashPasswordScrypt(String(s.password)) : undefined,
+  passwordEnc: s.password ? encryptSecret(String(s.password)) : undefined,
 }));
 
 function ensureInitialAdminRecords(db: DbSchema): void {
   if (!db.config || typeof db.config !== 'object') {
-    db.config = { ...SEEDED_INITIAL_CONFIG };
+    db.config = { ...SEEDED_INITIAL_CONFIG, passwordProtectionEnabled: false };
   } else {
     const user = String(db.config.user || '').trim() || 'admin';
     const rawPass = db.config.password ? String(db.config.password) : '';
@@ -738,6 +845,7 @@ function ensureInitialAdminRecords(db: DbSchema): void {
       ...db.config,
       user,
       password: hashedPass,
+      passwordProtectionEnabled: Boolean(db.config.passwordProtectionEnabled),
     };
   }
 
@@ -754,10 +862,21 @@ function ensureInitialAdminRecords(db: DbSchema): void {
         return true;
       })
       .map((s: any) => {
+        const rawP = s.password ? String(s.password) : '';
         const nextPass =
-          s.password && !String(s.password).startsWith('scrypt:')
-            ? hashPasswordScrypt(String(s.password))
+          rawP && !rawP.startsWith('scrypt:')
+            ? hashPasswordScrypt(rawP)
             : s.password;
+        let nextPassEnc =
+          rawP && !rawP.startsWith('scrypt:')
+            ? encryptSecret(rawP)
+            : s.passwordEnc;
+        if (!nextPassEnc) {
+          const initialMatch = INITIAL_STAFF.find((initS) => Number(initS.id) === Number(s.id));
+          if (initialMatch?.password && nextPass && verifyPasswordAgainstStored(String(initialMatch.password), String(nextPass))) {
+            nextPassEnc = encryptSecret(String(initialMatch.password));
+          }
+        }
         if (Number(s.id) === 701 || (s.role === 'Super Admin' && !db.staff.some((x: any) => Number(x.id) === 701))) {
           return {
             ...s,
@@ -766,9 +885,13 @@ function ensureInitialAdminRecords(db: DbSchema): void {
             isActiveStatus: true,
             isVerified: true,
             password: nextPass,
+            passwordEnc: nextPassEnc,
           };
         }
-        return nextPass !== s.password ? { ...s, password: nextPass } : s;
+        if (nextPass !== s.password || nextPassEnc !== s.passwordEnc) {
+          return { ...s, password: nextPass, passwordEnc: nextPassEnc };
+        }
+        return s;
       });
   }
 }
@@ -1103,18 +1226,23 @@ async function startServer() {
 
   // 1B. Session Authentication Routes (§29-§30)
   const PREVIEW_LOGGED_OUT_COOKIE = 'alvina_preview_logged_out';
-  const isAutoLoginBypassAllowed = (): boolean =>
-    process.env.NODE_ENV !== 'production' && process.env.REQUIRE_ADMIN_LOGIN !== 'true';
+  const isAutoLoginBypassAllowed = (db?: DbSchema): boolean => {
+    if (process.env.REQUIRE_ADMIN_LOGIN === 'true') return false;
+    if (db?.config?.passwordProtectionEnabled === true) return false;
+    return true;
+  };
 
   app.get(['/api/auth/me', '/api/v1/auth/me'], async (req, res) => {
+    const db = await readDb();
+    ensureInitialAdminRecords(db);
+    ensureSettingsDefaults(db);
+    const passwordProtected = Boolean(db.config?.passwordProtectionEnabled) || process.env.REQUIRE_ADMIN_LOGIN === 'true';
+
     let user = getSessionUser(req);
     const cookies = parseCookies(req);
-    const previewBypassActive = isAutoLoginBypassAllowed() && cookies[PREVIEW_LOGGED_OUT_COOKIE] !== '1';
+    const previewBypassActive = isAutoLoginBypassAllowed(db) && cookies[PREVIEW_LOGGED_OUT_COOKIE] !== '1';
 
     if (!user && previewBypassActive) {
-      const db = await readDb();
-      ensureInitialAdminRecords(db);
-      ensureSettingsDefaults(db);
       const staffPool = Array.isArray(db.staff) && db.staff.length > 0 ? db.staff : SEEDED_INITIAL_STAFF;
       const isStaffActive = (s: any) =>
         String(s?.status || '').trim().toLowerCase() === 'active' ||
@@ -1148,7 +1276,141 @@ async function startServer() {
       res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
     }
 
-    res.json({ user: user || null, requireLogin: !isAutoLoginBypassAllowed() });
+    res.json({
+      user: user || null,
+      requireLogin: passwordProtected,
+      passwordProtectionEnabled: passwordProtected,
+    });
+  });
+
+  // Allow owner to enter unlocked dashboard directly when password protection is off
+  app.post(['/api/auth/enter-unlocked', '/api/v1/auth/enter-unlocked'], async (req, res) => {
+    const db = await readDb();
+    ensureInitialAdminRecords(db);
+    ensureSettingsDefaults(db);
+    if (Boolean(db.config?.passwordProtectionEnabled) || process.env.REQUIRE_ADMIN_LOGIN === 'true') {
+      res.status(403).json({ error: 'Dashboard password protection is enabled. Please sign in with credentials.' });
+      return;
+    }
+    const staffPool = Array.isArray(db.staff) && db.staff.length > 0 ? db.staff : SEEDED_INITIAL_STAFF;
+    const primarySuperAdmin =
+      staffPool.find((s: any) => Number(s.id) === 701) ||
+      staffPool.find((s: any) => String(s.role || '').trim() === 'Super Admin') ||
+      staffPool[0];
+    const exp = Date.now() + 1000 * 60 * 60 * 24 * 7;
+    const previewUser: VerifiedSessionUser = {
+      id: primarySuperAdmin?.id ?? 701,
+      name: primarySuperAdmin?.name || 'Super Admin',
+      email: primarySuperAdmin?.email || 'superadmin@alvinawomen.com',
+      role: primarySuperAdmin?.role || 'Super Admin',
+      grantedPermissions: Array.isArray(primarySuperAdmin?.grantedPermissions) ? primarySuperAdmin.grantedPermissions : [],
+      allowedPageIds: Array.isArray(primarySuperAdmin?.allowedPageIds) ? primarySuperAdmin.allowedPageIds : undefined,
+      exp,
+    };
+    const token = signSessionToken(previewUser);
+    res.clearCookie(PREVIEW_LOGGED_OUT_COOKIE, getSessionCookieOptions(req));
+    res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+    res.json({ ok: true, user: previewUser });
+  });
+
+  // Enable / Disable Dashboard Password Lock anytime by Super Admin / Founder / Admin
+  app.post(['/api/auth/password-protection', '/api/v1/auth/password-protection'], verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    if (!['Founder', 'Super Admin', 'Admin'].includes(role)) {
+      res.status(403).json({ error: 'Only Admin or Super Admin can change dashboard password lock.' });
+      return;
+    }
+    const { enabled, username, newPassword } = req.body || {};
+    const wantEnabled = Boolean(enabled);
+    if (wantEnabled && newPassword && String(newPassword).length < 6) {
+      res.status(400).json({ error: 'Dashboard password must be at least 6 characters.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const updatedCfg = await withTransaction((db) => {
+      ensureInitialAdminRecords(db);
+      db.config = {
+        ...(db.config || {}),
+        user: String(username || db.config?.user || 'admin').trim() || 'admin',
+        password: newPassword ? hashPasswordScrypt(String(newPassword)) : db.config?.password,
+        passwordProtectionEnabled: wantEnabled,
+        settingsUpdatedAt: now,
+        settingsUpdatedBy: authUser.name,
+      };
+      if (newPassword) {
+        const idx701 = (db.staff || []).findIndex((s: any) => Number(s.id) === 701);
+        if (idx701 >= 0) {
+          db.staff[idx701] = {
+            ...db.staff[idx701],
+            password: hashPasswordScrypt(String(newPassword)),
+            passwordEnc: encryptSecret(String(newPassword)),
+            updatedAt: now,
+          };
+        }
+      }
+      if (!Array.isArray(db.securityEventLogs)) db.securityEventLogs = [];
+      db.securityEventLogs.unshift({
+        id: `SEC-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        event: wantEnabled ? 'Dashboard Password Lock Enabled' : 'Dashboard Password Lock Disabled',
+        user: authUser.name,
+        action: wantEnabled
+          ? 'Enabled login password requirement for dashboard access.'
+          : 'Switched dashboard to password-optional open mode.',
+        ipAddress: extractClientIp(req),
+        device: 'Admin Portal',
+        timestamp: now,
+        status: 'Success',
+        severity: 'High',
+      });
+      return { ...db.config, password: '' };
+    });
+    res.json({ ok: true, config: updatedCfg, passwordProtectionEnabled: wantEnabled });
+  });
+
+  app.post(['/api/auth/setup-admin', '/api/v1/auth/setup-admin'], async (req, res) => {
+    const { username = 'admin', password = '' } = req.body || {};
+    const cleanUser = String(username).trim();
+    const cleanPass = String(password || '');
+    if (cleanUser.length < 2 || cleanPass.length < 6) {
+      res.status(400).json({ error: 'User ID (min 2 chars) and password (min 6 chars) are required.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const adminUser = await withTransaction((db) => {
+      ensureInitialAdminRecords(db);
+      db.config = {
+        ...(db.config || {}),
+        user: cleanUser,
+        password: hashPasswordScrypt(cleanPass),
+        passwordProtectionEnabled: true,
+        updatedAt: now,
+      };
+      const idx701 = (db.staff || []).findIndex((s: any) => Number(s.id) === 701);
+      if (idx701 >= 0) {
+        db.staff[idx701] = {
+          ...db.staff[idx701],
+          password: hashPasswordScrypt(cleanPass),
+          passwordEnc: encryptSecret(cleanPass),
+          updatedAt: now,
+        };
+      }
+      const primary = db.staff[idx701 >= 0 ? idx701 : 0];
+      return {
+        id: primary?.id ?? 701,
+        name: primary?.name || 'Super Admin',
+        email: primary?.email || 'superadmin@alvinawomen.com',
+        role: primary?.role || 'Super Admin',
+        grantedPermissions: Array.isArray(primary?.grantedPermissions) ? primary.grantedPermissions : [],
+        allowedPageIds: Array.isArray(primary?.allowedPageIds) ? primary.allowedPageIds : undefined,
+        exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+      } as VerifiedSessionUser;
+    });
+    const token = signSessionToken(adminUser);
+    res.clearCookie(PREVIEW_LOGGED_OUT_COOKIE, getSessionCookieOptions(req));
+    res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+    res.json({ ok: true, user: adminUser });
   });
 
   app.post(['/api/auth/login', '/api/v1/auth/login'], async (req, res) => {
@@ -1191,18 +1453,23 @@ async function startServer() {
     const sessionMinutes = Math.max(5, Number(secPolicy.sessionTimeoutMinutes || 10080));
     const exp = Date.now() + Math.max(1000 * 60 * sessionMinutes, 1000 * 60 * 60 * 24 * 7);
 
-    // 1. Check staff directory (falling back to initial staff accounts when server DB has not been seeded yet)
     const staffPool = Array.isArray(db.staff) && db.staff.length > 0 ? db.staff : SEEDED_INITIAL_STAFF;
+    const cleanPhoneInput = identifier.replace(/\D/g, '');
     const activeStaff = staffPool.find(
       (s: any) => {
         const isActive =
           String(s.status || '').trim().toLowerCase() === 'active' ||
           (!s.status && s.isActiveStatus !== false);
         if (!isActive) return false;
+        const idMatch = String(s.id || '').trim() === identifier;
+        const empIdMatch = String(s.employeeId || '').trim().toLowerCase() === identifier;
         const emailMatch = String(s.email || '').trim().toLowerCase() === identifier;
-        const phoneMatch = String(s.phone || '').trim().toLowerCase() === identifier;
+        const staffDigits = String(s.phone || '').replace(/\D/g, '');
+        const phoneMatch =
+          String(s.phone || '').trim().toLowerCase() === identifier ||
+          (cleanPhoneInput.length >= 6 && staffDigits === cleanPhoneInput);
         const nameMatch = String(s.name || '').trim().toLowerCase() === identifier;
-        if (!emailMatch && !phoneMatch && !nameMatch) return false;
+        if (!idMatch && !empIdMatch && !emailMatch && !phoneMatch && !nameMatch) return false;
         return verifyPasswordAgainstStored(pass, String(s.password || ''));
       }
     );
@@ -1363,12 +1630,277 @@ async function startServer() {
     res.json({ ok: true, user: matchedUser, sessionToken: token });
   });
 
-  app.post(['/api/auth/logout', '/api/v1/auth/logout'], (req, res) => {
+  app.post(['/api/auth/logout', '/api/v1/auth/logout'], async (req, res) => {
+    const db = await readDb();
     res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
-    if (isAutoLoginBypassAllowed()) {
+    if (isAutoLoginBypassAllowed(db)) {
       res.cookie(PREVIEW_LOGGED_OUT_COOKIE, '1', getSessionCookieOptions(req, 1000 * 60 * 60 * 24));
     }
     res.json({ ok: true });
+  });
+
+  // 1C. User / Staff Password Reset Request -> Requires Admin Approval before Password Change
+  app.post(['/api/auth/password-reset/request', '/api/v1/auth/password-reset/request'], async (req, res) => {
+    const { identifier = '', reason = '' } = req.body || {};
+    const cleanId = String(identifier).trim().toLowerCase();
+    if (!cleanId) {
+      res.status(400).json({ error: 'Please enter your User ID, Email, or Phone number.' });
+      return;
+    }
+
+    const clientIp = extractClientIp(req);
+    const out = await withTransaction((db) => {
+      ensureInitialAdminRecords(db);
+      const staffPool = Array.isArray(db.staff) && db.staff.length > 0 ? db.staff : SEEDED_INITIAL_STAFF;
+      const cleanDigits = cleanId.replace(/\D/g, '');
+
+      let matchedStaff = staffPool.find((s: any) => {
+        const isActive =
+          String(s.status || '').trim().toLowerCase() === 'active' ||
+          (!s.status && s.isActiveStatus !== false);
+        if (!isActive) return false;
+        const sPhone = String(s.phone || '').replace(/\D/g, '');
+        return (
+          String(s.id || '').trim() === cleanId ||
+          String(s.employeeId || '').trim().toLowerCase() === cleanId ||
+          String(s.email || '').trim().toLowerCase() === cleanId ||
+          String(s.name || '').trim().toLowerCase() === cleanId ||
+          (cleanDigits.length >= 6 && sPhone === cleanDigits)
+        );
+      });
+
+      if (!matchedStaff) {
+        const cfgUser = String(db.config?.user || 'admin').trim().toLowerCase();
+        if (cleanId === cfgUser || cleanId === 'superadmin') {
+          matchedStaff =
+            staffPool.find((s: any) => Number(s.id) === 701) ||
+            staffPool.find((s: any) => s.role === 'Super Admin') ||
+            staffPool[0];
+        }
+      }
+
+      if (!matchedStaff) {
+        return { status: 404, error: 'No active staff or admin account matched that ID, Email, or Phone.' };
+      }
+
+      if (!Array.isArray(db.passwordResetRequests)) db.passwordResetRequests = [];
+      const existingPending = db.passwordResetRequests.find(
+        (r: any) => Number(r.staffId) === Number(matchedStaff.id) && ['Pending', 'Approved'].includes(r.status)
+      );
+      if (existingPending) {
+        return { status: 200, request: existingPending };
+      }
+
+      const now = new Date().toISOString();
+      const record = {
+        id: `PWR-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+        staffId: matchedStaff.id,
+        staffName: matchedStaff.name,
+        staffEmail: matchedStaff.email || '',
+        staffPhone: matchedStaff.phone || '',
+        staffRole: matchedStaff.role || 'Staff',
+        identifier: String(identifier).trim(),
+        reason: serverSanitizeString(String(reason || 'Forgot password from login screen'), false).trim(),
+        status: 'Pending',
+        requestedAt: now,
+        requestedIp: clientIp,
+      };
+      db.passwordResetRequests.unshift(record);
+      db.passwordResetRequests = db.passwordResetRequests.slice(0, 100);
+
+      pushServerNotification(db, {
+        type: 'system',
+        title: `Password Reset Approval Needed (${matchedStaff.name})`,
+        message: `${matchedStaff.name} (${matchedStaff.role}) requested a password reset. Approve in Staff Management.`,
+        linkPage: 'staff',
+      });
+
+      if (!Array.isArray(db.securityEventLogs)) db.securityEventLogs = [];
+      db.securityEventLogs.unshift({
+        id: `SEC-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        event: 'Password Reset Requested',
+        user: matchedStaff.name,
+        action: `Submitted password reset request (${record.id}) awaiting Admin approval.`,
+        ipAddress: clientIp,
+        device: 'Login Portal',
+        timestamp: now,
+        status: 'Pending',
+        severity: 'Medium',
+      });
+
+      return { status: 200, request: record };
+    });
+
+    if (out.status !== 200) {
+      res.status(out.status).json({ error: out.error });
+      return;
+    }
+    res.json({ ok: true, request: out.request });
+  });
+
+  app.post(['/api/auth/password-reset/status', '/api/v1/auth/password-reset/status'], async (req, res) => {
+    const { requestId = '', identifier = '' } = req.body || {};
+    const db = await readDb();
+    const list = Array.isArray(db.passwordResetRequests) ? db.passwordResetRequests : [];
+    const cleanReqId = String(requestId).trim();
+    const cleanId = String(identifier).trim().toLowerCase();
+
+    const found = cleanReqId
+      ? list.find((r: any) => r.id === cleanReqId)
+      : list.find((r: any) => String(r.identifier || '').trim().toLowerCase() === cleanId);
+
+    if (!found) {
+      res.status(404).json({ error: 'Password reset request not found.' });
+      return;
+    }
+    res.json({
+      ok: true,
+      request: {
+        id: found.id,
+        staffName: found.staffName,
+        status: found.status,
+        requestedAt: found.requestedAt,
+        decidedAt: found.decidedAt,
+        decisionNote: found.decisionNote,
+      },
+    });
+  });
+
+  app.post(['/api/auth/password-reset/complete', '/api/v1/auth/password-reset/complete'], async (req, res) => {
+    const { requestId = '', newPassword = '' } = req.body || {};
+    if (!requestId || String(newPassword).length < 6) {
+      res.status(400).json({ error: 'Valid request ID and new password (min 6 characters) are required.' });
+      return;
+    }
+    const cleanPass = String(newPassword);
+    const now = new Date().toISOString();
+
+    const result = await withTransaction((db) => {
+      if (!Array.isArray(db.passwordResetRequests)) db.passwordResetRequests = [];
+      const rIdx = db.passwordResetRequests.findIndex((r: any) => r.id === String(requestId).trim());
+      if (rIdx < 0) return { status: 404, error: 'Password reset request not found.' };
+      const reqRec = db.passwordResetRequests[rIdx];
+      if (reqRec.status === 'Pending') {
+        return {
+          status: 403,
+          error: 'Password change blocked: Admin has not approved your reset request yet.',
+        };
+      }
+      if (reqRec.status === 'Rejected') {
+        return {
+          status: 403,
+          error: reqRec.decisionNote
+            ? `Password reset request rejected by Admin: ${reqRec.decisionNote}`
+            : 'Password reset request was rejected by Admin.',
+        };
+      }
+      if (reqRec.status !== 'Approved') {
+        return { status: 400, error: 'This password reset request has already been used or closed.' };
+      }
+
+      const hashed = hashPasswordScrypt(cleanPass);
+      const encrypted = encryptSecret(cleanPass);
+      const sIdx = (db.staff || []).findIndex((s: any) => Number(s.id) === Number(reqRec.staffId));
+      if (sIdx < 0) return { status: 404, error: 'Target staff account no longer exists.' };
+
+      db.staff[sIdx] = {
+        ...db.staff[sIdx],
+        password: hashed,
+        passwordEnc: encrypted,
+        updatedAt: now,
+      };
+      if (Number(db.staff[sIdx].id) === 701 && db.config) {
+        db.config = { ...db.config, password: hashed, updatedAt: now };
+      }
+      db.passwordResetRequests[rIdx] = {
+        ...reqRec,
+        status: 'Completed',
+        completedAt: now,
+      };
+      if (!Array.isArray(db.hrActivityLogs)) db.hrActivityLogs = [];
+      db.hrActivityLogs.unshift({
+        id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: now,
+        actorName: reqRec.staffName,
+        actorRole: reqRec.staffRole,
+        targetStaffId: Number(reqRec.staffId),
+        targetStaffName: reqRec.staffName,
+        actionType: 'Password Reset',
+        details: `${reqRec.staffName} completed password reset after Admin approval (${reqRec.decidedBy || 'Admin'}).`,
+      });
+      return { status: 200 };
+    });
+
+    if (result.status !== 200) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/password-reset-requests', async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    const granted = new Set(authUser.grantedPermissions || []);
+    if (!['Founder', 'Super Admin', 'Admin', 'HR Manager', 'Manager'].includes(role) && !granted.has('staff.manage')) {
+      res.status(403).json({ error: 'Unauthorized: Role lacks staff reset approval access.' });
+      return;
+    }
+    const db = await readDb();
+    res.json({ ok: true, requests: Array.isArray(db.passwordResetRequests) ? db.passwordResetRequests : [] });
+  });
+
+  app.post('/api/admin/password-reset-requests/:id/decision', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    const granted = new Set(authUser.grantedPermissions || []);
+    if (!['Founder', 'Super Admin', 'Admin', 'HR Manager'].includes(role) && !granted.has('staff.manage')) {
+      res.status(403).json({ error: 'Only Admin or authorized HR staff can approve/reject password resets.' });
+      return;
+    }
+    const { decision, note = '' } = req.body || {};
+    if (!['Approved', 'Rejected'].includes(String(decision))) {
+      res.status(400).json({ error: 'Decision must be Approved or Rejected.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const cleanNote = serverSanitizeString(String(note || ''), false).trim();
+    const out = await withTransaction((db) => {
+      if (!Array.isArray(db.passwordResetRequests)) db.passwordResetRequests = [];
+      const idx = db.passwordResetRequests.findIndex((r: any) => r.id === req.params.id);
+      if (idx < 0) return { status: 404, error: 'Reset request not found.' };
+      const targetReq = db.passwordResetRequests[idx];
+      if ((targetReq.staffRole === 'Founder' || targetReq.staffRole === 'Super Admin') && !['Founder', 'Super Admin'].includes(role)) {
+        return { status: 403, error: 'Only Founder or Super Admin can approve executive password resets.' };
+      }
+      db.passwordResetRequests[idx] = {
+        ...targetReq,
+        status: decision,
+        decidedAt: now,
+        decidedBy: authUser.name,
+        decisionNote: cleanNote || undefined,
+      };
+      if (!Array.isArray(db.securityEventLogs)) db.securityEventLogs = [];
+      db.securityEventLogs.unshift({
+        id: `SEC-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        event: `Password Reset ${decision}`,
+        user: authUser.name,
+        action: `${decision} password reset request ${targetReq.id} for ${targetReq.staffName}`,
+        ipAddress: extractClientIp(req),
+        device: 'Admin Portal',
+        timestamp: now,
+        status: decision === 'Approved' ? 'Success' : 'Blocked',
+        severity: 'High',
+      });
+      return { status: 200, requests: db.passwordResetRequests };
+    });
+    if (out.status !== 200) {
+      res.status(out.status).json({ error: out.error });
+      return;
+    }
+    res.json({ ok: true, requests: out.requests });
   });
 
   // 2. Bootstrap Shared State (secrets masked / stripped before transmission)
@@ -1377,7 +1909,11 @@ async function startServer() {
     const sessionUser = getSessionUser(req);
     const safeConfig = db.config && db.config.user ? { ...db.config, password: '' } : null;
     const safeCustomers = (db.registeredCustomers || []).map(({ password: _p, ...c }: any) => c);
-    const safeStaff = (db.staff || []).map(({ password: _p, ...s }: any) => s);
+    const safeStaff = (db.staff || []).map(({ password: _p, passwordEnc: _pe, ...s }: any) => ({
+      ...s,
+      hasStoredPassword: Boolean(_p),
+      hasRevealablePassword: Boolean(_pe),
+    }));
     const safeTokens = (db.apiTokens || []).map((t: any) => ({
       ...t,
       tokenHash: undefined,
@@ -1587,10 +2123,14 @@ async function startServer() {
       if (db.orders.length === 0 && Array.isArray(orders) && orders.length > 0) db.orders = orders;
       if (db.customers.length === 0 && Array.isArray(customers) && customers.length > 0) db.customers = customers;
       if ((db.staff || []).length === 0 && Array.isArray(staff) && staff.length > 0) {
-        db.staff = staff.map((s: any) => ({
-          ...s,
-          password: s.password && !String(s.password).startsWith('scrypt:') ? hashPasswordScrypt(String(s.password)) : s.password,
-        }));
+        db.staff = staff.map((s: any) => {
+          const rawP = s.password ? String(s.password) : '';
+          return {
+            ...s,
+            password: rawP && !rawP.startsWith('scrypt:') ? hashPasswordScrypt(rawP) : s.password,
+            passwordEnc: rawP && !rawP.startsWith('scrypt:') ? encryptSecret(rawP) : s.passwordEnc,
+          };
+        });
         syncInactiveStaffCache(db.staff);
       }
       if (db.landings.length === 0 && Array.isArray(landings) && landings.length > 0) db.landings = landings;
@@ -1803,15 +2343,21 @@ async function startServer() {
           const existingMap = new Map((db.staff || []).map((s: any) => [Number(s.id), s]));
           db.staff = cleanPatch.staff.map((s: any) => {
             const prev = existingMap.get(Number(s.id));
-            const nextPass = s.password
-              ? (String(s.password).startsWith('scrypt:') ? s.password : hashPasswordScrypt(String(s.password)))
+            const rawIncomingPass = s.password ? String(s.password) : '';
+            const nextPass = rawIncomingPass
+              ? (rawIncomingPass.startsWith('scrypt:') ? rawIncomingPass : hashPasswordScrypt(rawIncomingPass))
               : prev?.password;
+            const nextPassEnc =
+              rawIncomingPass && !rawIncomingPass.startsWith('scrypt:')
+                ? encryptSecret(rawIncomingPass)
+                : prev?.passwordEnc;
             const isProtected =
               prev &&
               (prev.role === 'Founder' || prev.role === 'Super Admin' || Number(prev.id) === 701);
             return {
               ...s,
               password: nextPass,
+              passwordEnc: nextPassEnc,
               ...(isProtected ? { status: 'Active', isActiveStatus: true, role: prev.role } : {}),
             };
           });
@@ -1875,16 +2421,21 @@ async function startServer() {
 
     const sanitizedProduct = sanitizeDeep(product, false);
     const result = await withTransaction((db) => {
+      ensureCentralProductIntegrity(db);
       const idx = db.products.findIndex((p) => Number(p.id) === Number(sanitizedProduct.id));
       const action = idx >= 0 ? 'UPDATE' : 'CREATE';
+      const prevProd = idx >= 0 ? { ...db.products[idx] } : null;
       if ((!sanitizedProduct.sku || autoGenerateCode) && idx < 0) {
         sanitizedProduct.sku = allocateSeriesId(db, 'productCode');
       } else if (!sanitizedProduct.sku) {
         sanitizedProduct.sku = allocateSeriesId(db, 'productCode');
       }
+      if (!sanitizedProduct.centralProductId) {
+        sanitizedProduct.centralProductId = prevProd?.centralProductId || `ALV-CP-${sanitizedProduct.id}`;
+      }
       if (!sanitizedProduct.warehouseStocks) {
         const total = Number(sanitizedProduct.stock || 0);
-        sanitizedProduct.warehouseStocks = { office: total, showroom: 0 };
+        sanitizedProduct.warehouseStocks = prevProd?.warehouseStocks || { office: total, showroom: 0 };
       }
 
       if (idx >= 0) {
@@ -1892,6 +2443,22 @@ async function startServer() {
       } else {
         db.products.unshift({ ...sanitizedProduct, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
       }
+      const savedProd = idx >= 0 ? db.products[idx] : db.products[0];
+      syncProductLocationStockFromProduct(db, savedProd, 'office');
+      if (savedProd.warehouseStocks?.showroom !== undefined) {
+        syncProductLocationStockFromProduct(db, savedProd, 'showroom');
+      }
+      appendProductAudit(db, {
+        action: action === 'CREATE' ? 'CREATE' : 'EDIT',
+        productId: savedProd.id,
+        centralProductId: savedProd.centralProductId,
+        productName: savedProd.name,
+        oldValue: prevProd ? `Stock ${prevProd.stock}, Price ৳${prevProd.price}` : undefined,
+        newValue: `Stock ${savedProd.stock}, Price ৳${savedProd.price}, SKU ${savedProd.sku}`,
+        performedBy: userName,
+        userRole: role,
+      });
+
       if (Number(sanitizedProduct.stock || 0) <= 5) {
         pushServerNotification(db, {
           type: 'stock',
@@ -1910,7 +2477,7 @@ async function startServer() {
         details: `${sanitizedProduct.name} (${sanitizedProduct.sku}, ৳${sanitizedProduct.price}, Stock: ${sanitizedProduct.stock})`,
         timestamp: new Date().toISOString(),
       });
-      return idx >= 0 ? db.products[idx] : db.products[0];
+      return savedProd;
     });
 
     res.json({ ok: true, product: result });
@@ -1963,6 +2530,14 @@ async function startServer() {
     const grantedPerms = new Set(authUser?.grantedPermissions || []);
 
     const sanitizedOrder = sanitizeDeep(order, false);
+    if (sanitizedOrder.source === 'Showroom POS') {
+      const posPhoneDigits = String(sanitizedOrder.phone || '').replace(/\D/g, '');
+      if (posPhoneDigits.length !== 11) {
+        res.status(400).json({ error: 'Showroom Counter Billing requires an exact 11-digit phone number.' });
+        return;
+      }
+      sanitizedOrder.phone = posPhoneDigits;
+    }
     const txResult = await withTransaction((db) => {
       const existingIdx = db.orders.findIndex((o) => Number(o.id) === Number(sanitizedOrder.id));
       const isNew = existingIdx < 0;
@@ -2227,8 +2802,72 @@ async function startServer() {
       return;
     }
 
+    if (sanitizedOrder.source === 'Website' && (txResult as any).order) {
+      const savedOrder = (txResult as any).order;
+      const isCreated = Array.isArray(savedOrder.statusHistory) && savedOrder.statusHistory.length === 1 && savedOrder.statusHistory[0]?.fromStatus === 'New';
+      if (isCreated) {
+        void notifyTelegramOnWebsiteOrder(savedOrder);
+      }
+    }
+
     res.json({ ok: true, ...txResult });
   });
+
+  async function notifyTelegramOnWebsiteOrder(order: any) {
+    try {
+      const db = await readDb();
+      ensureIntegrationDefaults(db);
+      const tgProviders = (db.integrationProviders || []).filter(
+        (p: any) => p.category === 'Telegram' && p.enabled && p.notifyOnWebsiteOrder !== false
+      );
+      if (tgProviders.length === 0) return;
+
+      const escapeTg = (v: any) =>
+        String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      const itemsText = (Array.isArray(order.items) ? order.items : [])
+        .map((it: any) => `• ${escapeTg(it.name)} (${escapeTg(it.size || 'Std')}) ×${Number(it.qty || 1)} — ৳${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString()}`)
+        .join('\n');
+      const msg = [
+        `🛍️ <b>New Website Order: ${escapeTg(order.orderNumber || `#${order.id}`)}</b>`,
+        `👤 <b>Customer:</b> ${escapeTg(order.customer)}`,
+        `📞 <b>Phone:</b> ${escapeTg(order.phone)}`,
+        `📍 <b>Address:</b> ${escapeTg(order.address || 'N/A')}`,
+        `💳 <b>Payment:</b> ${escapeTg(order.paymentMethod || 'COD')}`,
+        itemsText ? `\n📦 <b>Items:</b>\n${itemsText}` : '',
+        `\n💰 <b>Total:</b> ৳${Number(order.total || 0).toLocaleString()} (Due: ৳${Number(order.due || 0).toLocaleString()})`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      for (const conn of tgProviders) {
+        const secrets = db.integrationProviderSecrets?.[conn.id] || {};
+        const tgRes = await sendTelegramBotMessage(conn, secrets, msg);
+        await withTransaction((txDb) => {
+          ensureIntegrationDefaults(txDb);
+          txDb.integrationConnectionLogs.unshift({
+            id: `clog-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            connectionId: conn.id,
+            providerName: conn.providerName,
+            integrationType: 'Telegram',
+            activity: tgRes.ok ? 'Website Order Alert Sent' : 'Website Order Alert Failed',
+            status: tgRes.ok ? 'Success' : 'Failed',
+            responseCode: tgRes.responseCode,
+            responseTimeMs: tgRes.responseTimeMs,
+            actor: 'Website Storefront',
+            details: `${order.orderNumber || `#${order.id}`} — ${tgRes.summary}`,
+            error: tgRes.error,
+            timestamp: new Date().toISOString(),
+          });
+          txDb.integrationConnectionLogs = txDb.integrationConnectionLogs.slice(0, 250);
+        }).catch(() => undefined);
+      }
+    } catch {
+      // non-blocking Telegram notification
+    }
+  }
 
   app.post('/api/orders/status', verifyCsrf, async (req, res) => {
     const authUser = requireVerifiedAdmin(req, res);
@@ -4545,6 +5184,22 @@ async function startServer() {
         ws[fromKey] = Math.max(0, Number(ws[fromKey] ?? totalStock) - qty);
         ws[toKey] = Number(ws[toKey] ?? 0) + qty;
         db.products[pIdx] = { ...prod, warehouseStocks: ws, updatedAt: now };
+        syncProductLocationStockFromProduct(db, db.products[pIdx], fromKey, fromLocation);
+        syncProductLocationStockFromProduct(db, db.products[pIdx], toKey, toLocation);
+        appendProductAudit(db, {
+          action: 'TRANSFER_RECEIVE',
+          productId: prod.id,
+          centralProductId: prod.centralProductId || `ALV-CP-${prod.id}`,
+          productName: prod.name,
+          locationId: toKey,
+          locationName: `${fromLocation} -> ${toLocation}`,
+          oldValue: `${fromKey}: ${ws[fromKey] + qty}, ${toKey}: ${ws[toKey] - qty}`,
+          newValue: `${fromKey}: ${ws[fromKey]}, ${toKey}: ${ws[toKey]}`,
+          reason: note || `Stock Transfer ${transferId}`,
+          approvalRef: transferId,
+          performedBy: authUser.name,
+          userRole: authUser.role,
+        });
 
         db.stockMovements.unshift(
           {
@@ -4633,12 +5288,30 @@ async function startServer() {
         else if (entry.adjustType === 'Set Exact') nextStock = Math.max(0, qtyVal);
         const delta = nextStock - prevStock;
 
+        const loc = resolveLocationMatch(db, entry.location || 'office');
+        const ws = { office: prevStock, showroom: 0, ...(prod.warehouseStocks || {}) };
+        ws[loc.id] = Math.max(0, Number(ws[loc.id] ?? (loc.id === 'office' ? prevStock : 0)) + delta);
         db.products[pIdx] = {
           ...prod,
           stock: nextStock,
+          warehouseStocks: ws,
           status: nextStock === 0 ? 'Out of stock' : prod.status === 'Out of stock' ? 'Active' : prod.status,
           updatedAt: now,
         };
+        syncProductLocationStockFromProduct(db, db.products[pIdx], loc.id, loc.name);
+        appendProductAudit(db, {
+          action: 'ADJUST',
+          productId: prod.id,
+          centralProductId: prod.centralProductId || `ALV-CP-${prod.id}`,
+          productName: prod.name,
+          locationId: loc.id,
+          locationName: entry.location || loc.name,
+          oldValue: `${prevStock}`,
+          newValue: `${nextStock}`,
+          reason: `${entry.reason || 'Adjustment'}${entry.note ? ` · ${entry.note}` : ''}`,
+          performedBy: authUser.name,
+          userRole: role,
+        });
         const mv = {
           id: `mv-adj-${Date.now()}-${pIdx}-${Math.random().toString(36).slice(2, 5)}`,
           date: now,
@@ -5223,6 +5896,9 @@ async function startServer() {
       ipAddress: extractClientIp(req),
       summary: `Ingested Order ${created.orderNumber} (৳${created.total})`,
     });
+    if ((created.source || 'Website') === 'Website') {
+      void notifyTelegramOnWebsiteOrder(created);
+    }
     res.status(201).json({ ok: true, order: created });
   });
 
@@ -7041,6 +7717,536 @@ async function startServer() {
     res.json({ ok: true, review: txResult.review });
   });
 
+  // =========================================================================
+  // BEAUTY PARLOUR EXTENDED OPERATIONS: BILLING, INVENTORY, FACILITY CARE, OPS
+  // Strictly isolated from Showroom Sales POS & Dress/Skincare orders
+  // =========================================================================
+
+  app.get('/api/beauty/dashboard', async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const db = await readDb();
+    const today = new Date().toISOString().slice(0, 10);
+    const monthPrefix = today.slice(0, 7);
+    const bookings = Array.isArray(db.beautyBookings) ? db.beautyBookings : [];
+    const invoices = Array.isArray(db.beautyInvoices) ? db.beautyInvoices : [];
+    const payments = Array.isArray(db.beautyPayments) ? db.beautyPayments : [];
+    const products = Array.isArray(db.products)
+      ? db.products.filter((p: any) => String(p.division || '').toLowerCase() === 'beauty parlour' || p.parlourConsumable)
+      : [];
+
+    const todaysBookings = bookings.filter((b: any) => (b.date || b.bookingDate) === today);
+    const todaysRevenue = payments
+      .filter((p: any) => String(p.paidAt || p.createdAt || '').slice(0, 10) === today && p.status !== 'Refunded')
+      .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
+    const monthlyRevenue = payments
+      .filter((p: any) => String(p.paidAt || p.createdAt || '').slice(0, 7) === monthPrefix && p.status !== 'Refunded')
+      .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
+    const pendingPayments = invoices.reduce((sum: number, inv: any) => sum + Math.max(0, Number(inv.dueAmount || 0)), 0);
+
+    res.json({
+      ok: true,
+      kpis: {
+        todaysAppointments: todaysBookings.length,
+        upcomingAppointments: bookings.filter((b: any) => (b.date || b.bookingDate || '') >= today && ['Pending', 'Requested', 'Confirmed', 'Checked In', 'Rescheduled'].includes(b.status)).length,
+        completedAppointments: bookings.filter((b: any) => b.status === 'Completed').length,
+        cancelledAppointments: bookings.filter((b: any) => b.status === 'Cancelled').length,
+        noShowAppointments: bookings.filter((b: any) => b.status === 'No Show').length,
+        todaysRevenue,
+        monthlyRevenue,
+        pendingPayments,
+        activeArtists: (db.beautySpecialists || []).filter((s: any) => s.isActive !== false).length,
+        activeServices: (db.beautyServices || []).filter((s: any) => s.isActive !== false && s.status !== 'Draft').length,
+        lowStockItems: products.filter((p: any) => Number(p.stock || 0) <= Number(p.lowStockThreshold ?? 5)).length,
+        maintenanceAlerts: (db.beautyEquipment || []).filter((e: any) => e.status === 'Maintenance' || e.status === 'Out of Service').length,
+      },
+      recentInvoices: invoices.slice(0, 10),
+      pendingCleaningTasks: (db.beautyCleaningTasks || []).filter((t: any) => t.status !== 'Completed').length,
+    });
+  });
+
+  app.get('/api/beauty/invoices', async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const db = await readDb();
+    res.json({
+      ok: true,
+      invoices: Array.isArray(db.beautyInvoices) ? db.beautyInvoices : [],
+      payments: Array.isArray(db.beautyPayments) ? db.beautyPayments : [],
+    });
+  });
+
+  app.post('/api/beauty/invoices', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const body = sanitizeDeep(req.body || {}, false);
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (items.length === 0) {
+      res.status(400).json({ error: 'Invoice requires at least one service, package, or retail item.' });
+      return;
+    }
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db.beautyInvoices)) db.beautyInvoices = [];
+      const subtotal = items.reduce((sum: number, item: any) => sum + Number(item.unitPrice || 0) * Math.max(1, Number(item.quantity || 1)), 0);
+      const discountAmount = Math.max(0, Number(body.discountAmount || 0));
+      const vatAmount = Math.max(0, Number(body.vatAmount || 0));
+      const serviceCharge = Math.max(0, Number(body.serviceCharge || 0));
+      const totalAmount = Math.max(0, subtotal - discountAmount + vatAmount + serviceCharge);
+
+      const invNumber = `ALV-INV-${String((db.beautyInvoices.length || 0) + 1001).padStart(4, '0')}`;
+      const now = new Date().toISOString();
+      const invoice = {
+        id: `binv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        invoiceNumber: invNumber,
+        bookingId: body.bookingId || null,
+        customerId: body.customerId || null,
+        customerName: String(body.customerName || 'Walk-in Client').trim(),
+        customerPhone: String(body.customerPhone || '').trim(),
+        customerAddress: String(body.customerAddress || '').trim(),
+        branchId: String(body.branchId || 'br-banani'),
+        items,
+        subtotal,
+        discountAmount,
+        vatAmount,
+        serviceCharge,
+        totalAmount,
+        paidAmount: 0,
+        dueAmount: totalAmount,
+        refundedAmount: 0,
+        paymentStatus: 'Unpaid',
+        notes: String(body.notes || '').trim(),
+        createdBy: authUser.name,
+        createdAt: now,
+        updatedAt: now,
+      };
+      db.beautyInvoices.unshift(invoice);
+
+      if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+      db.auditLogs.unshift({
+        id: `srv-audit-${Date.now()}`,
+        entityType: 'beauty_invoice',
+        entityId: invoice.id,
+        action: 'CREATE_INVOICE',
+        userName: authUser.name,
+        role: authUser.role,
+        details: `Beauty Invoice ${invoice.invoiceNumber} created for ${invoice.customerName} (৳${invoice.totalAmount})`,
+        timestamp: now,
+      });
+      return { status: 201, invoice };
+    });
+
+    res.status(txResult.status).json({ ok: true, invoice: txResult.invoice });
+  });
+
+  app.post('/api/beauty/invoices/:id/pay', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const invoiceId = String(req.params.id || '').trim();
+    const body = sanitizeDeep(req.body || {}, false);
+    const amount = Number(body.amount || 0);
+    const method = String(body.paymentMethod || 'Cash').trim();
+    if (!(amount > 0)) {
+      res.status(400).json({ error: 'Payment amount must be greater than zero.' });
+      return;
+    }
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db.beautyInvoices)) db.beautyInvoices = [];
+      if (!Array.isArray(db.beautyPayments)) db.beautyPayments = [];
+      if (!Array.isArray(db.financialTransactions)) db.financialTransactions = [];
+
+      const idx = db.beautyInvoices.findIndex((inv: any) => inv.id === invoiceId);
+      if (idx < 0) return { status: 404, error: 'Beauty invoice not found.' };
+      const inv = { ...db.beautyInvoices[idx] };
+      const due = Math.max(0, Number(inv.dueAmount || 0));
+      if (amount > due + 0.01) {
+        return { status: 422, error: `Payment (৳${amount}) exceeds remaining due (৳${due}).` };
+      }
+
+      const now = new Date().toISOString();
+      const payment = {
+        id: `bpay-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        invoiceId: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        bookingId: inv.bookingId || null,
+        amount,
+        paymentMethod: method,
+        accountId: body.accountId || null,
+        reference: String(body.reference || '').trim(),
+        receivedBy: authUser.name,
+        status: 'Captured',
+        paidAt: now,
+      };
+      db.beautyPayments.unshift(payment);
+
+      const newPaid = Number(inv.paidAmount || 0) + amount;
+      const newDue = Math.max(0, Number(inv.totalAmount || 0) - newPaid);
+      inv.paidAmount = newPaid;
+      inv.dueAmount = newDue;
+      inv.paymentStatus = newDue <= 0 ? 'Paid' : 'Partially Paid';
+      inv.updatedAt = now;
+      db.beautyInvoices[idx] = inv;
+
+      // Sync linked booking payment status ONLY — never auto-mark booking status Completed
+      if (inv.bookingId && Array.isArray(db.beautyBookings)) {
+        const bIdx = db.beautyBookings.findIndex((b: any) => b.id === inv.bookingId);
+        if (bIdx >= 0) {
+          const bk = { ...db.beautyBookings[bIdx] };
+          bk.paidAmount = newPaid;
+          bk.paymentStatus = newDue <= 0 ? 'Paid' : 'Partially Paid';
+          bk.updatedAt = now;
+          db.beautyBookings[bIdx] = bk;
+        }
+      }
+
+      db.financialTransactions.unshift({
+        id: `fin-beauty-${Date.now()}`,
+        division: 'Beauty Parlour',
+        sourceType: 'beauty_invoice_payment',
+        referenceId: inv.id,
+        referenceNumber: inv.invoiceNumber,
+        type: 'Income',
+        category: 'Beauty Parlour Service',
+        amount,
+        method,
+        note: `Beauty Parlour payment for ${inv.invoiceNumber}`,
+        recordedBy: authUser.name,
+        date: now,
+      });
+
+      return { status: 200, invoice: inv, payment };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, invoice: txResult.invoice, payment: txResult.payment });
+  });
+
+  app.post('/api/beauty/invoices/:id/refund', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const invoiceId = String(req.params.id || '').trim();
+    const body = sanitizeDeep(req.body || {}, false);
+    const amount = Number(body.amount || 0);
+    const reason = String(body.reason || 'Customer refund').trim();
+    if (!(amount > 0)) {
+      res.status(400).json({ error: 'Refund amount must be positive.' });
+      return;
+    }
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db.beautyInvoices)) db.beautyInvoices = [];
+      if (!Array.isArray(db.beautyPayments)) db.beautyPayments = [];
+      if (!Array.isArray(db.financialTransactions)) db.financialTransactions = [];
+
+      const idx = db.beautyInvoices.findIndex((inv: any) => inv.id === invoiceId);
+      if (idx < 0) return { status: 404, error: 'Beauty invoice not found.' };
+      const inv = { ...db.beautyInvoices[idx] };
+      const paid = Number(inv.paidAmount || 0);
+      if (amount > paid + 0.01) {
+        return { status: 422, error: 'Refund amount exceeds paid amount.' };
+      }
+
+      const now = new Date().toISOString();
+      inv.paidAmount = Math.max(0, paid - amount);
+      inv.refundedAmount = Number(inv.refundedAmount || 0) + amount;
+      inv.dueAmount = Math.max(0, Number(inv.totalAmount || 0) - inv.paidAmount);
+      inv.paymentStatus = inv.paidAmount <= 0 ? 'Refunded' : 'Partially Paid';
+      inv.updatedAt = now;
+      db.beautyInvoices[idx] = inv;
+
+      db.beautyPayments.unshift({
+        id: `bpay-ref-${Date.now()}`,
+        invoiceId: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        amount: -amount,
+        paymentMethod: String(body.method || 'Cash'),
+        reference: reason,
+        receivedBy: authUser.name,
+        status: 'Refunded',
+        paidAt: now,
+      });
+
+      db.financialTransactions.unshift({
+        id: `fin-beauty-ref-${Date.now()}`,
+        division: 'Beauty Parlour',
+        sourceType: 'beauty_invoice_refund',
+        referenceId: inv.id,
+        referenceNumber: inv.invoiceNumber,
+        type: 'Refund',
+        category: 'Beauty Parlour Refund',
+        amount,
+        method: String(body.method || 'Cash'),
+        note: reason,
+        recordedBy: authUser.name,
+        date: now,
+      });
+
+      return { status: 200, invoice: inv };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, invoice: txResult.invoice });
+  });
+
+  app.get('/api/beauty/inventory', async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const db = await readDb();
+    const products = (Array.isArray(db.products) ? db.products : []).filter(
+      (p: any) =>
+        String(p.division || '').toLowerCase() === 'beauty parlour' ||
+        String(p.category || '').toLowerCase().includes('parlour') ||
+        Boolean(p.parlourConsumable)
+    );
+    const movements = (Array.isArray(db.stockMovements) ? db.stockMovements : []).filter(
+      (m: any) => String(m.division || '').toLowerCase() === 'beauty parlour' || products.some((p: any) => p.id === m.productId)
+    );
+    res.json({
+      ok: true,
+      products,
+      movements: movements.slice(0, 100),
+      consumables: Array.isArray(db.beautyServiceConsumables) ? db.beautyServiceConsumables : [],
+    });
+  });
+
+  app.post('/api/beauty/inventory/adjust', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const body = sanitizeDeep(req.body || {}, false);
+    const productId = body.productId;
+    const delta = Number(body.delta || 0);
+    const reason = String(body.reason || 'Parlour stock adjustment').trim();
+    if (!delta) {
+      res.status(400).json({ error: 'Non-zero quantity adjustment required.' });
+      return;
+    }
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db.products)) db.products = [];
+      if (!Array.isArray(db.stockMovements)) db.stockMovements = [];
+      const pIdx = db.products.findIndex((p: any) => String(p.id) === String(productId));
+      if (pIdx < 0) return { status: 404, error: 'Beauty inventory item not found.' };
+      const prod = { ...db.products[pIdx] };
+      const prev = Number(prod.stock || 0);
+      const next = prev + delta;
+      if (next < 0) {
+        return { status: 422, error: `Insufficient stock (${prev}) for deduction of ${Math.abs(delta)}.` };
+      }
+      prod.stock = next;
+      db.products[pIdx] = prod;
+
+      const movement = {
+        id: `mv-beauty-${Date.now()}`,
+        date: new Date().toISOString(),
+        productId: prod.id,
+        productName: prod.name,
+        sku: prod.sku,
+        division: 'Beauty Parlour',
+        type: delta > 0 ? 'Parlour Restock' : 'Parlour Usage',
+        quantityChange: delta,
+        previousStock: prev,
+        newStock: next,
+        reason,
+        performedBy: authUser.name,
+      };
+      db.stockMovements.unshift(movement);
+      return { status: 200, product: prod, movement };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, product: txResult.product, movement: txResult.movement });
+  });
+
+  app.post('/api/beauty/inventory/consumables', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const body = sanitizeDeep(req.body || {}, false);
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db.beautyServiceConsumables)) db.beautyServiceConsumables = [];
+      const entry = {
+        id: body.id || `bsc-${Date.now()}`,
+        serviceId: String(body.serviceId || ''),
+        productId: String(body.productId || ''),
+        productName: String(body.productName || ''),
+        quantityPerSession: Math.max(0.1, Number(body.quantityPerSession || 1)),
+        unit: String(body.unit || 'pcs'),
+        updatedBy: authUser.name,
+        updatedAt: new Date().toISOString(),
+      };
+      const idx = db.beautyServiceConsumables.findIndex((c: any) => c.id === entry.id);
+      if (idx >= 0) db.beautyServiceConsumables[idx] = entry;
+      else db.beautyServiceConsumables.unshift(entry);
+      return { status: 200, consumable: entry, consumables: db.beautyServiceConsumables };
+    });
+    res.json({ ok: true, consumable: txResult.consumable, consumables: txResult.consumables });
+  });
+
+  app.get('/api/beauty/facility-care', async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const db = await readDb();
+    res.json({
+      ok: true,
+      equipment: db.beautyEquipment || [],
+      cleaningSchedules: db.beautyCleaningSchedules || [],
+      cleaningTasks: db.beautyCleaningTasks || [],
+      sterilizationRecords: db.beautySterilizationRecords || [],
+      maintenanceRecords: db.beautyMaintenanceRecords || [],
+      safetyIncidents: db.beautySafetyIncidents || [],
+      inspections: db.beautyInspections || [],
+    });
+  });
+
+  app.post('/api/beauty/facility-care', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const body = sanitizeDeep(req.body || {}, false);
+    const entity = String(body.entity || '').trim();
+    const record = body.record && typeof body.record === 'object' ? body.record : null;
+    if (!record) {
+      res.status(400).json({ error: 'Record payload is required.' });
+      return;
+    }
+
+    const keyMap: Record<string, keyof DbSchema> = {
+      equipment: 'beautyEquipment',
+      schedule: 'beautyCleaningSchedules',
+      task: 'beautyCleaningTasks',
+      sterilization: 'beautySterilizationRecords',
+      maintenance: 'beautyMaintenanceRecords',
+      incident: 'beautySafetyIncidents',
+      inspection: 'beautyInspections',
+    };
+    const dbKey = keyMap[entity];
+    if (!dbKey) {
+      res.status(400).json({ error: 'Unsupported facility care entity.' });
+      return;
+    }
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db[dbKey])) (db as any)[dbKey] = [];
+      const list = (db as any)[dbKey] as any[];
+      const now = new Date().toISOString();
+      const item = {
+        ...record,
+        id: record.id || `${entity}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        updatedBy: authUser.name,
+        updatedAt: now,
+        createdAt: record.createdAt || now,
+      };
+      if (body.action === 'delete') {
+        (db as any)[dbKey] = list.filter((x: any) => x.id !== item.id);
+      } else {
+        const idx = list.findIndex((x: any) => x.id === item.id);
+        if (idx >= 0) list[idx] = item;
+        else list.unshift(item);
+      }
+      return { status: 200, items: (db as any)[dbKey], saved: item };
+    });
+
+    res.json({ ok: true, items: txResult.items, saved: txResult.saved });
+  });
+
+  app.get('/api/beauty/ops', async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const db = await readDb();
+    res.json({
+      ok: true,
+      walkinQueues: db.beautyWalkinQueues || [],
+      waitingLists: db.beautyWaitingLists || [],
+      consultations: db.beautyConsultations || [],
+      complaints: db.beautyComplaints || [],
+      followups: db.beautyFollowups || [],
+      customerPackages: db.beautyCustomerPackages || [],
+      memberships: db.beautyMemberships || [],
+      serviceCombos: db.beautyServiceCombos || [],
+      roomsChairs: db.beautyRoomsChairs || [],
+    });
+  });
+
+  app.post('/api/beauty/ops', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const body = sanitizeDeep(req.body || {}, false);
+    const entity = String(body.entity || '').trim();
+    const record = body.record && typeof body.record === 'object' ? body.record : null;
+    if (!record) {
+      res.status(400).json({ error: 'Record payload is required.' });
+      return;
+    }
+
+    const keyMap: Record<string, keyof DbSchema> = {
+      walkin: 'beautyWalkinQueues',
+      waitlist: 'beautyWaitingLists',
+      consultation: 'beautyConsultations',
+      complaint: 'beautyComplaints',
+      followup: 'beautyFollowups',
+      customer_package: 'beautyCustomerPackages',
+      membership: 'beautyMemberships',
+      combo: 'beautyServiceCombos',
+      room: 'beautyRoomsChairs',
+    };
+    const dbKey = keyMap[entity];
+    if (!dbKey) {
+      res.status(400).json({ error: 'Unsupported beauty operations entity.' });
+      return;
+    }
+
+    const txResult = await withTransaction((db) => {
+      if (!Array.isArray(db[dbKey])) (db as any)[dbKey] = [];
+      const list = (db as any)[dbKey] as any[];
+      const now = new Date().toISOString();
+      const item = {
+        ...record,
+        id: record.id || `${entity}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        updatedBy: authUser.name,
+        updatedAt: now,
+        createdAt: record.createdAt || now,
+      };
+      if (body.action === 'delete') {
+        (db as any)[dbKey] = list.filter((x: any) => x.id !== item.id);
+      } else if (body.action === 'redeem_session' && entity === 'customer_package') {
+        const idx = list.findIndex((x: any) => x.id === item.id);
+        if (idx < 0) return { status: 404, error: 'Customer package not found.' };
+        const pkg = { ...list[idx] };
+        if (pkg.expiryDate && pkg.expiryDate < now.slice(0, 10)) {
+          return { status: 422, error: 'Customer package has expired.' };
+        }
+        const remaining = Number(pkg.remainingSessions || 0);
+        if (remaining <= 0) {
+          return { status: 422, error: 'No remaining sessions in this package.' };
+        }
+        pkg.usedSessions = Number(pkg.usedSessions || 0) + 1;
+        pkg.remainingSessions = remaining - 1;
+        pkg.lastUsedAt = now;
+        list[idx] = pkg;
+        return { status: 200, items: list, saved: pkg };
+      } else {
+        const idx = list.findIndex((x: any) => x.id === item.id);
+        if (idx >= 0) list[idx] = item;
+        else list.unshift(item);
+      }
+      return { status: 200, items: (db as any)[dbKey], saved: item };
+    });
+
+    if (txResult.status !== 200) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
+    }
+    res.json({ ok: true, items: txResult.items, saved: txResult.saved });
+  });
+
   const classifyReturnDivisionServer = (
     item: any,
     matchedProd: any
@@ -7610,7 +8816,7 @@ async function startServer() {
       syncInactiveStaffCache(db.staff);
       return {
         status: 200,
-        staff: db.staff.map(({ password: _p, ...rest }: any) => rest),
+        staff: db.staff.map(({ password: _p, passwordEnc: _pe, ...rest }: any) => rest),
         hrActivityLogs: db.hrActivityLogs,
       };
     });
@@ -7623,7 +8829,46 @@ async function startServer() {
     res.json({ ok: true, staff: txResult.staff, hrActivityLogs: txResult.hrActivityLogs });
   });
 
-  // Staff Password Reset (hashes with scrypt on server, never returns plain text)
+  // Admin-only Staff Password Reveal (reads server-side encrypted passwordEnc)
+  app.post('/api/admin/staff/reveal-password', verifyCsrf, async (req, res) => {
+    const authUser = requireVerifiedAdmin(req, res);
+    if (!authUser) return;
+    const role = String(authUser.role || '');
+    if (!['Founder', 'Super Admin', 'Admin'].includes(role)) {
+      res.status(403).json({ error: 'Only Admin or Super Admin can view staff passwords.' });
+      return;
+    }
+    const { staffId } = req.body || {};
+    if (!staffId) {
+      res.status(400).json({ error: 'staffId is required.' });
+      return;
+    }
+    const db = await readDb();
+    ensureInitialAdminRecords(db);
+    const target = (db.staff || []).find((s: any) => Number(s.id) === Number(staffId));
+    if (!target) {
+      res.status(404).json({ error: 'Staff member not found.' });
+      return;
+    }
+    if ((target.role === 'Founder' || target.role === 'Super Admin') && !['Founder', 'Super Admin'].includes(role)) {
+      res.status(403).json({ error: 'Only Founder or Super Admin can inspect executive credentials.' });
+      return;
+    }
+    const plain = target.passwordEnc ? decryptSecret(String(target.passwordEnc)) : '';
+    if (!plain) {
+      res.json({
+        ok: true,
+        hasPassword: Boolean(target.password),
+        revealable: false,
+        password: null,
+        message: 'Stored using legacy one-way hash. Reset password once to enable viewing.',
+      });
+      return;
+    }
+    res.json({ ok: true, hasPassword: true, revealable: true, password: plain });
+  });
+
+  // Staff Password Reset (hashes with scrypt AND stores AES-256-GCM copy for Admin view)
   app.post('/api/admin/staff/reset-password', verifyCsrf, async (req, res) => {
     const authUser = requireVerifiedAdmin(req, res);
     if (!authUser) return;
@@ -7642,6 +8887,7 @@ async function startServer() {
 
     const now = new Date().toISOString();
     const hashed = hashPasswordScrypt(String(newPassword));
+    const encrypted = encryptSecret(String(newPassword));
     const txResult = await withTransaction((db) => {
       const idx = (db.staff || []).findIndex((s: any) => Number(s.id) === Number(staffId));
       if (idx < 0) return { status: 404, error: 'Staff member not found.' };
@@ -7652,7 +8898,7 @@ async function startServer() {
       ) {
         return { status: 403, error: 'Only Founder or Super Admin can reset passwords for executive accounts.' };
       }
-      db.staff[idx] = { ...target, password: hashed, updatedAt: now };
+      db.staff[idx] = { ...target, password: hashed, passwordEnc: encrypted, updatedAt: now };
       if (!Array.isArray(db.hrActivityLogs)) db.hrActivityLogs = [];
       db.hrActivityLogs.unshift({
         id: `HRLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -7930,6 +9176,49 @@ async function startServer() {
     pushServerNotification,
   });
 
+  // 11. Custom Dress Production Management System (Order Book, Karigor, Tailor, QC, Lookup, Auto Billing, Courier)
+  registerCustomDressRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    verifyCsrf,
+    sanitizeDeep,
+    extractClientIp,
+    pushServerNotification,
+  });
+
+  // 12. ALVINA Sheet Management (Google Sheets OAuth, 11 Flat Pages, Two-Way Live Sync, Excel/CSV Import-Export)
+  registerSheetManagementRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    verifyCsrf,
+    sanitizeDeep,
+    extractClientIp,
+    pushServerNotification,
+  });
+
+  // 13. ALVINA AI Order & Automatic Billing (@google/genai Structured Extraction, Customer/Dress Match, Invoicing)
+  registerAiOrderRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    verifyCsrf,
+    sanitizeDeep,
+    extractClientIp,
+    pushServerNotification,
+  });
+
+  // 14. ALVINA All Product Analysis & Central Product ("BOTH SYSTEM") Engine
+  registerProductAnalysisRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    verifyCsrf,
+    sanitizeDeep,
+    pushServerNotification,
+  });
+
   // Ensure unmatched /api/* calls never leak into Vite SPA HTML or proxy handlers
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not available in standalone Express runtime.' });
@@ -7945,6 +9234,7 @@ async function startServer() {
     });
   } else {
     process.env.ALVINA_EXPRESS_RUNTIME = '1';
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false, proxy: {} },
       appType: 'spa',

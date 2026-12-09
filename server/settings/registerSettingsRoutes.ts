@@ -1696,11 +1696,22 @@ export function registerSettingsRoutes(app: express.Express, deps: SettingsServe
       return;
     }
 
-    const { currentPassword = '', newUsername = '', newPassword = '', applyPolicyToStaff = false } = req.body || {};
+    const {
+      currentPassword = '',
+      newUsername = '',
+      newPassword = '',
+      applyPolicyToStaff = false,
+      enablePasswordLock = true,
+    } = req.body || {};
     const policy = dbRead.config?.securityPolicy || {};
-    const minLen = Math.max(8, Number(policy.minPasswordLength || 8));
+    const minLen = Math.max(6, Number(policy.minPasswordLength || 8));
+    const isLocked = Boolean(dbRead.config?.passwordProtectionEnabled);
 
-    if (!verifyActorPassword(dbRead, authUser, String(currentPassword), verifyPasswordAgainstStored)) {
+    if (isLocked && !verifyActorPassword(dbRead, authUser, String(currentPassword), verifyPasswordAgainstStored)) {
+      res.status(401).json({ error: 'Current password verification failed.' });
+      return;
+    }
+    if (!isLocked && currentPassword && !verifyActorPassword(dbRead, authUser, String(currentPassword), verifyPasswordAgainstStored)) {
       res.status(401).json({ error: 'Current password verification failed.' });
       return;
     }
@@ -1738,9 +1749,21 @@ export function registerSettingsRoutes(app: express.Express, deps: SettingsServe
         ...(db.config || {}),
         user: String(newUsername).trim(),
         password: newPassword ? hashPasswordScrypt(String(newPassword)) : db.config?.password,
+        passwordProtectionEnabled: Boolean(enablePasswordLock),
         settingsUpdatedAt: now,
         settingsUpdatedBy: authUser.name,
       };
+      if (newPassword && Array.isArray(db.staff)) {
+        const sIdx = db.staff.findIndex((s: any) => Number(s.id) === Number(authUser.id) || Number(s.id) === 701);
+        if (sIdx >= 0) {
+          db.staff[sIdx] = {
+            ...db.staff[sIdx],
+            password: hashPasswordScrypt(String(newPassword)),
+            passwordEnc: encryptSecret(String(newPassword)),
+            updatedAt: now,
+          };
+        }
+      }
       if (applyPolicyToStaff && db.config?.securityPolicy) {
         db.config.securityPolicy.forcePasswordChangeNextLogin = true;
       }
@@ -1752,7 +1775,7 @@ export function registerSettingsRoutes(app: express.Express, deps: SettingsServe
       });
     });
 
-    res.json({ ok: true, username: String(newUsername).trim() });
+    res.json({ ok: true, username: String(newUsername).trim(), passwordProtectionEnabled: Boolean(enablePasswordLock) });
   });
 
   // 16. Security — Real TOTP 2FA Setup, Verification & Recovery Codes

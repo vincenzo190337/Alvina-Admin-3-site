@@ -10,7 +10,7 @@ import type {
   BeautySpecialist,
   BeautyWeeklyShift,
   CustomerReview,
-} from '../types';
+} from '../types.ts';
 
 const BEAUTY_IMG_HERO = '/src/assets/images/beauty_parlour_hero_1795786077164.jpg';
 const BEAUTY_IMG_BRIDAL = '/src/assets/images/beauty_bridal_makeup_1795786077063.jpg';

@@ -29,10 +29,16 @@ import {
   ReturnedInspectionRecord,
   ExchangeReceivingCheck,
   Warehouse,
+  BankMfsAccount,
 } from '../../../types';
 import { auditService } from '../../../services/audit/auditService';
 import { permissionService } from '../../../services/permissions/permissionsService';
 import { resolveCanonicalPageId } from '../../../app/navigation';
+import { isCustomDressRoute } from '../../../app/customDressNavigation';
+import { isSheetManagementRoute } from '../../../app/sheetManagementNavigation';
+import { CustomDressProductionHub } from '../../custom-dress-production/CustomDressProductionHub';
+import { SheetManagementHub } from '../../sheet-management/SheetManagementHub';
+import { AiOrderHub } from '../../ai-order/AiOrderHub';
 import {
   FileText,
   Clock,
@@ -52,6 +58,7 @@ interface OrdersRouterProps {
   stores?: Store[];
   warehouses?: Warehouse[];
   couriers?: CourierService[];
+  bankMfsAccounts?: BankMfsAccount[];
   config?: SystemConfig;
   exchanges?: ExchangeRecord[];
   inspections?: ReturnedInspectionRecord[];
@@ -80,6 +87,7 @@ interface OrdersRouterProps {
   onSaveDeliveryMen?: (next: PersonalDeliveryMan[]) => void;
   onAddOrderSource?: (src: string) => void;
   onRemoveOrderSource?: (src: string) => void;
+  onRefreshServerState?: () => Promise<void> | void;
   onNotify?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
   orderToEdit?: Order | null;
   onCancelEdit?: () => void;
@@ -118,6 +126,7 @@ export const OrdersRouter: React.FC<OrdersRouterProps> = ({
   stores = [],
   warehouses = [],
   couriers = [],
+  bankMfsAccounts = [],
   config,
   exchanges = [],
   inspections = [],
@@ -146,6 +155,7 @@ export const OrdersRouter: React.FC<OrdersRouterProps> = ({
   onSaveDeliveryMen,
   onAddOrderSource,
   onRemoveOrderSource,
+  onRefreshServerState,
   onNotify,
   orderToEdit,
   onCancelEdit,
@@ -189,6 +199,56 @@ export const OrdersRouter: React.FC<OrdersRouterProps> = ({
       setReturnTab('returns');
     }
   }, [pageId]);
+
+  // Sheet Management System (Orders -> Sheet Management: 11 Flat Pages)
+  if (isSheetManagementRoute(pageId)) {
+    return (
+      <SheetManagementHub
+        initialPageId={pageId}
+        staff={staff}
+        bankMfsAccounts={bankMfsAccounts}
+        config={activeConfig}
+        userRole={userRole}
+        staffGrantedPermissions={staffGrantedPermissions}
+        onRefreshServerState={onRefreshServerState}
+        onNavigate={onNavigate}
+        onNotify={onNotify}
+        lang={lang}
+      />
+    );
+  }
+
+  // AI Order & Automatic Billing Studio (Orders -> AI Order)
+  if (pageId === 'ai_order') {
+    return (
+      <AiOrderHub
+        config={activeConfig}
+        userRole={userRole}
+        staffGrantedPermissions={staffGrantedPermissions}
+        onRefreshServerState={onRefreshServerState}
+        onNavigate={onNavigate}
+        onNotify={onNotify}
+        lang={lang}
+      />
+    );
+  }
+
+  // Custom Dress Production Management System (Workflow subpages & deep links)
+  if (isCustomDressRoute(pageId)) {
+    return (
+      <CustomDressProductionHub
+        initialPageId={pageId}
+        couriers={couriers}
+        bankMfsAccounts={bankMfsAccounts}
+        config={activeConfig}
+        userRole={userRole}
+        staffGrantedPermissions={staffGrantedPermissions}
+        onRefreshServerState={onRefreshServerState}
+        onNotify={onNotify}
+        lang={lang}
+      />
+    );
+  }
 
   // Deleted Orders (Configurable 30 / 90-Day Retention Trash + Recovery & Purge Audit Log)
   if (pageId === 'deleted_orders') {
