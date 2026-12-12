@@ -15,12 +15,19 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   TestTube2,
   Unplug,
   X,
 } from 'lucide-react';
 import { integrationsApi } from '../../services/api/integrationsService';
+import {
+  fetchAiTryOnIntegrationStatus,
+  updateAiTryOnQuota,
+} from '../../services/api/backendSyncService';
 import type {
+  AiTryOnLogEntry,
+  AiTryOnMetrics,
   ConnectionRoutingSettings,
   FraudCheckRecord,
   IntegrationCategory,
@@ -113,9 +120,20 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
   const [logTypeFilter, setLogTypeFilter] = useState('All');
   const [logPage, setLogPage] = useState(1);
 
+  // AI Virtual Try-On telemetry (read-only status + daily quota)
+  const [tryOnConfigured, setTryOnConfigured] = useState(false);
+  const [tryOnModel, setTryOnModel] = useState('gemini-3.1-flash-lite-image');
+  const [tryOnMetrics, setTryOnMetrics] = useState<AiTryOnMetrics | null>(null);
+  const [tryOnLogs, setTryOnLogs] = useState<AiTryOnLogEntry[]>([]);
+  const [tryOnSavedCount, setTryOnSavedCount] = useState(0);
+  const [tryOnQuotaInput, setTryOnQuotaInput] = useState('100');
+
   const loadData = useCallback(async () => {
     setLoading(true);
-    const res = await integrationsApi.getProviders();
+    const [res, tryOnRes] = await Promise.all([
+      integrationsApi.getProviders(),
+      fetchAiTryOnIntegrationStatus(),
+    ]);
     if (res.ok && res.data) {
       setProviders(res.data.providers || []);
       setRouting(res.data.routingSettings || null);
@@ -125,12 +143,36 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
     } else if (res.error) {
       onNotify?.('error', res.error);
     }
+    if (tryOnRes.ok) {
+      setTryOnConfigured(Boolean(tryOnRes.configured));
+      if (tryOnRes.model) setTryOnModel(tryOnRes.model);
+      if (tryOnRes.metrics) {
+        setTryOnMetrics(tryOnRes.metrics);
+        setTryOnQuotaInput(String(tryOnRes.metrics.dailyQuotaLimit || 100));
+      }
+      setTryOnLogs(tryOnRes.recentLogs || []);
+      setTryOnSavedCount(tryOnRes.savedPhotoCount || 0);
+    }
     setLoading(false);
   }, [onNotify]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleSaveTryOnQuota = async () => {
+    const parsed = Math.max(1, Math.min(10000, Number(tryOnQuotaInput) || 100));
+    setBusyId('tryon-quota');
+    const res = await updateAiTryOnQuota(parsed);
+    setBusyId(null);
+    if (res.ok && res.metrics) {
+      setTryOnMetrics(res.metrics);
+      setTryOnQuotaInput(String(res.metrics.dailyQuotaLimit));
+      onNotify?.('success', `Dress Virtual Try-On daily limit set to ${res.metrics.dailyQuotaLimit}.`);
+    } else {
+      onNotify?.('error', res.error || 'Could not update daily try-on quota.');
+    }
+  };
 
   const kpis = useMemo(() => {
     const total = providers.length;
@@ -428,6 +470,105 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
             <div className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">{k.sub}</div>
           </div>
         ))}
+      </div>
+
+      {/* Dress AI Virtual Try-On Server Telemetry (Read-Only Credentials) */}
+      <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#C86D7E]/15 text-[#C86D7E] flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-[var(--admin-text)] flex items-center gap-2">
+                <span>AI Virtual Try-On (Dress Storefront)</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    tryOnConfigured
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {tryOnConfigured ? 'Server Configured' : 'Needs Server Secret'}
+                </span>
+              </div>
+              <p className="text-[11px] text-[var(--admin-text-muted)]">
+                Model: <span className="font-mono font-semibold">{tryOnModel}</span> · Server-managed environment credentials (Dress only)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="text-[11px] text-[var(--admin-text-muted)] font-semibold">Daily Quota:</label>
+            <input
+              type="number"
+              min={1}
+              max={10000}
+              value={tryOnQuotaInput}
+              onChange={(e) => setTryOnQuotaInput(e.target.value)}
+              className="w-20 px-2.5 py-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-alt)] font-mono font-semibold text-xs"
+            />
+            <button
+              type="button"
+              disabled={busyId === 'tryon-quota'}
+              onClick={handleSaveTryOnQuota}
+              className="keep-white px-3 py-1.5 rounded-lg bg-[#831843] text-white font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-3 h-3" /> Update Limit
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-[10px] text-[var(--admin-text-muted)]">Calls Today</div>
+            <div className="text-base font-bold tabular-nums mt-0.5">
+              {tryOnMetrics?.callsToday ?? 0} / {tryOnMetrics?.dailyQuotaLimit ?? 100}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-[10px] text-[var(--admin-text-muted)]">Success / Total</div>
+            <div className="text-base font-bold tabular-nums text-emerald-600 mt-0.5">
+              {tryOnMetrics?.successCount ?? 0} / {tryOnMetrics?.totalCalls ?? 0}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-[10px] text-[var(--admin-text-muted)]">Failed Attempts</div>
+            <div className="text-base font-bold tabular-nums text-rose-600 mt-0.5">
+              {tryOnMetrics?.errorCount ?? 0}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-[10px] text-[var(--admin-text-muted)]">Est. Spend (USD)</div>
+            <div className="text-base font-bold tabular-nums mt-0.5">
+              ${Number(tryOnMetrics?.estimatedCostUsd || 0).toFixed(2)}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]">
+            <div className="text-[10px] text-[var(--admin-text-muted)]">Saved Customer Looks</div>
+            <div className="text-base font-bold tabular-nums mt-0.5">{tryOnSavedCount}</div>
+          </div>
+        </div>
+
+        {tryOnLogs.length > 0 && (
+          <div className="pt-2 border-t border-[var(--admin-border)]">
+            <p className="text-[11px] font-semibold text-[var(--admin-text-muted)] mb-1.5">Recent Virtual Try-On Runs</p>
+            <div className="max-h-28 overflow-y-auto space-y-1 text-[11px]">
+              {tryOnLogs.slice(0, 6).map((lg) => (
+                <div key={lg.id} className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-[var(--admin-surface-alt)]">
+                  <span className="truncate font-medium">{lg.productName}</span>
+                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                    <span className={lg.status === 'Success' ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold'}>
+                      {lg.status}
+                    </span>
+                    <span className="opacity-65">{lg.latencyMs}ms</span>
+                    <span className="opacity-65">{new Date(lg.createdAt).toLocaleTimeString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Filter & Search Bar */}

@@ -200,10 +200,20 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
 
       <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
         <div>
-          <p className="text-[11px] text-[#171717]/55 dark:text-[#F5F2EA]/55 truncate">{loc.categoryLabel}</p>
+          <div className="flex items-center justify-between gap-1.5 text-[11px] text-[#171717]/55 dark:text-[#F5F2EA]/55">
+            <span className="truncate">{loc.categoryLabel}</span>
+            {product.sku && <span className="font-mono text-[10px] shrink-0">{product.sku}</span>}
+          </div>
           <h3 className="mt-0.5 text-sm sm:text-[15px] font-semibold text-[#171717] dark:text-[#F5F2EA] line-clamp-2 leading-snug">
             {loc.name}
           </h3>
+          {product.sizes && product.sizes.length > 0 && (
+            <p className="mt-1 text-[10px] text-[#171717]/60 dark:text-[#F5F2EA]/60 truncate">
+              {product.department === 'dress' ? (isBn ? 'সাইজ: ' : 'Sizes: ') : ''}
+              {product.sizes.slice(0, 5).join(', ')}
+              {product.sizes.length > 5 ? ` +${product.sizes.length - 5}` : ''}
+            </p>
+          )}
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
             {product.colorVariants && product.colorVariants.length > 0 && (
               <div className="flex items-center gap-1">
@@ -218,27 +228,30 @@ export const AlvinaProductCard: React.FC<AlvinaProductCardProps> = ({ product, o
               </div>
             )}
             {((displayConfig.showRating && avgRating) ||
+              displayConfig.showAvailableStock ||
               (displayConfig.showLimitedStockWarning && effectiveStock <= displayConfig.limitedStockThreshold)) && (
-              <div className="flex items-center gap-2 text-[11px] opacity-75 tabular-nums">
+              <div className="flex items-center gap-2 text-[11px] opacity-80 tabular-nums">
                 {displayConfig.showRating && avgRating && (
                   <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-medium">
                     <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                     {avgRating} {displayConfig.showReviewCount ? `(${reviews.length})` : ''}
                   </span>
                 )}
-                {displayConfig.showLimitedStockWarning && effectiveStock <= displayConfig.limitedStockThreshold && (
+                {effectiveStock <= 0 ? (
+                  displayConfig.showOutOfStockStatus && (
+                    <span className="text-red-600 dark:text-red-400 font-medium">
+                      {isBn ? 'স্টক শেষ' : 'Out of Stock'}
+                    </span>
+                  )
+                ) : displayConfig.showLimitedStockWarning && effectiveStock <= displayConfig.limitedStockThreshold ? (
                   <span className="text-amber-600 dark:text-amber-400 font-medium">
-                    {effectiveStock > 0
-                      ? isBn
-                        ? `মাত্র ${effectiveStock}টি`
-                        : `${effectiveStock} left`
-                      : displayConfig.showOutOfStockStatus
-                      ? isBn
-                        ? 'স্টক শেষ'
-                        : 'Sold out'
-                      : ''}
+                    {isBn ? `মাত্র ${effectiveStock}টি` : `${effectiveStock} left`}
                   </span>
-                )}
+                ) : displayConfig.showAvailableStock ? (
+                  <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                    {isBn ? 'ইন স্টক' : 'In Stock'}
+                  </span>
+                ) : null}
               </div>
             )}
           </div>

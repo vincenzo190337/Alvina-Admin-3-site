@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { MessageCircle, X } from 'lucide-react';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
-import { MessengerSvgIcon } from './AlvinaWebsiteHeader';
 import { buildWhatsappLink, InfoSectionKey, STORE_PAYMENT_CONFIG } from './alvinaWebsiteData';
 
 const INFO_CONTENT: Record<InfoSectionKey, { en: { title: string; body: string[] }; bn: { title: string; body: string[] } }> = {
@@ -27,7 +26,7 @@ const INFO_CONTENT: Record<InfoSectionKey, { en: { title: string; body: string[]
       body: [
         `WhatsApp Support: ${STORE_PAYMENT_CONFIG.whatsappNumber}`,
         `Email: ${STORE_PAYMENT_CONFIG.supportEmail}`,
-        'Support Hours: Daily 10:00 AM – 10:00 PM BST. Reach out via WhatsApp or Messenger for sizing help or order updates.',
+        'Support Hours: Daily 10:00 AM – 10:00 PM BST. Reach out via WhatsApp or phone for sizing help or order updates.',
       ],
     },
     bn: {
@@ -35,7 +34,7 @@ const INFO_CONTENT: Record<InfoSectionKey, { en: { title: string; body: string[]
       body: [
         `হোয়াটসঅ্যাপ সাপোর্ট: ${STORE_PAYMENT_CONFIG.whatsappNumber}`,
         `ইমেইল: ${STORE_PAYMENT_CONFIG.supportEmail}`,
-        'সাপোর্ট সময়: প্রতিদিন সকাল ১০টা – রাত ১০টা। সাইজ বা অর্ডার আপডেটের জন্য হোয়াটসঅ্যাপ বা মেসেঞ্জারে যোগাযোগ করুন।',
+        'সাপোর্ট সময়: প্রতিদিন সকাল ১০টা – রাত ১০টা। সাইজ বা অর্ডার আপডেটের জন্য হোয়াটসঅ্যাপে যোগাযোগ করুন।',
       ],
     },
   },
@@ -216,15 +215,6 @@ export const AlvinaInfoModal: React.FC<{ section: InfoSectionKey | null; onClose
           >
             <MessageCircle className="w-3.5 h-3.5" />
             WhatsApp Support
-          </a>
-          <a
-            href={STORE_PAYMENT_CONFIG.messengerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0084FF] text-white text-xs font-semibold"
-          >
-            <MessengerSvgIcon className="w-3.5 h-3.5 text-white" />
-            Messenger
           </a>
         </div>
       </div>

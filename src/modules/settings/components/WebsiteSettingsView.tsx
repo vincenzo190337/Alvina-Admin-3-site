@@ -640,10 +640,6 @@ export const WebsiteSettingsView: React.FC<WebsiteSettingsViewProps> = ({
               <span className="font-semibold text-[var(--admin-text-muted)]">TikTok URL</span>
               <input value={web.tiktokUrl || ''} onChange={(e) => setField('tiktokUrl', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
             </label>
-            <label className="space-y-1">
-              <span className="font-semibold text-[var(--admin-text-muted)]">Messenger URL</span>
-              <input value={web.messengerUrl || ''} onChange={(e) => setField('messengerUrl', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] font-mono" />
-            </label>
             <label className="space-y-1 md:col-span-2">
               <span className="font-semibold text-[var(--admin-text-muted)]">Contact Page Details</span>
               <textarea rows={2} value={web.contactPageDetails || ''} onChange={(e) => setField('contactPageDetails', e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)]" />

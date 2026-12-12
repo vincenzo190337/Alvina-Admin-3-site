@@ -20,7 +20,7 @@ export const BeautyPackagesView: React.FC = () => {
         <p className="text-sm text-[#666666] dark:text-[#BFB8AE] mt-2 max-w-2xl">
           {isBn
             ? 'একক সেবার তুলনায় সাশ্রয়ী মূল্যে সম্পূর্ণ ব্রাইডাল, প্রি-ব্রাইডাল ও হেয়ার-স্কিন রিসেট প্যাকেজ বুক করুন।'
-            : 'Reserve seamless multi-treatment sessions at preferential package pricing inside our Banani & Dhanmondi parlours.'}
+            : 'Reserve seamless multi-treatment sessions at preferential package pricing inside our ALVINA Sanctuary Parlour.'}
         </p>
       </div>
 

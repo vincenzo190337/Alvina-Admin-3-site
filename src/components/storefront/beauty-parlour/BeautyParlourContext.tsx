@@ -411,7 +411,7 @@ export const BeautyParlourProvider: React.FC<{
 
     const pageDesc = activeService
       ? activeService.seoDescription || activeService.shortDescEn
-      : 'Strictly in-parlour sanctuary treatments across Hair Services, Clinical Facials, Bridal Couture, Nails & Henna in Banani & Dhanmondi.';
+      : 'Strictly in-parlour sanctuary treatments across Hair Services, Clinical Facials, Bridal Couture, Nails & Henna inside ALVINA Beauty Parlour.';
 
     document.title = pageTitle;
     if (metaDescEl) metaDescEl.setAttribute('content', pageDesc);

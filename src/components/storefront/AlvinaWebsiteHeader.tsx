@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BatteryCharging,
   Bell,
+  ChevronDown,
   ChevronRight,
   Globe,
   Heart,
@@ -13,6 +14,7 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Tag,
   User,
   WifiOff,
@@ -24,24 +26,21 @@ import { useAlvinaWebsite } from './AlvinaWebsiteContext';
 import {
   AlvinaProduct,
   buildWhatsappLink,
+  CIRCULAR_CATEGORIES,
+  DRESS_SUBCATEGORIES,
   formatTaka,
   getLocalizedOffer,
   getLocalizedProduct,
   InfoSectionKey,
   OfferBanner,
   resolveProductDiscount,
-  STORE_PAYMENT_CONFIG,
+  SKINCARE_SUBCATEGORIES,
 } from './alvinaWebsiteData';
-
-export const MessengerSvgIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.14.26.35.27.57l.05 1.78a.8.8 0 0 0 1.12.71l1.98-.87a.86.86 0 0 1 .57-.05c.9.25 1.87.39 2.87.39 5.64 0 10-4.13 10-9.7S17.64 2 12 2Zm6 7.46-2.93 4.67a1.5 1.5 0 0 1-2.17.3l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.68-.63L8.93 9.78a1.5 1.5 0 0 1 2.17-.3l2.34 1.75a.6.6 0 0 0 .72 0l3.16-2.4c.42-.32.97.18.68.63Z" />
-  </svg>
-);
 
 interface AlvinaWebsiteHeaderProps {
   activeSection?: 'all' | 'dress' | 'skincare' | 'beauty_parlour';
   onSelectSection?: (section: 'dress' | 'skincare' | 'beauty_parlour') => void;
+  onSelectCategoryFilter?: (division: 'dress' | 'skincare' | 'beauty_parlour', categoryId?: string) => void;
   beautyHeaderConfig?: BeautyParlourHeaderConfig;
   onOpenCart: () => void;
   onOpenAccount: (tab?: string) => void;
@@ -57,6 +56,7 @@ interface AlvinaWebsiteHeaderProps {
 export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
   activeSection = 'all',
   onSelectSection,
+  onSelectCategoryFilter,
   beautyHeaderConfig,
   onOpenCart,
   onOpenAccount,
@@ -96,12 +96,16 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [openMegaMenu, setOpenMegaMenu] = useState<'dress' | 'skincare' | 'beauty_parlour' | null>(null);
+  const [mobileExpandedDiv, setMobileExpandedDiv] = useState<'dress' | 'skincare' | 'beauty_parlour' | null>(null);
   const [cartPop, setCartPop] = useState(false);
   const [cartShake, setCartShake] = useState(false);
   const [isCartHovered, setIsCartHovered] = useState(false);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
+  const megaMenuWrapperRef = useRef<HTMLElement>(null);
+  const megaCloseTimerRef = useRef<number | null>(null);
   const prevCartCountRef = useRef(cartCount);
 
   const pullCordConfig = useMemo(
@@ -181,10 +185,51 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
         setMoreMenuOpen(false);
       }
+      if (megaMenuWrapperRef.current && !megaMenuWrapperRef.current.contains(e.target as Node)) {
+        setOpenMegaMenu(null);
+      }
     };
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      if (megaCloseTimerRef.current) window.clearTimeout(megaCloseTimerRef.current);
+    };
   }, []);
+
+  const beautyCategories = useMemo(
+    () => [
+      { id: 'all', labelEn: 'All Beauty Services', labelBn: 'সকল বিউটি সার্ভিস' },
+      { id: 'bridal', labelEn: 'Bridal Artistry', labelBn: 'ব্রাইডাল আর্টিস্ট্রি' },
+      { id: 'makeup', labelEn: 'Party & Glam Makeup', labelBn: 'পার্টি ও গ্ল্যাম মেকআপ' },
+      { id: 'hair-services', labelEn: 'Hair Care & Styling', labelBn: 'হেয়ার কেয়ার ও স্টাইলিং' },
+      { id: 'facial-skin-treatments', labelEn: 'Facials & Skin Rituals', labelBn: 'ফেশিয়াল ও স্কিন রিট্যুয়াল' },
+      { id: 'nails', labelEn: 'Nails & Extensions', labelBn: 'নেইল ও মেনিকিউর' },
+      { id: 'spa-body-care', labelEn: 'Spa & Body Care', labelBn: 'স্পা ও বডি কেয়ার' },
+      { id: 'henna', labelEn: 'Henna Art', labelBn: 'মেহেদি আর্ট' },
+      { id: 'packages', labelEn: 'Bridal & Combo Packages', labelBn: 'প্যাকেজ ও কম্বো' },
+    ],
+    []
+  );
+
+  const dressThumbCards = useMemo(
+    () => CIRCULAR_CATEGORIES.filter((c) => c.department === 'dress').slice(0, 4),
+    []
+  );
+  const skincareThumbCards = useMemo(
+    () => CIRCULAR_CATEGORIES.filter((c) => c.department === 'skincare').slice(0, 4),
+    []
+  );
+
+  const handleChooseNavCategory = (division: 'dress' | 'skincare' | 'beauty_parlour', categoryId?: string) => {
+    setOpenMegaMenu(null);
+    setMobileExpandedDiv(null);
+    setMoreMenuOpen(false);
+    if (onSelectCategoryFilter) {
+      onSelectCategoryFilter(division, categoryId);
+    } else if (onSelectSection) {
+      onSelectSection(division);
+    }
+  };
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -431,18 +476,6 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
             <Search className="w-4 h-4" />
           </button>
 
-          {/* Messenger */}
-          <a
-            href={STORE_PAYMENT_CONFIG.messengerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Facebook Messenger"
-            title="Facebook Messenger"
-            className="inline-flex p-1 sm:p-2 rounded-full hover:bg-sky-50 dark:hover:bg-sky-950/40 text-[#0084FF] transition-colors"
-          >
-            <MessengerSvgIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-          </a>
-
           {/* WhatsApp */}
           <a
             href={waSupportUrl}
@@ -450,7 +483,7 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
             rel="noopener noreferrer"
             aria-label="WhatsApp Support"
             title="WhatsApp Support"
-            className="hidden sm:inline-flex p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 transition-colors"
+            className="inline-flex p-1 sm:p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 transition-colors"
           >
             <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
           </a>
@@ -745,37 +778,95 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
           )}
         </div>
       )}
-      {/* Section Navigation Bar: DRESS · SKINCARE · BEAUTY PARLOUR */}
+      {/* Section Navigation Bar with Hover Mega Menus (Desktop) & Tap-to-Expand (Mobile) */}
       {onSelectSection && (
         <nav
+          ref={megaMenuWrapperRef}
           aria-label={isBn ? 'প্রধান বিভাগসমূহ' : 'Primary Divisions'}
-          className="border-t border-[#E6E1D8]/80 dark:border-[#2C2926]/80 bg-[#FAF8F4] dark:bg-[#141413]"
+          onMouseLeave={() => {
+            megaCloseTimerRef.current = window.setTimeout(() => setOpenMegaMenu(null), 120);
+          }}
+          onMouseEnter={() => {
+            if (megaCloseTimerRef.current) window.clearTimeout(megaCloseTimerRef.current);
+          }}
+          className="relative border-t border-[#E6E1D8]/80 dark:border-[#2C2926]/80 bg-[#FAF8F4] dark:bg-[#141413]"
         >
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-center sm:justify-start gap-5 sm:gap-8 overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              onClick={() => onSelectSection('dress')}
-              className={`py-2 text-xs sm:text-[13px] tracking-[0.12em] uppercase whitespace-nowrap border-b-2 transition-colors ${
-                activeSection === 'dress'
-                  ? 'border-[#C86D7E] dark:border-[#C98A94] text-[#C86D7E] dark:text-[#D8A0A8] font-bold'
-                  : 'border-transparent text-[#171717]/75 dark:text-[#F5F2EA]/75 hover:text-[#171717] dark:hover:text-[#F5F2EA] font-semibold'
-              }`}
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-center sm:justify-start gap-4 sm:gap-8">
+            {/* DRESS Tab + Mega Menu Trigger */}
+            <div
+              className="flex items-center gap-0.5"
+              onMouseEnter={() => {
+                if (megaCloseTimerRef.current) window.clearTimeout(megaCloseTimerRef.current);
+                setOpenMegaMenu('dress');
+              }}
             >
-              {isBn ? 'ড্রেস' : 'DRESS'}
-            </button>
+              <button
+                type="button"
+                onClick={() => handleChooseNavCategory('dress', 'all')}
+                className={`py-2.5 text-xs sm:text-[13px] tracking-[0.12em] uppercase whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  activeSection === 'dress'
+                    ? 'border-[#C86D7E] dark:border-[#C98A94] text-[#C86D7E] dark:text-[#D8A0A8] font-bold'
+                    : 'border-transparent text-[#171717]/75 dark:text-[#F5F2EA]/75 hover:text-[#171717] dark:hover:text-[#F5F2EA] font-semibold'
+                }`}
+              >
+                {isBn ? 'ড্রেস' : 'DRESS'}
+              </button>
+              <button
+                type="button"
+                aria-label={isBn ? 'ড্রেস ক্যাটাগরি' : 'Toggle Dress Categories'}
+                aria-expanded={openMegaMenu === 'dress' || mobileExpandedDiv === 'dress'}
+                onClick={() => {
+                  setMobileExpandedDiv((prev) => (prev === 'dress' ? null : 'dress'));
+                  setOpenMegaMenu((prev) => (prev === 'dress' ? null : 'dress'));
+                }}
+                className="p-1 text-[#171717]/60 dark:text-[#F5F2EA]/60 hover:text-[#C86D7E] cursor-pointer"
+              >
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    openMegaMenu === 'dress' || mobileExpandedDiv === 'dress' ? 'rotate-180 text-[#C86D7E]' : ''
+                  }`}
+                />
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => onSelectSection('skincare')}
-              className={`py-2 text-xs sm:text-[13px] tracking-[0.12em] uppercase whitespace-nowrap border-b-2 transition-colors ${
-                activeSection === 'skincare'
-                  ? 'border-[#C86D7E] dark:border-[#C98A94] text-[#C86D7E] dark:text-[#D8A0A8] font-bold'
-                  : 'border-transparent text-[#171717]/75 dark:text-[#F5F2EA]/75 hover:text-[#171717] dark:hover:text-[#F5F2EA] font-semibold'
-              }`}
+            {/* SKINCARE Tab + Mega Menu Trigger */}
+            <div
+              className="flex items-center gap-0.5"
+              onMouseEnter={() => {
+                if (megaCloseTimerRef.current) window.clearTimeout(megaCloseTimerRef.current);
+                setOpenMegaMenu('skincare');
+              }}
             >
-              {isBn ? 'স্কিনকেয়ার' : 'SKINCARE'}
-            </button>
+              <button
+                type="button"
+                onClick={() => handleChooseNavCategory('skincare', 'all')}
+                className={`py-2.5 text-xs sm:text-[13px] tracking-[0.12em] uppercase whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  activeSection === 'skincare'
+                    ? 'border-[#C86D7E] dark:border-[#C98A94] text-[#C86D7E] dark:text-[#D8A0A8] font-bold'
+                    : 'border-transparent text-[#171717]/75 dark:text-[#F5F2EA]/75 hover:text-[#171717] dark:hover:text-[#F5F2EA] font-semibold'
+                }`}
+              >
+                {isBn ? 'স্কিনকেয়ার' : 'SKINCARE'}
+              </button>
+              <button
+                type="button"
+                aria-label={isBn ? 'স্কিনকেয়ার ক্যাটাগরি' : 'Toggle Skincare Categories'}
+                aria-expanded={openMegaMenu === 'skincare' || mobileExpandedDiv === 'skincare'}
+                onClick={() => {
+                  setMobileExpandedDiv((prev) => (prev === 'skincare' ? null : 'skincare'));
+                  setOpenMegaMenu((prev) => (prev === 'skincare' ? null : 'skincare'));
+                }}
+                className="p-1 text-[#171717]/60 dark:text-[#F5F2EA]/60 hover:text-[#C86D7E] cursor-pointer"
+              >
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    openMegaMenu === 'skincare' || mobileExpandedDiv === 'skincare' ? 'rotate-180 text-[#C86D7E]' : ''
+                  }`}
+                />
+              </button>
+            </div>
 
+            {/* BEAUTY PARLOUR Tab + Mega Menu Trigger */}
             {(beautyHeaderConfig?.enabled ?? true) && (() => {
               const visMobile = beautyHeaderConfig?.visibleOnMobile ?? true;
               const visTablet = beautyHeaderConfig?.visibleOnTablet ?? true;
@@ -789,20 +880,217 @@ export const AlvinaWebsiteHeader: React.FC<AlvinaWebsiteHeaderProps> = ({
                 ? beautyHeaderConfig?.labelBn || 'বিউটি পার্লার'
                 : beautyHeaderConfig?.labelEn || 'BEAUTY PARLOUR';
               return (
-                <button
-                  type="button"
-                  onClick={() => onSelectSection('beauty_parlour')}
-                  className={`${visClass} items-center gap-1.5 py-2 text-xs sm:text-[13px] tracking-[0.12em] uppercase whitespace-nowrap border-b-2 transition-colors ${
-                    activeSection === 'beauty_parlour'
-                      ? 'border-[#C86D7E] dark:border-[#C98A94] text-[#C86D7E] dark:text-[#D8A0A8] font-bold'
-                      : 'border-transparent text-[#171717]/75 dark:text-[#F5F2EA]/75 hover:text-[#C86D7E] dark:hover:text-[#D8A0A8] font-semibold'
-                  }`}
+                <div
+                  className={`${visClass} items-center gap-0.5`}
+                  onMouseEnter={() => {
+                    if (megaCloseTimerRef.current) window.clearTimeout(megaCloseTimerRef.current);
+                    setOpenMegaMenu('beauty_parlour');
+                  }}
                 >
-                  <span>{label}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleChooseNavCategory('beauty_parlour', 'All')}
+                    className={`py-2.5 text-xs sm:text-[13px] tracking-[0.12em] uppercase whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                      activeSection === 'beauty_parlour'
+                        ? 'border-[#C86D7E] dark:border-[#C98A94] text-[#C86D7E] dark:text-[#D8A0A8] font-bold'
+                        : 'border-transparent text-[#171717]/75 dark:text-[#F5F2EA]/75 hover:text-[#C86D7E] dark:hover:text-[#D8A0A8] font-semibold'
+                    }`}
+                  >
+                    <span>{label}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isBn ? 'পার্লার ক্যাটাগরি' : 'Toggle Beauty Categories'}
+                    aria-expanded={openMegaMenu === 'beauty_parlour' || mobileExpandedDiv === 'beauty_parlour'}
+                    onClick={() => {
+                      setMobileExpandedDiv((prev) => (prev === 'beauty_parlour' ? null : 'beauty_parlour'));
+                      setOpenMegaMenu((prev) => (prev === 'beauty_parlour' ? null : 'beauty_parlour'));
+                    }}
+                    className="p-1 text-[#171717]/60 dark:text-[#F5F2EA]/60 hover:text-[#C86D7E] cursor-pointer"
+                  >
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        openMegaMenu === 'beauty_parlour' || mobileExpandedDiv === 'beauty_parlour'
+                          ? 'rotate-180 text-[#C86D7E]'
+                          : ''
+                      }`}
+                    />
+                  </button>
+                </div>
               );
             })()}
           </div>
+
+          {/* Desktop Hover Mega Menu Panel */}
+          {openMegaMenu && (
+            <div className="hidden md:block absolute left-0 right-0 top-full z-50 bg-[#FFFFFF] dark:bg-[#191816] border-b border-[#E6E1D8] dark:border-[#2C2926] shadow-2xl">
+              <div className="max-w-7xl mx-auto px-6 py-5 grid grid-cols-12 gap-6 items-start">
+                <div className="col-span-5">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C86D7E] dark:text-[#D8A0A8] mb-3">
+                    {openMegaMenu === 'dress'
+                      ? isBn ? 'ড্রেস ক্যাটাগরি' : 'Dress Categories'
+                      : openMegaMenu === 'skincare'
+                      ? isBn ? 'স্কিনকেয়ার ক্যাটাগরি' : 'Skincare Categories'
+                      : isBn ? 'বিউটি পার্লার সার্ভিস' : 'Beauty Parlour Artistry'}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {openMegaMenu === 'dress' &&
+                      DRESS_SUBCATEGORIES.map((sub) => {
+                        const catId = sub.id === 'all-dress' ? 'all' : sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => handleChooseNavCategory('dress', catId)}
+                            className="px-3 py-1.5 rounded-lg text-left text-xs font-medium hover:bg-[#F5F2EA] dark:hover:bg-[#24221F] hover:text-[#C86D7E] transition-colors flex items-center justify-between cursor-pointer"
+                          >
+                            <span>{isBn ? sub.label : sub.labelEn}</span>
+                            <ChevronRight className="w-3 h-3 opacity-50" />
+                          </button>
+                        );
+                      })}
+                    {openMegaMenu === 'skincare' &&
+                      SKINCARE_SUBCATEGORIES.map((sub) => {
+                        const catId = sub.id === 'all-skincare' ? 'all' : sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => handleChooseNavCategory('skincare', catId)}
+                            className="px-3 py-1.5 rounded-lg text-left text-xs font-medium hover:bg-[#F5F2EA] dark:hover:bg-[#24221F] hover:text-[#C86D7E] transition-colors flex items-center justify-between cursor-pointer"
+                          >
+                            <span>{isBn ? sub.label : sub.labelEn}</span>
+                            <ChevronRight className="w-3 h-3 opacity-50" />
+                          </button>
+                        );
+                      })}
+                    {openMegaMenu === 'beauty_parlour' &&
+                      beautyCategories.map((bcat) => (
+                        <button
+                          key={bcat.id}
+                          type="button"
+                          onClick={() => handleChooseNavCategory('beauty_parlour', bcat.id)}
+                          className="px-3 py-1.5 rounded-lg text-left text-xs font-medium hover:bg-[#F5F2EA] dark:hover:bg-[#24221F] hover:text-[#C86D7E] transition-colors flex items-center justify-between cursor-pointer"
+                        >
+                          <span>{isBn ? bcat.labelBn : bcat.labelEn}</span>
+                          <ChevronRight className="w-3 h-3 opacity-50" />
+                        </button>
+                      ))}
+                  </div>
+                </div>
+
+                <div className="col-span-7">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-60 mb-3">
+                    {openMegaMenu === 'beauty_parlour'
+                      ? isBn ? 'ইন-পার্লার অভিজ্ঞতা' : 'In-Parlour Studio Experience'
+                      : isBn ? 'জনপ্রিয় কালেকশন' : 'Featured Highlights'}
+                  </p>
+                  {openMegaMenu === 'beauty_parlour' ? (
+                    <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#22201E] border border-[#E6E1D8] dark:border-[#2C2926] flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#C86D7E]">
+                          <Sparkles className="w-4 h-4" />
+                          <span>{isBn ? 'অ্যাডাবর, মোহাম্মদপুর স্টুডিও' : 'Private In-Parlour Appointments'}</span>
+                        </div>
+                        <p className="text-xs opacity-75 mt-1 leading-relaxed">
+                          {isBn
+                            ? 'ব্রাইডাল, পার্টি মেকআপ, হেয়ার ও স্কিন কেয়ারের জন্য রিয়েল-টাইম ক্যালেন্ডার দেখে স্লট বুক করুন।'
+                            : 'Check live calendar availability & reserve your bridal, glam makeup, hair, or facial slot.'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleChooseNavCategory('beauty_parlour', 'All')}
+                        className="px-4 py-2 rounded-full bg-[#C86D7E] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                      >
+                        {isBn ? 'বুকিং ও সার্ভিস দেখুন' : 'Explore & Book'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-4 gap-3">
+                      {(openMegaMenu === 'dress' ? dressThumbCards : skincareThumbCards).map((card) => (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => handleChooseNavCategory(card.department, card.category)}
+                          className="group text-left rounded-xl overflow-hidden border border-[#E6E1D8] dark:border-[#2C2926] bg-[#FAF8F4] dark:bg-[#22201E] hover:border-[#C86D7E] transition-colors cursor-pointer"
+                        >
+                          <div className="aspect-[4/3] overflow-hidden">
+                            <img
+                              src={card.image}
+                              alt={isBn ? card.label : card.labelEn}
+                              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                            />
+                          </div>
+                          <p className="px-2.5 py-2 text-[11px] font-semibold truncate">
+                            {isBn ? card.label : card.labelEn}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Mobile Tap-to-Expand Submenu Drawer */}
+          {mobileExpandedDiv && (
+            <div className="md:hidden px-4 py-3 border-t border-[#E6E1D8] dark:border-[#2C2926] bg-[#FFFFFF] dark:bg-[#191816] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#C86D7E]">
+                  {mobileExpandedDiv === 'dress'
+                    ? isBn ? 'ড্রেস ক্যাটাগরি' : 'Dress Categories'
+                    : mobileExpandedDiv === 'skincare'
+                    ? isBn ? 'স্কিনকেয়ার ক্যাটাগরি' : 'Skincare Categories'
+                    : isBn ? 'বিউটি পার্লার' : 'Beauty Parlour'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileExpandedDiv(null)}
+                  className="p-1 text-xs opacity-60"
+                  aria-label="Close mobile menu"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {mobileExpandedDiv === 'dress' &&
+                  DRESS_SUBCATEGORIES.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleChooseNavCategory('dress', sub.id === 'all-dress' ? 'all' : sub.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F5F2EA] dark:bg-[#22201E] text-xs font-medium"
+                    >
+                      {isBn ? sub.label : sub.labelEn}
+                    </button>
+                  ))}
+                {mobileExpandedDiv === 'skincare' &&
+                  SKINCARE_SUBCATEGORIES.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleChooseNavCategory('skincare', sub.id === 'all-skincare' ? 'all' : sub.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F5F2EA] dark:bg-[#22201E] text-xs font-medium"
+                    >
+                      {isBn ? sub.label : sub.labelEn}
+                    </button>
+                  ))}
+                {mobileExpandedDiv === 'beauty_parlour' &&
+                  beautyCategories.map((bcat) => (
+                    <button
+                      key={bcat.id}
+                      type="button"
+                      onClick={() => handleChooseNavCategory('beauty_parlour', bcat.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F5F2EA] dark:bg-[#22201E] text-xs font-medium"
+                    >
+                      {isBn ? bcat.labelBn : bcat.labelEn}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
         </nav>
       )}
     </header>

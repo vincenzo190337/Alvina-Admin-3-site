@@ -553,7 +553,7 @@ export const BeautyParlourHomeView: React.FC = () => {
                   {isBn ? 'স্টুডিওর অভ্যন্তর ও কাজ' : 'PARLOUR PORTFOLIO'}
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-serif font-semibold mt-1">
-                  {isBn ? 'স্যালন গ্যালারি' : 'Inside Our Banani & Dhanmondi Suites'}
+                  {isBn ? 'স্যালন গ্যালারি' : 'Inside Our Sanctuary Suite'}
                 </h2>
               </div>
               <button

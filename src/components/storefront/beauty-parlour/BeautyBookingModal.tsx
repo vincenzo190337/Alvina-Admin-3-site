@@ -3,25 +3,26 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Building2,
   Calendar,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   CreditCard,
   MapPin,
-  Phone,
   ShieldCheck,
   Sparkles,
   Tag,
   UserCheck,
   X,
 } from 'lucide-react';
-import type { BeautyBooking } from '../../../types';
+import type { BeautyBooking, BeautyCalendarDayAvailability } from '../../../types';
 import {
   BeautySlotItem,
   createBeautyBooking,
   fetchBeautyAvailableSlots,
+  fetchBeautyCalendarAvailability,
 } from '../../../services/api/backendSyncService';
 import { useAlvinaWebsite } from '../AlvinaWebsiteContext';
 import { useBeautyParlour } from './BeautyParlourContext';
@@ -32,22 +33,37 @@ interface BeautyBookingModalProps {
   onClose?: () => void;
 }
 
-const TOTAL_STEPS = 8;
+function getTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 
-function getNext14Dates(): { iso: string; weekday: string; dayNum: string; month: string }[] {
-  const out: { iso: string; weekday: string; dayNum: string; month: string }[] = [];
-  const base = new Date();
-  for (let i = 0; i < 14; i++) {
-    const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
-    const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    out.push({
-      iso,
-      weekday: dt.toLocaleDateString('en-US', { weekday: 'short' }),
-      dayNum: String(dt.getDate()),
-      month: dt.toLocaleDateString('en-US', { month: 'short' }),
-    });
-  }
-  return out;
+function getTomorrowIso(): string {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + 1);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function getCurrentMonthKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function shiftMonthKey(monthKey: string, delta: number): string {
+  const [yStr, mStr] = monthKey.split('-');
+  const y = Number(yStr) || new Date().getFullYear();
+  const m = Number(mStr) || 1;
+  const dt = new Date(y, m - 1 + delta, 1);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatMonthTitle(monthKey: string, language: 'en' | 'bn'): string {
+  const [yStr, mStr] = monthKey.split('-');
+  const dt = new Date(Number(yStr), (Number(mStr) || 1) - 1, 1);
+  return dt.toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
@@ -55,7 +71,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
   onOpenAccountBookings,
   onClose,
 }) => {
-  const { language, userProfile, isLoggedIn, showToast } = useAlvinaWebsite();
+  const { language, userProfile, isLoggedIn, addresses, showToast } = useAlvinaWebsite();
   const isBn = language === 'bn';
   const {
     branches,
@@ -76,7 +92,17 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
     else closeBookingModal();
   };
 
-  // Step state
+  // Invisible flagship parlour resolution (Branch Selection step removed)
+  const activeBranch = useMemo(() => {
+    if (bookingPrefill?.branchId) {
+      const matched = branches.find((b) => b.id === bookingPrefill.branchId && b.isActive);
+      if (matched) return matched;
+    }
+    return branches.find((b) => b.isActive) || branches[0];
+  }, [branches, bookingPrefill?.branchId]);
+
+  // 7-step flow:
+  // 1: Services/Package  2: Specialist  3: Month Calendar Date  4: Time Slot  5: Guest Info (with required Address)  6: Review & Payment  7: Confirmed
   const [step, setStep] = useState<number>(1);
   const [bookingType, setBookingType] = useState<'service' | 'package'>(
     bookingPrefill?.bookingType === 'package' || bookingPrefill?.packageId ? 'package' : 'service',
@@ -97,9 +123,6 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
   const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([]);
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState<string>('all');
 
-  const [branchId, setBranchId] = useState<string>(
-    bookingPrefill?.branchId || branches[0]?.id || '',
-  );
   const [staffSelectionType, setStaffSelectionType] = useState<'preferred' | 'any_available'>(
     bookingPrefill?.staffId ? 'preferred' : 'any_available',
   );
@@ -107,17 +130,28 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
     bookingPrefill?.staffId || '',
   );
 
-  const dateChoices = useMemo(() => getNext14Dates(), []);
-  const [date, setDate] = useState<string>(() => dateChoices[1]?.iso || dateChoices[0]?.iso || '');
+  // Month Calendar state
+  const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
+  const [visibleMonth, setVisibleMonth] = useState<string>(() => getTomorrowIso().slice(0, 7));
+  const [calendarLoading, setCalendarLoading] = useState<boolean>(false);
+  const [calendarDays, setCalendarDays] = useState<BeautyCalendarDayAvailability[]>([]);
+  const [calendarError, setCalendarError] = useState<string>('');
+  const [date, setDate] = useState<string>(() => getTomorrowIso());
+
   const [slotsLoading, setSlotsLoading] = useState<boolean>(false);
   const [slotStatus, setSlotStatus] = useState<'open' | 'holiday' | 'closed' | 'past' | 'no_staff'>('open');
   const [slotReason, setSlotReason] = useState<string>('');
   const [slots, setSlots] = useState<BeautySlotItem[]>([]);
   const [startTime, setStartTime] = useState<string>('');
 
-  // Guest / Customer info (pre-filled cleanly when signed in)
+  // Guest / Customer info (pre-filled when signed in)
+  const defaultSavedAddress = useMemo(
+    () => (addresses.find((a) => a.isDefault) || addresses[0])?.address || '',
+    [addresses],
+  );
   const [customerName, setCustomerName] = useState<string>(userProfile?.displayName || '');
   const [customerPhone, setCustomerPhone] = useState<string>(userProfile?.phone || '');
+  const [customerAddress, setCustomerAddress] = useState<string>(defaultSavedAddress);
   const [customerEmail, setCustomerEmail] = useState<string>(userProfile?.email || '');
   const [specialNotes, setSpecialNotes] = useState<string>('');
 
@@ -136,7 +170,6 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
   const [submitError, setSubmitError] = useState<string>('');
   const [confirmedBooking, setConfirmedBooking] = useState<BeautyBooking | null>(null);
 
-  // Re-sync prefill when opening modal with new prefill values
   useEffect(() => {
     if (!bookingPrefill) return;
     if (bookingPrefill.packageId) {
@@ -147,7 +180,6 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
       setSelectedServiceIds(bookingPrefill.serviceIds);
     }
     if (bookingPrefill.selectedTiers) setSelectedTiers(bookingPrefill.selectedTiers);
-    if (bookingPrefill.branchId) setBranchId(bookingPrefill.branchId);
     if (bookingPrefill.staffId) {
       setStaffSelectionType('preferred');
       setPreferredStaffId(bookingPrefill.staffId);
@@ -160,12 +192,10 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
       if (!customerPhone && userProfile.phone) setCustomerPhone(userProfile.phone);
       if (!customerEmail && userProfile.email) setCustomerEmail(userProfile.email);
     }
-  }, [userProfile, customerName, customerPhone, customerEmail]);
-
-  const activeBranch = useMemo(
-    () => branches.find((b) => b.id === branchId) || branches[0],
-    [branches, branchId],
-  );
+    if (!customerAddress && defaultSavedAddress) {
+      setCustomerAddress(defaultSavedAddress);
+    }
+  }, [userProfile, customerName, customerPhone, customerEmail, customerAddress, defaultSavedAddress]);
 
   const selectedServices = useMemo(
     () => services.filter((s) => selectedServiceIds.includes(s.id)),
@@ -248,7 +278,6 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
     };
   }, [bookingType, selectedPackage, selectedServices, selectedTiers, selectedAddons, appliedCoupon]);
 
-  // Enforce default payment option when advance deposit is required
   useEffect(() => {
     if (pricingSummary.advanceRequired > 0 && paymentOption === 'pay_at_parlour') {
       setPaymentOption('advance');
@@ -271,15 +300,71 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
     }
     return specialists.filter((sp) => {
       if (!sp.isActive) return false;
-      if (branchIdTarget && !sp.branchIds.includes(branchIdTarget)) return false;
+      if (branchIdTarget && sp.branchIds.length > 0 && !sp.branchIds.includes(branchIdTarget)) return false;
       if (targetIds.size > 0 && !targetIds.has(sp.id)) return false;
       return true;
     });
   }, [activeBranch?.id, bookingType, selectedPackage, selectedServices, services, specialists]);
 
-  // Live fetch available slots on step 4 or step 5 or date change
+  // Fetch Month Calendar Availability on step 3
   useEffect(() => {
-    if (!activeBranch?.id || !date || step < 4 || step > 6) return;
+    if (step !== 3 || !visibleMonth) return;
+    let active = true;
+    setCalendarLoading(true);
+    setCalendarError('');
+    const serviceIdsArg =
+      bookingType === 'package' && selectedPackage
+        ? selectedPackage.includedServiceIds
+        : selectedServiceIds;
+
+    void fetchBeautyCalendarAvailability({
+      month: visibleMonth,
+      branchId: activeBranch?.id,
+      durationMinutes: pricingSummary.totalDuration || 60,
+      bufferMinutes: pricingSummary.bufferMinutes || 0,
+      staffId: staffSelectionType === 'preferred' && preferredStaffId ? preferredStaffId : undefined,
+      serviceIds: serviceIdsArg,
+    }).then((res) => {
+      if (!active) return;
+      setCalendarLoading(false);
+      if (!res.ok) {
+        setCalendarError(res.error || (isBn ? 'ক্যালেন্ডার লোড করা যায়নি' : 'Could not load calendar availability.'));
+        setCalendarDays([]);
+        return;
+      }
+      setCalendarDays(res.days);
+      const currentSelectedObj = res.days.find((d) => d.date === date);
+      const isSelectedSelectable =
+        currentSelectedObj &&
+        (currentSelectedObj.status === 'Available' || currentSelectedObj.status === 'Partially Booked');
+      if (!isSelectedSelectable) {
+        const firstAvail = res.days.find(
+          (d) => d.status === 'Available' || d.status === 'Partially Booked',
+        );
+        if (firstAvail) setDate(firstAvail.date);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    step,
+    visibleMonth,
+    activeBranch?.id,
+    bookingType,
+    selectedPackage,
+    selectedServiceIds,
+    pricingSummary.totalDuration,
+    pricingSummary.bufferMinutes,
+    staffSelectionType,
+    preferredStaffId,
+    isBn,
+    date,
+  ]);
+
+  // Live fetch available time slots on step 4 or 5
+  useEffect(() => {
+    if (!date || step < 4 || step > 5) return;
     let active = true;
     setSlotsLoading(true);
     setSlotReason('');
@@ -289,7 +374,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
         : selectedServiceIds;
 
     void fetchBeautyAvailableSlots({
-      branchId: activeBranch.id,
+      branchId: activeBranch?.id || '',
       date,
       durationMinutes: pricingSummary.totalDuration || 60,
       bufferMinutes: pricingSummary.bufferMinutes || 0,
@@ -382,14 +467,23 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
           ? 'অনুগ্রহ করে আপনার নাম ও সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।'
           : 'Please enter your full name and a valid 10–11 digit mobile number.',
       );
-      setStep(6);
+      setStep(5);
+      return;
+    }
+    if (customerAddress.trim().length < 5) {
+      setSubmitError(
+        isBn
+          ? 'অনুগ্রহ করে আপনার ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)।'
+          : 'Please enter your address (at least 5 characters) to continue.',
+      );
+      setStep(5);
       return;
     }
     if (!startTime) {
       setSubmitError(
         isBn ? 'অনুগ্রহ করে একটি উপলব্ধ সময় স্লট নির্বাচন করুন।' : 'Please choose an available time slot.',
       );
-      setStep(5);
+      setStep(4);
       return;
     }
     if (
@@ -409,7 +503,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
     const res = await createBeautyBooking({
       bookingType,
       serviceLocation: 'in_parlour',
-      branchId: activeBranch?.id || '',
+      branchId: activeBranch?.id,
       serviceIds: bookingType === 'service' ? selectedServiceIds : undefined,
       packageId: bookingType === 'package' ? selectedPackage?.id : undefined,
       selectedTiers,
@@ -421,6 +515,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
       customerId: isLoggedIn ? userProfile?.uid : undefined,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
+      customerAddress: customerAddress.trim(),
       customerEmail: customerEmail.trim() || undefined,
       specialNotes: specialNotes.trim() || undefined,
       couponCode: appliedCoupon?.code,
@@ -444,7 +539,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
 
     registerLocalBooking(res.booking);
     setConfirmedBooking(res.booking);
-    setStep(8);
+    setStep(7);
     showToast(
       isBn
         ? `অ্যাপয়েন্টমেন্ট ${res.booking.bookingNumber} সম্পন্ন হয়েছে!`
@@ -452,25 +547,45 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
     );
   };
 
+  const selectedCalendarDay = useMemo(
+    () => calendarDays.find((d) => d.date === date),
+    [calendarDays, date],
+  );
+
+  const calendarWeekdayOffset = useMemo(() => {
+    const [yStr, mStr] = visibleMonth.split('-');
+    const first = new Date(Number(yStr), (Number(mStr) || 1) - 1, 1);
+    return first.getDay(); // 0 (Sun) .. 6 (Sat)
+  }, [visibleMonth]);
+
   const canGoNext = (): boolean => {
     if (step === 1) {
       return bookingType === 'package' ? Boolean(selectedPackage) : selectedServices.length > 0;
     }
-    if (step === 2) return Boolean(activeBranch?.id);
-    if (step === 3) {
+    if (step === 2) {
       return staffSelectionType === 'any_available' || Boolean(preferredStaffId);
     }
-    if (step === 4) return Boolean(date);
-    if (step === 5) return Boolean(startTime) && slotStatus === 'open';
-    if (step === 6) {
-      return customerName.trim().length >= 2 && customerPhone.replace(/\D/g, '').length >= 10;
+    if (step === 3) {
+      if (!date) return false;
+      if (selectedCalendarDay) {
+        return selectedCalendarDay.status === 'Available' || selectedCalendarDay.status === 'Partially Booked';
+      }
+      return date >= getTodayIso();
+    }
+    if (step === 4) return Boolean(startTime) && slotStatus === 'open';
+    if (step === 5) {
+      return (
+        customerName.trim().length >= 2 &&
+        customerPhone.replace(/\D/g, '').length >= 10 &&
+        customerAddress.trim().length >= 5
+      );
     }
     return true;
   };
 
   const stepLabels = isBn
-    ? ['সেবা', 'শাখা', 'বিশেষজ্ঞ', 'তারিখ', 'সময়', 'তথ্য', 'পেমেন্ট', 'নিশ্চিত']
-    : ['Services', 'Branch', 'Specialist', 'Date', 'Time Slot', 'Details', 'Payment', 'Confirmed'];
+    ? ['সেবা', 'বিশেষজ্ঞ', 'তারিখ', 'সময়', 'তথ্য ও ঠিকানা', 'পেমেন্ট', 'নিশ্চিত']
+    : ['Services', 'Specialist', 'Calendar', 'Time Slot', 'Details & Address', 'Payment', 'Confirmed'];
 
   const filteredCatalogServices = useMemo(() => {
     if (catalogCategoryFilter === 'all') return services;
@@ -527,7 +642,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
             const num = idx + 1;
             const active = step === num;
             const done = step > num;
-            const clickable = num < step && step < 8;
+            const clickable = num < step && step < 7;
             return (
               <button
                 key={lbl}
@@ -551,13 +666,13 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
       </div>
 
       {/* In-Parlour Guarantee Banner */}
-      {step < 8 && (
+      {step < 7 && (
         <div className="px-5 sm:px-7 py-2 bg-[#F5F2EA]/50 dark:bg-[#24211F] border-b border-[#B8A99A]/20 flex items-center gap-2 text-xs text-[#55504B] dark:text-[#CFC8BF]">
           <ShieldCheck className="w-4 h-4 text-[#C86D7E] shrink-0" />
           <span>
             {isBn
-              ? 'সকল সেবা শুধুমাত্র অ্যালভিনা বনানী ও ধানমন্ডি প্রাইভেট সুইটে প্রদান করা হয় (কোনো হোম সার্ভিস নয়)।'
-              : 'All treatments are performed strictly inside ALVINA’s sanitized private parlour suites in Banani & Dhanmondi.'}
+              ? 'সকল বিউটি সেবা শুধুমাত্র অ্যালভিনার স্যানিটাইজড প্রাইভেট পার্লার সুইটে প্রদান করা হয় (কোনো হোম সার্ভিস নেই)।'
+              : 'All treatments are performed strictly inside ALVINA’s sanitized private parlour suite (No home service).'}
           </span>
         </div>
       )}
@@ -802,63 +917,8 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
           </div>
         )}
 
-        {/* STEP 2: PARLOUR BRANCH SELECTION */}
+        {/* STEP 2: BEAUTY SPECIALIST SELECTION */}
         {step === 2 && (
-          <div className="space-y-4">
-            <h3 className="text-base font-serif font-semibold">
-              {isBn ? 'পার্লার শাখা নির্বাচন করুন' : 'Choose Your In-Parlour Sanctuary'}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {branches.map((br) => {
-                const selected = activeBranch?.id === br.id;
-                return (
-                  <button
-                    key={br.id}
-                    type="button"
-                    onClick={() => setBranchId(br.id)}
-                    className={`text-left rounded-2xl border p-5 transition-all cursor-pointer ${
-                      selected
-                        ? 'border-[#C86D7E] bg-[#C86D7E]/10 shadow-sm'
-                        : 'border-[#B8A99A]/30 hover:border-[#B8A99A]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#C86D7E]" />
-                        <span className="text-xs uppercase tracking-widest text-[#8C7E70]">
-                          {br.code}
-                        </span>
-                      </div>
-                      <span
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                          selected
-                            ? 'bg-[#C86D7E] border-[#C86D7E] text-white'
-                            : 'border-[#B8A99A]'
-                        }`}
-                      >
-                        {selected && <Check className="w-3 h-3" />}
-                      </span>
-                    </div>
-                    <h4 className="font-serif font-semibold text-base mt-2">
-                      {isBn ? br.nameBn : br.nameEn}
-                    </h4>
-                    <p className="text-xs text-[#55504B] dark:text-[#CFC8BF] mt-1.5 flex items-start gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#C86D7E]" />
-                      <span>{isBn ? br.addressBn : br.addressEn}</span>
-                    </p>
-                    <p className="text-xs text-[#666666] dark:text-[#BFB8AE] mt-1.5 flex items-center gap-1.5 tabular-nums">
-                      <Phone className="w-3.5 h-3.5 text-[#8C7E70]" />
-                      <span>{br.phone}</span>
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: BEAUTY SPECIALIST SELECTION */}
-        {step === 3 && (
           <div className="space-y-4">
             <h3 className="text-base font-serif font-semibold">
               {isBn ? 'বিউটি বিশেষজ্ঞ নির্বাচন করুন' : 'Select Your Beauty Specialist'}
@@ -943,55 +1003,162 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
           </div>
         )}
 
-        {/* STEP 4: DATE SELECTION */}
-        {step === 4 && (
+        {/* STEP 3: INTERACTIVE AVAILABILITY CALENDAR */}
+        {step === 3 && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-base font-serif font-semibold flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#C86D7E]" />
-                <span>{isBn ? 'অ্যাপয়েন্টমেন্টের তারিখ বেছে নিন' : 'Choose Your Preferred Date'}</span>
-              </h3>
-              <input
-                type="date"
-                min={dateChoices[0]?.iso}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-[#B8A99A]/40 bg-white dark:bg-[#121211] text-sm tabular-nums"
-              />
+              <div>
+                <h3 className="text-base font-serif font-semibold flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#C86D7E]" />
+                  <span>{isBn ? 'উপলব্ধতার ক্যালেন্ডার' : 'Interactive Availability Calendar'}</span>
+                </h3>
+                <p className="text-xs text-[#666666] dark:text-[#BFB8AE] mt-0.5">
+                  {isBn
+                    ? 'উপলব্ধ বা আংশিক বুকড দিন নির্বাচন করে এগিয়ে যান।'
+                    : 'Choose an Available or Partially Booked date to view live parlour slots.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={visibleMonth <= currentMonthKey}
+                  onClick={() => setVisibleMonth((m) => shiftMonthKey(m, -1))}
+                  aria-label="Previous month"
+                  className="p-2 rounded-lg border border-[#B8A99A]/40 hover:border-[#C86D7E] disabled:opacity-35 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="min-w-[130px] text-center text-sm font-semibold">
+                  {formatMonthTitle(visibleMonth, language)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setVisibleMonth((m) => shiftMonthKey(m, 1))}
+                  aria-label="Next month"
+                  className="p-2 rounded-lg border border-[#B8A99A]/40 hover:border-[#C86D7E] cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-              {dateChoices.map((d) => {
-                const active = date === d.iso;
-                const isHoliday = activeBranch?.holidays?.includes(d.iso);
-                return (
-                  <button
-                    key={d.iso}
-                    type="button"
-                    onClick={() => setDate(d.iso)}
-                    className={`rounded-xl border py-2.5 px-2 text-center transition-all cursor-pointer ${
-                      active
-                        ? 'border-[#C86D7E] bg-[#C86D7E] text-white shadow-sm'
-                        : 'border-[#B8A99A]/30 hover:border-[#C86D7E]'
-                    }`}
-                  >
-                    <p className="text-[11px] uppercase opacity-80">{d.weekday}</p>
-                    <p className="text-base font-semibold tabular-nums mt-0.5">{d.dayNum}</p>
-                    <p className="text-[11px] opacity-80">{d.month}</p>
-                    {isHoliday && (
-                      <p className="text-[10px] mt-0.5 font-medium text-amber-500">
-                        {isBn ? 'বন্ধ' : 'Closed'}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
+            {/* Availability Status Legend */}
+            <div className="flex flex-wrap items-center gap-3 text-[11px] bg-white/70 dark:bg-[#141413] px-3.5 py-2.5 rounded-xl border border-[#B8A99A]/25">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                {isBn ? 'উপলব্ধ (Available)' : 'Available'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                {isBn ? 'সীমিত স্লট (Partially Booked)' : 'Partially Booked'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                {isBn ? 'সম্পূর্ণ বুকড (Booked)' : 'Booked'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+                {isBn ? 'বন্ধ (Closed)' : 'Closed'}
+              </span>
             </div>
+
+            {calendarLoading ? (
+              <div className="py-12 text-center text-sm opacity-65">
+                {isBn ? 'ক্যালেন্ডারের খালি তারিখ লোড হচ্ছে...' : 'Loading real-time calendar availability...'}
+              </div>
+            ) : calendarError ? (
+              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-sm text-rose-600 dark:text-rose-400">
+                {calendarError}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[#B8A99A]/30 bg-white dark:bg-[#141413] p-3.5 sm:p-4 space-y-2">
+                <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-[#8C7E70] pb-1">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((wd) => (
+                    <div key={wd}>{wd}</div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {Array.from({ length: calendarWeekdayOffset }).map((_, i) => (
+                    <div key={`pad-${i}`} className="h-16 sm:h-18" />
+                  ))}
+                  {calendarDays.map((dayObj) => {
+                    const dayNum = Number(dayObj.date.split('-')[2]);
+                    const selectable = dayObj.status === 'Available' || dayObj.status === 'Partially Booked';
+                    const isSelected = date === dayObj.date;
+                    return (
+                      <button
+                        key={dayObj.date}
+                        type="button"
+                        disabled={!selectable}
+                        title={dayObj.reason || `${dayObj.status} (${dayObj.remainingSlots} slots open)`}
+                        onClick={() => setDate(dayObj.date)}
+                        className={`h-16 sm:h-18 rounded-xl border p-1.5 flex flex-col items-center justify-between transition-all tabular-nums ${
+                          isSelected
+                            ? 'bg-[#C86D7E] border-[#C86D7E] text-white shadow-sm cursor-pointer'
+                            : !selectable
+                              ? dayObj.status === 'Booked'
+                                ? 'bg-rose-500/8 border-rose-500/25 text-rose-500/75 cursor-not-allowed'
+                                : dayObj.status === 'Closed'
+                                  ? 'bg-slate-200/50 dark:bg-slate-800/40 border-[#B8A99A]/20 opacity-60 cursor-not-allowed'
+                                  : 'border-[#B8A99A]/15 opacity-35 cursor-not-allowed'
+                              : dayObj.status === 'Partially Booked'
+                                ? 'border-amber-500/45 bg-amber-500/8 hover:border-[#C86D7E] cursor-pointer'
+                                : 'border-emerald-500/35 bg-emerald-500/5 hover:border-[#C86D7E] cursor-pointer'
+                        }`}
+                      >
+                        <div className="w-full flex items-center justify-between px-0.5">
+                          <span className="text-xs sm:text-sm font-bold">{dayNum}</span>
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              isSelected
+                                ? 'bg-white'
+                                : dayObj.status === 'Available'
+                                  ? 'bg-emerald-500'
+                                  : dayObj.status === 'Partially Booked'
+                                    ? 'bg-amber-500'
+                                    : dayObj.status === 'Booked'
+                                      ? 'bg-rose-500'
+                                      : 'bg-slate-400'
+                            }`}
+                          />
+                        </div>
+                        <span className="text-[9px] sm:text-[10px] font-medium truncate max-w-full">
+                          {dayObj.status === 'Closed'
+                            ? isBn
+                              ? 'বন্ধ'
+                              : 'Closed'
+                            : dayObj.status === 'Booked'
+                              ? isBn
+                                ? 'পূর্ণ'
+                                : 'Full'
+                              : dayObj.status === 'Past'
+                                ? '—'
+                                : `${dayObj.remainingSlots} ${isBn ? 'স্লট' : 'open'}`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {selectedCalendarDay && (
+              <div className="p-3 rounded-xl bg-[#F5F2EA] dark:bg-[#1E1D1B] border border-[#B8A99A]/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span>
+                  <strong>{isBn ? 'নির্বাচিত তারিখ:' : 'Selected Date:'}</strong>{' '}
+                  <span className="tabular-nums font-semibold text-[#C86D7E]">{date}</span>
+                </span>
+                <span className="font-medium">
+                  {selectedCalendarDay.status} · {selectedCalendarDay.remainingSlots}/
+                  {selectedCalendarDay.totalSlots} {isBn ? 'স্লট উপলব্ধ' : 'slots remaining'}
+                </span>
+              </div>
+            )}
           </div>
         )}
 
-        {/* STEP 5: LIVE TIME SLOT SELECTION */}
-        {step === 5 && (
+        {/* STEP 4: LIVE TIME SLOT SELECTION */}
+        {step === 4 && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-serif font-semibold flex items-center gap-2">
@@ -1022,7 +1189,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
                 <p className="text-xs opacity-80">
                   {isBn
                     ? 'অন্য তারিখ বা “যেকোনো উপলব্ধ বিশেষজ্ঞ” নির্বাচন করে দেখুন।'
-                    : 'Try another date or switch specialist preference to Any Available Specialist.'}
+                    : 'Try another calendar date or switch specialist preference to Any Available Specialist.'}
                 </p>
               </div>
             ) : (
@@ -1069,13 +1236,13 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
           </div>
         )}
 
-        {/* STEP 6: CUSTOMER / GUEST DETAILS */}
-        {step === 6 && (
+        {/* STEP 5: CUSTOMER / GUEST DETAILS (WITH REQUIRED ADDRESS) */}
+        {step === 5 && (
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-serif font-semibold flex items-center gap-2">
                 <UserCheck className="w-4 h-4 text-[#C86D7E]" />
-                <span>{isBn ? 'আপনার যোগাযোগের তথ্য' : 'Guest Contact Information'}</span>
+                <span>{isBn ? 'আপনার যোগাযোগ ও ঠিকানার তথ্য' : 'Guest Contact & Address Details'}</span>
               </h3>
               {isLoggedIn && (
                 <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -1091,6 +1258,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
                 </label>
                 <input
                   type="text"
+                  required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder={isBn ? 'আপনার নাম' : 'Nusrat Jahan'}
@@ -1103,10 +1271,29 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
                 </label>
                 <input
                   type="tel"
+                  required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="01XXXXXXXXX"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#B8A99A]/40 bg-white dark:bg-[#121211] text-sm tabular-nums"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium mb-1 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#C86D7E]" />
+                  <span>{isBn ? 'সম্পূর্ণ ঠিকানা *' : 'Address *'}</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={customerAddress}
+                  onChange={(e) => setCustomerAddress(e.target.value)}
+                  placeholder={
+                    isBn
+                      ? 'যেমন: বাসা নং, রোড, এলাকা / ঢাকা'
+                      : 'House, Road, Area (for booking verification & guest record)'
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#B8A99A]/40 bg-white dark:bg-[#121211] text-sm"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -1143,8 +1330,8 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
           </div>
         )}
 
-        {/* STEP 7: REVIEW & PAYMENT OPTIONS */}
-        {step === 7 && (
+        {/* STEP 6: REVIEW & PAYMENT OPTIONS */}
+        {step === 6 && (
           <div className="space-y-5">
             <h3 className="text-base font-serif font-semibold flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-[#C86D7E]" />
@@ -1156,11 +1343,12 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
               <div className="flex flex-wrap justify-between gap-2 pb-2 border-b border-[#B8A99A]/20">
                 <div>
                   <p className="text-xs uppercase tracking-wider text-[#8C7E70]">
-                    {isBn ? 'ইন-পার্লার শাখা' : 'In-Parlour Branch'}
+                    {isBn ? 'অতিথি ও ঠিকানা' : 'Guest & Address'}
                   </p>
                   <p className="font-medium">
-                    {isBn ? activeBranch?.nameBn : activeBranch?.nameEn}
+                    {customerName} · <span className="tabular-nums">{customerPhone}</span>
                   </p>
+                  <p className="text-xs opacity-75">{customerAddress}</p>
                 </div>
                 <div className="text-right tabular-nums">
                   <p className="text-xs uppercase tracking-wider text-[#8C7E70]">
@@ -1169,6 +1357,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
                   <p className="font-semibold text-[#C86D7E]">
                     {date} • {startTime} ({pricingSummary.totalDuration} {isBn ? 'মি.' : 'min'})
                   </p>
+                  <p className="text-[11px] opacity-70">{isBn ? activeBranch?.nameBn : activeBranch?.nameEn}</p>
                 </div>
               </div>
 
@@ -1248,7 +1437,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
                 {isBn ? 'পেমেন্ট অপশন' : 'Payment Timing'}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {pricingSummary.advanceRequired === 0 && activeBranch?.paymentSettings.payAtParlourEnabled && (
+                {pricingSummary.advanceRequired === 0 && (activeBranch?.paymentSettings.payAtParlourEnabled ?? true) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1366,8 +1555,8 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
           </div>
         )}
 
-        {/* STEP 8: CONFIRMATION SUMMARY */}
-        {step === 8 && confirmedBooking && (
+        {/* STEP 7: CONFIRMATION SUMMARY */}
+        {step === 7 && confirmedBooking && (
           <div className="text-center space-y-5 py-3">
             <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
@@ -1393,33 +1582,39 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
             </div>
 
             <div className="max-w-lg mx-auto rounded-2xl border border-[#B8A99A]/35 bg-[#F5F2EA]/70 dark:bg-[#151413] p-5 text-left space-y-2.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-[#666666] dark:text-[#BFB8AE]">{isBn ? 'শাখা' : 'Branch'}</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-[#666666] dark:text-[#BFB8AE]">{isBn ? 'পার্লার ভেন্যু' : 'Parlour Venue'}</span>
                 <span className="font-medium text-right">
                   {isBn ? confirmedBooking.branchNameBn : confirmedBooking.branchNameEn}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
+                <span className="text-[#666666] dark:text-[#BFB8AE]">{isBn ? 'অতিথির ঠিকানা' : 'Address'}</span>
+                <span className="font-medium text-right">
+                  {confirmedBooking.customerAddress || customerAddress}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
                 <span className="text-[#666666] dark:text-[#BFB8AE]">
                   {isBn ? 'বিশেষজ্ঞ' : 'Specialist'}
                 </span>
-                <span className="font-medium">
+                <span className="font-medium text-right">
                   {isBn ? confirmedBooking.assignedStaffNameBn : confirmedBooking.assignedStaffNameEn}
                 </span>
               </div>
-              <div className="flex justify-between tabular-nums">
+              <div className="flex justify-between tabular-nums gap-3">
                 <span className="text-[#666666] dark:text-[#BFB8AE]">
                   {isBn ? 'তারিখ ও সময়' : 'Date & Time'}
                 </span>
-                <span className="font-semibold text-[#C86D7E]">
+                <span className="font-semibold text-[#C86D7E] text-right">
                   {confirmedBooking.date} • {confirmedBooking.startTime} – {confirmedBooking.endTime}
                 </span>
               </div>
-              <div className="flex justify-between tabular-nums">
+              <div className="flex justify-between tabular-nums gap-3">
                 <span className="text-[#666666] dark:text-[#BFB8AE]">
                   {isBn ? 'মোট / পরিশোধিত' : 'Total / Paid'}
                 </span>
-                <span className="font-medium">
+                <span className="font-medium text-right">
                   ৳{confirmedBooking.totalAmount.toLocaleString()} / ৳
                   {confirmedBooking.paidAmount.toLocaleString()}
                 </span>
@@ -1457,7 +1652,7 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
       </div>
 
       {/* Footer Navigation Controls */}
-      {step < 8 && (
+      {step < 7 && (
         <div className="px-5 sm:px-7 py-4 border-t border-[#B8A99A]/25 bg-[#F5F2EA]/70 dark:bg-[#151413] flex items-center justify-between gap-4">
           <div className="text-xs sm:text-sm tabular-nums">
             <span className="text-[#666666] dark:text-[#BFB8AE]">{isBn ? 'মোট: ' : 'Total: '}</span>
@@ -1481,11 +1676,11 @@ export const BeautyBookingModal: React.FC<BeautyBookingModalProps> = ({
               </button>
             )}
 
-            {step < 7 ? (
+            {step < 6 ? (
               <button
                 type="button"
                 disabled={!canGoNext()}
-                onClick={() => setStep((s) => Math.min(7, s + 1))}
+                onClick={() => setStep((s) => Math.min(6, s + 1))}
                 className="px-5 py-2 rounded-full bg-[#C86D7E] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed hover:opacity-95"
               >
                 <span>{isBn ? 'পরবর্তী ধাপ' : 'Continue'}</span>

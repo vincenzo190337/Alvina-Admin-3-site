@@ -751,6 +751,7 @@ export interface CustomerReview {
   beautyStaffName?: string;
   beautyBookingId?: string;
   beautyBookingNumber?: string;
+  photoConsentConfirmed?: boolean;
   createdAt: string;
 }
 
@@ -775,13 +776,38 @@ export interface HomepageSectionConfig {
     | 'customer_reviews'
     | 'instagram_gallery'
     | 'newsletter'
-    | 'footer';
+    | 'footer'
+    | 'banner'
+    | 'category_grid'
+    | 'product_collection'
+    | 'product_carousel'
+    | 'service_collection'
+    | 'info_about'
+    | 'image_text'
+    | 'promo_section'
+    | 'custom_content';
   isEnabled: boolean;
   order: number;
   bannerImage?: string;
   bannerLink?: string;
   promotionalText?: string;
   selectedProductIds?: number[];
+  publishStatus?: 'Published' | 'Draft' | 'Scheduled' | 'Hidden';
+  scheduleStart?: string;
+  scheduleEnd?: string;
+  subtitle?: string;
+  content?: string;
+  ctaLabel?: string;
+  ctaLink?: string;
+  secondaryImage?: string;
+  categoryFilter?: string;
+  divisionScope?: 'dress' | 'skincare' | 'beauty' | 'all';
+  layoutVariant?: string;
+  maxItems?: number;
+  status?: 'Published' | 'Draft' | 'Scheduled' | 'Hidden';
+  scheduledStart?: string;
+  scheduledEnd?: string;
+  customHtml?: string;
 }
 
 export interface ProductGalleryItem {
@@ -1683,7 +1709,6 @@ export interface SystemConfig {
     facebookUrl?: string;
     instagramUrl?: string;
     tiktokUrl?: string;
-    messengerUrl?: string;
     contactPageDetails?: string;
     storeAddress?: string;
     maintenanceMode?: boolean;
@@ -4959,6 +4984,7 @@ export interface BeautyBooking {
   customerId?: string;
   customerName: string;
   customerPhone: string;
+  customerAddress?: string;
   customerEmail?: string;
   specialNotes?: string;
   adminNote?: string;
@@ -7395,6 +7421,106 @@ export interface ProductAnalysisSettings {
   updatedAt?: string;
 }
 
+export interface HeroSettingsConfig {
+  enabled: boolean;
+  headline: string;
+  description: string;
+  ctaLabel: string;
+  ctaLink: string;
+  desktopImage: string;
+  mobileImage: string;
+  desktopHeightPx: number;
+  mobileHeightPx: number;
+  focalPoint: 'center' | 'top' | 'bottom';
+  textAlign: 'left' | 'center' | 'right';
+  showOverlayLinks: boolean;
+  overlayLinks?: { label: string; action: 'discounts' | 'members' | 'dress' }[];
+  startDate?: string;
+  endDate?: string;
+}
 
+export interface DressCategoryGridConfig {
+  enabled: boolean;
+  heading: string;
+  subheading?: string;
+  cardSizePreset: 'small' | 'medium' | 'large' | 'custom';
+  customWidthPx: number;
+  customHeightPx: number;
+  aspectRatio: '1:1' | '3:4' | '4:3';
+  objectFit: 'cover' | 'contain';
+  columns: 2 | 3 | 4 | 5 | 6;
+  labelPosition: 'below' | 'overlay';
+  cardStyle: 'minimal' | 'bordered' | 'elevated';
+}
 
+export interface WebsitePopupConfig {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  offerText: string;
+  imageUrl: string;
+  ctaLabel: string;
+  ctaLink: string;
+  startDate?: string;
+  endDate?: string;
+  frequency: 'once_session' | 'once_day' | 'cooldown_hours';
+  cooldownHours: number;
+  deviceTarget: 'all' | 'desktop' | 'mobile';
+}
 
+export interface WebsiteInfoBlocksConfig {
+  dress: { title: string; body: string };
+  skincare: { title: string; body: string };
+  beauty: { title: string; body: string };
+}
+
+export interface WebsiteBenefitItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: 'truck' | 'shield' | 'rotate' | 'sparkles' | 'check';
+}
+
+export interface SavedCustomerTryOnPhoto {
+  id: string;
+  customerId: string;
+  productId: number;
+  productName: string;
+  resultImageDataUrl: string;
+  createdAt: string;
+  savedToAccount: boolean;
+  consentConfirmed: boolean;
+  expiresAt?: string;
+}
+
+export interface AiTryOnLogEntry {
+  id: string;
+  productId: number;
+  productName: string;
+  customerId?: string;
+  status: 'Success' | 'Failed' | 'Blocked';
+  latencyMs: number;
+  model: string;
+  errorMessage?: string;
+  createdAt: string;
+}
+
+export interface AiTryOnMetrics {
+  totalCalls: number;
+  successCount: number;
+  errorCount: number;
+  estimatedCostUsd: number;
+  dailyQuotaLimit: number;
+  callsToday: number;
+  quotaDate: string;
+  lastCallAt?: string;
+  lastError?: string;
+}
+
+export interface BeautyCalendarDayAvailability {
+  date: string;
+  status: 'Available' | 'Booked' | 'Partially Booked' | 'Closed' | 'Past';
+  remainingSlots: number;
+  totalSlots: number;
+  reason?: string;
+}

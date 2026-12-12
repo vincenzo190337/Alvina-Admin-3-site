@@ -1,16 +1,21 @@
-import {
+import type {
   ContentPublishStatus,
+  DressCategoryGridConfig,
+  HeroSettingsConfig,
   HomepageSectionConfig,
   ProductDisplayConfig,
+  WebsiteBenefitItem,
   WebsiteDeliveryConfig,
+  WebsiteInfoBlocksConfig,
   WebsitePaymentConfig,
-} from '../../types';
+  WebsitePopupConfig,
+} from '../../types.ts';
 import {
   INITIAL_DELIVERY_CONFIG,
   INITIAL_HOMEPAGE_SECTIONS,
   INITIAL_PAYMENT_CONFIG,
   INITIAL_PRODUCT_DISPLAY_CONFIG,
-} from '../../data/initialData';
+} from '../../data/initialData.ts';
 
 export interface DomainRecord {
   id: string;
@@ -123,13 +128,17 @@ export interface WebsiteCmsState {
     showDressButton?: boolean;
     showSkincareButton?: boolean;
     showWhatsAppIcon?: boolean;
-    showMessengerIcon?: boolean;
     showMobileHeader: boolean;
     mobileMenuStyle: 'Drawer' | 'Full Screen';
     bgColor: string;
     textColor: string;
     accentColor: string;
   };
+  heroSettings?: HeroSettingsConfig;
+  dressCategoryGrid?: DressCategoryGridConfig;
+  popupConfig?: WebsitePopupConfig;
+  infoBlocks?: WebsiteInfoBlocksConfig;
+  benefits?: WebsiteBenefitItem[];
   menus: WebsiteMenuItem[];
   banners: WebsiteBanner[];
   pages: WebsiteCmsPage[];
@@ -197,7 +206,6 @@ export interface WebsiteCmsState {
     tiktokUrl: string;
     whatsappUrl: string;
     whatsappNumber?: string;
-    messengerUrl?: string;
     showNewsletter: boolean;
     newsletterHeading: string;
     copyrightText: string;
@@ -261,7 +269,7 @@ const DEFAULT_WEBSITE_CMS: WebsiteCmsState = {
     logoUrl: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
     brandTitle: 'ALVINA',
     announcementEnabled: true,
-    announcementText: 'Complimentary Nationwide Shipping on Orders ৳2,500+ · New Season Dress & Botanical Skincare',
+    announcementText: 'Free Nationwide Delivery on Orders ৳3,000+ · New Season Dresses, Botanical Skincare & Beauty Parlour',
     phone: '+880 1956 591199',
     email: 'care@alvinadress.com',
     stickyHeader: true,
@@ -271,33 +279,119 @@ const DEFAULT_WEBSITE_CMS: WebsiteCmsState = {
     showDressButton: true,
     showSkincareButton: true,
     showWhatsAppIcon: true,
-    showMessengerIcon: true,
     showMobileHeader: true,
     mobileMenuStyle: 'Drawer',
     bgColor: '#FFFFFF',
     textColor: '#141210',
     accentColor: '#B83B5E',
   },
+  heroSettings: {
+    enabled: true,
+    headline: 'Timeless Dresses & Festive Couture',
+    description: 'Handloom muslin sharees, breathable cotton kurtis, embroidered anarkalis & linen co-ords crafted for effortless elegance.',
+    ctaLabel: 'Shop Now',
+    ctaLink: '#catalog',
+    desktopImage: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
+    mobileImage: '/src/assets/images/fashion_anarkali_gown_1791729166627.jpg',
+    desktopHeightPx: 540,
+    mobileHeightPx: 420,
+    focalPoint: 'center',
+    textAlign: 'left',
+    showOverlayLinks: true,
+    overlayLinks: [
+      { label: 'Discount Offers', action: 'discounts' },
+      { label: 'Member Offers', action: 'members' },
+      { label: 'Shop Dresses', action: 'dress' },
+    ],
+    startDate: '',
+    endDate: '',
+  },
+  dressCategoryGrid: {
+    enabled: true,
+    heading: 'Dress Categories',
+    subheading: 'Explore handcrafted boutique styles curated by silhouette & fabric',
+    cardSizePreset: 'medium',
+    customWidthPx: 220,
+    customHeightPx: 260,
+    aspectRatio: '3:4',
+    objectFit: 'cover',
+    columns: 4,
+    labelPosition: 'below',
+    cardStyle: 'bordered',
+  },
+  popupConfig: {
+    enabled: false,
+    title: 'Welcome to ALVINA Couture',
+    subtitle: 'Festive Dresses, Botanical Skincare & In-Parlour Beauty Appointments',
+    offerText: 'Enjoy Free Delivery Nationwide on orders ৳3,000+ — inside Dhaka in 24–48 hours.',
+    imageUrl: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
+    ctaLabel: 'Explore Dresses',
+    ctaLink: '/dress',
+    startDate: '',
+    endDate: '',
+    frequency: 'once_day',
+    cooldownHours: 24,
+    deviceTarget: 'all',
+  },
+  infoBlocks: {
+    dress: {
+      title: 'ALVINA Boutique Dress Collection',
+      body: 'Every ALVINA three-piece, kurti, anarkali, saree, and co-ord set is tailored for women in standard sizes 36–48 and bespoke stitched sizes 50–56 (standard tailoring charge ৳600 applies on stitched couture orders).',
+    },
+    skincare: {
+      title: 'Botanical & Barrier-Care Skincare',
+      body: 'Curated serums, gentle cleansers, hydrating toners, sunscreens, and night treatments designed specifically for humid South Asian skin needs — always kept strictly separate from apparel.',
+    },
+    beauty: {
+      title: 'ALVINA Beauty Parlour Studio',
+      body: 'Private In-Parlour bridal artistry, party glam makeup, hair rituals, facials, and nail & lash appointments at our Adabor, Mohammadpur studio with verified specialist scheduling.',
+    },
+  },
+  benefits: [
+    {
+      id: 'ben-delivery',
+      title: 'Free Delivery ৳3,000+',
+      subtitle: 'Inside Dhaka ৳80 · Outside Dhaka ৳150',
+      icon: 'truck',
+    },
+    {
+      id: 'ben-authentic',
+      title: 'Authentic Craft & Skincare',
+      subtitle: 'Quality inspected boutique fabrics & genuine formulas',
+      icon: 'shield',
+    },
+    {
+      id: 'ben-exchange',
+      title: 'Easy 7-Day Size Exchange',
+      subtitle: 'Hassle-free exchange on standard ready dresses',
+      icon: 'rotate',
+    },
+    {
+      id: 'ben-parlour',
+      title: 'In-Parlour Artistry',
+      subtitle: 'Live appointment slots & certified bridal specialists',
+      icon: 'sparkles',
+    },
+  ],
   menus: [
     { id: 'm1', label: 'Home', link: '/', linkType: 'internal', menuType: 'Main Menu', style: 'Link', parentId: null, sortOrder: 1 },
-    { id: 'm2', label: 'Dress Collection', link: '/division/dress', linkType: 'internal', menuType: 'Main Menu', style: 'Mega Menu', parentId: null, sortOrder: 2 },
-    { id: 'm3', label: 'Skincare Studio', link: '/division/skincare', linkType: 'internal', menuType: 'Main Menu', style: 'Dropdown', parentId: null, sortOrder: 3 },
-    { id: 'm4', label: 'Shop the Look', link: '/#shop-the-look', linkType: 'internal', menuType: 'Main Menu', style: 'Link', parentId: null, sortOrder: 4 },
-    { id: 'm5', label: 'Offers & Campaigns', link: '/#offers', linkType: 'internal', menuType: 'Main Menu', style: 'Link', parentId: null, sortOrder: 5 },
-    { id: 'm6', label: 'Size Guide (36–56)', link: '/page/size-guide', linkType: 'internal', menuType: 'Footer Menu', style: 'Link', parentId: null, sortOrder: 6 },
-    { id: 'm7', label: 'Return & Exchange Policy', link: '/page/return-policy', linkType: 'internal', menuType: 'Footer Menu', style: 'Link', parentId: null, sortOrder: 7 },
+    { id: 'm2', label: 'Dress', link: '/dress', linkType: 'internal', menuType: 'Main Menu', style: 'Mega Menu', parentId: null, sortOrder: 2 },
+    { id: 'm3', label: 'Skincare', link: '/skincare', linkType: 'internal', menuType: 'Main Menu', style: 'Mega Menu', parentId: null, sortOrder: 3 },
+    { id: 'm4', label: 'Beauty Parlour', link: '/beauty-parlour', linkType: 'internal', menuType: 'Main Menu', style: 'Mega Menu', parentId: null, sortOrder: 4 },
+    { id: 'm5', label: 'Size Guide (36–56)', link: '/page/size-guide', linkType: 'internal', menuType: 'Footer Menu', style: 'Link', parentId: null, sortOrder: 5 },
+    { id: 'm6', label: 'Return & Exchange Policy', link: '/page/return-policy', linkType: 'internal', menuType: 'Footer Menu', style: 'Link', parentId: null, sortOrder: 6 },
   ],
   banners: [
     {
       id: 'ban-1',
-      title: 'Eid Luxury Organza Collection 2026',
-      subtitle: 'Beauty in Every Little Thing — এক্সক্লুসিভ থ্রি-পিস ও আনারকলি কালেকশন',
-      buttonText: 'Shop Eid Collection',
-      link: '/category/three-piece',
+      title: 'Timeless Dresses & Festive Couture',
+      subtitle: 'Handloom muslin sharees, breathable cotton kurtis, embroidered anarkalis & linen co-ords crafted for effortless elegance.',
+      buttonText: 'Shop Now',
+      link: '/dress',
       desktopImage: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
-      mobileImage: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
-      startDate: '2026-11-01',
-      endDate: '2026-12-31',
+      mobileImage: '/src/assets/images/fashion_anarkali_gown_1791729166627.jpg',
+      startDate: '2026-01-01',
+      endDate: '2027-12-31',
       position: 'Hero Main',
       sortOrder: 1,
       status: 'Published',
@@ -305,13 +399,13 @@ const DEFAULT_WEBSITE_CMS: WebsiteCmsState = {
     {
       id: 'ban-2',
       title: 'Festive Silk & Handblock Edit',
-      subtitle: 'প্রতিটি ড্রেস স্টক ও সাইজ ৩৬–৫৬ রেডি টু শিপ',
+      subtitle: 'Ready-to-ship boutique dresses in sizes 36–56 across Bangladesh',
       buttonText: 'Explore Silk & Kurti',
       link: '/category/kurti',
       desktopImage: '/src/assets/images/fashion_silk_coord_1791729152610.jpg',
       mobileImage: '/src/assets/images/fashion_cotton_kurti_1791729138136.jpg',
-      startDate: '2026-11-05',
-      endDate: '2026-12-25',
+      startDate: '2026-01-01',
+      endDate: '2027-12-31',
       position: 'Mid Collection',
       sortOrder: 2,
       status: 'Published',
@@ -462,10 +556,10 @@ const DEFAULT_WEBSITE_CMS: WebsiteCmsState = {
     showEmailField: false,
     showDeliveryNoteField: true,
     enableDeliveryAreaSelection: true,
-    insideDhakaFee: 70,
+    insideDhakaFee: 80,
     subDhakaFee: 100,
-    outsideDhakaFee: 130,
-    freeDeliveryThreshold: 2500,
+    outsideDhakaFee: 150,
+    freeDeliveryThreshold: 3000,
     paymentMethods: { cod: true, bkash: true, nagad: true, card: false },
     showCouponField: true,
     showReferralDiscount: true,
@@ -477,7 +571,7 @@ const DEFAULT_WEBSITE_CMS: WebsiteCmsState = {
   footer: {
     logoUrl: '/src/assets/images/fashion_organza_dress_1791729125639.jpg',
     businessName: 'ALVINA — Beauty in Every Little Thing',
-    aboutShort: 'বাংলাদেশের নারীদের জন্য আধুনিক, শালীন ও আভিজাত্যপূর্ণ ফ্যাশন, জুয়েলারি ও বিউটি লাইফস্টাইল স্টোর।',
+    aboutShort: 'বাংলাদেশের নারীদের জন্য আধুনিক, শালীন ও আভিজাত্যপূর্ণ ড্রেস, স্কিনকেয়ার এবং প্রাইভেট বিউটি পার্লার স্টুডিও।',
     phone: '+880 1956 591199',
     email: 'care@alvinadress.com',
     address: 'মোহাম্মদপুর, আদাবর, ঢাকা-১২০৭, বাংলাদেশ',
@@ -487,7 +581,6 @@ const DEFAULT_WEBSITE_CMS: WebsiteCmsState = {
     tiktokUrl: 'https://tiktok.com/@alvinadress',
     whatsappUrl: 'https://wa.me/8801956591199',
     whatsappNumber: '8801956591199',
-    messengerUrl: 'https://m.me/alvinadress',
     showNewsletter: true,
     newsletterHeading: 'Subscribe for private drops, skincare tips & seasonal lookbooks',
     copyrightText: '© 2026 ALVINA Bangladesh. All rights reserved.',
@@ -581,6 +674,15 @@ export const getWebsiteCmsState = (): WebsiteCmsState => {
       ...DEFAULT_WEBSITE_CMS,
       ...parsed,
       header: { ...DEFAULT_WEBSITE_CMS.header, ...(parsed.header || {}) },
+      heroSettings: { ...DEFAULT_WEBSITE_CMS.heroSettings!, ...(parsed.heroSettings || {}) },
+      dressCategoryGrid: { ...DEFAULT_WEBSITE_CMS.dressCategoryGrid!, ...(parsed.dressCategoryGrid || {}) },
+      popupConfig: { ...DEFAULT_WEBSITE_CMS.popupConfig!, ...(parsed.popupConfig || {}) },
+      infoBlocks: {
+        dress: { ...DEFAULT_WEBSITE_CMS.infoBlocks!.dress, ...(parsed.infoBlocks?.dress || {}) },
+        skincare: { ...DEFAULT_WEBSITE_CMS.infoBlocks!.skincare, ...(parsed.infoBlocks?.skincare || {}) },
+        beauty: { ...DEFAULT_WEBSITE_CMS.infoBlocks!.beauty, ...(parsed.infoBlocks?.beauty || {}) },
+      },
+      benefits: Array.isArray(parsed.benefits) && parsed.benefits.length > 0 ? parsed.benefits : DEFAULT_WEBSITE_CMS.benefits,
       footer: {
         ...DEFAULT_WEBSITE_CMS.footer,
         ...(parsed.footer || {}),
@@ -601,6 +703,8 @@ export const getWebsiteCmsState = (): WebsiteCmsState => {
     return DEFAULT_WEBSITE_CMS;
   }
 };
+
+export const getDefaultWebsiteCmsState = (): WebsiteCmsState => DEFAULT_WEBSITE_CMS;
 
 export const saveWebsiteCmsState = (next: WebsiteCmsState) => {
   try {

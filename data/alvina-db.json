@@ -8784,6 +8784,24 @@
   "sheetConflicts": [],
   "aiOrderSessions": [],
   "aiOrderAuditLogs": [],
-  "updatedAt": "2026-12-09T10:24:28.736Z",
+  "productLocationStocks": [],
+  "productLocationEntries": [],
+  "duplicateProductReviews": [],
+  "stockReconciliationRecords": [],
+  "stockCountSessions": [],
+  "productAuditTrail": [],
+  "productAnalysisSettings": null,
+  "customerSavedPhotos": [],
+  "aiTryOnLogs": [],
+  "aiTryOnMetrics": {
+    "totalCalls": 0,
+    "successCount": 0,
+    "errorCount": 0,
+    "estimatedCostUsd": 0,
+    "dailyQuotaLimit": 100,
+    "callsToday": 0,
+    "quotaDate": "2026-12-12"
+  },
+  "updatedAt": "2026-12-12T06:40:00.494Z",
   "crmCustomers": []
 }

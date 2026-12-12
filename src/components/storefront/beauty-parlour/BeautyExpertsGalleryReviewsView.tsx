@@ -708,7 +708,7 @@ export const BeautyContactView: React.FC = () => {
           {isBn ? 'পার্লার শাখা ও যোগাযোগ' : 'IN-PARLOUR LOCATIONS & CONCIERGE'}
         </p>
         <h1 className="text-2xl sm:text-3xl font-serif font-semibold mt-1">
-          {isBn ? 'আমাদের বনানী ও ধানমন্ডি স্যাঙ্কচুয়ারি' : 'Visit ALVINA Banani & Dhanmondi Suites'}
+          {isBn ? 'আমাদের আলভিনা স্যাঙ্কচুয়ারি সুইট' : 'Visit ALVINA Sanctuary Suite'}
         </h1>
         <p className="text-sm text-[#666666] dark:text-[#BFB8AE] mt-2 inline-flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-[#C86D7E]" />

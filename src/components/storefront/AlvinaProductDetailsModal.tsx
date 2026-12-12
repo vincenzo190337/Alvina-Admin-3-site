@@ -12,20 +12,22 @@ import {
   Share2,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Star,
   ThumbsUp,
   Truck,
+  Upload,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { useAlvinaWebsite } from './AlvinaWebsiteContext';
+import { VirtualTryOnModal } from './VirtualTryOnModal';
 import {
   AlvinaProduct,
   formatDate,
   formatTaka,
   getLocalizedProduct,
   resolveProductDiscount,
-  STORE_PAYMENT_CONFIG,
 } from './alvinaWebsiteData';
 
 interface AlvinaProductDetailsModalProps {
@@ -76,14 +78,20 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
   const [revRating, setRevRating] = useState(5);
   const [revName, setRevName] = useState('');
   const [revComment, setRevComment] = useState('');
+  const [revImages, setRevImages] = useState<string[]>([]);
+  const [revPhotoConsent, setRevPhotoConsent] = useState(false);
   const [revError, setRevError] = useState<string | null>(null);
   const [revLoading, setRevLoading] = useState(false);
+  const [tryOnOpen, setTryOnOpen] = useState(false);
   const mainImgRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!product) return;
     setImgIdx(0);
     setLightboxOpen(false);
+    setTryOnOpen(false);
+    setRevImages([]);
+    setRevPhotoConsent(false);
     const availableSize =
       product.sizes.find((s) => !(product.outOfStockSizes || []).includes(s)) || product.sizes[0] || 'Free Size';
     setSelectedSize(availableSize);
@@ -147,15 +155,52 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
     discount.finalPrice + fbtItems.reduce((sum, r) => sum + resolveProductDiscount(r).finalPrice, 0);
   const fbtBundlePrice = Math.round(fbtTotal * 0.9);
 
+  const handleReviewPhotosUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, Math.max(0, 3 - revImages.length));
+    e.target.value = '';
+    if (files.length === 0) return;
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) {
+        setRevError(isBn ? '২ MB-এর কম সাইজের ছবি আপলোড করুন।' : 'Each review photo must be under 2 MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        if (res.startsWith('data:image/')) {
+          setRevImages((prev) => (prev.length < 3 ? [...prev, res] : prev));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRevError(null);
+    if (revImages.length > 0 && !revPhotoConsent) {
+      setRevError(
+        isBn
+          ? 'ছবি যুক্ত করতে অনুগ্রহ করে ছবি প্রকাশের সম্মতি চেকবক্সে টিক দিন।'
+          : 'Please confirm consent before publishing your uploaded review photo(s).'
+      );
+      return;
+    }
     setRevLoading(true);
-    const res = await submitProductReview(product.id, revRating, revComment, revName || userProfile?.displayName);
+    const res = await submitProductReview(
+      product.id,
+      revRating,
+      revComment,
+      revName || userProfile?.displayName,
+      revImages.length > 0 ? revImages : undefined,
+      revImages.length > 0 ? revPhotoConsent : undefined
+    );
     setRevLoading(false);
     if (res.ok) {
       setRevComment('');
       setRevRating(5);
+      setRevImages([]);
+      setRevPhotoConsent(false);
     } else {
       setRevError(res.error || (isBn ? 'রিভিউ জমা দেওয়া যায়নি।' : 'Failed to submit review.'));
     }
@@ -457,6 +502,20 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                     {isBn ? 'এখনই কিনুন — দ্রুত চেকআউট' : 'Buy Now — Instant Checkout'}
                   </button>
                 </>
+              )}
+
+              {/* Virtual Try-On: Dress ONLY (never Skincare or Beauty) */}
+              {product.department === 'dress' && (
+                <button
+                  type="button"
+                  onClick={() => setTryOnOpen(true)}
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#C86D7E] bg-[#C86D7E]/8 hover:bg-[#C86D7E]/15 text-[#8E3548] dark:text-[#F0B4C0] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-[#C86D7E]" />
+                  <span>
+                    {isBn ? 'ভার্চুয়াল ট্রাই-অন: আপনার ছবিতে দেখুন' : 'Virtual Try-On: See on Your Photo'}
+                  </span>
+                </button>
               )}
 
               {/* Trust Strip */}
@@ -762,6 +821,57 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
                 placeholder={isBn ? 'পণ্যটি সম্পর্কে আপনার অভিজ্ঞতা লিখুন...' : 'Share your thoughts...'}
                 className="w-full px-3 py-2 text-xs rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#141413]"
               />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] bg-white dark:bg-[#141413] text-[11px] font-semibold cursor-pointer hover:border-[#C86D7E]">
+                    <Upload className="w-3.5 h-3.5 text-[#C86D7E]" />
+                    <span>{isBn ? 'ছবি যোগ করুন (সর্বোচ্চ ৩টি)' : 'Attach Photo(s) (max 3)'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      disabled={revImages.length >= 3}
+                      onChange={handleReviewPhotosUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  {revImages.length > 0 && (
+                    <span className="text-[10px] opacity-65">{revImages.length}/3</span>
+                  )}
+                </div>
+                {revImages.length > 0 && (
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      {revImages.map((src, idx) => (
+                        <div key={idx} className="relative w-14 h-14 rounded-lg overflow-hidden border border-[#E8E6E3] dark:border-[#2E2C29]">
+                          <img src={src} alt="" className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setRevImages((prev) => prev.filter((_, i) => i !== idx))}
+                            aria-label="Remove review photo"
+                            className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-black/70 text-white"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <label className="flex items-start gap-2 text-[11px] opacity-85 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={revPhotoConsent}
+                        onChange={(e) => setRevPhotoConsent(e.target.checked)}
+                        className="mt-0.5 accent-[#C86D7E]"
+                      />
+                      <span>
+                        {isBn
+                          ? 'আমি রিভিউয়ের সাথে আমার আপলোড করা ছবি প্রকাশের অনুমতি দিচ্ছি।'
+                          : 'I consent to displaying my uploaded photo(s) publicly with this review.'}
+                      </span>
+                    </label>
+                  </>
+                )}
+              </div>
               {revError && <p className="text-xs text-red-500">{revError}</p>}
               <button
                 type="submit"
@@ -824,6 +934,33 @@ export const AlvinaProductDetailsModal: React.FC<AlvinaProductDetailsModalProps>
             />
           </div>,
           document.body
+        )}
+        {/* Virtual Try-On Modal (Dress Only) */}
+        {product.department === 'dress' && (
+          <VirtualTryOnModal
+            open={tryOnOpen}
+            product={product}
+            selectedSize={selectedSize}
+            selectedColor={selectedColor}
+            onClose={() => setTryOnOpen(false)}
+            onAddDressToBag={() => {
+              const activeImg = product.images[imgIdx] || product.images[0];
+              addToCart({
+                productId: product.id,
+                erpProductId: product.erpId,
+                sku: product.sku,
+                name: loc.name,
+                brand: loc.brand,
+                department: product.department,
+                image: activeImg,
+                price: discount.finalPrice,
+                originalPrice: discount.hasDiscount ? discount.regularPrice : undefined,
+                size: selectedSize,
+                color: selectedColor,
+                quantity,
+              });
+            }}
+          />
         )}
     </article>
   );

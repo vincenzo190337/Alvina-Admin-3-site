@@ -19,6 +19,7 @@ import {
   WebsitePaymentConfig,
 } from '../../types';
 import {
+  fetchPublicWebsiteCms,
   fetchStorefrontCustomerMe,
   forgotStorefrontPassword,
   getCustomerAuthToken,
@@ -38,6 +39,11 @@ import {
   validateStorefrontCoupon,
   verifyStorefrontOtpOnServer,
 } from '../../services/api/backendSyncService';
+import {
+  getWebsiteCmsState,
+  subscribeWebsiteCms,
+  WebsiteCmsState,
+} from '../../services/website/websiteCmsService';
 import { isDemoModeActive } from '../../utils/storage';
 import { decryptVaultData, encryptVaultData, getOrCreateDeviceSalt, registerDeviceBiometric, verifyDeviceBiometric } from './alvinaSecurity';
 import { sounds } from '../../utils/soundEffects';
@@ -297,6 +303,8 @@ interface AlvinaWebsiteContextValue {
   isLoggedIn: boolean;
   userProfile: StoreUserProfile | null;
   catalog: AlvinaProduct[];
+  cmsState: WebsiteCmsState;
+  maxCampaignDiscountPercent: number;
   receivingBanks: ReceivingBank[];
   deliverySettings: LiveDeliverySettings;
   paymentSettings: LivePaymentSettings;
@@ -369,7 +377,9 @@ interface AlvinaWebsiteContextValue {
     productId: string,
     rating: number,
     comment: string,
-    authorName?: string
+    authorName?: string,
+    customerImages?: string[],
+    photoConsentConfirmed?: boolean
   ) => Promise<{ ok: boolean; error?: string }>;
   helpfulReviewIds: string[];
   toggleReviewHelpful: (reviewId: string) => void;
@@ -428,14 +438,6 @@ function resolveInitialWebsiteTheme(): { darkMode: boolean; isManual: boolean } 
       if (parsed?.themeSource === 'manual' && typeof parsed.darkMode === 'boolean') {
         return { darkMode: parsed.darkMode, isManual: true };
       }
-    }
-  } catch {}
-  try {
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      return {
-        darkMode: window.matchMedia('(prefers-color-scheme: dark)').matches,
-        isManual: false,
-      };
     }
   } catch {}
   return { darkMode: false, isManual: false };
@@ -549,18 +551,6 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onSystemThemeChange = (e: MediaQueryListEvent) => {
-      if (!hasManualThemeRef.current) {
-        setDarkMode(e.matches);
-      }
-    };
-    mq.addEventListener('change', onSystemThemeChange);
-    return () => mq.removeEventListener('change', onSystemThemeChange);
-  }, []);
-
   useLayoutEffect(() => {
     try {
       const roots = document.querySelectorAll('.alvina-website-root');
@@ -639,6 +629,42 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     }
   });
   const [lastPlacedOrder, setLastPlacedOrder] = useState<LocalOrderRecord | null>(null);
+  const [cmsState, setCmsState] = useState<WebsiteCmsState>(() => getWebsiteCmsState());
+  const [maxCampaignDiscountPercent, setMaxCampaignDiscountPercent] = useState<number>(0);
+
+  useEffect(() => {
+    const unsub = subscribeWebsiteCms((next) => {
+      setCmsState(next);
+    });
+    if (!isDemoModeActive()) {
+      void fetchPublicWebsiteCms().then((res) => {
+        if (res.ok && res.cmsState) {
+          const remoteCms = res.cmsState as Partial<WebsiteCmsState>;
+          setCmsState((prev) => ({
+            ...prev,
+            ...remoteCms,
+            heroSettings: { ...prev.heroSettings!, ...(remoteCms.heroSettings || {}) },
+            dressCategoryGrid: { ...prev.dressCategoryGrid!, ...(remoteCms.dressCategoryGrid || {}) },
+            popupConfig: { ...prev.popupConfig!, ...(remoteCms.popupConfig || {}) },
+            infoBlocks: {
+              dress: { ...prev.infoBlocks!.dress, ...(remoteCms.infoBlocks?.dress || {}) },
+              skincare: { ...prev.infoBlocks!.skincare, ...(remoteCms.infoBlocks?.skincare || {}) },
+              beauty: { ...prev.infoBlocks!.beauty, ...(remoteCms.infoBlocks?.beauty || {}) },
+            },
+            benefits:
+              Array.isArray(remoteCms.benefits) && remoteCms.benefits.length > 0
+                ? remoteCms.benefits
+                : prev.benefits,
+            footer: { ...prev.footer, ...(remoteCms.footer || {}) },
+          }));
+          if (typeof res.maxCampaignDiscountPercent === 'number') {
+            setMaxCampaignDiscountPercent(res.maxCampaignDiscountPercent);
+          }
+        }
+      });
+    }
+    return unsub;
+  }, []);
 
   const [sessionId] = useState<string>(() => {
     try {
@@ -2132,7 +2158,9 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
       productId: string,
       rating: number,
       comment: string,
-      authorName?: string
+      authorName?: string,
+      customerImages?: string[],
+      photoConsentConfirmed?: boolean
     ): Promise<{ ok: boolean; error?: string }> => {
       const cleanComment = comment.trim();
       const author = (authorName || userProfile?.displayName || '').trim();
@@ -2145,6 +2173,10 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
               : 'Please enter your name and a brief review.',
         };
       }
+      const consentedImages =
+        photoConsentConfirmed && Array.isArray(customerImages) && customerImages.length > 0
+          ? customerImages.slice(0, 4)
+          : undefined;
       const prod = catalog.find((p) => p.id === productId);
       const revId = `rev-${Date.now()}`;
       const verified = orders.some((o) => o.items.some((i) => i.productId === productId));
@@ -2159,6 +2191,8 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
           customerPhone: userProfile?.phone,
           rating,
           comment: cleanComment,
+          customerImages: consentedImages,
+          photoConsentConfirmed: Boolean(consentedImages && photoConsentConfirmed),
           status: 'Pending',
           verifiedPurchase: verified,
           division: prod.department === 'skincare' ? 'Skincare' : 'Dress',
@@ -2172,6 +2206,8 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
         customerPhone: userProfile?.phone,
         rating,
         comment: cleanComment,
+        customerImages: consentedImages,
+        photoConsentConfirmed: Boolean(consentedImages && photoConsentConfirmed),
       });
       showToast(
         language === 'bn'
@@ -2768,6 +2804,8 @@ export const AlvinaWebsiteProvider: React.FC<AlvinaWebsiteBridgeProps & { childr
     isLoggedIn,
     userProfile,
     catalog,
+    cmsState,
+    maxCampaignDiscountPercent,
     receivingBanks,
     deliverySettings,
     paymentSettings,

@@ -37,14 +37,16 @@ import { AlvinaProduct, formatDate, formatTaka, getLocalizedCoupon, getLocalized
 import {
   BeautySlotItem,
   cancelBeautyBooking,
+  deleteSavedTryOnPhoto,
   fetchBeautyAvailableSlots,
+  fetchMySavedTryOnPhotos,
   rescheduleBeautyBooking,
   submitBeautyServiceReview,
   submitStorefrontCustomerNote,
 } from '../../services/api/backendSyncService';
 import { isDemoModeActive } from '../../utils/storage';
 import { useBeautyParlour } from './beauty-parlour/BeautyParlourContext';
-import type { BeautyBooking, ReturnRefund, ReturnRequestItem } from '../../types';
+import type { BeautyBooking, ReturnRefund, ReturnRequestItem, SavedCustomerTryOnPhoto } from '../../types';
 
 interface AlvinaAccountModalProps {
   open: boolean;
@@ -198,14 +200,26 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
   const [beautyRevBusy, setBeautyRevBusy] = useState(false);
   const [beautyRevError, setBeautyRevError] = useState<string | null>(null);
 
+  // Saved Virtual Try-On photos
+  const [savedTryOnPhotos, setSavedTryOnPhotos] = useState<SavedCustomerTryOnPhoto[]>([]);
+  const [savedTryOnLoading, setSavedTryOnLoading] = useState(false);
+
+  const loadSavedTryOn = async () => {
+    setSavedTryOnLoading(true);
+    const res = await fetchMySavedTryOnPhotos();
+    setSavedTryOnLoading(false);
+    if (res.ok) setSavedTryOnPhotos(res.photos);
+  };
+
   useEffect(() => {
     if (open) {
       setTab(initialTab || 'overview');
       setAuthError(null);
       if (initialTab === 'notifications') markAllNotificationsRead();
       if (initialTab === 'beauty-bookings') void refreshMyBookings();
+      if (initialTab === 'saved-tryon' && isLoggedIn) void loadSavedTryOn();
     }
-  }, [open, initialTab, markAllNotificationsRead, refreshMyBookings]);
+  }, [open, initialTab, isLoggedIn, markAllNotificationsRead, refreshMyBookings]);
 
   useEffect(() => {
     if (userProfile) {
@@ -1205,6 +1219,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                     icon: Scissors,
                   },
                   { id: 'wishlist', label: isBn ? `উইশলিস্ট (${wishlistProducts.length})` : `Wishlist (${wishlistProducts.length})`, icon: Heart },
+                  { id: 'saved-tryon', label: isBn ? 'সেভড ট্রাই-অন' : 'Saved Try-On', icon: Sparkles },
                   { id: 'coupons', label: isBn ? 'কুপন ও অফার' : 'Coupons', icon: Tag },
                   { id: 'rewards', label: isBn ? 'রিওয়ার্ডস' : 'Rewards', icon: Award },
                   { id: 'addresses', label: isBn ? 'ঠিকানা' : 'Addresses', icon: MapPin },
@@ -1222,6 +1237,7 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                     onClick={() => {
                       setTab(t.id);
                       if (t.id === 'notifications') markAllNotificationsRead();
+                      if (t.id === 'saved-tryon') void loadSavedTryOn();
                     }}
                     className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap text-left transition-colors ${
                       tab === t.id
@@ -1967,6 +1983,96 @@ export const AlvinaAccountModal: React.FC<AlvinaAccountModalProps> = ({
                         </div>
                       );
                     })
+                  )}
+                </div>
+              )}
+
+              {tab === 'saved-tryon' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-sm">
+                        {isBn ? 'সংরক্ষিত ভার্চুয়াল ট্রাই-অন' : 'Saved Virtual Try-On Looks'}
+                      </p>
+                      <p className="text-[11px] opacity-65">
+                        {isBn
+                          ? 'এগুলো শুধু আপনার প্রাইভেট অ্যাকাউন্টে দৃশ্যমান এবং যে কোনো সময় মুছতে পারবেন।'
+                          : 'Private to your account only. Delete any look at any time.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void loadSavedTryOn()}
+                      className="px-3 py-1.5 rounded-lg border border-[#E8E6E3] dark:border-[#2E2C29] text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      {isBn ? 'রিফ্রেশ' : 'Refresh'}
+                    </button>
+                  </div>
+                  {savedTryOnLoading ? (
+                    <p className="opacity-65 py-8 text-center">
+                      {isBn ? 'সেভ করা ছবি লোড হচ্ছে...' : 'Loading your saved try-on gallery...'}
+                    </p>
+                  ) : savedTryOnPhotos.length === 0 ? (
+                    <p className="opacity-65 py-8 text-center border border-dashed border-[#E8E6E3] dark:border-[#2E2C29] rounded-2xl">
+                      {isBn
+                        ? 'এখনো কোনো ট্রাই-অন ছবি সেভ করা হয়নি। ড্রেস পাতায় গিয়ে Virtual Try-On ব্যবহার করুন।'
+                        : 'No saved try-on previews yet. Try on any Dress and check "Save generated look privately" to keep it here.'}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {savedTryOnPhotos.map((photo) => {
+                        const matchedProduct = catalog.find(
+                          (p) => Number(p.erpId ?? p.id) === Number(photo.productId)
+                        );
+                        return (
+                          <div
+                            key={photo.id}
+                            className="p-2.5 rounded-xl border border-[#E8E6E3] dark:border-[#2E2C29] bg-[#FAF8F4]/50 dark:bg-[#1B1A18] space-y-2"
+                          >
+                            <img
+                              src={photo.resultImageDataUrl}
+                              alt={photo.productName}
+                              className="w-full aspect-[3/4] rounded-lg object-cover object-top"
+                            />
+                            <p className="font-semibold truncate">{photo.productName}</p>
+                            <p className="text-[10px] opacity-60">{formatDate(photo.createdAt, language)}</p>
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              {matchedProduct ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onClose();
+                                    onSelectProduct(matchedProduct);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-[#171717] dark:bg-[#F5F2EA] text-white dark:text-[#171717] text-[11px] font-semibold"
+                                >
+                                  {isBn ? 'ড্রেস দেখুন' : 'View Dress'}
+                                </button>
+                              ) : (
+                                <span />
+                              )}
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await deleteSavedTryOnPhoto(photo.id);
+                                  if (res.ok) {
+                                    setSavedTryOnPhotos((prev) => prev.filter((item) => item.id !== photo.id));
+                                    showToast(isBn ? 'ছবি মুছে ফেলা হয়েছে।' : 'Saved try-on photo deleted.');
+                                  } else {
+                                    showToast(res.error || (isBn ? 'মুছে ফেলা যায়নি।' : 'Could not delete photo.'));
+                                  }
+                                }}
+                                className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10"
+                                aria-label="Delete saved try-on photo"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               )}

@@ -171,11 +171,10 @@ export const STORE_IMAGES = {
 export const STORE_PAYMENT_CONFIG = {
   brandName: 'ALVINA',
   whatsappNumber: '+8801711002233',
-  messengerUrl: 'https://m.me/alvina.bd',
   supportEmail: 'support@alvinabd.com',
   deliveryChargeDhaka: 80,
   deliveryChargeOutsideDhaka: 150,
-  freeDeliveryThreshold: 2500,
+  freeDeliveryThreshold: 3000,
   memberFreeDeliveryMin: 1800,
   pointsPerHundredTaka: 1,
   mobileBanking: {

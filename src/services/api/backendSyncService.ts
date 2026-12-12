@@ -156,6 +156,10 @@ import {
   StockAuditRecord,
   Supplier,
   Warehouse,
+  AiTryOnLogEntry,
+  AiTryOnMetrics,
+  BeautyCalendarDayAvailability,
+  SavedCustomerTryOnPhoto,
 } from '../../types';
 import type { HeldPosBill } from '../../views/PosBillingView';
 import { ensureSanctumCsrfCookie, getCsrfToken, getXsrfCookieToken, resetCsrfToken } from '../security/securityService';
@@ -1362,8 +1366,9 @@ export async function registerStorefrontCustomer(payload: {
       body: JSON.stringify(payload),
     });
     const json = await res.json().catch(() => ({}));
-    if (res.ok && json.token) {
-      setCustomerAuthToken(String(json.token));
+    const token = json.token || json.customerToken;
+    if (res.ok && token) {
+      setCustomerAuthToken(String(token));
     }
     return { ok: res.ok, customer: json.customer, error: json.error || json.message };
   } catch (err: any) {
@@ -1384,8 +1389,9 @@ export async function loginStorefrontCustomer(payload: {
       body: JSON.stringify(payload),
     });
     const json = await res.json().catch(() => ({}));
-    if (res.ok && json.token) {
-      setCustomerAuthToken(String(json.token));
+    const token = json.token || json.customerToken;
+    if (res.ok && token) {
+      setCustomerAuthToken(String(token));
     }
     return { ok: res.ok, customer: json.customer, error: json.error || json.message };
   } catch (err: any) {
@@ -1657,6 +1663,7 @@ export async function submitStorefrontReview(payload: {
   rating: number;
   comment: string;
   customerImages?: string[];
+  photoConsentConfirmed?: boolean;
 }): Promise<{ ok: boolean; review?: CustomerReview; error?: string }> {
   if (isDemoModeActive()) return { ok: false, error: 'Review submission is disabled in Demo Mode.' };
   try {
@@ -2132,10 +2139,51 @@ export async function fetchBeautyAvailableSlots(params: {
   }
 }
 
+export async function fetchBeautyCalendarAvailability(params: {
+  month: string;
+  branchId?: string;
+  durationMinutes?: number;
+  bufferMinutes?: number;
+  staffId?: string;
+  serviceIds?: string[];
+}): Promise<{
+  ok: boolean;
+  month?: string;
+  branchId?: string;
+  days: BeautyCalendarDayAvailability[];
+  error?: string;
+}> {
+  try {
+    const qs = new URLSearchParams({
+      month: params.month,
+      durationMinutes: String(params.durationMinutes || 60),
+      bufferMinutes: String(params.bufferMinutes || 0),
+    });
+    if (params.branchId) qs.set('branchId', params.branchId);
+    if (params.staffId) qs.set('staffId', params.staffId);
+    if (params.serviceIds && params.serviceIds.length > 0) {
+      qs.set('serviceIds', params.serviceIds.join(','));
+    }
+    const res = await fetch(`/api/beauty-parlour/calendar?${qs.toString()}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.ok) {
+      return { ok: false, days: [], error: json?.error || `HTTP ${res.status}` };
+    }
+    return {
+      ok: true,
+      month: json.month,
+      branchId: json.branchId,
+      days: Array.isArray(json.days) ? json.days : [],
+    };
+  } catch (err: any) {
+    return { ok: false, days: [], error: err?.message || 'Unable to load booking calendar.' };
+  }
+}
+
 export async function createBeautyBooking(payload: {
   bookingType: 'service' | 'package';
   serviceLocation: 'in_parlour';
-  branchId: string;
+  branchId?: string;
   serviceIds?: string[];
   packageId?: string;
   selectedTiers?: Record<string, string>;
@@ -2147,6 +2195,7 @@ export async function createBeautyBooking(payload: {
   customerId?: string;
   customerName: string;
   customerPhone: string;
+  customerAddress: string;
   customerEmail?: string;
   specialNotes?: string;
   couponCode?: string;
@@ -2255,6 +2304,8 @@ export async function submitBeautyServiceReview(payload: {
   rating: number;
   title?: string;
   comment: string;
+  customerImages?: string[];
+  photoConsentConfirmed?: boolean;
 }): Promise<{ ok: boolean; review?: CustomerReview; error?: string }> {
   try {
     const res = await fetch('/api/v1/beauty/reviews', {
@@ -3337,3 +3388,134 @@ export async function syncOperationalTasksOnServer(tasks: any[]): Promise<{
   const res = await postSecure('/api/v1/tasks/save', { tasks });
   return { ok: res.ok, operationalTasks: res.data?.operationalTasks, error: res.error };
 }
+
+export async function fetchPublicWebsiteCms(): Promise<{
+  ok: boolean;
+  cmsState?: any;
+  maxCampaignDiscountPercent?: number;
+  error?: string;
+}> {
+  try {
+    const res = await fetch('/api/storefront/cms', { credentials: 'include' });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.ok) {
+      return { ok: false, error: json?.error || `HTTP ${res.status}` };
+    }
+    return {
+      ok: true,
+      cmsState: json.cmsState,
+      maxCampaignDiscountPercent: Number(json.maxCampaignDiscountPercent || 0),
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to load storefront CMS configuration.' };
+  }
+}
+
+export async function generateDressVirtualTryOn(payload: {
+  productId: number;
+  imageBase64: string;
+  consentProcessing: boolean;
+  saveToAccount?: boolean;
+  saveConsentConfirmed?: boolean;
+}): Promise<{
+  ok: boolean;
+  resultImageDataUrl?: string;
+  savedPhotoId?: string;
+  expiresAt?: string;
+  disclaimer?: string;
+  error?: string;
+}> {
+  if (isDemoModeActive()) {
+    return { ok: false, error: 'Virtual Try-On requires a live backend session.' };
+  }
+  try {
+    const res = await fetch('/api/storefront/tryon/generate', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildCustomerHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.ok) {
+      return { ok: false, error: json?.error || `Try-On failed (HTTP ${res.status})` };
+    }
+    return {
+      ok: true,
+      resultImageDataUrl: json.resultImageDataUrl,
+      savedPhotoId: json.savedPhotoId,
+      expiresAt: json.expiresAt,
+      disclaimer: json.disclaimer,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network unavailable while running Virtual Try-On.' };
+  }
+}
+
+export async function fetchMySavedTryOnPhotos(): Promise<{
+  ok: boolean;
+  photos: SavedCustomerTryOnPhoto[];
+  error?: string;
+}> {
+  if (isDemoModeActive()) return { ok: true, photos: [] };
+  try {
+    const res = await fetch('/api/storefront/tryon/my-photos', {
+      credentials: 'include',
+      headers: buildCustomerHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.ok) {
+      return { ok: false, photos: [], error: json?.error || `HTTP ${res.status}` };
+    }
+    return { ok: true, photos: Array.isArray(json.photos) ? json.photos : [] };
+  } catch (err: any) {
+    return { ok: false, photos: [], error: err?.message || 'Unable to load saved try-on photos.' };
+  }
+}
+
+export async function deleteSavedTryOnPhoto(photoId: string): Promise<{ ok: boolean; error?: string }> {
+  if (isDemoModeActive()) return { ok: false, error: 'Disabled in Demo Mode.' };
+  try {
+    const res = await fetch(`/api/storefront/tryon/photo/${encodeURIComponent(photoId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: buildCustomerHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    return { ok: res.ok && Boolean(json?.ok), error: json?.error };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to delete photo.' };
+  }
+}
+
+export async function fetchAiTryOnIntegrationStatus(): Promise<{
+  ok: boolean;
+  configured?: boolean;
+  model?: string;
+  metrics?: AiTryOnMetrics;
+  recentLogs?: AiTryOnLogEntry[];
+  savedPhotoCount?: number;
+  error?: string;
+}> {
+  const res = await getSecureJson<any>('/api/integrations/ai-tryon-status');
+  if (!res.ok || !res.data?.ok) {
+    return { ok: false, error: res.error };
+  }
+  return {
+    ok: true,
+    configured: Boolean(res.data.configured),
+    model: res.data.model,
+    metrics: res.data.metrics,
+    recentLogs: res.data.recentLogs || [],
+    savedPhotoCount: res.data.savedPhotoCount || 0,
+  };
+}
+
+export async function updateAiTryOnQuota(dailyQuotaLimit: number): Promise<{
+  ok: boolean;
+  metrics?: AiTryOnMetrics;
+  error?: string;
+}> {
+  const res = await postSecure('/api/integrations/ai-tryon-settings', { dailyQuotaLimit });
+  return { ok: res.ok, metrics: res.data?.metrics, error: res.error };
+}
+

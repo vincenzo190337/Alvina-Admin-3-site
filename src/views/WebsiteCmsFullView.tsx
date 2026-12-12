@@ -61,6 +61,7 @@ import {
   ProductDisplayConfig,
 } from '../types';
 import {
+  getDefaultWebsiteCmsState,
   getWebsiteCmsState,
   saveWebsiteCmsState,
   WebsiteCmsState,
@@ -1021,7 +1022,12 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                     >
                       <option value="announcement_bar">Announcement Bar</option>
                       <option value="hero_slider">Hero Section</option>
+                      <option value="banner">Custom Editorial Banner</option>
+                      <option value="category_grid">Category Grid Showcase</option>
                       <option value="shop_by_category">Featured Categories</option>
+                      <option value="product_collection">Product Collection Grid</option>
+                      <option value="product_carousel">Product Carousel Strip</option>
+                      <option value="service_collection">Beauty Parlour Services Showcase</option>
                       <option value="new_arrivals">New Arrivals</option>
                       <option value="best_sellers">Best Sellers</option>
                       <option value="trending_products">Featured / Trending Products</option>
@@ -1029,9 +1035,13 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                       <option value="girls_collection">Girls’ Collection</option>
                       <option value="jewellery_collection">Jewellery Collection</option>
                       <option value="beauty_skincare">Beauty & Skincare</option>
+                      <option value="promo_section">Campaign & Offers Promo Strip</option>
                       <option value="special_offers">Promotional Banners & Offers</option>
+                      <option value="image_text">Image + Editorial Text Split</option>
+                      <option value="info_about">Brand Info / Story Block</option>
                       <option value="featured_brands">Brand Story / Brands</option>
                       <option value="customer_reviews">Customer Reviews</option>
+                      <option value="custom_content">Custom HTML / Editorial Block</option>
                       <option value="newsletter">Newsletter</option>
                     </select>
                   </div>
@@ -1087,6 +1097,122 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
                     />
                   </div>
 
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[var(--admin-text)] mb-1 font-semibold">CTA Label</label>
+                      <input
+                        type="text"
+                        value={editingHomeSection.ctaLabel || ''}
+                        onChange={(e) =>
+                          updateCms((prev) => ({
+                            ...prev,
+                            homepageDraftSections: prev.homepageDraftSections.map((s) =>
+                              s.id === editingHomeSection.id ? { ...s, ctaLabel: e.target.value } : s
+                            ),
+                          }))
+                        }
+                        placeholder="Explore Collection"
+                        className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[var(--admin-text)] mb-1 font-semibold">CTA Link</label>
+                      <input
+                        type="text"
+                        value={editingHomeSection.ctaLink || ''}
+                        onChange={(e) =>
+                          updateCms((prev) => ({
+                            ...prev,
+                            homepageDraftSections: prev.homepageDraftSections.map((s) =>
+                              s.id === editingHomeSection.id ? { ...s, ctaLink: e.target.value } : s
+                            ),
+                          }))
+                        }
+                        placeholder="/dress"
+                        className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[var(--admin-text)] mb-1 font-semibold">Status</label>
+                      <select
+                        value={editingHomeSection.publishStatus || editingHomeSection.status || 'Published'}
+                        onChange={(e) => {
+                          const val = e.target.value as 'Published' | 'Draft' | 'Scheduled' | 'Hidden';
+                          updateCms((prev) => ({
+                            ...prev,
+                            homepageDraftSections: prev.homepageDraftSections.map((s) =>
+                              s.id === editingHomeSection.id ? { ...s, publishStatus: val, status: val } : s
+                            ),
+                          }));
+                        }}
+                        className="w-full px-2 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)]"
+                      >
+                        <option value="Published">Published</option>
+                        <option value="Draft">Draft</option>
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Hidden">Hidden</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[var(--admin-text)] mb-1 font-semibold">Start Date</label>
+                      <input
+                        type="date"
+                        value={editingHomeSection.scheduleStart || editingHomeSection.scheduledStart || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateCms((prev) => ({
+                            ...prev,
+                            homepageDraftSections: prev.homepageDraftSections.map((s) =>
+                              s.id === editingHomeSection.id ? { ...s, scheduleStart: val, scheduledStart: val } : s
+                            ),
+                          }));
+                        }}
+                        className="w-full px-2 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[var(--admin-text)] mb-1 font-semibold">End Date</label>
+                      <input
+                        type="date"
+                        value={editingHomeSection.scheduleEnd || editingHomeSection.scheduledEnd || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateCms((prev) => ({
+                            ...prev,
+                            homepageDraftSections: prev.homepageDraftSections.map((s) =>
+                              s.id === editingHomeSection.id ? { ...s, scheduleEnd: val, scheduledEnd: val } : s
+                            ),
+                          }));
+                        }}
+                        className="w-full px-2 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)]"
+                      />
+                    </div>
+                  </div>
+
+                  {(editingHomeSection.type === 'custom_content' || editingHomeSection.type === 'image_text' || editingHomeSection.type === 'info_about') && (
+                    <div>
+                      <label className="block text-[var(--admin-text)] mb-1 font-semibold">Custom Body / HTML Content</label>
+                      <textarea
+                        rows={3}
+                        value={editingHomeSection.content || editingHomeSection.customHtml || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateCms((prev) => ({
+                            ...prev,
+                            homepageDraftSections: prev.homepageDraftSections.map((s) =>
+                              s.id === editingHomeSection.id ? { ...s, content: val, customHtml: val } : s
+                            ),
+                          }));
+                        }}
+                        placeholder="Editorial copy or safe formatted text block..."
+                        className="w-full px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)]"
+                      />
+                    </div>
+                  )}
+
                   <div>
                     <label className="block text-[var(--admin-text)] mb-1 font-semibold">Section Banner Image</label>
                     <div className="flex gap-2">
@@ -1127,6 +1253,110 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
               ) : (
                 <div className="text-[var(--admin-text-muted)]">বাম দিক থেকে যেকোনো সেকশন সিলেক্ট করুন।</div>
               )}
+            </div>
+          </div>
+
+          {/* Editable Storefront Benefits & Division Info Blocks */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-[var(--admin-text)]">Editable Storefront Benefits Bar</h4>
+                <button
+                  type="button"
+                  onClick={() => updateCms((p) => p, 'Benefits strip saved!')}
+                  className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white font-bold cursor-pointer"
+                >
+                  Save Benefits
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {(cms.benefits || getDefaultWebsiteCmsState().benefits || []).map((ben, bIdx) => (
+                  <div key={ben.id} className="p-3 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={ben.title}
+                      onChange={(e) => {
+                        const list = [...(cms.benefits || getDefaultWebsiteCmsState().benefits || [])];
+                        list[bIdx] = { ...ben, title: e.target.value };
+                        updateCms((p) => ({ ...p, benefits: list }));
+                      }}
+                      placeholder="Benefit Title"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-semibold"
+                    />
+                    <input
+                      type="text"
+                      value={ben.subtitle}
+                      onChange={(e) => {
+                        const list = [...(cms.benefits || getDefaultWebsiteCmsState().benefits || [])];
+                        list[bIdx] = { ...ben, subtitle: e.target.value };
+                        updateCms((p) => ({ ...p, benefits: list }));
+                      }}
+                      placeholder="Benefit Subtitle"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                    />
+                    <select
+                      value={ben.icon}
+                      onChange={(e) => {
+                        const list = [...(cms.benefits || getDefaultWebsiteCmsState().benefits || [])];
+                        list[bIdx] = { ...ben, icon: e.target.value as any };
+                        updateCms((p) => ({ ...p, benefits: list }));
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                    >
+                      <option value="truck">Truck (Delivery)</option>
+                      <option value="shield">Shield (Authentic)</option>
+                      <option value="rotate">Rotate (Exchange)</option>
+                      <option value="sparkles">Sparkles (Artistry)</option>
+                      <option value="check">Checkmark</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-[var(--admin-text)]">Department Information Blocks</h4>
+                <button
+                  type="button"
+                  onClick={() => updateCms((p) => p, 'Info Blocks saved!')}
+                  className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white font-bold cursor-pointer"
+                >
+                  Save Info Blocks
+                </button>
+              </div>
+              {(['dress', 'skincare', 'beauty'] as const).map((deptKey) => {
+                const block = (cms.infoBlocks || getDefaultWebsiteCmsState().infoBlocks!)[deptKey];
+                return (
+                  <div key={deptKey} className="p-3 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#60A5FA]">{deptKey} Section Info</span>
+                    <input
+                      type="text"
+                      value={block.title}
+                      onChange={(e) => {
+                        const cur = cms.infoBlocks || getDefaultWebsiteCmsState().infoBlocks!;
+                        updateCms((p) => ({
+                          ...p,
+                          infoBlocks: { ...cur, [deptKey]: { ...cur[deptKey], title: e.target.value } },
+                        }));
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)] font-semibold"
+                    />
+                    <textarea
+                      rows={2}
+                      value={block.body}
+                      onChange={(e) => {
+                        const cur = cms.infoBlocks || getDefaultWebsiteCmsState().infoBlocks!;
+                        updateCms((p) => ({
+                          ...p,
+                          infoBlocks: { ...cur, [deptKey]: { ...cur[deptKey], body: e.target.value } },
+                        }));
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] text-[var(--admin-text)]"
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1238,7 +1468,6 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
               { key: 'showDressButton', label: 'Dress Button' },
               { key: 'showSkincareButton', label: 'Skincare Button' },
               { key: 'showWhatsAppIcon', label: 'WhatsApp Icon' },
-              { key: 'showMessengerIcon', label: 'Messenger Icon' },
               { key: 'showMobileHeader', label: 'Mobile Header' },
             ].map((item) => (
               <label
@@ -1494,8 +1723,431 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
       {/* ===================================================================== */}
       {/* 4.6 BANNERS & PROMOTIONS                                              */}
       {/* ===================================================================== */}
-      {activeSection === 'banners_sliders' && (
+      {activeSection === 'banners_sliders' && (() => {
+        const heroCfg = cms.heroSettings || getDefaultWebsiteCmsState().heroSettings!;
+        const popupCfg = cms.popupConfig || getDefaultWebsiteCmsState().popupConfig!;
+        return (
         <div className="space-y-5 text-xs">
+          {/* Main Storefront Hero Configuration */}
+          <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[var(--admin-text)]">Main Storefront Hero Banner & Overlay Controls</h3>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">Controls desktop/mobile images, focal point, height presets, overlay pills & schedule on the live homepage.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-1.5 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={heroCfg.enabled}
+                    onChange={(e) =>
+                      updateCms((p) => ({
+                        ...p,
+                        heroSettings: { ...(p.heroSettings || heroCfg), enabled: e.target.checked },
+                      }))
+                    }
+                    className="accent-[#2563EB]"
+                  />
+                  Hero Enabled
+                </label>
+                <button
+                  type="button"
+                  onClick={() => updateCms((p) => p, 'Hero Settings Saved & Synced!')}
+                  className="px-4 py-2 rounded-xl bg-[#2563EB] text-white font-bold cursor-pointer"
+                >
+                  Save Hero Settings
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div>
+                <label className="block mb-1 font-semibold">Headline</label>
+                <input
+                  type="text"
+                  value={heroCfg.headline}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      heroSettings: { ...(p.heroSettings || heroCfg), headline: e.target.value },
+                    }))
+                  }
+                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Primary CTA Label</label>
+                <input
+                  type="text"
+                  value={heroCfg.ctaLabel}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      heroSettings: { ...(p.heroSettings || heroCfg), ctaLabel: e.target.value },
+                    }))
+                  }
+                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">CTA Target Link</label>
+                <input
+                  type="text"
+                  value={heroCfg.ctaLink}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      heroSettings: { ...(p.heroSettings || heroCfg), ctaLink: e.target.value },
+                    }))
+                  }
+                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono"
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className="block mb-1 font-semibold">Description Subtitle</label>
+                <input
+                  type="text"
+                  value={heroCfg.description}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      heroSettings: { ...(p.heroSettings || heroCfg), description: e.target.value },
+                    }))
+                  }
+                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Desktop Hero Image</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={heroCfg.desktopImage}
+                    onChange={(e) =>
+                      updateCms((p) => ({
+                        ...p,
+                        heroSettings: { ...(p.heroSettings || heroCfg), desktopImage: e.target.value },
+                      }))
+                    }
+                    className="flex-1 px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMediaTarget({
+                        folder: 'Banners',
+                        onPicked: (url) =>
+                          updateCms((p) => ({
+                            ...p,
+                            heroSettings: { ...(p.heroSettings || heroCfg), desktopImage: url },
+                          })),
+                      })
+                    }
+                    className="px-2.5 py-2 rounded-xl bg-[#A085AB] text-white keep-white font-bold cursor-pointer"
+                  >
+                    Gallery
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Mobile Hero Image</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={heroCfg.mobileImage}
+                    onChange={(e) =>
+                      updateCms((p) => ({
+                        ...p,
+                        heroSettings: { ...(p.heroSettings || heroCfg), mobileImage: e.target.value },
+                      }))
+                    }
+                    className="flex-1 px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMediaTarget({
+                        folder: 'Banners',
+                        onPicked: (url) =>
+                          updateCms((p) => ({
+                            ...p,
+                            heroSettings: { ...(p.heroSettings || heroCfg), mobileImage: url },
+                          })),
+                      })
+                    }
+                    className="px-2.5 py-2 rounded-xl bg-[#A085AB] text-white keep-white font-bold cursor-pointer"
+                  >
+                    Gallery
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block mb-1 font-semibold">Desktop Height</label>
+                  <select
+                    value={heroCfg.desktopHeightPx}
+                    onChange={(e) =>
+                      updateCms((p) => ({
+                        ...p,
+                        heroSettings: { ...(p.heroSettings || heroCfg), desktopHeightPx: Number(e.target.value) },
+                      }))
+                    }
+                    className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                  >
+                    <option value={440}>Compact (440px)</option>
+                    <option value={540}>Balanced (540px)</option>
+                    <option value={640}>Tall Editorial (640px)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block mb-1 font-semibold">Mobile Height</label>
+                  <select
+                    value={heroCfg.mobileHeightPx}
+                    onChange={(e) =>
+                      updateCms((p) => ({
+                        ...p,
+                        heroSettings: { ...(p.heroSettings || heroCfg), mobileHeightPx: Number(e.target.value) },
+                      }))
+                    }
+                    className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                  >
+                    <option value={340}>Compact (340px)</option>
+                    <option value={420}>Standard (420px)</option>
+                    <option value={500}>Tall (500px)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Focal Point</label>
+                <select
+                  value={heroCfg.focalPoint}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      heroSettings: { ...(p.heroSettings || heroCfg), focalPoint: e.target.value as any },
+                    }))
+                  }
+                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                >
+                  <option value="center">Center</option>
+                  <option value="top">Top (Portrait Focus)</option>
+                  <option value="bottom">Bottom (Hem Focus)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Text Alignment</label>
+                <select
+                  value={heroCfg.textAlign}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      heroSettings: { ...(p.heroSettings || heroCfg), textAlign: e.target.value as any },
+                    }))
+                  }
+                  className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <label className="w-full p-2.5 rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] flex items-center justify-between cursor-pointer">
+                  <span className="font-semibold">Show Hero Bottom Overlay Links</span>
+                  <input
+                    type="checkbox"
+                    checked={heroCfg.showOverlayLinks}
+                    onChange={(e) =>
+                      updateCms((p) => ({
+                        ...p,
+                        heroSettings: { ...(p.heroSettings || heroCfg), showOverlayLinks: e.target.checked },
+                      }))
+                    }
+                    className="accent-[#2563EB]"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Promotional Popup Modal Manager */}
+          <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[var(--admin-text)]">Storefront Promotional Popup Modal</h3>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">Configure scheduled welcome/campaign popup modal with frequency & device controls.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-1.5 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={popupCfg.enabled}
+                    onChange={(e) =>
+                      updateCms((p) => ({
+                        ...p,
+                        popupConfig: { ...(p.popupConfig || popupCfg), enabled: e.target.checked },
+                      }))
+                    }
+                    className="accent-[#2563EB]"
+                  />
+                  Popup Enabled
+                </label>
+                <button
+                  type="button"
+                  onClick={() => updateCms((p) => p, 'Promotional Popup Saved!')}
+                  className="px-4 py-2 rounded-xl bg-[#2563EB] text-white font-bold cursor-pointer"
+                >
+                  Save Popup Settings
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <input
+                type="text"
+                value={popupCfg.title}
+                onChange={(e) =>
+                  updateCms((p) => ({
+                    ...p,
+                    popupConfig: { ...(p.popupConfig || popupCfg), title: e.target.value },
+                  }))
+                }
+                placeholder="Popup Title"
+                className="px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+              />
+              <input
+                type="text"
+                value={popupCfg.subtitle}
+                onChange={(e) =>
+                  updateCms((p) => ({
+                    ...p,
+                    popupConfig: { ...(p.popupConfig || popupCfg), subtitle: e.target.value },
+                  }))
+                }
+                placeholder="Subtitle"
+                className="px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+              />
+              <input
+                type="text"
+                value={popupCfg.offerText}
+                onChange={(e) =>
+                  updateCms((p) => ({
+                    ...p,
+                    popupConfig: { ...(p.popupConfig || popupCfg), offerText: e.target.value },
+                  }))
+                }
+                placeholder="Offer Details"
+                className="px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+              />
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={popupCfg.imageUrl}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      popupConfig: { ...(p.popupConfig || popupCfg), imageUrl: e.target.value },
+                    }))
+                  }
+                  placeholder="Popup Image URL"
+                  className="flex-1 px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMediaTarget({
+                      folder: 'Banners',
+                      onPicked: (url) =>
+                        updateCms((p) => ({
+                          ...p,
+                          popupConfig: { ...(p.popupConfig || popupCfg), imageUrl: url },
+                        })),
+                    })
+                  }
+                  className="px-2.5 py-2 rounded-xl bg-[#A085AB] text-white keep-white font-bold cursor-pointer"
+                >
+                  Gallery
+                </button>
+              </div>
+              <input
+                type="text"
+                value={popupCfg.ctaLabel}
+                onChange={(e) =>
+                  updateCms((p) => ({
+                    ...p,
+                    popupConfig: { ...(p.popupConfig || popupCfg), ctaLabel: e.target.value },
+                  }))
+                }
+                placeholder="CTA Button Label"
+                className="px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+              />
+              <input
+                type="text"
+                value={popupCfg.ctaLink}
+                onChange={(e) =>
+                  updateCms((p) => ({
+                    ...p,
+                    popupConfig: { ...(p.popupConfig || popupCfg), ctaLink: e.target.value },
+                  }))
+                }
+                placeholder="CTA Target (/dress, /skincare)"
+                className="px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl font-mono"
+              />
+              <select
+                value={popupCfg.frequency}
+                onChange={(e) =>
+                  updateCms((p) => ({
+                    ...p,
+                    popupConfig: { ...(p.popupConfig || popupCfg), frequency: e.target.value as any },
+                  }))
+                }
+                className="px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+              >
+                <option value="once_session">Once per Session</option>
+                <option value="once_day">Once per Day</option>
+                <option value="cooldown_hours">Custom Cooldown (Hours)</option>
+              </select>
+              <select
+                value={popupCfg.deviceTarget}
+                onChange={(e) =>
+                  updateCms((p) => ({
+                    ...p,
+                    popupConfig: { ...(p.popupConfig || popupCfg), deviceTarget: e.target.value as any },
+                  }))
+                }
+                className="px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+              >
+                <option value="all">All Devices</option>
+                <option value="desktop">Desktop Only</option>
+                <option value="mobile">Mobile Only</option>
+              </select>
+              <div className="grid grid-cols-2 gap-1.5">
+                <input
+                  type="date"
+                  value={popupCfg.startDate || ''}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      popupConfig: { ...(p.popupConfig || popupCfg), startDate: e.target.value },
+                    }))
+                  }
+                  className="px-2 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                />
+                <input
+                  type="date"
+                  value={popupCfg.endDate || ''}
+                  onChange={(e) =>
+                    updateCms((p) => ({
+                      ...p,
+                      popupConfig: { ...(p.popupConfig || popupCfg), endDate: e.target.value },
+                    }))
+                  }
+                  className="px-2 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Add/Edit Banner Card */}
           <div className="p-5 rounded-2xl bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] space-y-4">
             <h3 className="text-sm font-bold text-[var(--admin-text)]">
@@ -1945,7 +2597,8 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ===================================================================== */}
       {/* 4.7 PAGES & CONTENT                                                   */}
@@ -2569,6 +3222,154 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
               />
             </div>
           </div>
+
+          {/* Dress Categories Showcase Grid Controls */}
+          {(() => {
+            const dGrid = cms.dressCategoryGrid || getDefaultWebsiteCmsState().dressCategoryGrid!;
+            return (
+              <div className="pt-4 border-t border-[var(--admin-border)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-[var(--admin-text)]">Dress Categories Showcase Grid (Below Hero)</h4>
+                    <p className="text-[11px] text-[var(--admin-text-muted)]">Customize card sizing, aspect ratio, object-fit, columns, label overlay, and style.</p>
+                  </div>
+                  <label className="flex items-center gap-1.5 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={dGrid.enabled}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), enabled: e.target.checked },
+                        }))
+                      }
+                      className="accent-[#2563EB]"
+                    />
+                    Grid Visible
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <div className="col-span-2">
+                    <label className="block mb-1 font-semibold">Grid Heading</label>
+                    <input
+                      type="text"
+                      value={dGrid.heading}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), heading: e.target.value },
+                        }))
+                      }
+                      className="w-full px-3 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block mb-1 font-semibold">Card Size Preset</label>
+                    <select
+                      value={dGrid.cardSizePreset}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), cardSizePreset: e.target.value as any },
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                    >
+                      <option value="small">Small</option>
+                      <option value="medium">Medium</option>
+                      <option value="large">Large</option>
+                      <option value="custom">Custom</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block mb-1 font-semibold">Aspect Ratio</label>
+                    <select
+                      value={dGrid.aspectRatio}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), aspectRatio: e.target.value as any },
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                    >
+                      <option value="1:1">1:1 Square</option>
+                      <option value="3:4">3:4 Portrait</option>
+                      <option value="4:3">4:3 Landscape</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block mb-1 font-semibold">Desktop Columns</label>
+                    <select
+                      value={dGrid.columns}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), columns: Number(e.target.value) as any },
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                    >
+                      <option value={2}>2 Cols</option>
+                      <option value={3}>3 Cols</option>
+                      <option value={4}>4 Cols</option>
+                      <option value={5}>5 Cols</option>
+                      <option value={6}>6 Cols</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block mb-1 font-semibold">Card Style</label>
+                    <select
+                      value={dGrid.cardStyle}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), cardStyle: e.target.value as any },
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                    >
+                      <option value="minimal">Minimal</option>
+                      <option value="bordered">Bordered</option>
+                      <option value="elevated">Elevated</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block mb-1 font-semibold">Label Position</label>
+                    <select
+                      value={dGrid.labelPosition}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), labelPosition: e.target.value as any },
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                    >
+                      <option value="below">Below Image</option>
+                      <option value="overlay">Overlay on Image</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block mb-1 font-semibold">Object Fit</label>
+                    <select
+                      value={dGrid.objectFit}
+                      onChange={(e) =>
+                        updateCms((p) => ({
+                          ...p,
+                          dressCategoryGrid: { ...(p.dressCategoryGrid || dGrid), objectFit: e.target.value as any },
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl"
+                    >
+                      <option value="cover">Cover</option>
+                      <option value="contain">Contain</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -2901,14 +3702,7 @@ export const WebsiteCmsFullView: React.FC<WebsiteCmsFullViewProps> = ({
               value={cms.footer.whatsappNumber || ''}
               onChange={(e) => updateCms((p) => ({ ...p, footer: { ...p.footer, whatsappNumber: e.target.value } }))}
               placeholder="WhatsApp Support Number (e.g. 8801XXXXXXXXX)"
-              className="px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] font-mono"
-            />
-            <input
-              type="text"
-              value={cms.footer.messengerUrl || ''}
-              onChange={(e) => updateCms((p) => ({ ...p, footer: { ...p.footer, messengerUrl: e.target.value } }))}
-              placeholder="Messenger URL (e.g. https://m.me/alvina)"
-              className="px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] font-mono"
+              className="md:col-span-2 px-3 py-2 bg-[var(--admin-surface-alt)] border border-[var(--admin-border)] rounded-xl text-[var(--admin-text)] font-mono"
             />
           </div>
 

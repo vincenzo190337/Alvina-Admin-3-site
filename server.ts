@@ -70,6 +70,12 @@ import {
   syncProductLocationStockFromProduct,
 } from './server/inventory/productAnalysisEngine.ts';
 import { registerProductAnalysisRoutes } from './server/inventory/registerProductAnalysisRoutes.ts';
+import {
+  registerVirtualTryOnRoutes,
+  ensureVirtualTryOnDbShape,
+  purgeExpiredTryOnPhotos,
+} from './server/storefront/registerVirtualTryOnRoutes.ts';
+import { getDefaultWebsiteCmsState } from './src/services/website/websiteCmsService.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -304,6 +310,19 @@ interface DbSchema {
   stockCountSessions?: any[];
   productAuditTrail?: any[];
   productAnalysisSettings?: any;
+  customerSavedPhotos?: any[];
+  aiTryOnLogs?: any[];
+  aiTryOnMetrics?: {
+    totalCalls: number;
+    successCount: number;
+    errorCount: number;
+    estimatedCostUsd: number;
+    dailyQuotaLimit: number;
+    callsToday: number;
+    quotaDate: string;
+    lastCallAt?: string;
+    lastError?: string;
+  };
   updatedAt: string;
 }
 
@@ -630,6 +649,17 @@ const DEFAULT_DB: DbSchema = {
   stockCountSessions: [],
   productAuditTrail: [],
   productAnalysisSettings: null,
+  customerSavedPhotos: [],
+  aiTryOnLogs: [],
+  aiTryOnMetrics: {
+    totalCalls: 0,
+    successCount: 0,
+    errorCount: 0,
+    estimatedCostUsd: 0,
+    dailyQuotaLimit: 100,
+    callsToday: 0,
+    quotaDate: new Date().toISOString().slice(0, 10),
+  },
   updatedAt: new Date().toISOString(),
 };
 
@@ -932,6 +962,41 @@ function verifySessionToken(token?: string): VerifiedSessionUser | null {
   }
 }
 
+const CUSTOMER_SESSION_COOKIE = 'alvina_customer_session';
+
+function signCustomerToken(customer: { id: string; phone: string }): string {
+  const payload = { id: String(customer.id), phone: String(customer.phone || ''), exp: Date.now() + 1000 * 60 * 60 * 24 * 30 };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(`cust:${encoded}`).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyCustomerToken(token?: string): { id: string; phone: string } | null {
+  if (!token || !token.includes('.')) return null;
+  const [encoded, sig] = token.split('.');
+  if (!encoded || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(`cust:${encoded}`).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!parsed?.id || (parsed.exp && Date.now() > parsed.exp)) return null;
+    return { id: String(parsed.id), phone: String(parsed.phone || '') };
+  } catch {
+    return null;
+  }
+}
+
+function resolveAuthenticatedCustomer(req: express.Request, db: DbSchema): any | null {
+  const cookies = parseCookies(req);
+  const authHeader = req.header('authorization') || '';
+  const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+  const parsed = verifyCustomerToken(cookies[CUSTOMER_SESSION_COOKIE]) || verifyCustomerToken(bearer);
+  if (!parsed) return null;
+  return (db.registeredCustomers || []).find((c: any) => String(c.id) === String(parsed.id)) || null;
+}
+
 function parseCookies(req: express.Request): Record<string, string> {
   const header = req.header('cookie') || '';
   const map: Record<string, string> = {};
@@ -1204,6 +1269,8 @@ async function startServer() {
   await withTransaction((db) => {
     ensureInitialAdminRecords(db);
     ensureSettingsDefaults(db);
+    ensureVirtualTryOnDbShape(db);
+    purgeExpiredTryOnPhotos(db);
     syncInactiveStaffCache(db.staff || []);
     syncRevokedSessionsCache(db.securitySessions || []);
   });
@@ -3461,7 +3528,60 @@ async function startServer() {
     res.json({ ok: true, ...saved });
   });
 
-  // 6. Website CMS Persistence (Sanitized & Role-Checked)
+  // 6. Website CMS Persistence (Sanitized & Role-Checked) + Public CMS Read
+  app.get(['/api/storefront/cms', '/api/v1/storefront/cms'], async (_req, res) => {
+    const db = await readDb();
+    const defaults = getDefaultWebsiteCmsState();
+    const saved = db.websiteCms && typeof db.websiteCms === 'object' ? db.websiteCms : {};
+    const mergedCms = {
+      ...defaults,
+      ...saved,
+      header: { ...defaults.header, ...(saved.header || {}) },
+      heroSettings: { ...defaults.heroSettings!, ...(saved.heroSettings || {}) },
+      dressCategoryGrid: { ...defaults.dressCategoryGrid!, ...(saved.dressCategoryGrid || {}) },
+      popupConfig: { ...defaults.popupConfig!, ...(saved.popupConfig || {}) },
+      infoBlocks: {
+        dress: { ...defaults.infoBlocks!.dress, ...(saved.infoBlocks?.dress || {}) },
+        skincare: { ...defaults.infoBlocks!.skincare, ...(saved.infoBlocks?.skincare || {}) },
+        beauty: { ...defaults.infoBlocks!.beauty, ...(saved.infoBlocks?.beauty || {}) },
+      },
+      benefits: Array.isArray(saved.benefits) && saved.benefits.length > 0 ? saved.benefits : defaults.benefits,
+      footer: {
+        ...defaults.footer,
+        ...(saved.footer || {}),
+        paymentIcons: { ...defaults.footer.paymentIcons, ...(saved.footer?.paymentIcons || {}) },
+      },
+      seo: { ...defaults.seo, ...(saved.seo || {}) },
+    };
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const activePercentDiscounts: number[] = [];
+    for (const cmp of db.offerCampaigns || []) {
+      if (cmp?.status !== 'Active') continue;
+      if (cmp.startDate && cmp.startDate > todayStr) continue;
+      if (cmp.endDate && cmp.endDate < todayStr) continue;
+      if (cmp.discountType === 'percentage' && Number(cmp.discountAmount || 0) > 0) {
+        activePercentDiscounts.push(Number(cmp.discountAmount));
+      }
+    }
+    for (const cpn of db.coupons || []) {
+      if (cpn?.status !== 'Active') continue;
+      if (cpn.expiryDate && Date.parse(cpn.expiryDate) < Date.now() - 86400000) continue;
+      if (cpn.type === 'percentage' && Number(cpn.value || 0) > 0) {
+        activePercentDiscounts.push(Number(cpn.value));
+      }
+    }
+    for (const fsItem of db.flashSales || []) {
+      if (!fsItem?.isActive && fsItem?.status !== 'Active') continue;
+      if (Number(fsItem.discountPercent || 0) > 0) {
+        activePercentDiscounts.push(Number(fsItem.discountPercent));
+      }
+    }
+    const maxCampaignDiscountPercent = activePercentDiscounts.length > 0 ? Math.max(...activePercentDiscounts) : 0;
+
+    res.json({ ok: true, cmsState: mergedCms, maxCampaignDiscountPercent });
+  });
+
   app.post('/api/website/cms', verifyCsrf, async (req, res) => {
     const authUser = requireVerifiedAdmin(req, res);
     if (!authUser) return;
@@ -4136,10 +4256,13 @@ async function startServer() {
       res.status(409).json({ error: (result as any).error });
       return;
     }
-    res.status(201).json({ ok: true, ...result });
+    const cust = (result as any).customer;
+    const customerToken = signCustomerToken({ id: cust.id, phone: cust.phone });
+    res.cookie(CUSTOMER_SESSION_COOKIE, customerToken, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 30));
+    res.status(201).json({ ok: true, ...result, customerToken });
   });
 
-  app.post('/api/storefront/customers/login', async (req, res) => {
+  app.post(['/api/storefront/customers/login', '/api/v1/storefront/customers/login'], async (req, res) => {
     const body = sanitizeDeep(req.body || {}, false);
     const identifier = String(body.identifier || body.phone || body.email || '').trim().toLowerCase();
     const identifierDigits = identifier.replace(/\D/g, '');
@@ -4166,7 +4289,9 @@ async function startServer() {
       res.status(401).json({ error: 'Invalid mobile/email or password.' });
       return;
     }
-    res.json({ ok: true, customer: result });
+    const customerToken = signCustomerToken({ id: result.id, phone: result.phone });
+    res.cookie(CUSTOMER_SESSION_COOKIE, customerToken, getSessionCookieOptions(req, 1000 * 60 * 60 * 24 * 30));
+    res.json({ ok: true, customer: result, customerToken });
   });
 
   app.post('/api/storefront/customers/profile', async (req, res) => {
@@ -4469,7 +4594,7 @@ async function startServer() {
   });
 
   // Public Storefront Reviews Submission & Helpful/Report Counters
-  app.post('/api/storefront/reviews', async (req, res) => {
+  app.post(['/api/storefront/reviews', '/api/v1/storefront/reviews'], async (req, res) => {
     const body = sanitizeDeep(req.body || {}, false);
     if (body.action === 'helpful' || body.action === 'report') {
       const updated = await withTransaction((db) => {
@@ -4495,6 +4620,12 @@ async function startServer() {
       res.status(400).json({ error: 'Product, name, rating, and comment are required.' });
       return;
     }
+    const photoConsentConfirmed = body.photoConsentConfirmed === true;
+    const rawImages: string[] = Array.isArray(body.customerImages)
+      ? body.customerImages.filter((u: any) => typeof u === 'string' && (u.startsWith('data:image/') || u.startsWith('/'))).slice(0, 3)
+      : [];
+    const safeImages = rawImages.length > 0 && photoConsentConfirmed ? rawImages : [];
+
     const created = await withTransaction((db) => {
       if (!Array.isArray(db.customerReviews)) db.customerReviews = [];
       const cleanPhone = String(body.customerPhone || '').replace(/\D/g, '').slice(-11);
@@ -4522,7 +4653,8 @@ async function startServer() {
         helpfulCount: 0,
         featured: false,
         division: prod?.productDivision || (String(prod?.category || '').toLowerCase().includes('skin') ? 'Skincare' : 'Dress'),
-        customerImages: Array.isArray(body.customerImages) ? body.customerImages.slice(0, 3) : [],
+        customerImages: safeImages,
+        photoConsentConfirmed: safeImages.length > 0 ? true : false,
         createdAt: new Date().toISOString(),
       };
       db.customerReviews.unshift(newRev);
@@ -4538,7 +4670,7 @@ async function startServer() {
   });
 
   // Public Storefront Customer Note / Request submission (syncs directly into CRM Notes)
-  app.post('/api/storefront/customer-note', async (req, res) => {
+  app.post(['/api/storefront/customer-note', '/api/v1/storefront/customer-note'], async (req, res) => {
     const body = sanitizeDeep(req.body || {}, false);
     if (!body.customerName || !body.phone || !body.note) {
       res.status(400).json({ error: 'Name, mobile number, and message are required.' });
@@ -6194,7 +6326,7 @@ async function startServer() {
     return { hoursUntil };
   }
 
-  app.get('/api/beauty-parlour/bootstrap', async (_req, res) => {
+  app.get(['/api/beauty-parlour/bootstrap', '/api/v1/beauty/bootstrap'], async (_req, res) => {
     const db = await readDb();
     const config = db.beautyParlourConfig || INITIAL_BEAUTY_PARLOUR_CONFIG;
     const branches = (db.beautyBranches || []).filter((b: any) => b.isActive);
@@ -6254,8 +6386,97 @@ async function startServer() {
     });
   });
 
-  app.get('/api/beauty-parlour/slots', async (req, res) => {
-    const branchId = String(req.query.branchId || '').trim();
+  app.get(['/api/beauty-parlour/calendar', '/api/v1/beauty/calendar'], async (req, res) => {
+    const db = await readDb();
+    const activeBranches = (db.beautyBranches || []).filter((b: any) => b.isActive);
+    const branchIdReq = String(req.query.branchId || '').trim();
+    const branch = (branchIdReq ? activeBranches.find((b: any) => b.id === branchIdReq) : activeBranches[0]) || activeBranches[0];
+    if (!branch) {
+      res.status(404).json({ error: 'Parlour studio configuration not found.' });
+      return;
+    }
+
+    const nowDhaka = new Date(Date.now() + 6 * 3600 * 1000);
+    const defaultMonth = `${nowDhaka.getUTCFullYear()}-${String(nowDhaka.getUTCMonth() + 1).padStart(2, '0')}`;
+    const monthParam = /^\d{4}-\d{2}$/.test(String(req.query.month || '').trim())
+      ? String(req.query.month).trim()
+      : defaultMonth;
+
+    const [yearNum, monthNum] = monthParam.split('-').map(Number);
+    const daysInMonth = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
+    const durationMinutes = Math.max(15, Number(req.query.durationMinutes || 60));
+    const bufferMinutes = Math.max(0, Number(req.query.bufferMinutes || 0));
+    const staffId = req.query.staffId ? String(req.query.staffId).trim() : undefined;
+    const serviceIdsRaw = req.query.serviceIds ? String(req.query.serviceIds) : '';
+
+    let eligibleStaffIds: string[] | undefined;
+    if (serviceIdsRaw) {
+      const ids = serviceIdsRaw.split(',').map((s) => s.trim()).filter(Boolean);
+      const selectedServices = (db.beautyServices || []).filter((s: any) => ids.includes(s.id));
+      if (selectedServices.length > 0) {
+        const union = new Set<string>();
+        selectedServices.forEach((srv: any) => {
+          (srv.eligibleStaffIds || []).forEach((sid: string) => union.add(sid));
+        });
+        if (union.size > 0) eligibleStaffIds = Array.from(union);
+      }
+    }
+
+    const days: {
+      date: string;
+      status: 'Available' | 'Booked' | 'Partially Booked' | 'Closed' | 'Past';
+      remainingSlots: number;
+      totalSlots: number;
+      reason?: string;
+    }[] = [];
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateStr = `${monthParam}-${String(day).padStart(2, '0')}`;
+      const result = computeAvailableSlots({
+        branch,
+        specialists: db.beautySpecialists || [],
+        existingBookings: db.beautyBookings || [],
+        date: dateStr,
+        totalDurationMinutes: durationMinutes,
+        bufferMinutes,
+        eligibleStaffIds,
+        preferredStaffId: staffId,
+      });
+
+      const totalSlots = result.slots.length;
+      const remainingSlots = result.slots.filter((s) => s.available).length;
+      let status: 'Available' | 'Booked' | 'Partially Booked' | 'Closed' | 'Past' = 'Available';
+      if (result.dateStatus === 'past') {
+        status = 'Past';
+      } else if (result.dateStatus === 'closed' || result.dateStatus === 'holiday' || result.dateStatus === 'no_staff') {
+        status = 'Closed';
+      } else if (totalSlots === 0 || remainingSlots === 0) {
+        status = 'Booked';
+      } else if (remainingSlots < totalSlots) {
+        status = 'Partially Booked';
+      } else {
+        status = 'Available';
+      }
+
+      days.push({
+        date: dateStr,
+        status,
+        remainingSlots,
+        totalSlots,
+        reason: result.reason,
+      });
+    }
+
+    res.json({
+      ok: true,
+      month: monthParam,
+      branchId: branch.id,
+      days,
+    });
+  });
+
+  app.get(['/api/beauty-parlour/slots', '/api/v1/beauty/slots'], async (req, res) => {
+    const branchIdReq = String(req.query.branchId || '').trim();
     const date = String(req.query.date || '').trim();
     const durationMinutes = Math.max(15, Number(req.query.durationMinutes || 60));
     const bufferMinutes = Math.max(0, Number(req.query.bufferMinutes || 0));
@@ -6264,9 +6485,10 @@ async function startServer() {
     const excludeBookingId = req.query.excludeBookingId ? String(req.query.excludeBookingId) : undefined;
 
     const db = await readDb();
-    const branch = (db.beautyBranches || []).find((b: any) => b.id === branchId && b.isActive);
+    const activeBranches = (db.beautyBranches || []).filter((b: any) => b.isActive);
+    const branch = (branchIdReq ? activeBranches.find((b: any) => b.id === branchIdReq) : activeBranches[0]) || activeBranches[0];
     if (!branch) {
-      res.status(404).json({ error: 'Selected parlour branch not found or inactive.' });
+      res.status(404).json({ error: 'Parlour studio not found or inactive.' });
       return;
     }
 
@@ -6298,7 +6520,7 @@ async function startServer() {
     res.json({ ok: true, ...result });
   });
 
-  app.post('/api/beauty-parlour/bookings', async (req, res) => {
+  app.post(['/api/beauty-parlour/bookings', '/api/v1/beauty/bookings'], async (req, res) => {
     const ip = extractClientIp(req);
     if (!checkBeautyRateLimit(`book:${ip}`, 20, 60_000)) {
       res.status(429).json({ error: 'Too many booking attempts. Please wait a minute before trying again.' });
@@ -6315,12 +6537,13 @@ async function startServer() {
     }
 
     const bookingType: 'service' | 'package' = body.bookingType === 'package' ? 'package' : 'service';
-    const branchId = String(body.branchId || '').trim();
+    const branchIdReq = String(body.branchId || '').trim();
     const date = String(body.date || '').trim();
     const startTime = String(body.startTime || '').trim();
     const customerName = String(body.customerName || '').trim();
     const customerPhoneRaw = String(body.customerPhone || '').trim();
     const customerPhone = normalizeBdPhoneLast11(customerPhoneRaw);
+    const customerAddress = String(body.customerAddress || body.address || '').trim().slice(0, 400);
     const customerEmail = body.customerEmail ? String(body.customerEmail).trim() : undefined;
     const customerId = body.customerId ? String(body.customerId).trim() : undefined;
     const specialNotes = body.specialNotes ? String(body.specialNotes).trim().slice(0, 500) : undefined;
@@ -6345,16 +6568,17 @@ async function startServer() {
     const referenceTrxId = body.referenceTrxId ? String(body.referenceTrxId).trim() : undefined;
     const senderNumber = body.senderNumber ? String(body.senderNumber).trim() : undefined;
 
-    if (!branchId || !date || !startTime || !customerName || customerPhone.length < 10) {
-      res.status(400).json({ error: 'Branch, date, time slot, customer name, and valid mobile number are required.' });
+    if (!date || !startTime || !customerName || customerPhone.length < 10 || customerAddress.length < 5) {
+      res.status(400).json({ error: 'Date, time slot, customer name, valid mobile number, and full address are required.' });
       return;
     }
 
     const txResult = await withTransaction((db) => {
       if (!Array.isArray(db.beautyBookings)) db.beautyBookings = [];
 
-      const branch = (db.beautyBranches || []).find((b: any) => b.id === branchId && b.isActive);
-      if (!branch) return { status: 404, error: 'Selected branch not found or inactive.' };
+      const activeBranches = (db.beautyBranches || []).filter((b: any) => b.isActive);
+      const branch = (branchIdReq ? activeBranches.find((b: any) => b.id === branchIdReq) : activeBranches[0]) || activeBranches[0];
+      if (!branch) return { status: 404, error: 'Parlour studio configuration not found or inactive.' };
 
       const serviceSnapshots: any[] = [];
       let baseSubtotal = 0;
@@ -6646,6 +6870,7 @@ async function startServer() {
         customerId,
         customerName,
         customerPhone,
+        customerAddress,
         customerEmail,
         specialNotes,
         rescheduledCount: 0,
@@ -6699,7 +6924,7 @@ async function startServer() {
     res.status(201).json({ ok: true, booking: txResult.booking });
   });
 
-  app.get('/api/beauty-parlour/my-bookings', async (req, res) => {
+  app.get(['/api/beauty-parlour/my-bookings', '/api/v1/beauty/my-bookings'], async (req, res) => {
     const phoneQuery = normalizeBdPhoneLast11(String(req.query.phone || ''));
     const customerIdQuery = String(req.query.customerId || '').trim();
     const bookingNumberQuery = String(req.query.bookingNumber || '').trim().toUpperCase();
@@ -6726,7 +6951,7 @@ async function startServer() {
     res.json({ ok: true, bookings });
   });
 
-  app.post('/api/beauty-parlour/bookings/:id/reschedule', async (req, res) => {
+  app.post(['/api/beauty-parlour/bookings/:id/reschedule', '/api/v1/beauty/bookings/:id/reschedule'], async (req, res) => {
     const bookingId = String(req.params.id || '').trim();
     const body = sanitizeDeep(req.body || {}, false);
     const newDate = String(body.date || '').trim();
@@ -6882,7 +7107,7 @@ async function startServer() {
     res.json({ ok: true, booking: txResult.booking });
   });
 
-  app.post('/api/beauty-parlour/bookings/:id/cancel', async (req, res) => {
+  app.post(['/api/beauty-parlour/bookings/:id/cancel', '/api/v1/beauty/bookings/:id/cancel'], async (req, res) => {
     const bookingId = String(req.params.id || '').trim();
     const body = sanitizeDeep(req.body || {}, false);
     const customerPhone = normalizeBdPhoneLast11(String(body.customerPhone || ''));
@@ -6978,7 +7203,7 @@ async function startServer() {
     res.json({ ok: true, booking: txResult.booking });
   });
 
-  app.post('/api/beauty-parlour/reviews', async (req, res) => {
+  app.post(['/api/beauty-parlour/reviews', '/api/v1/beauty/reviews'], async (req, res) => {
     const ip = extractClientIp(req);
     if (!checkBeautyRateLimit(`brev:${ip}`, 15, 60_000)) {
       res.status(429).json({ error: 'Too many review submissions. Please wait a moment.' });
@@ -6994,6 +7219,11 @@ async function startServer() {
     const rating = Math.min(5, Math.max(1, Number(body.rating || 5)));
     const title = body.title ? String(body.title).trim().slice(0, 140) : undefined;
     const comment = String(body.comment || '').trim().slice(0, 1000);
+    const photoConsentConfirmed = body.photoConsentConfirmed === true;
+    const rawImages: string[] = Array.isArray(body.customerImages)
+      ? body.customerImages.filter((u: any) => typeof u === 'string' && (u.startsWith('data:image/') || u.startsWith('/'))).slice(0, 3)
+      : [];
+    const safeImages = rawImages.length > 0 && photoConsentConfirmed ? rawImages : [];
 
     if (!serviceId || !bookingIdOrNumber || !comment || !customerName) {
       res.status(400).json({ error: 'Completed booking reference, service, name, rating, and comment are required.' });
@@ -7064,6 +7294,8 @@ async function startServer() {
         rating,
         title,
         comment,
+        customerImages: safeImages,
+        photoConsentConfirmed: safeImages.length > 0 ? true : false,
         verifiedPurchase: true,
         helpfulCount: 0,
         reportedCount: 0,
@@ -9217,6 +9449,105 @@ async function startServer() {
     verifyCsrf,
     sanitizeDeep,
     pushServerNotification,
+  });
+
+  // 15. AI Virtual Try-On (Dress-Only Server Gemini Image Editing + Private Photo Vault)
+  registerVirtualTryOnRoutes(app, {
+    readDb,
+    withTransaction,
+    requireVerifiedAdmin,
+    verifyCsrf,
+    sanitizeDeep,
+    extractClientIp,
+    resolveAuthenticatedCustomer,
+  });
+
+  // 16. SEO Dynamic Robots.txt & XML Sitemap (Built from Live DB Catalog, Beauty Services & Published Pages)
+  app.get('/robots.txt', async (req, res) => {
+    const db = await readDb();
+    const baseUrl =
+      String(db.websiteCms?.seo?.canonicalBaseUrl || '').replace(/\/$/, '') ||
+      `${req.protocol}://${req.get('host')}`;
+    const customRobots = String(db.websiteCms?.seo?.robotsTxt || '').trim();
+    const body =
+      customRobots ||
+      `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: ${baseUrl}/sitemap.xml`;
+    res.type('text/plain').send(body);
+  });
+
+  app.get('/sitemap.xml', async (req, res) => {
+    const db = await readDb();
+    const baseUrl =
+      String(db.websiteCms?.seo?.canonicalBaseUrl || '').replace(/\/$/, '') ||
+      `${req.protocol}://${req.get('host')}`;
+    const today = new Date().toISOString().slice(0, 10);
+    const urls: { loc: string; lastmod: string; changefreq: string; priority: string }[] = [
+      { loc: `${baseUrl}/`, lastmod: today, changefreq: 'daily', priority: '1.0' },
+      { loc: `${baseUrl}/dress`, lastmod: today, changefreq: 'daily', priority: '0.9' },
+      { loc: `${baseUrl}/skincare`, lastmod: today, changefreq: 'daily', priority: '0.9' },
+      { loc: `${baseUrl}/beauty-parlour`, lastmod: today, changefreq: 'weekly', priority: '0.9' },
+    ];
+
+    for (const cat of db.dynamicCategories || []) {
+      if (cat?.slug && cat.isActive !== false) {
+        urls.push({
+          loc: `${baseUrl}/category/${encodeURIComponent(String(cat.slug))}`,
+          lastmod: today,
+          changefreq: 'weekly',
+          priority: '0.8',
+        });
+      }
+    }
+
+    for (const prod of db.products || []) {
+      if (!prod?.deletedAt && prod?.status !== 'Disabled' && prod?.status !== 'Archived') {
+        const slugOrId = prod.slug || prod.sku || prod.id;
+        urls.push({
+          loc: `${baseUrl}/product/${encodeURIComponent(String(slugOrId))}`,
+          lastmod: String(prod.updatedAt || today).slice(0, 10),
+          changefreq: 'weekly',
+          priority: '0.8',
+        });
+      }
+    }
+
+    for (const srv of db.beautyServices || []) {
+      if (srv?.isActive && srv?.status !== 'Draft' && srv?.status !== 'Disabled') {
+        const slugOrId = srv.slug || srv.id;
+        urls.push({
+          loc: `${baseUrl}/beauty-parlour/service/${encodeURIComponent(String(slugOrId))}`,
+          lastmod: String(srv.updatedAt || today).slice(0, 10),
+          changefreq: 'weekly',
+          priority: '0.7',
+        });
+      }
+    }
+
+    for (const pg of db.websiteCms?.pages || []) {
+      if (pg?.status === 'Published' && pg?.slug && !String(pg.robots || '').includes('noindex')) {
+        urls.push({
+          loc: `${baseUrl}/page/${encodeURIComponent(String(pg.slug))}`,
+          lastmod: String(pg.updatedAt || today).slice(0, 10),
+          changefreq: 'monthly',
+          priority: '0.6',
+        });
+      }
+    }
+
+    const escapeXml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls.map(
+        (u) =>
+          `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${escapeXml(u.lastmod)}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`,
+      ),
+      '</urlset>',
+    ].join('\n');
+
+    res.type('application/xml').send(xml);
   });
 
   // Ensure unmatched /api/* calls never leak into Vite SPA HTML or proxy handlers
